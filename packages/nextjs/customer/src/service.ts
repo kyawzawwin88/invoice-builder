@@ -1,4 +1,11 @@
 import { ObjectId } from "mongodb";
+import {
+  contactSetErrors,
+  validateContact,
+  type Contact,
+  type ContactErrors,
+  type ContactValues,
+} from "./contacts";
 import { duplicateWarnings } from "./duplicates";
 import type { ImportRow } from "./import";
 import type { CustomerSummary } from "./list";
@@ -46,6 +53,20 @@ export type UpdateResult =
   | DuplicateResult
   | { ok: false; notFound: true };
 
+/** A customer's contacts with its billing email, the fallback recipient when it has no contacts. */
+export interface CustomerContacts {
+  name: string;
+  billingEmail: string;
+  contacts: Contact[];
+}
+
+export type ContactResult =
+  | { ok: true }
+  | { ok: false; errors: ContactErrors }
+  | { ok: false; notFound: true };
+
+const CONFLICT: ContactErrors = { form: "The contacts changed while you were editing. Try again." };
+
 export interface CustomerService {
   /** Validation errors block; a duplicate name or email blocks too unless `confirmed` is true. */
   create(ownerId: string, raw: FieldValues, confirmed?: boolean): Promise<CreateResult>;
@@ -65,6 +86,16 @@ export interface CustomerService {
     raw: FieldValues,
     confirmed?: boolean,
   ): Promise<UpdateResult>;
+  /** The owner's customer contacts; null when the owner has no such customer. */
+  getContacts(ownerId: string, id: string): Promise<CustomerContacts | null>;
+  /** Adds a contact, or edits the one named by `contactId`; the other contacts are left as they are. */
+  saveContact(
+    ownerId: string,
+    id: string,
+    contactId: string | null,
+    raw: ContactValues,
+  ): Promise<ContactResult>;
+  removeContact(ownerId: string, id: string, contactId: string): Promise<ContactResult>;
   /** Checks CSV rows with the manual entry rules and saves nothing. */
   previewImport(ownerId: string, rows: readonly FieldValues[]): Promise<ImportRow[]>;
   /** Saves the valid, non-duplicate rows; every other row is reported and skipped. */
@@ -128,6 +159,25 @@ async function classify(store: CustomerStore, ownerId: string, rows: readonly Fi
     return { ...base, status: "valid", reasons: [] };
   });
   return { items, accepted };
+}
+
+/** Applies the cross-contact rules, then saves only if no one else changed the customer meanwhile. */
+async function replaceContacts(
+  store: CustomerStore,
+  ownerId: string,
+  id: string,
+  doc: CustomerDoc,
+  contacts: Contact[],
+  changedId: string,
+  at: Date,
+): Promise<ContactResult> {
+  const errors = contactSetErrors(contacts, changedId);
+  if (errors) {
+    return { ok: false, errors };
+  }
+  return (await store.setContactsOwned(id, ownerId, contacts, doc.updatedAt, at))
+    ? { ok: true }
+    : { ok: false, errors: CONFLICT };
 }
 
 export function createCustomerService(
@@ -195,6 +245,39 @@ export function createCustomerService(
     async getDetail(ownerId, id) {
       const doc = await store.findOwned(id, ownerId);
       return doc ? { values: toValues(doc), archived: Boolean(doc.archivedAt) } : null;
+    },
+
+    async getContacts(ownerId, id) {
+      const doc = await store.findOwned(id, ownerId);
+      return doc ? { name: doc.name, billingEmail: doc.billingEmail, contacts: doc.contacts ?? [] } : null;
+    },
+
+    async saveContact(ownerId, id, contactId, raw) {
+      const checked = validateContact(raw);
+      if (!checked.ok) {
+        return checked;
+      }
+      const doc = await store.findOwned(id, ownerId);
+      const current = doc?.contacts ?? [];
+      if (!doc || (contactId !== null && !current.some((contact) => contact.id === contactId))) {
+        return { ok: false, notFound: true };
+      }
+      const saved: Contact = { ...checked.value, id: contactId ?? new ObjectId().toHexString() };
+      const contacts =
+        contactId === null
+          ? [...current, saved]
+          : current.map((contact) => (contact.id === contactId ? saved : contact));
+      return replaceContacts(store, ownerId, id, doc, contacts, saved.id, now());
+    },
+
+    async removeContact(ownerId, id, contactId) {
+      const doc = await store.findOwned(id, ownerId);
+      const current = doc?.contacts ?? [];
+      if (!doc || !current.some((contact) => contact.id === contactId)) {
+        return { ok: false, notFound: true };
+      }
+      const contacts = current.filter((contact) => contact.id !== contactId);
+      return replaceContacts(store, ownerId, id, doc, contacts, contactId, now());
     },
 
     async update(ownerId, id, raw, confirmed = false) {

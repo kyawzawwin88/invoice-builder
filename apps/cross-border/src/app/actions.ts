@@ -40,3 +40,15 @@ export async function createInvoice(...args: Parameters<typeof actions.createInv
 export async function updateInvoice(...args: Parameters<typeof actions.updateInvoice>) {
   return actions.updateInvoice(...args);
 }
+
+export async function saveContact(...args: Parameters<typeof actions.saveContact>) {
+  return actions.saveContact(...args);
+}
+
+export async function removeContact(...args: Parameters<typeof actions.removeContact>) {
+  return actions.removeContact(...args);
+}
+
+export async function sendInvoiceEmail(...args: Parameters<typeof actions.sendInvoiceEmail>) {
+  return actions.sendInvoiceEmail(...args);
+}

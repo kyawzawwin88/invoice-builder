@@ -1,4 +1,5 @@
 import { createCustomerRuntime } from "@invoice-builder/nextjs-customer";
+import { createNotifier } from "@invoice-builder/nextjs-notification";
 import { createInvoiceRuntime, type OwnsCustomer } from "@invoice-builder/nextjs-invoice";
 
 /**
@@ -13,6 +14,8 @@ export function createWorkspaceServices(appId: string) {
   return {
     getCustomerService: customers.getCustomerService,
     getInvoiceService: invoices.getInvoiceService,
+    /** Resolved on first send, so an app without email settings still runs everything else. */
+    getNotifier: () => createNotifier(),
   };
 }
 

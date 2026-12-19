@@ -7,6 +7,7 @@ import {
 } from "@invoice-builder/nextjs-customer";
 import {
   CustomerDetail,
+  ContactsSection,
   CustomerForm,
   CustomerList,
   EMPTY_VALUES as EMPTY_CUSTOMER,
@@ -20,6 +21,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { WorkspaceActions } from "./actions";
 import { InvoiceEditorWithCustomers } from "./invoice-editor";
+import { SendInvoiceEmail } from "./send-invoice-email";
 import { createWorkspaceServices } from "./services";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -116,10 +118,15 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
   }: Readonly<{ params: IdParams; searchParams: SearchParams }>) {
     const user = await auth.requireSession();
     const { id } = await params;
-    const detail = await (await getCustomerService()).getDetail(user.userId, id);
-    if (!detail) {
+    const service = await getCustomerService();
+    const [detail, contactData] = await Promise.all([
+      service.getDetail(user.userId, id),
+      service.getContacts(user.userId, id),
+    ]);
+    if (!detail || !contactData) {
       notFound();
     }
+    const query = await searchParams;
     // Invoices store the lowercase hex id; the customer lookup accepts either case.
     const invoices = await (
       await getInvoiceService()
@@ -130,11 +137,17 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
           id={id}
           customer={detail.values}
           archived={detail.archived}
-          deleteRefused={(await searchParams).delete === "refused"}
+          deleteRefused={query.delete === "refused"}
           archiveAction={actions.archiveCustomer.bind(null, id)}
           unarchiveAction={actions.unarchiveCustomer.bind(null, id)}
           deleteAction={invoices.length === 0 ? actions.deleteCustomer.bind(null, id) : undefined}
         >
+          <ContactsSection
+            contacts={contactData.contacts}
+            saveAction={actions.saveContact.bind(null, id)}
+            removeAction={actions.removeContact.bind(null, id)}
+            removeRefused={query.contacts === "refused"}
+          />
           <CustomerInvoices invoices={invoices} currency={detail.values.defaultCurrency} />
         </CustomerDetail>
       </AppShell>
@@ -184,7 +197,9 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
     if (!invoice) {
       notFound();
     }
-    const customers = await (await getCustomerService()).list(user.userId, invoice.customerId);
+    const customerService = await getCustomerService();
+    const customers = await customerService.list(user.userId, invoice.customerId);
+    const contactData = await customerService.getContacts(user.userId, invoice.customerId);
     return (
       <AppShell appId={app.id} sideNav={sideNav("invoices")}>
         <h1>Edit invoice</h1>
@@ -195,6 +210,13 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
           customers={customers}
           submitLabel="Save draft"
         />
+        {contactData ? (
+          <SendInvoiceEmail
+            action={actions.sendInvoiceEmail.bind(null, id)}
+            contacts={contactData.contacts}
+            billingEmail={contactData.billingEmail}
+          />
+        ) : null}
       </AppShell>
     );
   }
