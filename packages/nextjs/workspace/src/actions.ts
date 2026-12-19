@@ -1,8 +1,16 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
-import { createCustomerActions } from "@invoice-builder/nextjs-customer";
+import {
+  createCustomerActions,
+  type Recipients,
+  recipientFieldName,
+  resolveRecipients,
+} from "@invoice-builder/nextjs-customer";
 import { createInvoiceActions } from "@invoice-builder/nextjs-invoice";
 import { notFound, redirect } from "next/navigation";
 import { createWorkspaceServices } from "./services";
+
+/** `sent` lists who the email went to; `error` says why nothing was sent. */
+export type SendInvoiceEmailState = { sent: Recipients } | { error: string } | undefined;
 
 /**
  * Every customer and invoice action of one app. Plain functions, not server actions: the app
@@ -10,7 +18,7 @@ import { createWorkspaceServices } from "./services";
  */
 export function createWorkspaceActions(appId: string) {
   const auth = createAuth();
-  const { getCustomerService, getInvoiceService } = createWorkspaceServices(appId);
+  const { getCustomerService, getInvoiceService, getNotifier } = createWorkspaceServices(appId);
 
   /**
    * Customers and invoices are separate domains; this action ties them together.
@@ -32,10 +40,62 @@ export function createWorkspaceActions(appId: string) {
     redirect("/customers");
   }
 
+  /**
+   * Emails a draft invoice to the customer's contacts. Customers, invoices and notifications are
+   * separate, so this action reads each and ties them together. The form's per-contact choices
+   * override the saved To/CC defaults for this send only.
+   */
+  async function sendInvoiceEmail(
+    invoiceId: string,
+    _state: SendInvoiceEmailState,
+    formData: FormData,
+  ): Promise<SendInvoiceEmailState> {
+    const user = await auth.requireSession();
+    const invoice = await (await getInvoiceService()).get(user.userId, invoiceId);
+    const customer = invoice
+      ? await (await getCustomerService()).getContacts(user.userId, invoice.customerId)
+      : null;
+    if (!invoice || !customer) {
+      notFound();
+    }
+    const chosen = new Map<string, string>();
+    for (const contact of customer.contacts) {
+      const value = formData.get(recipientFieldName(contact.id));
+      if (typeof value === "string") {
+        chosen.set(contact.id, value);
+      }
+    }
+    const resolved = resolveRecipients(customer.billingEmail, customer.contacts, chosen);
+    if (!resolved.ok) {
+      return { error: resolved.error };
+    }
+    try {
+      await (
+        await getNotifier()
+      ).send({
+        ...resolved.recipients,
+        subject: `Invoice for ${customer.name}`,
+        text: [
+          `Hello,`,
+          ``,
+          `Here is your invoice for ${customer.name}.`,
+          `Currency: ${invoice.currency}`,
+          `Payment terms: ${invoice.paymentTerms} days`,
+          ``,
+          invoice.billingAddress,
+        ].join("\n"),
+      });
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : "The email could not be sent" };
+    }
+    return { sent: resolved.recipients };
+  }
+
   return {
     ...createCustomerActions(getCustomerService),
     ...createInvoiceActions(getInvoiceService),
     deleteCustomer,
+    sendInvoiceEmail,
   };
 }
 

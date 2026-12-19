@@ -1,9 +1,12 @@
 import { ObjectId, type Db } from "mongodb";
+import type { Contact } from "./contacts";
 import type { CustomerDetails } from "./validation";
 
 export interface CustomerDoc extends CustomerDetails {
   _id: ObjectId;
   ownerId: string;
+  /** Absent on customers saved before contacts existed: read as none. */
+  contacts?: Contact[];
   /** Set while the customer is archived; a missing value means active. */
   archivedAt?: Date;
   createdAt: Date;
@@ -51,6 +54,24 @@ export function createCustomerStore(db: Db) {
       const result = await customers.updateOne(
         { _id: new ObjectId(id), ownerId },
         { $set: { ...details, updatedAt } },
+      );
+      return result.matchedCount === 1;
+    },
+
+    /**
+     * Replaces the contacts only if the customer is unchanged since `seenUpdatedAt`, so two
+     * overlapping edits cannot silently drop one; false when it changed. `id` came from `findOwned`.
+     */
+    async setContactsOwned(
+      id: string,
+      ownerId: string,
+      contacts: Contact[],
+      seenUpdatedAt: Date,
+      updatedAt: Date,
+    ): Promise<boolean> {
+      const result = await customers.updateOne(
+        { _id: new ObjectId(id), ownerId, updatedAt: seenUpdatedAt },
+        { $set: { contacts, updatedAt } },
       );
       return result.matchedCount === 1;
     },

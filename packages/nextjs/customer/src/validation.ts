@@ -112,7 +112,7 @@ const MAX_LENGTH: Partial<Record<FieldName, number>> = {
 };
 
 /** Linear scan, no regular expression: one "@", a local part, and a dotted domain without empty labels. */
-function isEmail(value: string): boolean {
+export function isEmail(value: string): boolean {
   const at = value.indexOf("@");
   if (at < 1 || at !== value.lastIndexOf("@") || /\s/.test(value)) {
     return false;

@@ -2,6 +2,7 @@ const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
   get: vi.fn(),
   getDetail: vi.fn(),
+  getContacts: vi.fn(),
   list: vi.fn(),
   listSummaries: vi.fn(),
   lastInvoiceDates: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock("./services", () => ({
     getCustomerService: async () => ({
       get: mocks.get,
       getDetail: mocks.getDetail,
+      getContacts: mocks.getContacts,
       list: mocks.list,
       listSummaries: mocks.listSummaries,
     }),
@@ -88,6 +90,9 @@ export const createTestPages = (appId: Parameters<typeof createWorkspacePages>[0
       deleteCustomer: bind("delete"),
       createInvoice: "create-action",
       updateInvoice: bind("update"),
+      saveContact: vi.fn(),
+      removeContact: vi.fn(),
+      sendInvoiceEmail: bind("send"),
     } as never,
   });
 
@@ -97,4 +102,5 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireSession.mockResolvedValue({ userId: "u1", email: "ada@example.com" });
   mocks.list.mockResolvedValue(customers);
+  mocks.getContacts.mockResolvedValue({ name: "Acme", billingEmail: "ap@acme.test", contacts: [] });
 });

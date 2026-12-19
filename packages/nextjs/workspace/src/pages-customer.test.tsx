@@ -63,6 +63,31 @@ describe("workspace customer pages", () => {
     expect(screen.queryByRole("button", { name: "Delete customer" })).toBeNull();
   });
 
+  it("lists the customer's contacts and flags a refused contact removal", async () => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.listForCustomer.mockResolvedValue([]);
+    mocks.getContacts.mockResolvedValue({
+      name: "Acme",
+      billingEmail: "ap@acme.test",
+      contacts: [{ id: "c1", name: "Ann", email: "ann@acme.test", role: "AP", recipient: "to" }],
+    });
+    render(
+      (await pages.CustomerDetailPage({
+        params: Promise.resolve({ id: "abc" }),
+        searchParams: Promise.resolve({ contacts: "refused" }),
+      })) as ReactNode,
+    );
+    expect(mocks.getContacts).toHaveBeenCalledWith("u1", "abc");
+    expect(screen.getByText(/AP · ann@acme.test · To/)).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toMatch(/at least one contact as To/);
+  });
+
+  it("responds 404 when the customer has no contacts record", async () => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.getContacts.mockResolvedValue(null);
+    await expect(pages.CustomerDetailPage({ params: Promise.resolve({ id: "abc" }), searchParams: Promise.resolve({}) })).rejects.toThrow("NOT_FOUND");
+  });
+
   it("offers delete only for a customer with no invoices", async () => {
     mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
     mocks.listForCustomer.mockResolvedValue([]);

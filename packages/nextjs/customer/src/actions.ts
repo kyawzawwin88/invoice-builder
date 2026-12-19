@@ -1,5 +1,6 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { notFound, redirect } from "next/navigation";
+import { readContactFields, type ContactErrors, type ContactValues } from "./contacts";
 import type { CustomerOption, CustomerService } from "./service";
 import {
   mapRows,
@@ -17,6 +18,11 @@ import { EMPTY_VALUES, LABELS, readConfirmed, readFields, type FieldErrors, type
  */
 export type CustomerFormState =
   | { errors?: FieldErrors; warnings?: FieldErrors; values: FieldValues; saved?: boolean; created?: CustomerOption }
+  | undefined;
+
+/** `saved` marks a contact that was added or changed; `values` echoes a rejected form. */
+export type ContactFormState =
+  | { errors?: ContactErrors; values: ContactValues; saved?: boolean }
   | undefined;
 
 /** Where the CSV import stands; the file text travels in `csv` so no step trusts an earlier one. */
@@ -108,6 +114,36 @@ export function createCustomerActions(getService: GetCustomerService) {
     return failure(result, values);
   }
 
+  /** Adds a contact, or edits the one in the `contactId` field, then stays on the customer page. */
+  async function saveContact(
+    customerId: string,
+    _state: ContactFormState,
+    formData: FormData,
+  ): Promise<ContactFormState> {
+    const user = await auth.requireSession();
+    const values = readContactFields(formData);
+    const contactId = formData.get("contactId");
+    const result = await (
+      await getService()
+    ).saveContact(user.userId, customerId, contactId ? String(contactId) : null, values);
+    if (result.ok) {
+      return { values: contactId ? values : readContactFields(new FormData()), saved: true };
+    }
+    if ("notFound" in result) {
+      notFound();
+    }
+    return { errors: result.errors, values };
+  }
+
+  async function removeContact(customerId: string, contactId: string): Promise<never> {
+    const user = await auth.requireSession();
+    const result = await (await getService()).removeContact(user.userId, customerId, contactId);
+    if (result.ok) {
+      return redirect(`/customers/${customerId}`);
+    }
+    return "notFound" in result ? notFound() : redirect(`/customers/${customerId}?contacts=refused`);
+  }
+
   /** Upload, map, preview, then import: the same service rules as `createCustomer` for every row. */
   async function importCustomers(_state: ImportState, formData: FormData): Promise<ImportState> {
     const user = await auth.requireSession();
@@ -152,6 +188,8 @@ export function createCustomerActions(getService: GetCustomerService) {
     archiveCustomer,
     unarchiveCustomer,
     updateCustomer,
+    saveContact,
+    removeContact,
   };
 }
 

@@ -15,6 +15,8 @@ vi.mock("@invoice-builder/nextjs-invoice", () => ({
   })),
 }));
 
+vi.mock("@invoice-builder/nextjs-notification", () => ({ createNotifier: () => "notifier" }));
+
 import { createWorkspaceServices } from "./services";
 
 describe("createWorkspaceServices", () => {
@@ -24,6 +26,10 @@ describe("createWorkspaceServices", () => {
     expect(mocks.invoiceRuntime).toHaveBeenCalledWith("small-business", expect.any(Function));
     await expect(services.getInvoiceService()).resolves.toBe("invoice-service");
     await expect(services.getCustomerService()).resolves.toHaveProperty("get");
+  });
+
+  it("creates the notifier lazily so apps without email settings still start", () => {
+    expect(createWorkspaceServices("freelancers").getNotifier()).toBe("notifier");
   });
 
   it("owns a customer only when the customer service finds it for that owner", async () => {
