@@ -1,0 +1,38 @@
+"use server";
+
+import { createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
+import { app } from "../domains/milestone-billing/entry";
+
+const actions = createWorkspaceActions(app.id);
+
+export async function createCustomer(...args: Parameters<typeof actions.createCustomer>) {
+  return actions.createCustomer(...args);
+}
+
+export async function addCustomerInline(...args: Parameters<typeof actions.addCustomerInline>) {
+  return actions.addCustomerInline(...args);
+}
+
+export async function updateCustomer(...args: Parameters<typeof actions.updateCustomer>) {
+  return actions.updateCustomer(...args);
+}
+
+export async function archiveCustomer(...args: Parameters<typeof actions.archiveCustomer>) {
+  return actions.archiveCustomer(...args);
+}
+
+export async function unarchiveCustomer(...args: Parameters<typeof actions.unarchiveCustomer>) {
+  return actions.unarchiveCustomer(...args);
+}
+
+export async function deleteCustomer(...args: Parameters<typeof actions.deleteCustomer>) {
+  return actions.deleteCustomer(...args);
+}
+
+export async function createInvoice(...args: Parameters<typeof actions.createInvoice>) {
+  return actions.createInvoice(...args);
+}
+
+export async function updateInvoice(...args: Parameters<typeof actions.updateInvoice>) {
+  return actions.updateInvoice(...args);
+}

@@ -227,9 +227,9 @@ importers:
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../../packages/nextjs/auth
-      mongodb:
-        specifier: ^7.8.0
-        version: 7.10.1
+      '@invoice-builder/nextjs-workspace':
+        specifier: workspace:*
+        version: link:../../packages/nextjs/workspace
       next:
         specifier: ^16.5.3
         version: 16.5.3(@babel/core@7.29.20(supports-color@7.2.0))(@playwright/test@1.66.1)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -239,10 +239,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-    devDependencies:
-      mongodb-memory-server:
-        specifier: ^12.1.0
-        version: 12.1.0(bare-buffer@3.7.4)(supports-color@7.2.0)
 
   apps/cross-border:
     dependencies:
@@ -252,9 +248,9 @@ importers:
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../../packages/nextjs/auth
-      mongodb:
-        specifier: ^7.8.0
-        version: 7.10.1
+      '@invoice-builder/nextjs-workspace':
+        specifier: workspace:*
+        version: link:../../packages/nextjs/workspace
       next:
         specifier: ^16.5.3
         version: 16.5.3(@babel/core@7.29.20(supports-color@7.2.0))(@playwright/test@1.66.1)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -264,10 +260,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-    devDependencies:
-      mongodb-memory-server:
-        specifier: ^12.1.0
-        version: 12.1.0(bare-buffer@3.7.4)(supports-color@7.2.0)
 
   apps/freelancers:
     dependencies:
@@ -277,9 +269,9 @@ importers:
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../../packages/nextjs/auth
-      mongodb:
-        specifier: ^7.8.0
-        version: 7.10.1
+      '@invoice-builder/nextjs-workspace':
+        specifier: workspace:*
+        version: link:../../packages/nextjs/workspace
       next:
         specifier: ^16.5.3
         version: 16.5.3(@babel/core@7.29.20(supports-color@7.2.0))(@playwright/test@1.66.1)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -289,10 +281,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-    devDependencies:
-      mongodb-memory-server:
-        specifier: ^12.1.0
-        version: 12.1.0(bare-buffer@3.7.4)(supports-color@7.2.0)
 
   apps/recruitment:
     dependencies:
@@ -302,9 +290,9 @@ importers:
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../../packages/nextjs/auth
-      mongodb:
-        specifier: ^7.8.0
-        version: 7.10.1
+      '@invoice-builder/nextjs-workspace':
+        specifier: workspace:*
+        version: link:../../packages/nextjs/workspace
       next:
         specifier: ^16.5.3
         version: 16.5.3(@babel/core@7.29.20(supports-color@7.2.0))(@playwright/test@1.66.1)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -314,10 +302,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-    devDependencies:
-      mongodb-memory-server:
-        specifier: ^12.1.0
-        version: 12.1.0(bare-buffer@3.7.4)(supports-color@7.2.0)
 
   apps/small-business:
     dependencies:
@@ -327,9 +311,9 @@ importers:
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../../packages/nextjs/auth
-      mongodb:
-        specifier: ^7.8.0
-        version: 7.10.1
+      '@invoice-builder/nextjs-workspace':
+        specifier: workspace:*
+        version: link:../../packages/nextjs/workspace
       next:
         specifier: ^16.5.3
         version: 16.5.3(@babel/core@7.29.20(supports-color@7.2.0))(@playwright/test@1.66.1)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -339,10 +323,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-    devDependencies:
-      mongodb-memory-server:
-        specifier: ^12.1.0
-        version: 12.1.0(bare-buffer@3.7.4)(supports-color@7.2.0)
 
   apps/subcontractors:
     dependencies:
@@ -352,9 +332,9 @@ importers:
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../../packages/nextjs/auth
-      mongodb:
-        specifier: ^7.8.0
-        version: 7.10.1
+      '@invoice-builder/nextjs-workspace':
+        specifier: workspace:*
+        version: link:../../packages/nextjs/workspace
       next:
         specifier: ^16.5.3
         version: 16.5.3(@babel/core@7.29.20(supports-color@7.2.0))(@playwright/test@1.66.1)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -364,10 +344,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-    devDependencies:
-      mongodb-memory-server:
-        specifier: ^12.1.0
-        version: 12.1.0(bare-buffer@3.7.4)(supports-color@7.2.0)
 
   packages/nextjs/app-shell:
     devDependencies:
@@ -392,6 +368,78 @@ importers:
       mongodb:
         specifier: ^7.8.0
         version: 7.10.1
+    devDependencies:
+      mongodb-memory-server:
+        specifier: ^12.1.0
+        version: 12.1.0(bare-buffer@3.7.4)(supports-color@7.2.0)
+      next:
+        specifier: ^16.5.3
+        version: 16.5.3(@babel/core@7.29.20(supports-color@7.2.0))(@playwright/test@1.66.1)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+
+  packages/nextjs/customer:
+    dependencies:
+      '@invoice-builder/nextjs-auth':
+        specifier: workspace:*
+        version: link:../auth
+      mongodb:
+        specifier: ^7.8.0
+        version: 7.10.1
+    devDependencies:
+      mongodb-memory-server:
+        specifier: ^12.1.0
+        version: 12.1.0(bare-buffer@3.7.4)(supports-color@7.2.0)
+      next:
+        specifier: ^16.5.3
+        version: 16.5.3(@babel/core@7.29.20(supports-color@7.2.0))(@playwright/test@1.66.1)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+
+  packages/nextjs/invoice:
+    dependencies:
+      '@invoice-builder/nextjs-auth':
+        specifier: workspace:*
+        version: link:../auth
+      mongodb:
+        specifier: ^7.8.0
+        version: 7.10.1
+    devDependencies:
+      mongodb-memory-server:
+        specifier: ^12.1.0
+        version: 12.1.0(bare-buffer@3.7.4)(supports-color@7.2.0)
+      next:
+        specifier: ^16.5.3
+        version: 16.5.3(@babel/core@7.29.20(supports-color@7.2.0))(@playwright/test@1.66.1)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+
+  packages/nextjs/workspace:
+    dependencies:
+      '@invoice-builder/nextjs-app-shell':
+        specifier: workspace:*
+        version: link:../app-shell
+      '@invoice-builder/nextjs-auth':
+        specifier: workspace:*
+        version: link:../auth
+      '@invoice-builder/nextjs-customer':
+        specifier: workspace:*
+        version: link:../customer
+      '@invoice-builder/nextjs-invoice':
+        specifier: workspace:*
+        version: link:../invoice
     devDependencies:
       mongodb-memory-server:
         specifier: ^12.1.0
