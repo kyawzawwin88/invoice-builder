@@ -1,0 +1,44 @@
+import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { createTestPages, mocks } from "./test-support";
+
+const pages = createTestPages("freelancers");
+
+describe("workspace invoice pages", () => {
+  it("links to the new-invoice page from the dashboard", async () => {
+    render((await pages.DashboardPage()) as ReactNode);
+    expect(screen.getByRole("link", { name: "New invoice" }).getAttribute("href")).toBe(
+      "/invoices/new",
+    );
+  });
+
+  it("renders an empty editor with the signed-in user's customers", async () => {
+    render((await pages.NewInvoicePage()) as ReactNode);
+    expect(mocks.list).toHaveBeenCalledWith("u1");
+    expect(screen.getByRole("heading").textContent).toBe("New invoice");
+    expect(screen.getByText("editor create-action [] Acme,Beta Create draft")).toBeTruthy();
+  });
+
+  it("renders the saved draft with the customers", async () => {
+    mocks.getInvoice.mockResolvedValue({ customerId: "c1" });
+    render((await pages.EditInvoicePage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);
+    expect(mocks.getInvoice).toHaveBeenCalledWith("u1", "abc");
+    expect(mocks.list).toHaveBeenCalledWith("u1", "c1");
+    expect(screen.getByText("editor update:abc [c1] Acme,Beta Save draft")).toBeTruthy();
+  });
+
+  it("responds 404 when the draft is missing or not owned", async () => {
+    mocks.getInvoice.mockResolvedValue(null);
+    await expect(pages.EditInvoicePage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow("NOT_FOUND");
+    expect(mocks.list).not.toHaveBeenCalled();
+  });
+
+  it("does not render without a session", async () => {
+    mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
+    await expect(pages.NewInvoicePage()).rejects.toThrow("REDIRECT:/login");
+    await expect(pages.EditInvoicePage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow(
+      "REDIRECT:/login",
+    );
+    expect(mocks.list).not.toHaveBeenCalled();
+  });
+});

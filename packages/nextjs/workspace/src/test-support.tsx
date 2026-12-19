@@ -1,0 +1,99 @@
+const mocks = vi.hoisted(() => ({
+  requireSession: vi.fn(),
+  get: vi.fn(),
+  getDetail: vi.fn(),
+  list: vi.fn(),
+  listSummaries: vi.fn(),
+  lastInvoiceDates: vi.fn(),
+  listForCustomer: vi.fn(),
+  getInvoice: vi.fn(),
+}));
+
+vi.mock("@invoice-builder/nextjs-auth", () => ({
+  createAuth: () => ({ requireSession: mocks.requireSession }),
+}));
+vi.mock("./services", () => ({
+  createWorkspaceServices: () => ({
+    getCustomerService: async () => ({
+      get: mocks.get,
+      getDetail: mocks.getDetail,
+      list: mocks.list,
+      listSummaries: mocks.listSummaries,
+    }),
+    getInvoiceService: async () => ({
+      get: mocks.getInvoice,
+      lastInvoiceDates: mocks.lastInvoiceDates,
+      listForCustomer: mocks.listForCustomer,
+    }),
+  }),
+}));
+vi.mock("@invoice-builder/nextjs-customer/views", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  CustomerForm: ({
+    action,
+    initial,
+    submitLabel,
+  }: {
+    action: unknown;
+    initial: { name: string };
+    submitLabel: string;
+  }) => (
+    <p>
+      form {String(action)} {initial.name} {submitLabel}
+    </p>
+  ),
+}));
+vi.mock("./invoice-editor", () => ({
+  InvoiceEditorWithCustomers: ({
+    action,
+    initial,
+    customers,
+    submitLabel,
+  }: {
+    action: unknown;
+    initial: { customerId: string };
+    customers: { name: string }[];
+    submitLabel: string;
+  }) => (
+    <p>
+      editor {String(action)} [{initial.customerId}] {customers.map((c) => c.name).join(",")}{" "}
+      {submitLabel}
+    </p>
+  ),
+}));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NOT_FOUND");
+  },
+}));
+
+export { mocks };
+
+import { createWorkspacePages } from "./pages";
+
+const bind = (prefix: string) => ({ bind: (_this: null, id: string) => `${prefix}:${id}` });
+
+/** Workspace pages of one app, wired to the mocked session, services and actions above. */
+export const createTestPages = (appId: Parameters<typeof createWorkspacePages>[0]["appId"]) =>
+  createWorkspacePages({
+    appId,
+    signOut: vi.fn(),
+    actions: {
+      createCustomer: "create-customer",
+      addCustomerInline: "add-action",
+      archiveCustomer: bind("archive"),
+      unarchiveCustomer: bind("unarchive"),
+      updateCustomer: bind("update"),
+      deleteCustomer: bind("delete"),
+      createInvoice: "create-action",
+      updateInvoice: bind("update"),
+    } as never,
+  });
+
+const customers = [{ name: "Acme" }, { name: "Beta" }];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.requireSession.mockResolvedValue({ userId: "u1", email: "ada@example.com" });
+  mocks.list.mockResolvedValue(customers);
+});
