@@ -68,6 +68,12 @@ describe("app selection tiles", () => {
     expect(css).toMatch(/@media \(max-width: 640px\) \{\s*\.ib-app-grid \{[^}]*minmax\(0, 1fr\);/);
   });
 
+  it("gives the chooser the wide content width while ordinary forms stay narrow", () => {
+    expect(/\.ib-app-selection \{([^}]*)\}/.exec(css)?.[1]).toContain("max-width: 960px");
+    const generic = /:where\(\.ib-main form:not\(\.ib-search\)\) \{([^}]*)\}/.exec(css)?.[1];
+    expect(generic).toContain("max-width: 560px");
+  });
+
   it("makes tiles large cards with a visible focus ring", () => {
     const tile = /\.ib-app-tile \{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(tile).toContain("min-height: 160px");

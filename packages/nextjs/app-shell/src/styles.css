@@ -513,7 +513,12 @@ button.ib-nav-link {
   text-align: left;
 }
 
-/* App selection control center (DESIGN.md): large tiles, 3 columns on wide screens. */
+/* App selection control center (DESIGN.md): large tiles, 3 columns on wide screens. The chooser
+   lifts the narrow form cap to the 960px main content width so each tile has room for text. */
+.ib-app-selection {
+  max-width: 960px;
+}
+
 .ib-app-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
