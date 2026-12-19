@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
-import { LoginPage, RegisterPage } from "./pages";
+import { LoginPage, RegisterPage, SelectAppPage } from "./pages";
 
-vi.mock("./actions", () => ({ register: vi.fn(), signIn: vi.fn() }));
+const requireSession = vi.hoisted(() => vi.fn());
+vi.mock("./actions", () => ({ register: vi.fn(), signIn: vi.fn(), selectApp: vi.fn() }));
+vi.mock("./next-auth", () => ({ createAuth: () => ({ requireSession }) }));
 
 function currentApp(): (string | null)[] {
   return screen
@@ -30,5 +32,19 @@ describe("shared auth pages", () => {
   ])("does not render the workspace navigation on the %s page", (_name, page) => {
     render(page);
     expect(screen.queryByRole("navigation", { name: "Workspace" })).toBeNull();
+  });
+});
+
+describe("SelectAppPage", () => {
+  it("requires a session and lists the apps to choose from", async () => {
+    render(await SelectAppPage({ appId: "freelancers" }));
+    expect(requireSession).toHaveBeenCalled();
+    expect(screen.getByRole("heading", { level: 1, name: "Choose your app" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Recruitment agencies" })).toBeTruthy();
+  });
+
+  it("does not render when the session check redirects", async () => {
+    requireSession.mockRejectedValueOnce(new Error("REDIRECT:/login"));
+    await expect(SelectAppPage({ appId: "freelancers" })).rejects.toThrow("REDIRECT:/login");
   });
 });

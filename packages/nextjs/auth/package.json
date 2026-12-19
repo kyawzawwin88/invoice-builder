@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./forms": "./src/forms.tsx",
+    "./actions": "./src/actions.ts",
     "./env": "./src/env.ts",
     "./pages": "./src/pages.tsx",
     "./proxy": "./src/proxy.ts"

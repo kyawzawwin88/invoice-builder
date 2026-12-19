@@ -9,6 +9,10 @@ export async function register(state: FormState, formData: FormData): Promise<Fo
   return auth.register(state, formData);
 }
 
+export async function selectApp(formData: FormData): Promise<void> {
+  return auth.selectApp(formData);
+}
+
 export async function signIn(state: FormState, formData: FormData): Promise<FormState> {
   return auth.signIn(state, formData);
 }

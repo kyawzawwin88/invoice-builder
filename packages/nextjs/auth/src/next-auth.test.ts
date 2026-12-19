@@ -25,6 +25,7 @@ const service = {
   signIn: vi.fn(),
   validateSession: vi.fn(),
   signOut: vi.fn(),
+  selectApp: vi.fn(),
 } satisfies AuthService;
 const auth = createAuth({ getService: async () => service, secure: true });
 
@@ -113,6 +114,53 @@ describe("requireSession", () => {
     jar.set(SESSION_COOKIE, "tok");
     service.validateSession.mockResolvedValue({ userId: "1", email: "a@b.co" });
     await expect(auth.requireSession()).resolves.toEqual({ userId: "1", email: "a@b.co" });
+  });
+});
+
+describe("requireSelectedApp", () => {
+  it("redirects to the selection page without a selected app", async () => {
+    jar.set(SESSION_COOKIE, "tok");
+    service.validateSession.mockResolvedValue({ userId: "1", email: "a@b.co" });
+    await expect(auth.requireSelectedApp()).rejects.toThrow("REDIRECT:/select-app");
+  });
+
+  it("returns the user with their app", async () => {
+    jar.set(SESSION_COOKIE, "tok");
+    service.validateSession.mockResolvedValue({ userId: "1", email: "a@b.co", selectedApp: "freelancers" });
+    await expect(auth.requireSelectedApp()).resolves.toEqual({
+      userId: "1",
+      email: "a@b.co",
+      selectedApp: "freelancers",
+    });
+  });
+
+  it("sends a signed-out user to sign-in", async () => {
+    await expect(auth.requireSelectedApp()).rejects.toThrow("REDIRECT:/login");
+  });
+});
+
+describe("selectApp", () => {
+  beforeEach(() => {
+    jar.set(SESSION_COOKIE, "tok");
+    service.validateSession.mockResolvedValue({ userId: "1", email: "a@b.co" });
+  });
+
+  it("stores the choice and redirects to the destination dashboard", async () => {
+    await expect(auth.selectApp(form({ appId: "recruitment" }))).rejects.toThrow(
+      "REDIRECT:http://localhost:3003/dashboard",
+    );
+    expect(service.selectApp).toHaveBeenCalledWith("1", "recruitment");
+  });
+
+  it.each<Record<string, string>>([{ appId: "nope" }, {}])("redirects to the selection page for %j", async (entries) => {
+    await expect(auth.selectApp(form(entries))).rejects.toThrow("REDIRECT:/select-app");
+    expect(service.selectApp).not.toHaveBeenCalled();
+  });
+
+  it("requires a session", async () => {
+    jar.clear();
+    await expect(auth.selectApp(form({ appId: "freelancers" }))).rejects.toThrow("REDIRECT:/login");
+    expect(service.selectApp).not.toHaveBeenCalled();
   });
 });
 

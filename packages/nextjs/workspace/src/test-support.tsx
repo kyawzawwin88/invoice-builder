@@ -1,5 +1,6 @@
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
+  requireSelectedApp: vi.fn(),
   get: vi.fn(),
   getDetail: vi.fn(),
   list: vi.fn(),
@@ -10,8 +11,12 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
-  createAuth: () => ({ requireSession: mocks.requireSession }),
+  createAuth: () => ({
+    requireSession: mocks.requireSession,
+    requireSelectedApp: mocks.requireSelectedApp,
+  }),
 }));
+vi.mock("@invoice-builder/nextjs-auth/actions", () => ({ selectApp: vi.fn() }));
 vi.mock("./services", () => ({
   createWorkspaceServices: () => ({
     getCustomerService: async () => ({
@@ -96,5 +101,10 @@ const customers = [{ name: "Acme" }, { name: "Beta" }];
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireSession.mockResolvedValue({ userId: "u1", email: "ada@example.com" });
+  mocks.requireSelectedApp.mockResolvedValue({
+    userId: "u1",
+    email: "ada@example.com",
+    selectedApp: "freelancers",
+  });
   mocks.list.mockResolvedValue(customers);
 });

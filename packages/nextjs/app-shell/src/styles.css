@@ -477,3 +477,38 @@ a:focus-visible {
     padding: 0 16px;
   }
 }
+
+.ib-switcher {
+  position: relative;
+}
+
+.ib-switcher-summary {
+  cursor: pointer;
+  padding: 8px 12px;
+  font-weight: 700;
+}
+
+.ib-switcher-summary:focus-visible,
+button.ib-nav-link:focus-visible {
+  outline: 3px solid var(--ib-primary);
+  outline-offset: 2px;
+}
+
+.ib-switcher-list {
+  position: absolute;
+  z-index: 1;
+  flex-direction: column;
+  margin: 0;
+  padding: 8px;
+  background: var(--ib-surface);
+  border: 1px solid var(--ib-border);
+}
+
+button.ib-nav-link {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+}

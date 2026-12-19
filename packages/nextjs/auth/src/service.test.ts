@@ -113,6 +113,17 @@ describe("validateSession and signOut", () => {
     });
   });
 
+  it("stores the selected app and ignores an unknown stored value", async () => {
+    const token = await signedIn();
+    const session = await service.validateSession(token);
+    await expect(service.selectApp(session!.userId, "recruitment")).resolves.toBeUndefined();
+    await expect(service.validateSession(token)).resolves.toMatchObject({
+      selectedApp: "recruitment",
+    });
+    await users().updateMany({}, { $set: { selectedApp: "retired-app" } });
+    await expect(service.validateSession(token)).resolves.not.toHaveProperty("selectedApp");
+  });
+
   it("rejects unknown tokens, expired sessions, and sessions of deleted users", async () => {
     const token = await signedIn();
     await expect(service.validateSession("unknown")).resolves.toBeNull();

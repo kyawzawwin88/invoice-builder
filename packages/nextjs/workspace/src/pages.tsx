@@ -1,5 +1,6 @@
 import { AppShell, SideNav, getApp, type AppId, type NavSection } from "@invoice-builder/nextjs-app-shell";
 import { createAuth } from "@invoice-builder/nextjs-auth";
+import { selectApp } from "@invoice-builder/nextjs-auth/actions";
 import {
   buildCustomerList,
   parseListQuery,
@@ -44,9 +45,9 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
   const sideNav = (current?: NavSection) => <SideNav current={current} signOut={signOut} />;
 
   async function DashboardPage() {
-    const user = await auth.requireSession();
+    const user = await auth.requireSelectedApp();
     return (
-      <AppShell appId={app.id} sideNav={sideNav()}>
+      <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav()}>
         <h1>{app.name} dashboard</h1>
         <p>Signed in as {user.email}</p>
         <p>
@@ -70,7 +71,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
       getInvoiceService().then((service) => service.lastInvoiceDates(user.userId)),
     ]);
     return (
-      <AppShell appId={app.id} sideNav={sideNav("customers")}>
+      <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
         <h1>Customers</h1>
         <p>
           <Link href="/customers/new">New customer</Link> ·{" "}
@@ -89,7 +90,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
   async function ImportCustomersPage() {
     await auth.requireSession();
     return (
-      <AppShell appId={app.id} sideNav={sideNav("customers")}>
+      <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
         <h1>Import customers</h1>
         <ImportForm action={actions.importCustomers} />
       </AppShell>
@@ -99,7 +100,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
   async function NewCustomerPage() {
     await auth.requireSession();
     return (
-      <AppShell appId={app.id} sideNav={sideNav("customers")}>
+      <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
         <h1>New customer</h1>
         <CustomerForm
           action={actions.createCustomer}
@@ -125,7 +126,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
       await getInvoiceService()
     ).listForCustomer(user.userId, id.toLowerCase());
     return (
-      <AppShell appId={app.id} sideNav={sideNav("customers")}>
+      <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
         <CustomerDetail
           id={id}
           customer={detail.values}
@@ -149,7 +150,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
       notFound();
     }
     return (
-      <AppShell appId={app.id} sideNav={sideNav("customers")}>
+      <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
         <h1>Edit customer</h1>
         <CustomerForm
           action={actions.updateCustomer.bind(null, id)}
@@ -164,7 +165,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
     const user = await auth.requireSession();
     const customers = await (await getCustomerService()).list(user.userId);
     return (
-      <AppShell appId={app.id} sideNav={sideNav("invoices")}>
+      <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
         <h1>New invoice</h1>
         <InvoiceEditorWithCustomers
           action={actions.createInvoice}
@@ -186,7 +187,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
     }
     const customers = await (await getCustomerService()).list(user.userId, invoice.customerId);
     return (
-      <AppShell appId={app.id} sideNav={sideNav("invoices")}>
+      <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
         <h1>Edit invoice</h1>
         <InvoiceEditorWithCustomers
           action={actions.updateInvoice.bind(null, id)}

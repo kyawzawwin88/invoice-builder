@@ -1,14 +1,17 @@
 import type { ReactNode } from "react";
+import { AppSwitcher } from "./app-picker";
 import { APP_LIST, type AppId } from "./catalog";
 
 export interface AppShellProps {
   appId: AppId;
   /** Left navigation, passed by authenticated pages only. */
   sideNav?: ReactNode;
+  /** Server action receiving `appId`; authenticated pages pass it to get the header dropdown. */
+  selectApp?: (formData: FormData) => Promise<void>;
   children: ReactNode;
 }
 
-export function AppShell({ appId, sideNav, children }: Readonly<AppShellProps>) {
+export function AppShell({ appId, sideNav, selectApp, children }: Readonly<AppShellProps>) {
   return (
     <div className="ib-shell">
       <a className="ib-skip-link" href="#main">
@@ -16,21 +19,25 @@ export function AppShell({ appId, sideNav, children }: Readonly<AppShellProps>) 
       </a>
       <header className="ib-header">
         <span className="ib-brand">Invoice Builder</span>
-        <nav aria-label="Invoice Builder apps">
-          <ul className="ib-nav-list">
-            {APP_LIST.map((app) => (
-              <li key={app.id}>
-                <a
-                  className="ib-nav-link"
-                  href={app.url}
-                  aria-current={app.id === appId ? "page" : undefined}
-                >
-                  {app.name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {selectApp ? (
+          <AppSwitcher appId={appId} action={selectApp} />
+        ) : (
+          <nav aria-label="Invoice Builder apps">
+            <ul className="ib-nav-list">
+              {APP_LIST.map((app) => (
+                <li key={app.id}>
+                  <a
+                    className="ib-nav-link"
+                    href={app.url}
+                    aria-current={app.id === appId ? "page" : undefined}
+                  >
+                    {app.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </header>
       <div className={sideNav ? "ib-body ib-body--with-nav" : "ib-body"}>
         {sideNav}

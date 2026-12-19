@@ -1,4 +1,4 @@
-import { APPS, APP_LIST, createCatalog, getApp } from "./catalog";
+import { APPS, APP_LIST, createCatalog, getApp, isAppId } from "./catalog";
 
 describe("catalog", () => {
   it("lists the six apps with fixed ports", () => {
@@ -34,5 +34,14 @@ describe("catalog", () => {
 
   it("looks an app up by id", () => {
     expect(getApp("b2b-services").useCase).toBe("Milestone-based billing");
+  });
+});
+
+describe("isAppId", () => {
+  it("accepts catalogue ids only", () => {
+    expect(isAppId("freelancers")).toBe(true);
+    expect(isAppId("toString")).toBe(false);
+    expect(isAppId("nope")).toBe(false);
+    expect(isAppId(undefined)).toBe(false);
   });
 });

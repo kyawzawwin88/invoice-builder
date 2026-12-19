@@ -12,8 +12,16 @@ describe("workspace dashboard", () => {
   });
 
   it("does not render the dashboard when the session check redirects", async () => {
-    mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
-    await expect(pages.DashboardPage()).rejects.toThrow("REDIRECT:/login");
+    mocks.requireSelectedApp.mockRejectedValue(new Error("REDIRECT:/select-app"));
+    await expect(pages.DashboardPage()).rejects.toThrow("REDIRECT:/select-app");
+  });
+});
+
+describe("workspace header", () => {
+  it("shows the app dropdown on authenticated pages", async () => {
+    render((await pages.NewCustomerPage()) as ReactNode);
+    expect(screen.getByText("Freelancers", { selector: "summary" })).toBeTruthy();
+    expect(screen.getByRole("form", { name: "Invoice Builder apps" })).toBeTruthy();
   });
 });
 

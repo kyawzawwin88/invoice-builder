@@ -1,3 +1,5 @@
+import { isAppId, type AppId } from "@invoice-builder/nextjs-app-shell";
+import { ObjectId } from "mongodb";
 import {
   decryptEmail,
   emailBlindIndex,
@@ -16,6 +18,8 @@ export const DUPLICATE_EMAIL = "An account with this email already exists";
 export interface SessionUser {
   userId: string;
   email: string;
+  /** The app the user chose to work in; absent until they pick one. */
+  selectedApp?: AppId;
 }
 
 export type RegisterResult = { ok: true } | { ok: false; error: string };
@@ -28,6 +32,7 @@ export interface AuthService {
   signIn(credentials: Credentials): Promise<SignInResult>;
   validateSession(token: string): Promise<SessionUser | null>;
   signOut(token: string): Promise<void>;
+  selectApp(userId: string, appId: AppId): Promise<void>;
 }
 
 export function createAuthService(
@@ -87,7 +92,15 @@ export function createAuthService(
       if (!user) {
         return null;
       }
-      return { userId: user._id.toHexString(), email: decryptEmail(user.emailCipher, config.emailKey) };
+      return {
+        userId: user._id.toHexString(),
+        email: decryptEmail(user.emailCipher, config.emailKey),
+        ...(isAppId(user.selectedApp) && { selectedApp: user.selectedApp }),
+      };
+    },
+
+    selectApp(userId, appId) {
+      return store.setSelectedApp(new ObjectId(userId), appId);
     },
 
     signOut(token) {
