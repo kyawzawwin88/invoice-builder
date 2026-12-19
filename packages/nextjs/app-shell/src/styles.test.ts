@@ -31,3 +31,14 @@ describe("customer detail styles", () => {
     expect(rule).toContain(background);
   });
 });
+
+describe("side navigation styles", () => {
+  it.each([
+    ["wide layout column", ".ib-body--with-nav {"],
+    ["current item", '.ib-sidenav-link[aria-current="page"]'],
+    ["visible focus", ".ib-sidenav-link:focus-visible"],
+    ["stacked small screens", "grid-template-columns: minmax(0, 1fr)"],
+  ])("covers %s", (_name, selector) => {
+    expect(css).toContain(selector);
+  });
+});
