@@ -20,6 +20,8 @@ Before modifying files for an issue, create a dedicated Git worktree from the `m
 - Organize the six Next.js apps under `apps/`. Structure each app around its business domains. Keep invoice rules and data access with the domain that owns them.
 - Use Next.js and MongoDB as the primary stack. Use Go for long-running or CPU-intensive work such as PDF generation.
 - Organize reusable libraries under `packages/`, grouped by technical foundation, such as Next.js and Go. Share authentication, authorization, and global settings through packages.
+- Put UI and server code that more than one app can use, such as components, layouts, hooks, server actions, route handlers, and services, in `packages/` instead of in an app. Before adding code to an app, check whether a shared package already provides it.
+- When an app needs behaviour specific to its audience, extend the shared package code inside that app through composition, props, configuration, or wrapper modules. Do not copy shared code into an app, and do not add app-specific branches to a shared package.
 - Make switching between apps easy through shared sign-in and app navigation. Apply the destination app's authorization checks when a user switches.
 
 ## UI design
