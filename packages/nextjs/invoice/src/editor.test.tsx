@@ -8,6 +8,9 @@ const acme: CustomerOption = {
   currency: "EUR",
   paymentTerms: "14",
   billingAddress: "1 Main St\nBerlin",
+  taxRate: "8",
+  language: "en",
+  reminderSchedule: "after-3",
 };
 const beta: CustomerOption = {
   id: "c2",
@@ -15,6 +18,9 @@ const beta: CustomerOption = {
   currency: "JPY",
   paymentTerms: "45",
   billingAddress: "2 Side St\nTokyo",
+  taxRate: "",
+  language: "",
+  reminderSchedule: "",
 };
 const gamma: CustomerOption = {
   id: "c3",
@@ -22,6 +28,9 @@ const gamma: CustomerOption = {
   currency: "GBP",
   paymentTerms: "7",
   billingAddress: "3 High St\nLondon",
+  taxRate: "0",
+  language: "en",
+  reminderSchedule: "none",
 };
 
 function field<T extends HTMLElement>(label: string) {
@@ -70,6 +79,31 @@ describe("InvoiceEditor", () => {
     fireEvent.change(field("Customer"), { target: { value: "c2" } });
     expect(field<HTMLSelectElement>("Currency").value).toBe("JPY");
     expect(field<HTMLInputElement>("Payment terms (days net)").value).toBe("45");
+  });
+
+  it("starts the tax rate, language and reminder schedule from the picked customer's defaults", () => {
+    renderEditor();
+    fireEvent.change(field("Customer"), { target: { value: "c1" } });
+    expect(field<HTMLInputElement>("Tax rate (%)").value).toBe("8");
+    expect(field<HTMLSelectElement>("Language").value).toBe("en");
+    expect(field<HTMLSelectElement>("Reminder schedule").value).toBe("after-3");
+
+    fireEvent.change(field("Customer"), { target: { value: "c2" } });
+    expect(field<HTMLInputElement>("Tax rate (%)").value).toBe("");
+    expect(field<HTMLSelectElement>("Language").value).toBe("");
+    expect(field<HTMLSelectElement>("Reminder schedule").value).toBe("");
+  });
+
+  it("lets each default be overridden on the invoice and keeps it when the pick is cleared", () => {
+    renderEditor();
+    fireEvent.change(field("Customer"), { target: { value: "c1" } });
+    fireEvent.change(field("Tax rate (%)"), { target: { value: "20" } });
+    fireEvent.change(field("Language"), { target: { value: "" } });
+    fireEvent.change(field("Reminder schedule"), { target: { value: "after-14" } });
+    fireEvent.change(field("Customer"), { target: { value: "" } });
+    expect(field<HTMLInputElement>("Tax rate (%)").value).toBe("20");
+    expect(field<HTMLSelectElement>("Language").value).toBe("");
+    expect(field<HTMLSelectElement>("Reminder schedule").value).toBe("after-14");
   });
 
   it("keeps the copied values editable and keeps them when the pick is cleared", () => {

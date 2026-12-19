@@ -40,6 +40,9 @@ describe("getInvoiceService", () => {
       currency: "USD",
       paymentTerms: "30",
       billingAddress: "x",
+      taxRate: "",
+      language: "",
+      reminderSchedule: "",
     });
     const client = await new MongoClient(server.getUri()).connect();
     const count = await client
@@ -58,6 +61,9 @@ describe("getInvoiceService", () => {
       currency: "USD",
       paymentTerms: "30",
       billingAddress: "x",
+      taxRate: "",
+      language: "",
+      reminderSchedule: "",
     });
     expect(result).toEqual({ ok: false, errors: { customerId: "Choose one of your customers" } });
   });
@@ -71,6 +77,9 @@ describe("getInvoiceService", () => {
         currency: "USD",
         paymentTerms: "30",
         billingAddress: "x",
+        taxRate: "",
+        language: "",
+        reminderSchedule: "",
       }),
     ).resolves.toMatchObject({ ok: true });
     await closeInvoiceRuntime();

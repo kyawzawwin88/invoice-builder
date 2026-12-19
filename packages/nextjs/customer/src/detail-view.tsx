@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { FieldValues } from "./validation";
+import { LANGUAGE_LABELS, REMINDER_LABELS, type FieldValues } from "./validation";
 
 interface CustomerDetailProps {
   id: string;
@@ -14,6 +14,10 @@ interface CustomerDetailProps {
   /** Rendered below the details; the route supplies the invoices so the domains stay independent. */
   children?: ReactNode;
 }
+
+/** Saved codes were validated against these lists, so every lookup resolves. */
+const LANGUAGE_NAMES: Record<string, string> = LANGUAGE_LABELS;
+const REMINDER_NAMES: Record<string, string> = REMINDER_LABELS;
 
 /** Presentational customer detail: the saved fields and a link to edit them. */
 export function CustomerDetail({
@@ -91,6 +95,24 @@ export function CustomerDetail({
           <dt>Default payment terms</dt>
           <dd>{customer.defaultPaymentTerms} days</dd>
         </div>
+        {customer.defaultTaxRate ? (
+          <div>
+            <dt>Default tax rate</dt>
+            <dd>{customer.defaultTaxRate}%</dd>
+          </div>
+        ) : null}
+        {customer.defaultLanguage ? (
+          <div>
+            <dt>Default language</dt>
+            <dd>{LANGUAGE_NAMES[customer.defaultLanguage]}</dd>
+          </div>
+        ) : null}
+        {customer.defaultReminderSchedule ? (
+          <div>
+            <dt>Default reminder schedule</dt>
+            <dd>{REMINDER_NAMES[customer.defaultReminderSchedule]}</dd>
+          </div>
+        ) : null}
       </dl>
       {children}
     </>

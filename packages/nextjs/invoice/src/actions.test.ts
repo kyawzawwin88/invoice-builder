@@ -6,6 +6,9 @@ const submitted = (customerId: string) => ({
   currency: "",
   paymentTerms: "",
   billingAddress: "",
+  taxRate: "",
+  language: "",
+  reminderSchedule: "",
 });
 
 const mocks = vi.hoisted(() => ({

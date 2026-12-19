@@ -115,6 +115,9 @@ describe("customer service", () => {
         name: "Acme",
         currency: "SGD",
         paymentTerms: "14",
+        taxRate: "8",
+        language: "en",
+        reminderSchedule: "after-3",
         billingAddress: "1 Main St\nUnit 2\nSingapore 018956\nSingapore",
       },
     });
@@ -139,5 +142,55 @@ describe("customer service", () => {
       { id: expect.any(String), name: "Mine", billingEmail: "mine@acme.test", currency: "SGD", archived: false },
     ]);
     expect(await service.listSummaries("nobody")).toEqual([]);
+  });
+  it("exposes the tax rate, language and reminder schedule as invoice defaults", async () => {
+    const service = createCustomerService(createCustomerStore(db));
+    await service.create("user-10", { ...input, name: "Rated", defaultTaxRate: "12.5" });
+    const [option] = await service.list("user-10");
+    expect(option).toMatchObject({ taxRate: "12.5", language: "en", reminderSchedule: "after-3" });
+  });
+
+  it("reads customers saved before these defaults existed as having none", async () => {
+    const service = createCustomerService(createCustomerStore(db));
+    await db.collection("customers").insertOne({
+      ownerId: "user-11",
+      name: "Legacy",
+      billingEmail: "legacy@acme.test",
+      billingAddress: { line1: "1 Main St", line2: "", city: "", region: "", postalCode: "", country: "SG" },
+      taxId: "",
+      defaultCurrency: "SGD",
+      defaultPaymentTerms: 30,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const [option] = await service.list("user-11");
+    expect(option).toMatchObject({ taxRate: "", language: "", reminderSchedule: "" });
+    expect(await service.get("user-11", option.id)).toMatchObject({
+      defaultTaxRate: "",
+      defaultLanguage: "",
+      defaultReminderSchedule: "",
+    });
+  });
+
+  it("changes and clears the defaults on update", async () => {
+    const service = createCustomerService(createCustomerStore(db));
+    const created = await service.create("user-12", input);
+    const id = created.ok ? created.id : "";
+    expect(await service.update("user-12", id, { ...input, defaultTaxRate: "0", defaultReminderSchedule: "none" })).toEqual({ ok: true });
+    expect(await service.get("user-12", id)).toMatchObject({
+      defaultTaxRate: "0",
+      defaultReminderSchedule: "none",
+    });
+    await service.update("user-12", id, {
+      ...input,
+      defaultTaxRate: "",
+      defaultLanguage: "",
+      defaultReminderSchedule: "",
+    });
+    expect(await service.get("user-12", id)).toMatchObject({
+      defaultTaxRate: "",
+      defaultLanguage: "",
+      defaultReminderSchedule: "",
+    });
   });
 });

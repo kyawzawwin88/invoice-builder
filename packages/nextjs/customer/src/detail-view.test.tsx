@@ -35,6 +35,30 @@ describe("CustomerDetail", () => {
     expect(screen.getByText("child")).toBeTruthy();
   });
 
+  it("shows the saved tax rate, language and reminder schedule", () => {
+    render(
+      <CustomerDetail
+        {...base}
+        customer={{
+          ...customer,
+          defaultTaxRate: "7.5",
+          defaultLanguage: "en",
+          defaultReminderSchedule: "after-7",
+        }}
+      />,
+    );
+    expect(screen.getByText("7.5%")).toBeTruthy();
+    expect(screen.getByText("English")).toBeTruthy();
+    expect(screen.getByText("7 days after due")).toBeTruthy();
+  });
+
+  it("omits the tax rate, language and reminder schedule when none are saved", () => {
+    render(<CustomerDetail {...base} />);
+    expect(screen.queryByText("Default tax rate")).toBeNull();
+    expect(screen.queryByText("Default language")).toBeNull();
+    expect(screen.queryByText("Default reminder schedule")).toBeNull();
+  });
+
   it("omits the tax ID when none is saved", () => {
     render(<CustomerDetail {...base} customer={{ ...customer, taxId: "" }} />);
     expect(screen.queryByText("Tax ID")).toBeNull();

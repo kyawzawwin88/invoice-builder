@@ -14,4 +14,7 @@ export const customerInput: FieldValues = {
   taxId: "GST-1",
   defaultCurrency: "SGD",
   defaultPaymentTerms: "14",
+  defaultTaxRate: "8",
+  defaultLanguage: "en",
+  defaultReminderSchedule: "after-3",
 };

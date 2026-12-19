@@ -13,6 +13,9 @@ const valid: FieldValues = {
   currency: "SGD",
   paymentTerms: "14",
   billingAddress: " 1 Main St\nSingapore ",
+  taxRate: "7.5",
+  language: "en",
+  reminderSchedule: "after-7",
 };
 
 describe("readFields", () => {
@@ -26,6 +29,9 @@ describe("readFields", () => {
       currency: "",
       paymentTerms: "",
       billingAddress: "",
+      taxRate: "",
+      language: "",
+      reminderSchedule: "",
     });
   });
 });
@@ -39,8 +45,50 @@ describe("validateInvoice", () => {
         currency: "SGD",
         paymentTerms: 14,
         billingAddress: "1 Main St\nSingapore",
+        taxRate: 7.5,
+        language: "en",
+        reminderSchedule: "after-7",
       },
     });
+  });
+
+  it("stores blank tax rate, language and reminder schedule as unset", () => {
+    const result = validateInvoice({ ...valid, taxRate: " ", language: "", reminderSchedule: "" });
+    expect(result.ok && result.value).toMatchObject({
+      taxRate: null,
+      language: null,
+      reminderSchedule: null,
+    });
+  });
+
+  it("accepts a tax rate from 0 to 100 with at most 2 decimals", () => {
+    for (const rate of ["0", "100", "100.00", "12.5", "0.05"]) {
+      const result = validateInvoice({ ...valid, taxRate: rate });
+      expect(result.ok && result.value.taxRate).toBe(Number(rate));
+    }
+  });
+
+  it("rejects a tax rate that is negative, over 100, too precise or not a number", () => {
+    for (const rate of ["-1", "100.01", "101", "1.234", "abc", ".5", "5.", "1e2"]) {
+      expect(validateInvoice({ ...valid, taxRate: rate })).toEqual({
+        ok: false,
+        errors: { taxRate: "Enter a percentage from 0 to 100 with at most 2 decimals" },
+      });
+    }
+  });
+
+  it("rejects a language or reminder schedule outside its list and accepts every preset", () => {
+    expect(validateInvoice({ ...valid, language: "xx", reminderSchedule: "weekly" })).toEqual({
+      ok: false,
+      errors: {
+        language: "Choose a language from the list",
+        reminderSchedule: "Choose a reminder schedule from the list",
+      },
+    });
+    for (const schedule of ["none", "on-due", "after-3", "after-7", "after-14"]) {
+      const result = validateInvoice({ ...valid, reminderSchedule: schedule });
+      expect(result.ok && result.value.reminderSchedule).toBe(schedule);
+    }
   });
 
   it("accepts the bounds of payment terms and every listed currency", () => {

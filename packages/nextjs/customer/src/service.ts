@@ -16,6 +16,10 @@ export interface CustomerOption {
   name: string;
   currency: string;
   paymentTerms: string;
+  /** The customer's other defaults as form text; "" when the customer has none. */
+  taxRate: string;
+  language: string;
+  reminderSchedule: string;
   billingAddress: string;
   /** True only for an archived customer an existing invoice still points at. */
   archived?: boolean;
@@ -88,6 +92,9 @@ function toValues(doc: CustomerDetails): FieldValues {
     taxId: doc.taxId,
     defaultCurrency: doc.defaultCurrency,
     defaultPaymentTerms: String(doc.defaultPaymentTerms),
+    defaultTaxRate: doc.defaultTaxRate == null ? "" : String(doc.defaultTaxRate),
+    defaultLanguage: doc.defaultLanguage ?? "",
+    defaultReminderSchedule: doc.defaultReminderSchedule ?? "",
   };
 }
 
@@ -98,6 +105,9 @@ function toOption(id: string, details: CustomerDetails): CustomerOption {
     name: details.name,
     currency: details.defaultCurrency,
     paymentTerms: String(details.defaultPaymentTerms),
+    taxRate: details.defaultTaxRate == null ? "" : String(details.defaultTaxRate),
+    language: details.defaultLanguage ?? "",
+    reminderSchedule: details.defaultReminderSchedule ?? "",
     billingAddress: [line1, line2, [city, region, postalCode].filter(Boolean).join(" "), country]
       .filter(Boolean)
       .join("\n"),

@@ -17,6 +17,9 @@ const input: FieldValues = {
   currency: "SGD",
   paymentTerms: "14",
   billingAddress: "1 Main St\nSingapore",
+  taxRate: "7.5",
+  language: "en",
+  reminderSchedule: "after-7",
 };
 
 beforeAll(async () => {
@@ -187,5 +190,45 @@ describe("invoice service", () => {
     expect(await service.hasInvoicesForCustomer("user-30", "e1")).toBe(true);
     expect(await service.hasInvoicesForCustomer("user-30", "e2")).toBe(false);
     expect(await service.hasInvoicesForCustomer("user-31", "e1")).toBe(false);
+  });
+  it("stores the tax rate, language and reminder schedule on the invoice, overridden per invoice", async () => {
+    const service = createInvoiceService(createInvoiceStore(db), owns);
+    const first = await service.create("user-20", input);
+    const second = await service.create("user-20", {
+      ...input,
+      taxRate: "0",
+      language: "",
+      reminderSchedule: "none",
+    });
+    expect(await db.collection("invoices").findOne({ ownerId: "user-20" })).toMatchObject({
+      taxRate: 7.5,
+      language: "en",
+      reminderSchedule: "after-7",
+    });
+    expect(await service.get("user-20", second.ok ? second.id : "")).toMatchObject({
+      taxRate: "0",
+      language: "",
+      reminderSchedule: "none",
+    });
+    expect(await service.get("user-20", first.ok ? first.id : "")).toMatchObject({ taxRate: "7.5" });
+  });
+
+  it("reads invoices saved before these fields existed as having none", async () => {
+    const service = createInvoiceService(createInvoiceStore(db), owns);
+    const { insertedId } = await db.collection("invoices").insertOne({
+      ownerId: "user-21",
+      status: "draft",
+      customerId: "cust-1",
+      currency: "SGD",
+      paymentTerms: 14,
+      billingAddress: "x",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    expect(await service.get("user-21", insertedId.toHexString())).toMatchObject({
+      taxRate: "",
+      language: "",
+      reminderSchedule: "",
+    });
   });
 });

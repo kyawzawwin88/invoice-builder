@@ -19,6 +19,27 @@ describe("CustomerForm", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("offers the tax rate, language and reminder schedule defaults, unset by default", () => {
+    const { rerender } = render(
+      <CustomerForm action={async () => undefined} initial={initial} submitLabel="Save" />,
+    );
+    expect((screen.getByLabelText("Default tax rate (%)") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Default language") as HTMLSelectElement).value).toBe("");
+    expect((screen.getByLabelText("Default reminder schedule") as HTMLSelectElement).value).toBe("");
+    expect(screen.getByRole("option", { name: "English" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "3 days after due" })).toBeTruthy();
+    rerender(
+      <CustomerForm
+        action={async () => undefined}
+        initial={{ ...initial, defaultTaxRate: "5", defaultLanguage: "en", defaultReminderSchedule: "on-due" }}
+        submitLabel="Save"
+      />,
+    );
+    expect((screen.getByLabelText("Default tax rate (%)") as HTMLInputElement).value).toBe("5");
+    expect((screen.getByLabelText("Default language") as HTMLSelectElement).value).toBe("en");
+    expect((screen.getByLabelText("Default reminder schedule") as HTMLSelectElement).value).toBe("on-due");
+  });
+
   it("shows errors beside fields and keeps the entered values", async () => {
     const action = vi.fn(async (_state: unknown, data: FormData) => ({
       values: { ...EMPTY_VALUES, name: String(data.get("name")) },
@@ -92,6 +113,9 @@ describe("CustomerForm", () => {
       currency: "EUR",
       paymentTerms: "30",
       billingAddress: "1 Main St",
+      taxRate: "",
+      language: "",
+      reminderSchedule: "",
     };
     render(
       <CustomerForm
@@ -112,7 +136,7 @@ describe("CustomerForm", () => {
       <CustomerForm
         action={async () => ({
           values: EMPTY_VALUES,
-          created: { id: "c1", name: "A", currency: "USD", paymentTerms: "30", billingAddress: "x" },
+          created: { id: "c1", name: "A", currency: "USD", paymentTerms: "30", billingAddress: "x", taxRate: "", language: "", reminderSchedule: "" },
         })}
         initial={EMPTY_VALUES}
         submitLabel="Add"

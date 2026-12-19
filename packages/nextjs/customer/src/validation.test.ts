@@ -20,6 +20,9 @@ const valid: FieldValues = {
   taxId: "GST-123",
   defaultCurrency: "SGD",
   defaultPaymentTerms: "14",
+  defaultTaxRate: "7.5",
+  defaultLanguage: "en",
+  defaultReminderSchedule: "after-7",
 };
 
 describe("readFields", () => {
@@ -53,8 +56,57 @@ describe("validateCustomer", () => {
         taxId: "GST-123",
         defaultCurrency: "SGD",
         defaultPaymentTerms: 14,
+        defaultTaxRate: 7.5,
+        defaultLanguage: "en",
+        defaultReminderSchedule: "after-7",
       },
     });
+  });
+
+  it("leaves blank tax rate, language and reminder schedule unset", () => {
+    const result = validateCustomer({
+      ...valid,
+      defaultTaxRate: " ",
+      defaultLanguage: "",
+      defaultReminderSchedule: "",
+    });
+    expect(result.ok && result.value).toMatchObject({
+      defaultTaxRate: null,
+      defaultLanguage: null,
+      defaultReminderSchedule: null,
+    });
+  });
+
+  it("accepts a tax rate from 0 to 100 with at most 2 decimals", () => {
+    for (const rate of ["0", "100", "100.00", "12.5", "0.05"]) {
+      const result = validateCustomer({ ...valid, defaultTaxRate: rate });
+      expect(result.ok && result.value.defaultTaxRate).toBe(Number(rate));
+    }
+  });
+
+  it("rejects a tax rate that is negative, over 100, too precise or not a number", () => {
+    for (const rate of ["-1", "100.01", "101", "1.234", "abc", ".5", "5.", "1e2"]) {
+      expect(validateCustomer({ ...valid, defaultTaxRate: rate })).toEqual({
+        ok: false,
+        errors: { defaultTaxRate: "Enter a percentage from 0 to 100 with at most 2 decimals" },
+      });
+    }
+  });
+
+  it("rejects a language or reminder schedule outside its list", () => {
+    expect(
+      validateCustomer({ ...valid, defaultLanguage: "xx", defaultReminderSchedule: "weekly" }),
+    ).toEqual({
+      ok: false,
+      errors: {
+        defaultLanguage: "Choose a language from the list",
+        defaultReminderSchedule: "Choose a reminder schedule from the list",
+      },
+    });
+    for (const schedule of ["none", "on-due", "after-3", "after-7", "after-14"]) {
+      const result = validateCustomer({ ...valid, defaultReminderSchedule: schedule });
+      expect(result.ok && result.value.defaultReminderSchedule).toBe(schedule);
+    }
   });
 
   it("requires name, billing email, address line 1 and country", () => {
