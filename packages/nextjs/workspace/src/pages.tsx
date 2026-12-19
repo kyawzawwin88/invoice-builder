@@ -5,10 +5,13 @@ import {
   buildCustomerList,
   parseListQuery,
   visibleCustomers,
+  workspaceTags,
 } from "@invoice-builder/nextjs-customer";
 import {
   CustomerDetail,
   ContactsSection,
+  NotesSection,
+  TagsSection,
   CustomerForm,
   CustomerList,
   EMPTY_VALUES as EMPTY_CUSTOMER,
@@ -84,6 +87,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
           total={visibleCustomers(customers, query).length}
           archivedCount={customers.filter((customer) => customer.archived).length}
           query={query}
+          tags={workspaceTags(customers)}
         />
       </AppShell>
     );
@@ -120,11 +124,13 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
     const user = await auth.requireSession();
     const { id } = await params;
     const service = await getCustomerService();
-    const [detail, contactData] = await Promise.all([
+    const [detail, contactData, internal, summaries] = await Promise.all([
       service.getDetail(user.userId, id),
       service.getContacts(user.userId, id),
+      service.getNotesAndTags(user.userId, id),
+      service.listSummaries(user.userId),
     ]);
-    if (!detail || !contactData) {
+    if (!detail || !contactData || !internal) {
       notFound();
     }
     const query = await searchParams;
@@ -148,6 +154,19 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
             saveAction={actions.saveContact.bind(null, id)}
             removeAction={actions.removeContact.bind(null, id)}
             removeRefused={query.contacts === "refused"}
+          />
+          <NotesSection
+            notes={internal.notes}
+            saveAction={actions.saveNote.bind(null, id)}
+            removeAction={actions.removeNote.bind(null, id)}
+            removeConflict={query.notes === "conflict"}
+          />
+          <TagsSection
+            tags={internal.tags}
+            suggestions={workspaceTags(summaries)}
+            addAction={actions.addTag.bind(null, id)}
+            removeAction={actions.removeTag.bind(null, id)}
+            removeConflict={query.tags === "conflict"}
           />
           <CustomerInvoices invoices={invoices} currency={detail.values.defaultCurrency} />
         </CustomerDetail>

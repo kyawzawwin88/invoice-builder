@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   getDetail: vi.fn(),
   getContacts: vi.fn(),
+  getNotesAndTags: vi.fn(),
   list: vi.fn(),
   listSummaries: vi.fn(),
   lastInvoiceDates: vi.fn(),
@@ -24,6 +25,7 @@ vi.mock("./services", () => ({
       get: mocks.get,
       getDetail: mocks.getDetail,
       getContacts: mocks.getContacts,
+      getNotesAndTags: mocks.getNotesAndTags,
       list: mocks.list,
       listSummaries: mocks.listSummaries,
     }),
@@ -97,6 +99,10 @@ export const createTestPages = (appId: Parameters<typeof createWorkspacePages>[0
       updateInvoice: bind("update"),
       saveContact: vi.fn(),
       removeContact: vi.fn(),
+      saveNote: vi.fn(),
+      removeNote: vi.fn(),
+      addTag: vi.fn(),
+      removeTag: vi.fn(),
       sendInvoiceEmail: bind("send"),
     } as never,
   });
@@ -112,5 +118,7 @@ beforeEach(() => {
     selectedApp: "freelancers",
   });
   mocks.list.mockResolvedValue(customers);
+  mocks.listSummaries.mockResolvedValue([]);
   mocks.getContacts.mockResolvedValue({ name: "Acme", billingEmail: "ap@acme.test", contacts: [] });
+  mocks.getNotesAndTags.mockResolvedValue({ notes: [], tags: [] });
 });

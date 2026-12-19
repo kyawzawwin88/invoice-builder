@@ -49,6 +49,22 @@ export async function removeContact(...args: Parameters<typeof actions.removeCon
   return actions.removeContact(...args);
 }
 
+export async function saveNote(...args: Parameters<typeof actions.saveNote>) {
+  return actions.saveNote(...args);
+}
+
+export async function removeNote(...args: Parameters<typeof actions.removeNote>) {
+  return actions.removeNote(...args);
+}
+
+export async function addTag(...args: Parameters<typeof actions.addTag>) {
+  return actions.addTag(...args);
+}
+
+export async function removeTag(...args: Parameters<typeof actions.removeTag>) {
+  return actions.removeTag(...args);
+}
+
 export async function sendInvoiceEmail(...args: Parameters<typeof actions.sendInvoiceEmail>) {
   return actions.sendInvoiceEmail(...args);
 }
