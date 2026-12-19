@@ -1,0 +1,62 @@
+import { MongoClient } from "mongodb";
+import {
+  createInvoiceService,
+  ownsNoCustomer,
+  type InvoiceService,
+  type OwnsCustomer,
+} from "./service";
+import { createInvoiceStore, type InvoiceStore } from "./store";
+
+export type InvoiceEnv = Readonly<Record<string, string | undefined>>;
+
+interface Runtime {
+  client: MongoClient;
+  store: InvoiceStore;
+}
+
+type Holder = Record<symbol, Promise<Runtime> | undefined>;
+
+/** An app's own database: invoices of one app are never stored in another app's data. */
+export function invoiceDbName(appId: string, env: InvoiceEnv): string {
+  return `${env.MONGODB_DB || "invoice_builder"}_${appId.replaceAll("-", "_")}`;
+}
+
+async function connect(appId: string, env: InvoiceEnv): Promise<Runtime> {
+  if (!env.MONGODB_URI) {
+    throw new Error("Missing required environment variable MONGODB_URI");
+  }
+  const client = await new MongoClient(env.MONGODB_URI).connect();
+  const store = createInvoiceStore(client.db(invoiceDbName(appId, env)));
+  return { client, store };
+}
+
+/**
+ * The invoice runtime of one app; the app id is injected, never hard-coded here. Writes need
+ * `ownsCustomer`, wired by the page layer because domains must not import each other; without
+ * it every customer is rejected.
+ */
+export function createInvoiceRuntime(appId: string, ownsCustomer: OwnsCustomer = ownsNoCustomer) {
+  const RUNTIME = Symbol.for(`invoice-builder.${appId}.invoice.runtime`);
+  const holder = globalThis as unknown as Holder;
+
+  return {
+    /** One MongoDB connection per server process, created on first use. */
+    async getInvoiceService(env: InvoiceEnv = process.env): Promise<InvoiceService> {
+      const pending = (holder[RUNTIME] ??= connect(appId, env));
+      try {
+        return createInvoiceService((await pending).store, ownsCustomer);
+      } catch (error) {
+        delete holder[RUNTIME];
+        throw error;
+      }
+    },
+
+    async closeInvoiceRuntime(): Promise<void> {
+      const pending = holder[RUNTIME];
+      delete holder[RUNTIME];
+      await (await pending)?.client.close();
+    },
+  };
+}
+
+export type InvoiceRuntime = ReturnType<typeof createInvoiceRuntime>;

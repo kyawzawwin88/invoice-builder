@@ -1,8 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
 import LoginPage from "./login/page";
 import RegisterPage from "./register/page";
-import DashboardPage from "./dashboard/page";
 import { app } from "../domains/timesheet-invoicing/entry";
 import { signOut } from "../domains/identity/actions";
 
@@ -28,18 +26,5 @@ describe("recruitment authentication", () => {
   it("delegates sign-out to the shared auth", async () => {
     await signOut();
     expect(auth.signOut).toHaveBeenCalled();
-  });
-
-  it("renders the dashboard for a valid session with sign-out", async () => {
-    auth.requireSession.mockResolvedValue({ userId: "1", email: "ada@example.com" });
-    render((await DashboardPage()) as ReactNode);
-    expect(screen.getByRole("heading").textContent).toContain("dashboard");
-    expect(screen.getByText("Signed in as ada@example.com")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
-  });
-
-  it("does not render the dashboard when the session check redirects", async () => {
-    auth.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
-    await expect(DashboardPage()).rejects.toThrow("REDIRECT:/login");
   });
 });

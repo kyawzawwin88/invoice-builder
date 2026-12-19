@@ -1,0 +1,49 @@
+import { createAuth } from "@invoice-builder/nextjs-auth";
+import { notFound, redirect } from "next/navigation";
+import type { InvoiceService } from "./service";
+import { readFields, type InvoiceFormState } from "./validation";
+
+/** Gets the app's invoice service; the actions never know which app they serve. */
+export type GetInvoiceService = () => Promise<InvoiceService>;
+
+/**
+ * Plain functions, not server actions: each app re-exports them from its own `"use server"`
+ * module so Next.js sees them as actions of that app.
+ */
+export function createInvoiceActions(getService: GetInvoiceService) {
+  const auth = createAuth();
+
+  async function createInvoice(
+    _state: InvoiceFormState,
+    formData: FormData,
+  ): Promise<InvoiceFormState> {
+    const user = await auth.requireSession();
+    const values = readFields(formData);
+    const result = await (await getService()).create(user.userId, values);
+    if (!result.ok) {
+      return { errors: result.errors, values };
+    }
+    redirect(`/invoices/${result.id}/edit`);
+  }
+
+  async function updateInvoice(
+    id: string,
+    _state: InvoiceFormState,
+    formData: FormData,
+  ): Promise<InvoiceFormState> {
+    const user = await auth.requireSession();
+    const values = readFields(formData);
+    const result = await (await getService()).update(user.userId, id, values);
+    if (result.ok) {
+      return { values, saved: true };
+    }
+    if ("notFound" in result) {
+      notFound();
+    }
+    return { errors: result.errors, values };
+  }
+
+  return { createInvoice, updateInvoice };
+}
+
+export type InvoiceActions = ReturnType<typeof createInvoiceActions>;
