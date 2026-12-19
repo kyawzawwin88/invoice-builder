@@ -1,0 +1,86 @@
+import { createCustomer, updateCustomer } from "./actions";
+import { EMPTY_VALUES } from "./validation";
+
+/** What `readFields` yields when only the name is submitted. */
+const submitted = (name: string) => ({ ...EMPTY_VALUES, name, defaultCurrency: "", defaultPaymentTerms: "" });
+
+const mocks = vi.hoisted(() => ({
+  requireSession: vi.fn(),
+  service: { create: vi.fn(), update: vi.fn() },
+}));
+
+vi.mock("../identity/auth", () => ({ auth: { requireSession: mocks.requireSession } }));
+vi.mock("./runtime", () => ({ getCustomerService: async () => mocks.service }));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Error(`REDIRECT:${to}`);
+  },
+  notFound: () => {
+    throw new Error("NOT_FOUND");
+  },
+}));
+
+function form(name: string) {
+  const data = new FormData();
+  data.set("name", name);
+  return data;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.requireSession.mockResolvedValue({ userId: "u1", email: "a@b.co" });
+});
+
+describe("createCustomer", () => {
+  it("creates for the signed-in user and redirects to the edit page", async () => {
+    mocks.service.create.mockResolvedValue({ ok: true, id: "abc" });
+    await expect(createCustomer(undefined, form("Acme"))).rejects.toThrow(
+      "REDIRECT:/customers/abc/edit",
+    );
+    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("Acme"));
+  });
+
+  it("returns errors and the entered values", async () => {
+    mocks.service.create.mockResolvedValue({ ok: false, errors: { name: "bad" } });
+    await expect(createCustomer(undefined, form("x"))).resolves.toEqual({
+      errors: { name: "bad" },
+      values: submitted("x"),
+    });
+  });
+
+  it("does nothing without a session", async () => {
+    mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
+    await expect(createCustomer(undefined, form("x"))).rejects.toThrow("REDIRECT:/login");
+    expect(mocks.service.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateCustomer", () => {
+  it("reports a saved edit with the saved values", async () => {
+    mocks.service.update.mockResolvedValue({ ok: true });
+    await expect(updateCustomer("abc", undefined, form("New"))).resolves.toEqual({
+      values: submitted("New"),
+      saved: true,
+    });
+    expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("New"));
+  });
+
+  it("returns errors and the entered values", async () => {
+    mocks.service.update.mockResolvedValue({ ok: false, errors: { name: "bad" } });
+    await expect(updateCustomer("abc", undefined, form("x"))).resolves.toEqual({
+      errors: { name: "bad" },
+      values: submitted("x"),
+    });
+  });
+
+  it("responds 404 when the customer is missing or not owned", async () => {
+    mocks.service.update.mockResolvedValue({ ok: false, notFound: true });
+    await expect(updateCustomer("abc", undefined, form("x"))).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("does nothing without a session", async () => {
+    mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
+    await expect(updateCustomer("abc", undefined, form("x"))).rejects.toThrow("REDIRECT:/login");
+    expect(mocks.service.update).not.toHaveBeenCalled();
+  });
+});

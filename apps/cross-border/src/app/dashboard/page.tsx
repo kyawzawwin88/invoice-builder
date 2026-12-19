@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AppShell } from "@invoice-builder/nextjs-app-shell";
 import { signOut } from "../../domains/identity/actions";
 import { auth } from "../../domains/identity/auth";
@@ -9,6 +10,9 @@ export default async function Page() {
     <AppShell appId={app.id}>
       <h1>{app.name} dashboard</h1>
       <p>Signed in as {user.email}</p>
+      <p>
+        <Link href="/customers/new">New customer</Link>
+      </p>
       <form action={signOut}>
         <button type="submit">Sign out</button>
       </form>

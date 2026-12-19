@@ -1,0 +1,41 @@
+"use server";
+
+import { notFound, redirect } from "next/navigation";
+import { auth } from "../identity/auth";
+import { getCustomerService } from "./runtime";
+import { readFields, type FieldErrors, type FieldValues } from "./validation";
+
+/** `values` echoes the submitted fields so the form keeps them; `saved` marks a successful edit. */
+export type CustomerFormState =
+  | { errors?: FieldErrors; values: FieldValues; saved?: boolean }
+  | undefined;
+
+export async function createCustomer(
+  _state: CustomerFormState,
+  formData: FormData,
+): Promise<CustomerFormState> {
+  const user = await auth.requireSession();
+  const values = readFields(formData);
+  const result = await (await getCustomerService()).create(user.userId, values);
+  if (!result.ok) {
+    return { errors: result.errors, values };
+  }
+  redirect(`/customers/${result.id}/edit`);
+}
+
+export async function updateCustomer(
+  id: string,
+  _state: CustomerFormState,
+  formData: FormData,
+): Promise<CustomerFormState> {
+  const user = await auth.requireSession();
+  const values = readFields(formData);
+  const result = await (await getCustomerService()).update(user.userId, id, values);
+  if (result.ok) {
+    return { values, saved: true };
+  }
+  if ("notFound" in result) {
+    notFound();
+  }
+  return { errors: result.errors, values };
+}

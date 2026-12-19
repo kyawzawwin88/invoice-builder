@@ -1,0 +1,93 @@
+"use client";
+
+import { useActionState } from "react";
+import type { CustomerFormState } from "./actions";
+import { CURRENCIES, LABELS, type FieldName, type FieldValues } from "./validation";
+
+interface CustomerFormProps {
+  action: (state: CustomerFormState, formData: FormData) => Promise<CustomerFormState>;
+  initial: FieldValues;
+  submitLabel: string;
+}
+
+const TEXT_FIELDS: { name: FieldName; type?: string; autoComplete?: string }[] = [
+  { name: "name", autoComplete: "organization" },
+  { name: "billingEmail", type: "email", autoComplete: "email" },
+  { name: "line1", autoComplete: "address-line1" },
+  { name: "line2", autoComplete: "address-line2" },
+  { name: "city", autoComplete: "address-level2" },
+  { name: "region", autoComplete: "address-level1" },
+  { name: "postalCode", autoComplete: "postal-code" },
+  { name: "country", autoComplete: "country-name" },
+  { name: "taxId" },
+];
+
+/** Generic customer form: it renders the fields and echoes server errors, and holds no rules. */
+export function CustomerForm({ action, initial, submitLabel }: CustomerFormProps) {
+  const [state, formAction, pending] = useActionState(action, undefined);
+  const values = state?.values ?? initial;
+  const errors = state?.errors ?? {};
+
+  function describe(name: FieldName) {
+    return errors[name] ? { "aria-invalid": true, "aria-describedby": `${name}-error` } : {};
+  }
+
+  function error(name: FieldName) {
+    return errors[name] ? (
+      <p id={`${name}-error`} role="alert">
+        {errors[name]}
+      </p>
+    ) : null;
+  }
+
+  return (
+    <form action={formAction} noValidate>
+      {TEXT_FIELDS.map(({ name, type = "text", autoComplete }) => (
+        <div key={name}>
+          <label htmlFor={name}>{LABELS[name]}</label>
+          <input
+            id={name}
+            name={name}
+            type={type}
+            autoComplete={autoComplete}
+            defaultValue={values[name]}
+            {...describe(name)}
+          />
+          {error(name)}
+        </div>
+      ))}
+      <div>
+        <label htmlFor="defaultCurrency">{LABELS.defaultCurrency}</label>
+        <select
+          id="defaultCurrency"
+          name="defaultCurrency"
+          defaultValue={values.defaultCurrency}
+          {...describe("defaultCurrency")}
+        >
+          {CURRENCIES.map((code) => (
+            <option key={code} value={code}>
+              {code}
+            </option>
+          ))}
+        </select>
+        {error("defaultCurrency")}
+      </div>
+      <div>
+        <label htmlFor="defaultPaymentTerms">{LABELS.defaultPaymentTerms}</label>
+        <input
+          id="defaultPaymentTerms"
+          name="defaultPaymentTerms"
+          type="text"
+          inputMode="numeric"
+          defaultValue={values.defaultPaymentTerms}
+          {...describe("defaultPaymentTerms")}
+        />
+        {error("defaultPaymentTerms")}
+      </div>
+      {state?.saved ? <p role="status">Customer saved</p> : null}
+      <button type="submit" disabled={pending}>
+        {submitLabel}
+      </button>
+    </form>
+  );
+}
