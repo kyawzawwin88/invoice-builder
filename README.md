@@ -64,6 +64,8 @@ Each app owns its invoices and data; shared packages carry only identity, settin
 
 `@invoice-builder/nextjs-auth` (`packages/nextjs/auth`) provides registration, sign-in, MongoDB-backed sessions, sign-out, and the route guard. Every app exposes `/login`, `/register`, and a guarded `/dashboard`. Copy `.env.example` to `.env` at the repository root and fill in the variables once; every app loads it (via `loadRootEnv` from `@invoice-builder/nextjs-auth/env` in its `next.config.ts`), and process env or an app-level `.env*` file takes precedence; the key values are generated with `openssl rand -base64 32`. Package tests start an in-memory MongoDB; offline, set `MONGOMS_VERSION` to a cached mongod version or `MONGOMS_SYSTEM_BINARY` to a local `mongod`. Decisions: `openspec/changes/add-authentication/design.md`.
 
+Every app has its own `customer` domain (`src/domains/customer`) with `/customers/new` and `/customers/[id]/edit`, both guarded by the session. Customers are stored per app in the MongoDB database `<MONGODB_DB>_<app id>`, collection `customers`, and belong to the user who created them. Decisions: `openspec/changes/add-customer-management/design.md`.
+
 ## Out of scope
 
 These are follow-up issues and have no dependencies in this repository yet: QStash, the Go worker and PDF generation, roles and per-app authorization rules beyond a valid session, invoices and invoice data, and selected-invoice migrations. DM Sans is named in the CSS but not bundled; the system sans-serif stack is the fallback.
