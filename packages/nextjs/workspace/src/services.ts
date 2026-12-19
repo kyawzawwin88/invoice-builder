@@ -1,6 +1,7 @@
 import { createCustomerRuntime } from "@invoice-builder/nextjs-customer";
 import { createNotifier } from "@invoice-builder/nextjs-notification";
 import { createInvoiceRuntime, type OwnsCustomer } from "@invoice-builder/nextjs-invoice";
+import { createStatementRuntime, type LoadSubject } from "@invoice-builder/nextjs-statement";
 
 /**
  * The customer and invoice services of one app. The domains must not import each other, so this
@@ -11,7 +12,33 @@ export function createWorkspaceServices(appId: string) {
   const ownsCustomer: OwnsCustomer = async (ownerId, customerId) =>
     (await (await customers.getCustomerService()).get(ownerId, customerId)) !== null;
   const invoices = createInvoiceRuntime(appId, ownsCustomer);
+  /**
+   * What a statement needs to know about a customer. A customer the owner does not own yields
+   * null, which is what keeps every statement action inside the owner's own customers. The
+   * recipient is the primary contact (the first contact sent invoices To), else the customer's own email.
+   */
+  const loadStatementSubject: LoadSubject = async (ownerId, customerId) => {
+    const customerService = await customers.getCustomerService();
+    const [detail, contactData] = await Promise.all([
+      customerService.getDetail(ownerId, customerId),
+      customerService.getContacts(ownerId, customerId),
+    ]);
+    if (!detail || !contactData) {
+      return null;
+    }
+    // Invoices store the lowercase hex id; the customer lookup accepts either case.
+    const rows = await (await invoices.getInvoiceService()).listForCustomer(ownerId, customerId.toLowerCase());
+    const primary = contactData.contacts.find((contact) => contact.recipient === "to");
+    return {
+      customerName: contactData.name,
+      currency: detail.values.defaultCurrency,
+      invoices: rows,
+      recipient: primary?.email || contactData.billingEmail || null,
+    };
+  };
+  const statements = createStatementRuntime(appId, loadStatementSubject);
   return {
+    getStatementService: statements.getStatementService,
     getCustomerService: customers.getCustomerService,
     getInvoiceService: invoices.getInvoiceService,
     /** Resolved on first send, so an app without email settings still runs everything else. */

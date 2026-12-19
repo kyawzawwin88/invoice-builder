@@ -31,6 +31,14 @@ describe("isStaticAsset", () => {
   });
 });
 
+describe("webhooks", () => {
+  it("lets signature-checked webhook deliveries through without a session lookup", async () => {
+    const response = await proxy(request("/api/webhooks/statements"));
+    expect(response.status).toBe(200);
+    expect(getService).not.toHaveBeenCalled();
+  });
+});
+
 describe("signed out", () => {
   it.each(["/", "/dashboard", "/customers/new", "/customers/abc"])(
     "redirects %s to /login without a session lookup",

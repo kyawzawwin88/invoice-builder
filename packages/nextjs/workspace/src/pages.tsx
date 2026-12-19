@@ -21,6 +21,7 @@ import {
   CustomerInvoices,
   EMPTY_VALUES as EMPTY_INVOICE,
 } from "@invoice-builder/nextjs-invoice/views";
+import { StatementPanel } from "@invoice-builder/nextjs-statement/views";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { WorkspaceActions } from "./actions";
@@ -45,7 +46,7 @@ export interface WorkspacePagesOptions {
 export function createWorkspacePages({ appId, actions, signOut }: WorkspacePagesOptions) {
   const auth = createAuth();
   const app = getApp(appId);
-  const { getCustomerService, getInvoiceService } = createWorkspaceServices(appId);
+  const { getCustomerService, getInvoiceService, getStatementService } = createWorkspaceServices(appId);
   // Authenticated pages only: login and register render AppShell without the side navigation.
   const sideNav = (current?: NavSection) => <SideNav current={current} signOut={signOut} />;
 
@@ -138,6 +139,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
     const invoices = await (
       await getInvoiceService()
     ).listForCustomer(user.userId, id.toLowerCase());
+    const statementPanel = await (await getStatementService()).panel(user.userId, id.toLowerCase());
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
         <CustomerDetail
@@ -169,6 +171,13 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
             removeConflict={query.tags === "conflict"}
           />
           <CustomerInvoices invoices={invoices} currency={detail.values.defaultCurrency} />
+          <StatementPanel
+            data={statementPanel}
+            generateAction={actions.generateStatement.bind(null, id)}
+            retryAction={actions.retryStatement.bind(null, id)}
+            sendAction={actions.sendStatement.bind(null, id)}
+            downloadHref={`/customers/${id}/statement/pdf`}
+          />
         </CustomerDetail>
       </AppShell>
     );

@@ -6,6 +6,7 @@ import {
   resolveRecipients,
 } from "@invoice-builder/nextjs-customer";
 import { createInvoiceActions } from "@invoice-builder/nextjs-invoice";
+import { createStatementActions } from "@invoice-builder/nextjs-statement";
 import { notFound, redirect } from "next/navigation";
 import { createWorkspaceServices } from "./services";
 
@@ -18,7 +19,7 @@ export type SendInvoiceEmailState = { sent: Recipients } | { error: string } | u
  */
 export function createWorkspaceActions(appId: string) {
   const auth = createAuth();
-  const { getCustomerService, getInvoiceService, getNotifier } = createWorkspaceServices(appId);
+  const { getCustomerService, getInvoiceService, getNotifier, getStatementService } = createWorkspaceServices(appId);
 
   /**
    * Customers and invoices are separate domains; this action ties them together.
@@ -93,6 +94,7 @@ export function createWorkspaceActions(appId: string) {
 
   return {
     ...createCustomerActions(getCustomerService),
+    ...createStatementActions(getStatementService, auth),
     ...createInvoiceActions(getInvoiceService),
     deleteCustomer,
     sendInvoiceEmail,

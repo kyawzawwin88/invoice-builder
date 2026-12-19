@@ -52,8 +52,12 @@ describe("repository architecture", () => {
     expect(manifestDependencies(repo)).toEqual([]);
   });
 
-  it("does not create a packages/go directory yet", () => {
-    expect(readdirSync(join(repo.root, "packages"))).toEqual(["nextjs"]);
+  it("groups packages by technical foundation, and keeps TypeScript out of packages/go", () => {
+    expect(readdirSync(join(repo.root, "packages"))).toEqual(["go", "nextjs"]);
+    const goSources = readdirSync(join(repo.root, "packages/go"), { recursive: true, encoding: "utf8" }).filter(
+      (file) => /\.(ts|tsx|js|jsx)$/.test(file) && !file.includes("node_modules"),
+    );
+    expect(goSources).toEqual([]);
   });
 });
 

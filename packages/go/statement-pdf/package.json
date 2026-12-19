@@ -1,0 +1,12 @@
+{
+  "name": "@invoice-builder/go-statement-pdf",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Go worker that renders customer statement PDFs. These scripts let turbo run the Go checks.",
+  "scripts": {
+    "dev": "go run .",
+    "lint": "go vet ./...",
+    "typecheck": "go build ./...",
+    "test": "go test -cover ./..."
+  }
+}

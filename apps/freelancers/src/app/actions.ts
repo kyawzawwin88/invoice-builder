@@ -68,3 +68,15 @@ export async function removeTag(...args: Parameters<typeof actions.removeTag>) {
 export async function sendInvoiceEmail(...args: Parameters<typeof actions.sendInvoiceEmail>) {
   return actions.sendInvoiceEmail(...args);
 }
+
+export async function generateStatement(...args: Parameters<typeof actions.generateStatement>) {
+  return actions.generateStatement(...args);
+}
+
+export async function retryStatement(...args: Parameters<typeof actions.retryStatement>) {
+  return actions.retryStatement(...args);
+}
+
+export async function sendStatement(...args: Parameters<typeof actions.sendStatement>) {
+  return actions.sendStatement(...args);
+}

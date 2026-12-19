@@ -23,6 +23,14 @@ export interface Totals {
   overdue: number;
 }
 
+/** Issued and unpaid: what a customer still owes. Drafts and paid invoices are not open. */
+export const OPEN_STATUSES: readonly InvoiceStatus[] = ["due-soon", "overdue"];
+
+/** The invoices a customer still owes for, in the order given. */
+export function openInvoicesOf<Row extends Pick<InvoiceRow, "status">>(rows: readonly Row[]): Row[] {
+  return rows.filter((row) => OPEN_STATUSES.includes(row.status));
+}
+
 function sum(rows: readonly InvoiceRow[], statuses: readonly InvoiceStatus[]): number {
   return rows.filter((row) => statuses.includes(row.status)).reduce((n, row) => n + row.amount, 0);
 }
@@ -30,7 +38,7 @@ function sum(rows: readonly InvoiceRow[], statuses: readonly InvoiceStatus[]): n
 /** Issued unpaid invoices are outstanding; those past due are also overdue. Drafts count toward neither. */
 export function totalsOf(rows: readonly InvoiceRow[]): Totals {
   return {
-    outstanding: sum(rows, ["due-soon", "overdue"]),
+    outstanding: sum(rows, OPEN_STATUSES),
     overdue: sum(rows, ["overdue"]),
   };
 }
