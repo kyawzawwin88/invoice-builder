@@ -1,1 +1,0 @@
-{"compilerOptions":{"jsx":"preserve","module":"esnext","moduleResolution":"bundler","strict":true},"include":["apps/*/next.config.ts","apps/*/src","packages/nextjs/*/src"]}
