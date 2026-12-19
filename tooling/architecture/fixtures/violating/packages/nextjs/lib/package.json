@@ -1,0 +1,4 @@
+{
+  "name": "@fixture/lib",
+  "devDependencies": { "@fixture/beta": "workspace:*" }
+}

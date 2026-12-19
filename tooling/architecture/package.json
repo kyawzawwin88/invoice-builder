@@ -1,0 +1,14 @@
+{
+  "name": "@invoice-builder/architecture",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "arch": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "archunit": "^2.5.5"
+  }
+}
