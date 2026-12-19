@@ -1,0 +1,111 @@
+// @vitest-environment node
+import { MongoClient, type Db } from "mongodb";
+import type { MongoMemoryServer } from "mongodb-memory-server";
+import { createInvoiceService } from "./service";
+import { createInvoiceStore } from "./store";
+import { startMongo } from "./test-support";
+import type { FieldValues } from "./validation";
+
+let server: MongoMemoryServer;
+let client: MongoClient;
+let db: Db;
+
+const input: FieldValues = {
+  customerId: "cust-1",
+  currency: "SGD",
+  paymentTerms: "14",
+  billingAddress: "1 Main St\nSingapore",
+};
+
+beforeAll(async () => {
+  server = await startMongo();
+  client = await new MongoClient(server.getUri()).connect();
+  db = client.db("invoice_test");
+});
+
+afterAll(async () => {
+  await client.close();
+  await server.stop();
+});
+
+describe("invoice service", () => {
+  it("creates a draft owned by the user and reads it back", async () => {
+    const at = new Date("2026-01-02T03:04:05Z");
+    const service = createInvoiceService(createInvoiceStore(db), () => at);
+    const created = await service.create("user-1", input);
+    expect(created.ok).toBe(true);
+    const id = created.ok ? created.id : "";
+
+    expect(await service.get("user-1", id)).toEqual(input);
+    expect(await db.collection("invoices").findOne({})).toMatchObject({
+      ownerId: "user-1",
+      status: "draft",
+      customerId: "cust-1",
+      paymentTerms: 14,
+      createdAt: at,
+      updatedAt: at,
+    });
+  });
+
+  it("returns field errors and stores nothing for invalid input", async () => {
+    const service = createInvoiceService(createInvoiceStore(db));
+    const before = await db.collection("invoices").countDocuments();
+    const bad = { ...input, customerId: "" };
+    expect(await service.create("user-1", bad)).toEqual({
+      ok: false,
+      errors: { customerId: "Choose a customer" },
+    });
+    expect(await db.collection("invoices").countDocuments()).toBe(before);
+    expect(await service.update("user-1", "x", bad)).toEqual({
+      ok: false,
+      errors: { customerId: "Choose a customer" },
+    });
+  });
+
+  it("updates fields, keeping owner and creation time, without touching the customer", async () => {
+    const created = new Date("2026-01-01T00:00:00Z");
+    const edited = new Date("2026-02-01T00:00:00Z");
+    let clock = created;
+    const service = createInvoiceService(createInvoiceStore(db), () => clock);
+    const result = await service.create("user-2", input);
+    const id = result.ok ? result.id : "";
+    clock = edited;
+
+    expect(await service.update("user-2", id, { ...input, currency: "EUR" })).toEqual({ ok: true });
+    expect((await service.get("user-2", id))?.currency).toBe("EUR");
+    expect(await db.collection("invoices").findOne({ ownerId: "user-2" })).toMatchObject({
+      createdAt: created,
+      updatedAt: edited,
+    });
+  });
+
+  it("treats another user's, unknown and malformed ids as not found", async () => {
+    const service = createInvoiceService(createInvoiceStore(db));
+    const result = await service.create("user-3", input);
+    const id = result.ok ? result.id : "";
+
+    expect(await service.get("someone-else", id)).toBeNull();
+    expect(await service.update("someone-else", id, { ...input, currency: "EUR" })).toEqual({
+      ok: false,
+      notFound: true,
+    });
+    expect((await service.get("user-3", id))?.currency).toBe("SGD");
+
+    const unknown = "0".repeat(24);
+    expect(await service.get("user-3", unknown)).toBeNull();
+    expect(await service.update("user-3", unknown, input)).toEqual({ ok: false, notFound: true });
+    expect(await service.get("user-3", "not-an-id")).toBeNull();
+    expect(await service.update("user-3", "not-an-id", input)).toEqual({
+      ok: false,
+      notFound: true,
+    });
+  });
+
+  it("uses the current time by default", async () => {
+    const service = createInvoiceService(createInvoiceStore(db));
+    const before = Date.now();
+    await service.create("user-4", input);
+    const stored = await db.collection("invoices").findOne({ ownerId: "user-4" });
+    expect(stored?.createdAt.getTime()).toBeGreaterThanOrEqual(before);
+  });
+});

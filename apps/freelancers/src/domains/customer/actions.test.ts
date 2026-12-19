@@ -1,4 +1,4 @@
-import { createCustomer, updateCustomer } from "./actions";
+import { addCustomerInline, createCustomer, updateCustomer } from "./actions";
 import { EMPTY_VALUES } from "./validation";
 
 /** What `readFields` yields when only the name is submitted. */
@@ -89,5 +89,31 @@ describe("updateCustomer", () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(updateCustomer("abc", undefined, form("x"))).rejects.toThrow("REDIRECT:/login");
     expect(mocks.service.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("addCustomerInline", () => {
+  it("creates for the signed-in user, stays on the page and reports the new customer", async () => {
+    const customer = { id: "abc", name: "Acme" };
+    mocks.service.create.mockResolvedValue({ ok: true, id: "abc", customer });
+    await expect(addCustomerInline(undefined, form("Acme"))).resolves.toEqual({
+      values: EMPTY_VALUES,
+      created: customer,
+    });
+    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("Acme"));
+  });
+
+  it("returns the same field errors as createCustomer, with the entered values", async () => {
+    mocks.service.create.mockResolvedValue({ ok: false, errors: { name: "bad" } });
+    await expect(addCustomerInline(undefined, form("x"))).resolves.toEqual({
+      errors: { name: "bad" },
+      values: submitted("x"),
+    });
+  });
+
+  it("does nothing without a session", async () => {
+    mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
+    await expect(addCustomerInline(undefined, form("x"))).rejects.toThrow("REDIRECT:/login");
+    expect(mocks.service.create).not.toHaveBeenCalled();
   });
 });

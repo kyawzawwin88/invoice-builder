@@ -1,13 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import type { CustomerFormState } from "./actions";
+import type { CustomerOption } from "./service";
 import { CURRENCIES, LABELS, type FieldName, type FieldValues } from "./validation";
 
 interface CustomerFormProps {
   action: (state: CustomerFormState, formData: FormData) => Promise<CustomerFormState>;
   initial: FieldValues;
   submitLabel: string;
+  /** Called once for each customer the action reports as created in place. */
+  onCreated?: (customer: CustomerOption) => void;
 }
 
 const TEXT_FIELDS: { name: FieldName; type?: string; autoComplete?: string }[] = [
@@ -23,8 +26,19 @@ const TEXT_FIELDS: { name: FieldName; type?: string; autoComplete?: string }[] =
 ];
 
 /** Generic customer form: it renders the fields and echoes server errors, and holds no rules. */
-export function CustomerForm({ action, initial, submitLabel }: Readonly<CustomerFormProps>) {
+export function CustomerForm({
+  action,
+  initial,
+  submitLabel,
+  onCreated,
+}: Readonly<CustomerFormProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
+  const created = state?.created;
+  useEffect(() => {
+    if (created) {
+      onCreated?.(created);
+    }
+  }, [created, onCreated]);
   const values = state?.values ?? initial;
   const errors = state?.errors ?? {};
 
@@ -88,6 +102,7 @@ export function CustomerForm({ action, initial, submitLabel }: Readonly<Customer
         </div>
       </div>
       {state?.saved ? <output>Customer saved</output> : null}
+      {created ? <output>Customer added</output> : null}
       <button type="submit" disabled={pending}>
         {submitLabel}
       </button>
