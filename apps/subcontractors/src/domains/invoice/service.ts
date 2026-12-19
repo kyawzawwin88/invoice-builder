@@ -7,6 +7,14 @@ export type UpdateResult =
   | { ok: false; errors: FieldErrors }
   | { ok: false; notFound: true };
 
+/** Whether the customer belongs to the owner; the route layer supplies it so domains stay independent. */
+export type OwnsCustomer = (ownerId: string, customerId: string) => Promise<boolean>;
+
+/** Fail-closed port: no customer is owned until a real check is wired in. */
+export const ownsNoCustomer: OwnsCustomer = async () => false;
+
+const NOT_OWNED: FieldErrors = { customerId: "Choose one of your customers" };
+
 export interface InvoiceService {
   create(ownerId: string, raw: FieldValues): Promise<CreateResult>;
   /** Creation date of each customer's most recent invoice, drafts included. */
@@ -17,6 +25,7 @@ export interface InvoiceService {
 
 export function createInvoiceService(
   store: InvoiceStore,
+  ownsCustomer: OwnsCustomer,
   now: () => Date = () => new Date(),
 ): InvoiceService {
   return {
@@ -24,6 +33,9 @@ export function createInvoiceService(
       const checked = validateInvoice(raw);
       if (!checked.ok) {
         return checked;
+      }
+      if (!(await ownsCustomer(ownerId, checked.value.customerId))) {
+        return { ok: false, errors: NOT_OWNED };
       }
       const at = now();
       const id = await store.insert({
@@ -58,6 +70,9 @@ export function createInvoiceService(
       const checked = validateInvoice(raw);
       if (!checked.ok) {
         return checked;
+      }
+      if (!(await ownsCustomer(ownerId, checked.value.customerId))) {
+        return { ok: false, errors: NOT_OWNED };
       }
       const found = await store.updateOwned(id, ownerId, checked.value, now());
       return found ? { ok: true } : { ok: false, notFound: true };

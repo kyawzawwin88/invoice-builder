@@ -14,6 +14,11 @@ export type FieldName = (typeof FIELD_NAMES)[number];
 export type FieldValues = Record<FieldName, string>;
 export type FieldErrors = Partial<Record<FieldName, string>>;
 
+/** `values` echoes the submitted fields so the editor keeps them; `saved` marks a successful save. */
+export type InvoiceFormState =
+  | { errors?: FieldErrors; values: FieldValues; saved?: boolean }
+  | undefined;
+
 /** A customer the invoice can copy from; the route layer supplies these. */
 export interface CustomerOption {
   id: string;

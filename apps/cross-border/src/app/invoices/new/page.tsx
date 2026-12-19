@@ -1,7 +1,7 @@
 import { AppShell } from "@invoice-builder/nextjs-app-shell";
 import { getCustomerService } from "../../../domains/customer/runtime";
 import { auth } from "../../../domains/identity/auth";
-import { createInvoice } from "../../../domains/invoice/actions";
+import { createInvoice } from "../actions";
 import { EMPTY_VALUES } from "../../../domains/invoice/validation";
 import { app } from "../../../domains/multi-currency-billing/entry";
 import { InvoiceEditorWithCustomers } from "../invoice-editor";
