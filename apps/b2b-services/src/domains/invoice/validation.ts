@@ -26,6 +26,8 @@ export interface CustomerOption {
   currency: string;
   paymentTerms: string;
   billingAddress: string;
+  /** True only for an archived customer an existing invoice still points at. */
+  archived?: boolean;
 }
 
 export interface InvoiceDetails {

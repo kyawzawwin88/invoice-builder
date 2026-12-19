@@ -95,7 +95,7 @@ describe("cross-border invoice pages", () => {
     mocks.getInvoice.mockResolvedValue({ customerId: "c1" });
     render((await EditPage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);
     expect(mocks.getInvoice).toHaveBeenCalledWith("u1", "abc");
-    expect(mocks.list).toHaveBeenCalledWith("u1");
+    expect(mocks.list).toHaveBeenCalledWith("u1", "c1");
     expect(screen.getByText("editor update:abc [c1] Acme,Beta Save draft")).toBeTruthy();
   });
 

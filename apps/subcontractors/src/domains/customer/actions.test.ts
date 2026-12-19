@@ -1,4 +1,10 @@
-import { addCustomerInline, createCustomer, updateCustomer } from "./actions";
+import {
+  addCustomerInline,
+  archiveCustomer,
+  createCustomer,
+  unarchiveCustomer,
+  updateCustomer,
+} from "./actions";
 import { EMPTY_VALUES } from "./validation";
 
 /** What `readFields` yields when only the name is submitted. */
@@ -11,7 +17,7 @@ const submitted = (name: string) => ({
 
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
-  service: { create: vi.fn(), update: vi.fn() },
+  service: { create: vi.fn(), update: vi.fn(), archive: vi.fn(), unarchive: vi.fn() },
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
@@ -115,5 +121,35 @@ describe("addCustomerInline", () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(addCustomerInline(undefined, form("x"))).rejects.toThrow("REDIRECT:/login");
     expect(mocks.service.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("archiveCustomer and unarchiveCustomer", () => {
+  it("archives for the signed-in user and returns to the detail page", async () => {
+    mocks.service.archive.mockResolvedValue(true);
+    await expect(archiveCustomer("abc")).rejects.toThrow("REDIRECT:/customers/abc");
+    expect(mocks.service.archive).toHaveBeenCalledWith("u1", "abc");
+    expect(mocks.service.unarchive).not.toHaveBeenCalled();
+  });
+
+  it("unarchives for the signed-in user and returns to the detail page", async () => {
+    mocks.service.unarchive.mockResolvedValue(true);
+    await expect(unarchiveCustomer("abc")).rejects.toThrow("REDIRECT:/customers/abc");
+    expect(mocks.service.unarchive).toHaveBeenCalledWith("u1", "abc");
+  });
+
+  it("responds 404 when the customer is missing or not owned", async () => {
+    mocks.service.archive.mockResolvedValue(false);
+    mocks.service.unarchive.mockResolvedValue(false);
+    await expect(archiveCustomer("abc")).rejects.toThrow("NOT_FOUND");
+    await expect(unarchiveCustomer("abc")).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("does nothing without a session", async () => {
+    mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
+    await expect(archiveCustomer("abc")).rejects.toThrow("REDIRECT:/login");
+    await expect(unarchiveCustomer("abc")).rejects.toThrow("REDIRECT:/login");
+    expect(mocks.service.archive).not.toHaveBeenCalled();
+    expect(mocks.service.unarchive).not.toHaveBeenCalled();
   });
 });

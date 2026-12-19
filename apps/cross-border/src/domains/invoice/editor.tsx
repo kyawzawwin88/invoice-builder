@@ -96,7 +96,7 @@ export function InvoiceEditor({
             <option value="">Select a customer</option>
             {customers.map((customer) => (
               <option key={customer.id} value={customer.id}>
-                {customer.name}
+                {customer.archived ? `${customer.name} (archived)` : customer.name}
               </option>
             ))}
           </select>

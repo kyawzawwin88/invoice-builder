@@ -22,6 +22,7 @@ export interface InvoiceService {
   lastInvoiceDates(ownerId: string): Promise<Map<string, Date>>;
   /** The owner's invoices for one customer, newest first. */
   listForCustomer(ownerId: string, customerId: string): Promise<InvoiceRow[]>;
+  hasInvoicesForCustomer(ownerId: string, customerId: string): Promise<boolean>;
   get(ownerId: string, id: string): Promise<FieldValues | null>;
   update(ownerId: string, id: string, raw: FieldValues): Promise<UpdateResult>;
 }
@@ -65,6 +66,8 @@ export function createInvoiceService(
         amount: 0,
       }));
     },
+
+    hasInvoicesForCustomer: (ownerId, customerId) => store.existsForCustomer(ownerId, customerId),
 
     async get(ownerId, id) {
       const doc = await store.findOwned(id, ownerId);

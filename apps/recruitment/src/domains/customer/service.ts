@@ -14,7 +14,18 @@ export interface CustomerOption {
   currency: string;
   paymentTerms: string;
   billingAddress: string;
+  /** True only for an archived customer an existing invoice still points at. */
+  archived?: boolean;
 }
+
+/** The customer's saved fields with its archive state, for the detail page. */
+export interface CustomerDetail {
+  values: FieldValues;
+  archived: boolean;
+}
+
+/** `hasInvoices` is supplied by the route layer so the customer domain never reads invoices. */
+export type RemoveResult = "deleted" | "notFound" | "hasInvoices";
 
 export type CreateResult =
   | { ok: true; id: string; customer: CustomerOption }
@@ -26,10 +37,34 @@ export type UpdateResult =
 
 export interface CustomerService {
   create(ownerId: string, raw: FieldValues): Promise<CreateResult>;
-  list(ownerId: string): Promise<CustomerOption[]>;
+  /** Active customers for a picker, plus `keepId` when that customer is archived. */
+  list(ownerId: string, keepId?: string): Promise<CustomerOption[]>;
+  /** Every customer, archived ones flagged; the list page decides what to show. */
   listSummaries(ownerId: string): Promise<CustomerSummary[]>;
   get(ownerId: string, id: string): Promise<FieldValues | null>;
+  getDetail(ownerId: string, id: string): Promise<CustomerDetail | null>;
+  /** False when the owner has no such customer. */
+  archive(ownerId: string, id: string): Promise<boolean>;
+  unarchive(ownerId: string, id: string): Promise<boolean>;
+  remove(ownerId: string, id: string, hasInvoices: () => Promise<boolean>): Promise<RemoveResult>;
   update(ownerId: string, id: string, raw: FieldValues): Promise<UpdateResult>;
+}
+
+function toValues(doc: CustomerDetails): FieldValues {
+  const { billingAddress: a } = doc;
+  return {
+    name: doc.name,
+    billingEmail: doc.billingEmail,
+    line1: a.line1,
+    line2: a.line2,
+    city: a.city,
+    region: a.region,
+    postalCode: a.postalCode,
+    country: a.country,
+    taxId: doc.taxId,
+    defaultCurrency: doc.defaultCurrency,
+    defaultPaymentTerms: String(doc.defaultPaymentTerms),
+  };
 }
 
 function toOption(id: string, details: CustomerDetails): CustomerOption {
@@ -60,9 +95,14 @@ export function createCustomerService(
       return { ok: true, id, customer: toOption(id, checked.value) };
     },
 
-    async list(ownerId) {
+    async list(ownerId, keepId) {
       const docs = await store.listOwned(ownerId);
-      return docs.map((doc) => toOption(doc._id.toHexString(), doc));
+      return docs
+        .filter((doc) => !doc.archivedAt || doc._id.toHexString() === keepId?.toLowerCase())
+        .map((doc) => ({
+          ...toOption(doc._id.toHexString(), doc),
+          ...(doc.archivedAt ? { archived: true } : {}),
+        }));
     },
 
     async listSummaries(ownerId) {
@@ -72,6 +112,7 @@ export function createCustomerService(
         name: doc.name,
         billingEmail: doc.billingEmail,
         currency: doc.defaultCurrency,
+        archived: Boolean(doc.archivedAt),
       }));
     },
 
@@ -80,20 +121,12 @@ export function createCustomerService(
       if (!doc) {
         return null;
       }
-      const { billingAddress: a } = doc;
-      return {
-        name: doc.name,
-        billingEmail: doc.billingEmail,
-        line1: a.line1,
-        line2: a.line2,
-        city: a.city,
-        region: a.region,
-        postalCode: a.postalCode,
-        country: a.country,
-        taxId: doc.taxId,
-        defaultCurrency: doc.defaultCurrency,
-        defaultPaymentTerms: String(doc.defaultPaymentTerms),
-      };
+      return toValues(doc);
+    },
+
+    async getDetail(ownerId, id) {
+      const doc = await store.findOwned(id, ownerId);
+      return doc ? { values: toValues(doc), archived: Boolean(doc.archivedAt) } : null;
     },
 
     async update(ownerId, id, raw) {
@@ -103,6 +136,23 @@ export function createCustomerService(
       }
       const found = await store.updateOwned(id, ownerId, checked.value, now());
       return found ? { ok: true } : { ok: false, notFound: true };
+    },
+
+    archive(ownerId, id) {
+      const at = now();
+      return store.setArchivedOwned(id, ownerId, at, at);
+    },
+
+    unarchive: (ownerId, id) => store.setArchivedOwned(id, ownerId, null, now()),
+
+    async remove(ownerId, id, hasInvoices) {
+      if (!(await store.findOwned(id, ownerId))) {
+        return "notFound";
+      }
+      if (await hasInvoices()) {
+        return "hasInvoices";
+      }
+      return (await store.deleteOwned(id, ownerId)) ? "deleted" : "notFound";
     },
   };
 }

@@ -38,6 +38,10 @@ export function createInvoiceStore(db: Db) {
         .toArray()) as InvoiceDoc[];
     },
 
+    async existsForCustomer(ownerId: string, customerId: string): Promise<boolean> {
+      return (await invoices.countDocuments({ ownerId, customerId }, { limit: 1 })) > 0;
+    },
+
     /** Creation time of the newest invoice per customer, for this owner only. */
     async lastCreatedByCustomer(ownerId: string): Promise<{ customerId: string; createdAt: Date }[]> {
       const groups = await invoices

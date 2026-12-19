@@ -17,6 +17,8 @@ interface CustomerListProps {
   rows: readonly CustomerRow[];
   /** How many customers the user has before searching. */
   total: number;
+  /** How many archived customers exist, shown or not. */
+  archivedCount: number;
   query: ListQuery;
 }
 
@@ -59,8 +61,19 @@ function SortLinks({ query }: Readonly<{ query: ListQuery }>) {
   );
 }
 
+function ArchivedToggle({ query }: Readonly<{ query: ListQuery }>) {
+  return (
+    <p>
+      <a href={listHref({ ...query, archived: !query.archived })}>
+        {query.archived ? "Hide archived" : "Show archived"}
+      </a>
+    </p>
+  );
+}
+
 /** Presentational customer list: it renders what the route composed and holds no rules. */
-export function CustomerList({ rows, total, query }: Readonly<CustomerListProps>) {
+export function CustomerList({ rows, total, archivedCount, query }: Readonly<CustomerListProps>) {
+  const toggle = archivedCount > 0 || query.archived ? <ArchivedToggle query={query} /> : null;
   if (total === 0) {
     return (
       <section className="ib-empty">
@@ -69,6 +82,7 @@ export function CustomerList({ rows, total, query }: Readonly<CustomerListProps>
         <p>
           <a href="/customers/new">Add your first customer</a>
         </p>
+        {toggle}
       </section>
     );
   }
@@ -86,9 +100,11 @@ export function CustomerList({ rows, total, query }: Readonly<CustomerListProps>
         />
         <input type="hidden" name="sort" value={query.sort} />
         <input type="hidden" name="dir" value={query.dir} />
+        {query.archived ? <input type="hidden" name="archived" value="1" /> : null}
         <button type="submit">Search</button>
       </form>
       <SortLinks query={query} />
+      {toggle}
       {rows.length === 0 ? (
         <section className="ib-empty">
           <h2>No customers match your search</h2>
@@ -121,6 +137,7 @@ export function CustomerList({ rows, total, query }: Readonly<CustomerListProps>
               <tr key={row.id}>
                 <th scope="row" data-label="Name">
                   <a href={`/customers/${row.id}`}>{row.name}</a>
+                  {row.archived ? <span className="ib-badge ib-badge--neutral">Archived</span> : null}
                 </th>
                 <td data-label="Email">{row.billingEmail}</td>
                 <td data-label="Outstanding">{formatAmount(row.outstanding, row.currency)}</td>

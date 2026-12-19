@@ -7,6 +7,8 @@ export interface ListQuery {
   q: string;
   sort: SortKey;
   dir: SortDir;
+  /** Include archived customers; they are hidden unless the URL asks for them. */
+  archived: boolean;
 }
 
 export const MAX_SEARCH_LENGTH = 100;
@@ -17,6 +19,7 @@ export interface CustomerSummary {
   name: string;
   billingEmail: string;
   currency: string;
+  archived?: boolean;
 }
 
 export interface CustomerRow extends CustomerSummary {
@@ -39,6 +42,7 @@ export function parseListQuery(params: Readonly<Record<string, Param>>): ListQue
     q: (first(params.q) ?? "").trim().slice(0, MAX_SEARCH_LENGTH),
     sort: SORT_KEYS.find((key) => key === sort) ?? "name",
     dir: first(params.dir) === "desc" ? "desc" : "asc",
+    archived: first(params.archived) === "1",
   };
 }
 
@@ -83,12 +87,21 @@ export function sortRows(rows: readonly CustomerRow[], sort: SortKey, dir: SortD
   });
 }
 
+/** Archived customers are left out unless the query asks for them. */
+export function visibleCustomers(
+  customers: readonly CustomerSummary[],
+  query: ListQuery,
+): CustomerSummary[] {
+  return customers.filter((customer) => query.archived || !customer.archived);
+}
+
 export function buildCustomerList(
   customers: readonly CustomerSummary[],
   lastInvoices: ReadonlyMap<string, Date>,
   query: ListQuery,
 ): CustomerRow[] {
-  return sortRows(searchRows(toRows(customers, lastInvoices), query.q), query.sort, query.dir);
+  const visible = visibleCustomers(customers, query);
+  return sortRows(searchRows(toRows(visible, lastInvoices), query.q), query.sort, query.dir);
 }
 
 export function formatAmount(amount: number, currency: string): string {
@@ -107,5 +120,8 @@ export function listHref(query: ListQuery): string {
   }
   params.set("sort", query.sort);
   params.set("dir", query.dir);
+  if (query.archived) {
+    params.set("archived", "1");
+  }
   return `/customers?${params.toString()}`;
 }

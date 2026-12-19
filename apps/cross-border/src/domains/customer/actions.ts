@@ -43,6 +43,23 @@ export async function addCustomerInline(
   return { values: EMPTY_VALUES, created: result.customer };
 }
 
+async function setArchived(id: string, archived: boolean): Promise<never> {
+  const user = await auth.requireSession();
+  const service = await getCustomerService();
+  const found = archived
+    ? await service.archive(user.userId, id)
+    : await service.unarchive(user.userId, id);
+  return found ? redirect(`/customers/${id}`) : notFound();
+}
+
+export async function archiveCustomer(id: string): Promise<never> {
+  return setArchived(id, true);
+}
+
+export async function unarchiveCustomer(id: string): Promise<never> {
+  return setArchived(id, false);
+}
+
 export async function updateCustomer(
   id: string,
   _state: CustomerFormState,
