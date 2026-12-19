@@ -14,7 +14,7 @@
 
 ## Decisions
 
-1. **pnpm workspaces + Turborepo.** `packageManager` is pinned in the root `package.json`, `engines.node` is `>=24`, and `pnpm-lock.yaml` is committed. The reproducible install is `pnpm install --frozen-lockfile`.
+1. **pnpm workspaces + Turborepo.** `packageManager` is pinned in the root `package.json`, `engines.node` is `>=24`, and `pnpm-lock.yaml` is committed. The reproducible install is `pnpm install --frozen-lockfile`. The test environment uses jsdom 29.1.x, the newest jsdom whose `engines` accept every Node 24 release (jsdom 30+ requires Node 24.15 or newer).
 2. **Six apps, fixed ports.** Each app is a Next.js App Router, TypeScript app named `@invoice-builder/<dir>`:
 
    | Directory | Port | Primary use case |
@@ -26,8 +26,8 @@
    | `apps/subcontractors` | 3005 | Progress billing and outstanding payments |
    | `apps/cross-border` | 3006 | Multi-currency billing |
 
-   Each app has `src/app/layout.tsx` and `src/app/page.tsx` only. No speculative domain code and no invoice data.
-3. **One shared runtime package.** `packages/nextjs/app-shell` (`@invoice-builder/nextjs-app-shell`) holds the app catalog (id, name, audience, primary use case, base URL from `NEXT_PUBLIC_<APP>_URL`, defaulting to `http://localhost:<port>`) and an accessible `AppShell` app switcher. The switcher is a `nav` landmark with an accessible name, the active app carries `aria-current="page"`, and it is rendered at the same position in every app. It is styled with DESIGN.md tokens exposed as CSS variables. The package ships TypeScript source and is consumed through `transpilePackages`.
+   Each app has `src/app/layout.tsx`, `src/app/page.tsx`, and one domain folder `src/domains/<workflow>/` (for example `recurring-invoicing`) holding `entry.tsx`, which exports the app's catalog entry and the entry-page content (`h1` and use case). The page and layout compose it. No other domain code and no invoice data.
+3. **One shared runtime package.** `packages/nextjs/app-shell` (`@invoice-builder/nextjs-app-shell`) holds the app catalog (id, name, primary use case, port, base URL from `NEXT_PUBLIC_<APP>_URL`, defaulting to `http://localhost:<port>`) and an accessible `AppShell` app switcher. The catalog `name` is the audience label (for example "Small businesses"); there is no separate audience field. The switcher is a `nav` landmark with an accessible name, the active app carries `aria-current="page"`, and it is rendered at the same position in every app. It is styled with DESIGN.md tokens exposed as CSS variables. The package ships TypeScript source and is consumed through `transpilePackages`.
 4. **Tooling configuration.** The base `tsconfig` and ESLint flat config live at the repo root as `tsconfig.base.json` and `eslint.config.mjs`, with a minimal per-workspace `tsconfig.json`. A separate config package was rejected as unnecessary indirection for one shared config.
 5. **Lint and types.** ESLint 9 flat config with `eslint-config-next` and `typescript-eslint`, run with `--max-warnings=0`. `tsc --noEmit` runs as `typecheck`. TypeScript is pinned to 5.x because `typescript-eslint` and `eslint-config-next` do not yet support 7.
 6. **Unit tests.** Vitest, Testing Library, jsdom, and v8 coverage with 100% thresholds for lines, branches, functions, and statements in every workspace that has source. Only these are excluded from coverage: config files (`*.config.*`, not source behaviour) and Next generated files (`next-env.d.ts`, `.next/`). Pure type declaration files are excluded because they contain no executable code.
