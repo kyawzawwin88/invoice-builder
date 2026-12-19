@@ -1,5 +1,6 @@
 import { ObjectId, type Db } from "mongodb";
 import type { Contact } from "./contacts";
+import type { Note } from "./notes-tags";
 import type { CustomerDetails } from "./validation";
 
 export interface CustomerDoc extends CustomerDetails {
@@ -7,6 +8,10 @@ export interface CustomerDoc extends CustomerDetails {
   ownerId: string;
   /** Absent on customers saved before contacts existed: read as none. */
   contacts?: Contact[];
+  /** Internal only; absent on customers saved before notes existed. */
+  notes?: Note[];
+  /** Internal only; absent on customers saved before tags existed. */
+  tags?: string[];
   /** Set while the customer is archived; a missing value means active. */
   archivedAt?: Date;
   createdAt: Date;
@@ -20,6 +25,20 @@ const OBJECT_ID = /^[0-9a-f]{24}$/i;
 /** Every read and write is scoped to the owner, so another user's customer looks missing. */
 export function createCustomerStore(db: Db) {
   const customers = db.collection<NewCustomerDoc>("customers");
+
+  async function setGuarded(
+    id: string,
+    ownerId: string,
+    fields: Pick<CustomerDoc, "contacts"> | Pick<CustomerDoc, "notes"> | Pick<CustomerDoc, "tags">,
+    seenUpdatedAt: Date,
+    updatedAt: Date,
+  ): Promise<boolean> {
+    const result = await customers.updateOne(
+      { _id: new ObjectId(id), ownerId, updatedAt: seenUpdatedAt },
+      { $set: { ...fields, updatedAt } },
+    );
+    return result.matchedCount === 1;
+  }
 
   return {
     async insert(doc: NewCustomerDoc): Promise<string> {
@@ -62,18 +81,36 @@ export function createCustomerStore(db: Db) {
      * Replaces the contacts only if the customer is unchanged since `seenUpdatedAt`, so two
      * overlapping edits cannot silently drop one; false when it changed. `id` came from `findOwned`.
      */
-    async setContactsOwned(
+    setContactsOwned(
       id: string,
       ownerId: string,
       contacts: Contact[],
       seenUpdatedAt: Date,
       updatedAt: Date,
     ): Promise<boolean> {
-      const result = await customers.updateOne(
-        { _id: new ObjectId(id), ownerId, updatedAt: seenUpdatedAt },
-        { $set: { contacts, updatedAt } },
-      );
-      return result.matchedCount === 1;
+      return setGuarded(id, ownerId, { contacts }, seenUpdatedAt, updatedAt);
+    },
+
+    /** Same guard as `setContactsOwned`, for the customer's notes. */
+    setNotesOwned(
+      id: string,
+      ownerId: string,
+      notes: Note[],
+      seenUpdatedAt: Date,
+      updatedAt: Date,
+    ): Promise<boolean> {
+      return setGuarded(id, ownerId, { notes }, seenUpdatedAt, updatedAt);
+    },
+
+    /** Same guard as `setContactsOwned`, for the customer's tags. */
+    setTagsOwned(
+      id: string,
+      ownerId: string,
+      tags: string[],
+      seenUpdatedAt: Date,
+      updatedAt: Date,
+    ): Promise<boolean> {
+      return setGuarded(id, ownerId, { tags }, seenUpdatedAt, updatedAt);
     },
 
     /** Archives with a timestamp, or unarchives with `null`; false when the owner has no such customer. */

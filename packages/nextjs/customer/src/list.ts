@@ -1,3 +1,5 @@
+import { hasTag, MAX_TAG_LENGTH } from "./notes-tags";
+
 export const SORT_KEYS = ["name", "outstanding", "lastInvoice"] as const;
 
 export type SortKey = (typeof SORT_KEYS)[number];
@@ -9,6 +11,8 @@ export interface ListQuery {
   dir: SortDir;
   /** Include archived customers; they are hidden unless the URL asks for them. */
   archived: boolean;
+  /** Only customers with this tag, ignoring case; empty means no tag filter. */
+  tag?: string;
 }
 
 export const MAX_SEARCH_LENGTH = 100;
@@ -20,6 +24,8 @@ export interface CustomerSummary {
   billingEmail: string;
   currency: string;
   archived?: boolean;
+  /** Internal labels; shown on the list and used to filter it, never on invoices. */
+  tags?: string[];
 }
 
 export interface CustomerRow extends CustomerSummary {
@@ -43,6 +49,7 @@ export function parseListQuery(params: Readonly<Record<string, Param>>): ListQue
     sort: SORT_KEYS.find((key) => key === sort) ?? "name",
     dir: first(params.dir) === "desc" ? "desc" : "asc",
     archived: first(params.archived) === "1",
+    tag: (first(params.tag) ?? "").trim().slice(0, MAX_TAG_LENGTH),
   };
 }
 
@@ -95,13 +102,19 @@ export function visibleCustomers(
   return customers.filter((customer) => query.archived || !customer.archived);
 }
 
+/** Customers carrying `tag`, ignoring case; no tag keeps everyone. */
+export function filterByTag<T extends { tags?: readonly string[] }>(rows: readonly T[], tag = ""): T[] {
+  return tag ? rows.filter((row) => hasTag(row.tags, tag)) : [...rows];
+}
+
 export function buildCustomerList(
   customers: readonly CustomerSummary[],
   lastInvoices: ReadonlyMap<string, Date>,
   query: ListQuery,
 ): CustomerRow[] {
   const visible = visibleCustomers(customers, query);
-  return sortRows(searchRows(toRows(visible, lastInvoices), query.q), query.sort, query.dir);
+  const searched = searchRows(toRows(filterByTag(visible, query.tag), lastInvoices), query.q);
+  return sortRows(searched, query.sort, query.dir);
 }
 
 export function formatAmount(amount: number, currency: string): string {
@@ -122,6 +135,9 @@ export function listHref(query: ListQuery): string {
   params.set("dir", query.dir);
   if (query.archived) {
     params.set("archived", "1");
+  }
+  if (query.tag) {
+    params.set("tag", query.tag);
   }
   return `/customers?${params.toString()}`;
 }

@@ -1,7 +1,8 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { notFound, redirect } from "next/navigation";
 import { readContactFields, type ContactErrors, type ContactValues } from "./contacts";
-import type { CustomerOption, CustomerService } from "./service";
+import { readTextField } from "./notes-tags";
+import type { CustomerOption, CustomerService, TextResult } from "./service";
 import {
   mapRows,
   readImportFile,
@@ -24,6 +25,9 @@ export type CustomerFormState =
 export type ContactFormState =
   | { errors?: ContactErrors; values: ContactValues; saved?: boolean }
   | undefined;
+
+/** A note or tag form: `error` sits beside the field, `value` echoes what was typed, `saved` marks success. */
+export type TextFormState = { error?: string; value: string; saved?: boolean } | undefined;
 
 /** Where the CSV import stands; the file text travels in `csv` so no step trusts an earlier one. */
 export type ImportState =
@@ -144,6 +148,65 @@ export function createCustomerActions(getService: GetCustomerService) {
     return "notFound" in result ? notFound() : redirect(`/customers/${customerId}?contacts=refused`);
   }
 
+  /** Shared by notes and tags: stay on the page with the result, or leave it when the customer is gone. */
+  function textState(result: TextResult, value: string, clear: boolean): TextFormState {
+    if (result.ok) {
+      return { value: clear ? "" : value, saved: true };
+    }
+    return "notFound" in result ? notFound() : { error: result.error, value };
+  }
+
+  /** Where a removal goes: back to the page, or back with a notice when the customer changed meanwhile. */
+  function afterRemoval(result: TextResult, customerId: string, notice: "notes" | "tags"): never {
+    if (result.ok) {
+      return redirect(`/customers/${customerId}`);
+    }
+    return "notFound" in result ? notFound() : redirect(`/customers/${customerId}?${notice}=conflict`);
+  }
+
+  /** Adds a note, or edits the one in the `noteId` field. */
+  async function saveNote(
+    customerId: string,
+    _state: TextFormState,
+    formData: FormData,
+  ): Promise<TextFormState> {
+    const user = await auth.requireSession();
+    const text = readTextField(formData, "text");
+    const noteId = readTextField(formData, "noteId");
+    const result = await (
+      await getService()
+    ).saveNote(user.userId, customerId, noteId || null, text);
+    return textState(result, text, !noteId);
+  }
+
+  async function removeNote(customerId: string, noteId: string): Promise<never> {
+    const user = await auth.requireSession();
+    return afterRemoval(
+      await (await getService()).removeNote(user.userId, customerId, noteId),
+      customerId,
+      "notes",
+    );
+  }
+
+  async function addTag(
+    customerId: string,
+    _state: TextFormState,
+    formData: FormData,
+  ): Promise<TextFormState> {
+    const user = await auth.requireSession();
+    const tag = readTextField(formData, "tag");
+    return textState(await (await getService()).addTag(user.userId, customerId, tag), tag, true);
+  }
+
+  async function removeTag(customerId: string, tag: string): Promise<never> {
+    const user = await auth.requireSession();
+    return afterRemoval(
+      await (await getService()).removeTag(user.userId, customerId, tag),
+      customerId,
+      "tags",
+    );
+  }
+
   /** Upload, map, preview, then import: the same service rules as `createCustomer` for every row. */
   async function importCustomers(_state: ImportState, formData: FormData): Promise<ImportState> {
     const user = await auth.requireSession();
@@ -190,6 +253,10 @@ export function createCustomerActions(getService: GetCustomerService) {
     updateCustomer,
     saveContact,
     removeContact,
+    saveNote,
+    removeNote,
+    addTag,
+    removeTag,
   };
 }
 

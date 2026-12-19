@@ -139,7 +139,7 @@ describe("customer service", () => {
     await service.create("user-8", { ...input, name: "Mine", billingEmail: "mine@acme.test" });
     await service.create("user-9", { ...input, name: "Theirs" });
     expect(await service.listSummaries("user-8")).toEqual([
-      { id: expect.any(String), name: "Mine", billingEmail: "mine@acme.test", currency: "SGD", archived: false },
+      { id: expect.any(String), name: "Mine", billingEmail: "mine@acme.test", currency: "SGD", archived: false, tags: [] },
     ]);
     expect(await service.listSummaries("nobody")).toEqual([]);
   });

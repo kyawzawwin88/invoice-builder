@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@invoice-builder/nextjs-workspace", () => {
-  for (const name of ['createCustomer', 'importCustomers', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'sendInvoiceEmail']) {
+  for (const name of ['createCustomer', 'importCustomers', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail']) {
     mocks.actions[name] = vi.fn(async (...args: unknown[]) => `${name}:${args.join(",")}`);
   }
   for (const name of ['DashboardPage', 'CustomersPage', 'ImportCustomersPage', 'NewCustomerPage', 'CustomerDetailPage', 'EditCustomerPage', 'NewInvoicePage', 'EditInvoicePage']) {
@@ -52,7 +52,7 @@ describe("subcontractors workspace wiring", () => {
   });
 
   it("delegates every server action to the shared workspace actions", async () => {
-    for (const name of ['createCustomer', 'importCustomers', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'sendInvoiceEmail'] as const) {
+    for (const name of ['createCustomer', 'importCustomers', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail'] as const) {
       await expect((appActions[name] as (...args: unknown[]) => Promise<string>)("a", "b")).resolves.toBe(`${name}:a,b`);
     }
   });

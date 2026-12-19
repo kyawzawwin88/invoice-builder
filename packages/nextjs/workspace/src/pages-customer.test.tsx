@@ -82,6 +82,49 @@ describe("workspace customer pages", () => {
     expect(screen.getByRole("alert").textContent).toMatch(/at least one contact as To/);
   });
 
+  it("shows notes and tags with tag suggestions from the owner's customers, and flags conflicts", async () => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.listForCustomer.mockResolvedValue([]);
+    mocks.getNotesAndTags.mockResolvedValue({
+      notes: [{ id: "n1", text: "Net 45", createdAt: new Date("2026-03-01T00:00:00Z"), updatedAt: new Date("2026-03-01T00:00:00Z") }],
+      tags: ["VIP"],
+    });
+    mocks.listSummaries.mockResolvedValue([{ id: "9", name: "Other", billingEmail: "o@x.test", currency: "USD", tags: ["Late", "vip"] }]);
+    const { container } = render(
+      (await pages.CustomerDetailPage({
+        params: Promise.resolve({ id: "abc" }),
+        searchParams: Promise.resolve({ notes: "conflict", tags: "conflict" }),
+      })) as ReactNode,
+    );
+    expect(mocks.getNotesAndTags).toHaveBeenCalledWith("u1", "abc");
+    expect(mocks.listSummaries).toHaveBeenCalledWith("u1");
+    expect(screen.getAllByText("Net 45").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "VIP" })).toBeTruthy();
+    expect(Array.from(container.querySelectorAll("#new-tag-tag-list option")).map((o) => o.getAttribute("value"))).toEqual(["Late"]);
+    expect(screen.getAllByRole("alert")).toHaveLength(2);
+  });
+
+  it("filters the list by tag from the URL and offers the workspace's tags", async () => {
+    mocks.listSummaries.mockResolvedValue([
+      { id: "1", name: "Acme", billingEmail: "a@acme.test", currency: "USD", tags: ["VIP"] },
+      { id: "2", name: "Beta", billingEmail: "b@beta.test", currency: "EUR", tags: ["Late"] },
+    ]);
+    mocks.lastInvoiceDates.mockResolvedValue(new Map());
+    const { container } = render(
+      (await pages.CustomersPage({ searchParams: Promise.resolve({ tag: "vip" }) })) as ReactNode,
+    );
+    expect(screen.getAllByRole("rowheader")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Acme" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Beta" })).toBeNull();
+    expect(Array.from(container.querySelectorAll("#tag-options option")).map((o) => o.getAttribute("value"))).toEqual(["Late", "VIP"]);
+  });
+
+  it("responds 404 when the customer has no notes record", async () => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.getNotesAndTags.mockResolvedValue(null);
+    await expect(pages.CustomerDetailPage({ params: Promise.resolve({ id: "abc" }), searchParams: Promise.resolve({}) })).rejects.toThrow("NOT_FOUND");
+  });
+
   it("responds 404 when the customer has no contacts record", async () => {
     mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
     mocks.getContacts.mockResolvedValue(null);
@@ -119,7 +162,9 @@ describe("workspace customer pages", () => {
     ]);
     mocks.lastInvoiceDates.mockResolvedValue(new Map());
     const { unmount } = render((await pages.CustomersPage({ searchParams: Promise.resolve({}) })) as ReactNode);
-    expect(screen.getAllByRole("rowheader").map((cell) => cell.textContent)).toEqual(["Acme"]);
+    expect(screen.getAllByRole("rowheader")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Acme" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Beta" })).toBeNull();
     expect(screen.getByRole("link", { name: "Show archived" })).toBeTruthy();
     unmount();
     render((await pages.CustomersPage({ searchParams: Promise.resolve({ archived: "1" }) })) as ReactNode);
