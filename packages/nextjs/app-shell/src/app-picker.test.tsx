@@ -29,12 +29,20 @@ describe("AppSwitcher", () => {
 });
 
 describe("AppSelection", () => {
+  it("renders one button per app", () => {
+    render(<AppSelection action={action} />);
+    expect(screen.getAllByRole("button")).toHaveLength(APP_LIST.length);
+  });
+
   it("lists every app with its use case", () => {
     render(<AppSelection action={action} />);
     expect(screen.getByRole("heading", { name: "Choose your app" })).toBeTruthy();
-    for (const app of APP_LIST) {
-      expect(screen.getByRole("button", { name: app.name }).getAttribute("value")).toBe(app.id);
-      expect(screen.getByText(app.useCase)).toBeTruthy();
+    const tiles = screen.getAllByRole("button");
+    for (const [index, app] of APP_LIST.entries()) {
+      const tile = tiles[index];
+      expect(tile.getAttribute("value")).toBe(app.id);
+      expect(within(tile).getByText(app.name)).toBeTruthy();
+      expect(within(tile).getByText(app.useCase)).toBeTruthy();
     }
   });
 });

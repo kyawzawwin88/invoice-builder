@@ -115,4 +115,27 @@ describe("CustomerList", () => {
     expect(screen.getByRole("heading", { name: "No customers yet" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Show archived" })).toBeTruthy();
   });
+
+  it("filters by tag, shows each customer's tags as filter links, and offers known tags", () => {
+    const tagged = [{ ...rows[0], tags: ["VIP"] }, rows[1]];
+    const { container } = render(
+      <CustomerList rows={tagged} total={2} archivedCount={0} query={{ ...query, tag: "vip" }} tags={["Late", "VIP"]} />,
+    );
+    expect((screen.getByLabelText("Tag") as HTMLInputElement).value).toBe("vip");
+    expect(Array.from(container.querySelectorAll("datalist option")).map((o) => o.getAttribute("value"))).toEqual(["Late", "VIP"]);
+    expect(within(screen.getByRole("row", { name: /Alpha Co/ })).getByRole("link", { name: "VIP" }).getAttribute("href")).toBe(
+      "/customers?sort=name&dir=asc&tag=VIP",
+    );
+  });
+
+  it("names the tag when nothing matches and clears it with the search", () => {
+    render(<CustomerList rows={[]} total={3} archivedCount={0} query={{ ...query, q: "zzz", tag: "VIP" }} />);
+    expect(screen.getByText(/Nothing matches “zzz” with the tag “VIP”/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Clear search" }).getAttribute("href")).toBe("/customers?sort=name&dir=asc");
+  });
+
+  it("names only the tag when nothing matches a tag filter alone", () => {
+    render(<CustomerList rows={[]} total={3} archivedCount={0} query={{ ...query, tag: "VIP" }} />);
+    expect(screen.getByText(/Nothing matches with the tag “VIP”/)).toBeTruthy();
+  });
 });

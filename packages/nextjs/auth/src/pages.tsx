@@ -29,7 +29,7 @@ export function RegisterPage({ appId }: Readonly<AuthPageProps>) {
 export async function SelectAppPage({ appId }: Readonly<AuthPageProps>) {
   await createAuth().requireSession();
   return (
-    <AppShell appId={appId}>
+    <AppShell appId={appId} hideAppNav>
       <AppSelection action={selectApp} />
     </AppShell>
   );

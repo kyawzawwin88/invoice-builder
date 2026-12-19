@@ -7,15 +7,12 @@ import {
   type ContactValues,
 } from "./contacts";
 import { duplicateWarnings } from "./duplicates";
+import { classify } from "./import-classify";
 import type { ImportRow } from "./import";
+import { hasTag, sameTag, validateNote, validateTag, type Note } from "./notes-tags";
 import type { CustomerSummary } from "./list";
 import type { CustomerDoc, CustomerStore } from "./store";
-import {
-  validateCustomer,
-  type CustomerDetails,
-  type FieldErrors,
-  type FieldValues,
-} from "./validation";
+import { validateCustomer, type CustomerDetails, type FieldErrors, type FieldValues } from "./validation";
 
 /** What an invoice copies from a customer: its defaults, with the billing address as display text. */
 export interface CustomerOption {
@@ -69,6 +66,20 @@ export type ContactResult =
   | { ok: false; errors: ContactErrors }
   | { ok: false; notFound: true };
 
+/** A customer's internal notes and tags; never part of anything an invoice or email reads. */
+export interface CustomerNotesTags {
+  notes: Note[];
+  tags: string[];
+}
+
+/** `error` is shown beside the note or tag form. */
+export type TextResult =
+  | { ok: true }
+  | { ok: false; error: string }
+  | { ok: false; notFound: true };
+
+const TEXT_CONFLICT = "The customer changed while you were editing. Try again.";
+
 const CONFLICT: ContactErrors = { form: "The contacts changed while you were editing. Try again." };
 
 export interface CustomerService {
@@ -100,6 +111,15 @@ export interface CustomerService {
     raw: ContactValues,
   ): Promise<ContactResult>;
   removeContact(ownerId: string, id: string, contactId: string): Promise<ContactResult>;
+  /** The owner's notes and tags for a customer; null when the owner has no such customer. */
+  getNotesAndTags(ownerId: string, id: string): Promise<CustomerNotesTags | null>;
+  /** Adds a note, or edits the one named by `noteId`; the other notes are left as they are. */
+  saveNote(ownerId: string, id: string, noteId: string | null, text: string): Promise<TextResult>;
+  removeNote(ownerId: string, id: string, noteId: string): Promise<TextResult>;
+  /** Adds a tag unless the customer already has it, ignoring case. */
+  addTag(ownerId: string, id: string, tag: string): Promise<TextResult>;
+  /** Removes the tag matching `tag` ignoring case. */
+  removeTag(ownerId: string, id: string, tag: string): Promise<TextResult>;
   /** Checks CSV rows with the manual entry rules and saves nothing. */
   previewImport(ownerId: string, rows: readonly FieldValues[]): Promise<ImportRow[]>;
   /** Saves the valid, non-duplicate rows; every other row is reported and skipped. */
@@ -143,32 +163,6 @@ function toOption(id: string, details: CustomerDetails): CustomerOption {
       .filter(Boolean)
       .join("\n"),
   };
-}
-
-/**
- * Applies the manual entry rules to each row: `validateCustomer`, then `duplicateWarnings` against
- * the owner's customers and the rows already accepted from this file, so a repeat in the file or a
- * retry of the same file is a duplicate.
- */
-async function classify(store: CustomerStore, ownerId: string, rows: readonly FieldValues[], at: Date) {
-  const known = await store.listOwned(ownerId);
-  const accepted: CustomerDoc[] = [];
-  const items = rows.map((raw, index): ImportRow => {
-    const base = { row: index + 2, name: raw.name.trim(), billingEmail: raw.billingEmail.trim() };
-    const checked = validateCustomer(raw);
-    if (!checked.ok) {
-      return { ...base, status: "invalid", reasons: Object.values(checked.errors) };
-    }
-    const warnings = duplicateWarnings(known, checked.value);
-    if (Object.keys(warnings).length > 0) {
-      return { ...base, status: "duplicate", reasons: Object.values(warnings) };
-    }
-    const doc = { ...checked.value, _id: new ObjectId(), ownerId, createdAt: at, updatedAt: at };
-    known.push(doc);
-    accepted.push(doc);
-    return { ...base, status: "valid", reasons: [] };
-  });
-  return { items, accepted };
 }
 
 /** Applies the cross-contact rules, then saves only if no one else changed the customer meanwhile. */
@@ -241,6 +235,7 @@ export function createCustomerService(
         billingEmail: doc.billingEmail,
         currency: doc.defaultCurrency,
         archived: Boolean(doc.archivedAt),
+        tags: doc.tags ?? [],
       }));
     },
 
@@ -288,6 +283,75 @@ export function createCustomerService(
       }
       const contacts = current.filter((contact) => contact.id !== contactId);
       return replaceContacts(store, ownerId, id, doc, contacts, contactId, now());
+    },
+
+    async getNotesAndTags(ownerId, id) {
+      const doc = await store.findOwned(id, ownerId);
+      return doc ? { notes: doc.notes ?? [], tags: doc.tags ?? [] } : null;
+    },
+
+    async saveNote(ownerId, id, noteId, text) {
+      const checked = validateNote(text);
+      if (!checked.ok) {
+        return checked;
+      }
+      const doc = await store.findOwned(id, ownerId);
+      const current = doc?.notes ?? [];
+      if (!doc || (noteId !== null && !current.some((note) => note.id === noteId))) {
+        return { ok: false, notFound: true };
+      }
+      const at = now();
+      const notes =
+        noteId === null
+          ? [...current, { id: new ObjectId().toHexString(), text: checked.value, createdAt: at, updatedAt: at }]
+          : current.map((note) =>
+              note.id === noteId ? { ...note, text: checked.value, updatedAt: at } : note,
+            );
+      return (await store.setNotesOwned(id, ownerId, notes, doc.updatedAt, at))
+        ? { ok: true }
+        : { ok: false, error: TEXT_CONFLICT };
+    },
+
+    async removeNote(ownerId, id, noteId) {
+      const doc = await store.findOwned(id, ownerId);
+      const current = doc?.notes ?? [];
+      if (!doc || !current.some((note) => note.id === noteId)) {
+        return { ok: false, notFound: true };
+      }
+      const notes = current.filter((note) => note.id !== noteId);
+      return (await store.setNotesOwned(id, ownerId, notes, doc.updatedAt, now()))
+        ? { ok: true }
+        : { ok: false, error: TEXT_CONFLICT };
+    },
+
+    async addTag(ownerId, id, raw) {
+      const checked = validateTag(raw);
+      if (!checked.ok) {
+        return checked;
+      }
+      const doc = await store.findOwned(id, ownerId);
+      if (!doc) {
+        return { ok: false, notFound: true };
+      }
+      if (hasTag(doc.tags, checked.value)) {
+        return { ok: false, error: "This customer already has that tag" };
+      }
+      const tags = [...(doc.tags ?? []), checked.value];
+      return (await store.setTagsOwned(id, ownerId, tags, doc.updatedAt, now()))
+        ? { ok: true }
+        : { ok: false, error: TEXT_CONFLICT };
+    },
+
+    async removeTag(ownerId, id, tag) {
+      const doc = await store.findOwned(id, ownerId);
+      const current = doc?.tags ?? [];
+      if (!doc || !hasTag(current, tag)) {
+        return { ok: false, notFound: true };
+      }
+      const tags = current.filter((candidate) => !sameTag(candidate, tag));
+      return (await store.setTagsOwned(id, ownerId, tags, doc.updatedAt, now()))
+        ? { ok: true }
+        : { ok: false, error: TEXT_CONFLICT };
     },
 
     async update(ownerId, id, raw, confirmed = false) {

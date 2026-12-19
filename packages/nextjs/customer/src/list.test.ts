@@ -1,5 +1,6 @@
 import {
   buildCustomerList,
+  filterByTag,
   formatAmount,
   formatDate,
   listHref,
@@ -26,7 +27,7 @@ const names = (rows: { name: string }[]) => rows.map((row) => row.name);
 
 describe("parseListQuery", () => {
   it("defaults to no search, name, ascending", () => {
-    expect(parseListQuery({})).toEqual({ q: "", sort: "name", dir: "asc", archived: false });
+    expect(parseListQuery({})).toEqual({ q: "", sort: "name", dir: "asc", archived: false, tag: "" });
   });
 
   it("reads valid values, trimming the search", () => {
@@ -35,6 +36,7 @@ describe("parseListQuery", () => {
       sort: "lastInvoice",
       dir: "desc",
       archived: false,
+      tag: "",
     });
   });
 
@@ -44,12 +46,14 @@ describe("parseListQuery", () => {
       sort: "name",
       dir: "asc",
       archived: false,
+      tag: "",
     });
     expect(parseListQuery({ q: ["a", "b"], sort: ["outstanding", "name"], dir: ["desc"] })).toEqual({
       q: "a",
       sort: "outstanding",
       dir: "desc",
       archived: false,
+      tag: "",
     });
   });
 
@@ -159,5 +163,38 @@ describe("formatting", () => {
     expect(listHref({ q: "a b", sort: "lastInvoice", dir: "desc", archived: false })).toBe(
       "/customers?q=a+b&sort=lastInvoice&dir=desc",
     );
+  });
+});
+
+describe("tag filter", () => {
+  const tagged: CustomerSummary[] = [
+    { ...customers[0], tags: ["VIP", "late"] },
+    { ...customers[1], tags: ["vip"] },
+    { ...customers[2] },
+    { ...customers[3], tags: ["late"], archived: true },
+  ];
+  const base = { q: "", sort: "name", dir: "asc", archived: false } as const;
+
+  it("reads the tag from the URL, trimmed and capped", () => {
+    expect(parseListQuery({ tag: "  VIP " }).tag).toBe("VIP");
+    expect(parseListQuery({ tag: "t".repeat(60) }).tag).toHaveLength(40);
+    expect(parseListQuery({}).tag).toBe("");
+  });
+
+  it("keeps customers with the tag in any case, and everyone with no tag", () => {
+    expect(names(filterByTag(tagged, "Vip"))).toEqual(["bravo Ltd", "Alpha Co"]);
+    expect(filterByTag(tagged, "")).toHaveLength(4);
+    expect(filterByTag(tagged, "nothing")).toEqual([]);
+  });
+
+  it("combines with search and the archived toggle", () => {
+    expect(names(buildCustomerList(tagged, lastInvoices, { ...base, tag: "vip" }))).toEqual(["Alpha Co", "bravo Ltd"]);
+    expect(names(buildCustomerList(tagged, lastInvoices, { ...base, tag: "vip", q: "alpha" }))).toEqual(["Alpha Co"]);
+    expect(names(buildCustomerList(tagged, lastInvoices, { ...base, tag: "late" }))).toEqual(["bravo Ltd"]);
+    expect(names(buildCustomerList(tagged, lastInvoices, { ...base, tag: "late", archived: true }))).toEqual(["bravo Ltd", "Delta"]);
+  });
+
+  it("keeps the tag in list links", () => {
+    expect(listHref({ ...base, tag: "VIP" })).toBe("/customers?sort=name&dir=asc&tag=VIP");
   });
 });

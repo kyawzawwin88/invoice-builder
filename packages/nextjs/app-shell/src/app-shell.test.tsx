@@ -41,4 +41,16 @@ describe("AppShell", () => {
     expect(screen.queryByRole("navigation", { name: "Invoice Builder apps" })).toBeNull();
     expect(screen.getByText("Freelancers", { selector: "summary" })).toBeTruthy();
   });
+
+  it("omits all header app navigation when hideAppNav is set", () => {
+    render(
+      <AppShell appId="freelancers" hideAppNav>
+        content
+      </AppShell>,
+    );
+    expect(screen.getByText("Invoice Builder")).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Invoice Builder apps" })).toBeNull();
+    expect(within(screen.getByRole("banner")).queryByRole("link")).toBeNull();
+    expect(screen.queryByText("Freelancers", { selector: "summary" })).toBeNull();
+  });
 });
