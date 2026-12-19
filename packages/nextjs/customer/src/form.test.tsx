@@ -121,4 +121,68 @@ describe("CustomerForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect((await screen.findByRole("status")).textContent).toBe("Customer added");
   });
+
+  it("links each field's error to the field", async () => {
+    const action = async () => ({
+      values: EMPTY_VALUES,
+      errors: { name: "Name is required" },
+    });
+    render(<CustomerForm action={action} initial={EMPTY_VALUES} submitLabel="Save" />);
+    expect(screen.getByLabelText("Name").getAttribute("aria-describedby")).toBeNull();
+    expect(screen.getByLabelText("Name").getAttribute("aria-invalid")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("alert");
+    const name = screen.getByLabelText("Name");
+    expect(name.getAttribute("aria-invalid")).toBe("true");
+    expect(name.getAttribute("aria-describedby")).toBe("name-error");
+  });
+
+  it("shows duplicate warnings beside the fields and resubmits with Save anyway", async () => {
+    const submitted: FormData[] = [];
+    const action = vi.fn(async (_state: unknown, data: FormData) => {
+      submitted.push(data);
+      return data.get("confirmDuplicate")
+        ? { values: readFields(data), saved: true }
+        : {
+            values: readFields(data),
+            warnings: {
+              name: 'A customer named "Acme" already exists',
+              billingEmail: "A customer with billing email a@b.co already exists (archived)",
+            },
+          };
+    });
+    render(<CustomerForm action={action} initial={initial} submitLabel="Save" />);
+    expect(screen.queryByRole("button", { name: "Save anyway" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const warning = await screen.findByText('A customer named "Acme" already exists');
+    expect(warning.id).toBe("name-warning");
+    const name = screen.getByLabelText("Name");
+    expect(name.getAttribute("aria-describedby")).toBe("name-warning");
+    expect(name.getAttribute("aria-invalid")).toBeNull();
+    expect(screen.getByLabelText("Billing email").getAttribute("aria-describedby")).toBe(
+      "billingEmail-warning",
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save anyway" }));
+    expect((await screen.findByText("Customer saved")).tagName).toBe("OUTPUT");
+    expect(submitted[1]?.get("confirmDuplicate")).toBe("1");
+    expect(submitted[1]?.get("name")).toBe("Acme");
+    expect(screen.queryByRole("button", { name: "Save anyway" })).toBeNull();
+  });
+
+  it("describes a field with both an error and a warning by both", async () => {
+    const action = async () => ({
+      values: EMPTY_VALUES,
+      errors: { name: "Name is required" },
+      warnings: { name: "dup" },
+    });
+    render(<CustomerForm action={action} initial={EMPTY_VALUES} submitLabel="Save" />);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("alert");
+    expect(screen.getByLabelText("Name").getAttribute("aria-describedby")).toBe(
+      "name-error name-warning",
+    );
+  });
 });

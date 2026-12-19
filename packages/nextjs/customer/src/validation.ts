@@ -102,6 +102,11 @@ export function readFields(formData: FormData): FieldValues {
   return values;
 }
 
+/** True when the user pressed "Save anyway" after a duplicate warning. */
+export function readConfirmed(formData: FormData): boolean {
+  return formData.get("confirmDuplicate") === "1";
+}
+
 export type Validation =
   | { ok: true; value: CustomerDetails }
   | { ok: false; errors: FieldErrors };

@@ -1,0 +1,68 @@
+import { ObjectId } from "mongodb";
+import { duplicateWarnings } from "./duplicates";
+import type { CustomerDoc } from "./store";
+import { EMPTY_VALUES } from "./validation";
+
+function doc(name: string, billingEmail: string, archived = false): CustomerDoc {
+  return {
+    _id: new ObjectId(),
+    ownerId: "u1",
+    name,
+    billingEmail,
+    billingAddress: { line1: "1 Main St", line2: "", city: "", region: "", postalCode: "", country: "SG" },
+    taxId: "",
+    defaultCurrency: EMPTY_VALUES.defaultCurrency,
+    defaultPaymentTerms: 30,
+    ...(archived ? { archivedAt: new Date() } : {}),
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+}
+
+const probe = { name: "Acme", billingEmail: "billing@acme.test" };
+
+describe("duplicateWarnings", () => {
+  it("is empty when nothing matches", () => {
+    expect(duplicateWarnings([doc("Other", "other@x.test")], probe)).toEqual({});
+    expect(duplicateWarnings([], probe)).toEqual({});
+  });
+
+  it("matches the name and the email ignoring case, each on its own field", () => {
+    expect(duplicateWarnings([doc("ACME", "x@x.test")], probe)).toEqual({
+      name: 'A customer named "ACME" already exists',
+    });
+    expect(duplicateWarnings([doc("Other", "Billing@Acme.TEST")], probe)).toEqual({
+      billingEmail: "A customer with billing email Billing@Acme.TEST already exists",
+    });
+    expect(Object.keys(duplicateWarnings([doc("acme", "billing@acme.test")], probe))).toEqual([
+      "name",
+      "billingEmail",
+    ]);
+  });
+
+  it("does not match a partial name", () => {
+    expect(duplicateWarnings([doc("Acme Ltd", "x@x.test")], probe)).toEqual({});
+  });
+
+  it("includes archived customers and says so", () => {
+    expect(duplicateWarnings([doc("Acme", "x@x.test", true)], probe).name).toBe(
+      'A customer named "Acme" already exists (archived)',
+    );
+    expect(duplicateWarnings([doc("o", "billing@acme.test", true)], probe).billingEmail).toMatch(
+      /\(archived\)$/,
+    );
+  });
+
+  it("reports an active match before an archived one", () => {
+    const warnings = duplicateWarnings([doc("Acme", "a@x.test", true), doc("acme", "b@x.test")], probe);
+    expect(warnings.name).toBe('A customer named "acme" already exists');
+  });
+
+  it("skips the customer being edited, whatever the id's case", () => {
+    const self = doc("Acme", "billing@acme.test");
+    const id = self._id.toHexString();
+    expect(duplicateWarnings([self], probe, id)).toEqual({});
+    expect(duplicateWarnings([self], probe, id.toUpperCase())).toEqual({});
+    expect(Object.keys(duplicateWarnings([self], probe, "0".repeat(24)))).toHaveLength(2);
+  });
+});

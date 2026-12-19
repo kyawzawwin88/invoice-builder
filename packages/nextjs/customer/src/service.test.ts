@@ -135,7 +135,7 @@ describe("customer service", () => {
   it("lists only the owner's customers by name, with their defaults", async () => {
     const service = createCustomerService(createCustomerStore(db));
     await service.create("user-6", { ...input, name: "Zed", defaultCurrency: "EUR" });
-    await service.create("user-6", { ...input, name: "Abe" });
+    await service.create("user-6", { ...input, name: "Abe", billingEmail: "abe@acme.test" });
     await service.create("user-7", { ...input, name: "Other" });
 
     const list = await service.list("user-6");
@@ -156,7 +156,11 @@ describe("customer service", () => {
   describe("archiving", () => {
     const ids = async (service: ReturnType<typeof createCustomerService>, owner: string) => {
       const a = await service.create(owner, { ...input, name: "Active" });
-      const b = await service.create(owner, { ...input, name: "Retired" });
+      const b = await service.create(owner, {
+        ...input,
+        name: "Retired",
+        billingEmail: "retired@acme.test",
+      });
       return { active: a.ok ? a.id : "", retired: b.ok ? b.id : "" };
     };
 
@@ -195,7 +199,7 @@ describe("customer service", () => {
       const service = createCustomerService(createCustomerStore(db));
       const { retired } = await ids(service, "user-a3");
       await service.archive("user-a3", retired);
-      expect(await service.update("user-a3", retired, { ...input, name: "Renamed" })).toEqual({ ok: true });
+      expect(await service.update("user-a3", retired, { ...input, name: "Renamed", billingEmail: "retired@acme.test" })).toEqual({ ok: true });
       expect(await service.get("user-a3", retired)).toMatchObject({ name: "Renamed" });
       expect(await service.getDetail("user-a3", retired)).toMatchObject({ archived: true });
     });
@@ -239,6 +243,87 @@ describe("customer service", () => {
         await store.deleteOwned(retired, "user-a7");
         return false;
       })).toBe("notFound");
+    });
+  });
+
+  describe("duplicate warnings", () => {
+    const owner = "dup-owner";
+    const other = { ...input, name: "Other", billingEmail: "other@acme.test" };
+
+    it("blocks a create whose name matches, ignoring case and padding, until confirmed", async () => {
+      const service = createCustomerService(createCustomerStore(db));
+      await service.create(owner, input);
+      const second = { ...other, name: "  ACME " };
+      expect(await service.create(owner, second)).toEqual({
+        ok: false,
+        warnings: { name: 'A customer named "Acme" already exists' },
+      });
+      expect(await service.listSummaries(owner)).toHaveLength(1);
+      expect((await service.create(owner, second, true)).ok).toBe(true);
+      expect(await service.listSummaries(owner)).toHaveLength(2);
+    });
+
+    it("warns on a matching billing email", async () => {
+      const service = createCustomerService(createCustomerStore(db));
+      await service.create("dup-email", input);
+      expect(
+        await service.create("dup-email", { ...other, billingEmail: "BILLING@acme.test" }),
+      ).toEqual({
+        ok: false,
+        warnings: { billingEmail: "A customer with billing email billing@acme.test already exists" },
+      });
+    });
+
+    it("lets invalid input fail validation before any duplicate check", async () => {
+      const service = createCustomerService(createCustomerStore(db));
+      await service.create("dup-invalid", input);
+      expect(await service.create("dup-invalid", { ...input, billingEmail: "nope" })).toEqual({
+        ok: false,
+        errors: { billingEmail: "Enter a valid email address" },
+      });
+    });
+
+    it("only looks at the same owner's customers", async () => {
+      const service = createCustomerService(createCustomerStore(db));
+      await service.create("dup-a", input);
+      expect((await service.create("dup-b", input)).ok).toBe(true);
+    });
+
+    it("counts archived customers and flags them", async () => {
+      const service = createCustomerService(createCustomerStore(db));
+      const first = await service.create("dup-arch", input);
+      await service.archive("dup-arch", first.ok ? first.id : "");
+      expect(await service.create("dup-arch", { ...other, name: "Acme" })).toEqual({
+        ok: false,
+        warnings: { name: 'A customer named "Acme" already exists (archived)' },
+      });
+    });
+
+    it("on edit ignores the customer itself but warns about another", async () => {
+      const service = createCustomerService(createCustomerStore(db));
+      const a = await service.create("dup-edit", input);
+      const b = await service.create("dup-edit", other);
+      const idA = a.ok ? a.id : "";
+      const idB = b.ok ? b.id : "";
+      expect(await service.update("dup-edit", idA, { ...input, taxId: "T-2" })).toEqual({ ok: true });
+      expect(await service.update("dup-edit", idB, { ...other, name: "acme" })).toEqual({
+        ok: false,
+        warnings: { name: 'A customer named "Acme" already exists' },
+      });
+      expect(await service.get("dup-edit", idB)).toMatchObject({ name: "Other" });
+      expect(await service.update("dup-edit", idB, { ...other, name: "acme" }, true)).toEqual({
+        ok: true,
+      });
+      expect(await service.get("dup-edit", idB)).toMatchObject({ name: "acme" });
+    });
+
+    it("reports not found rather than warnings for an id the owner does not have", async () => {
+      const service = createCustomerService(createCustomerStore(db));
+      await service.create("dup-nf", input);
+      expect(await service.update("dup-nf", "0".repeat(24), input)).toEqual({
+        ok: false,
+        notFound: true,
+      });
     });
   });
 });

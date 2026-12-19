@@ -1,15 +1,25 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { notFound, redirect } from "next/navigation";
 import type { CustomerOption, CustomerService } from "./service";
-import { EMPTY_VALUES, readFields, type FieldErrors, type FieldValues } from "./validation";
+import { EMPTY_VALUES, readConfirmed, readFields, type FieldErrors, type FieldValues } from "./validation";
 
 /**
  * `values` echoes the submitted fields so the form keeps them; `saved` marks a successful edit;
  * `created` carries a customer added in place, without leaving the page.
  */
 export type CustomerFormState =
-  | { errors?: FieldErrors; values: FieldValues; saved?: boolean; created?: CustomerOption }
+  | { errors?: FieldErrors; warnings?: FieldErrors; values: FieldValues; saved?: boolean; created?: CustomerOption }
   | undefined;
+
+/** Shows validation errors, or the duplicate warnings with the confirm step, beside the entered values. */
+function failure(
+  result: { errors: FieldErrors } | { warnings: FieldErrors },
+  values: FieldValues,
+): CustomerFormState {
+  return "errors" in result
+    ? { errors: result.errors, values }
+    : { warnings: result.warnings, values };
+}
 
 /** Gets the app's customer service; the actions never know which app they serve. */
 export type GetCustomerService = () => Promise<CustomerService>;
@@ -27,9 +37,9 @@ export function createCustomerActions(getService: GetCustomerService) {
   ): Promise<CustomerFormState> {
     const user = await auth.requireSession();
     const values = readFields(formData);
-    const result = await (await getService()).create(user.userId, values);
+    const result = await (await getService()).create(user.userId, values, readConfirmed(formData));
     if (!result.ok) {
-      return { errors: result.errors, values };
+      return failure(result, values);
     }
     redirect(`/customers/${result.id}/edit`);
   }
@@ -41,9 +51,9 @@ export function createCustomerActions(getService: GetCustomerService) {
   ): Promise<CustomerFormState> {
     const user = await auth.requireSession();
     const values = readFields(formData);
-    const result = await (await getService()).create(user.userId, values);
+    const result = await (await getService()).create(user.userId, values, readConfirmed(formData));
     if (!result.ok) {
-      return { errors: result.errors, values };
+      return failure(result, values);
     }
     return { values: EMPTY_VALUES, created: result.customer };
   }
@@ -72,14 +82,14 @@ export function createCustomerActions(getService: GetCustomerService) {
   ): Promise<CustomerFormState> {
     const user = await auth.requireSession();
     const values = readFields(formData);
-    const result = await (await getService()).update(user.userId, id, values);
+    const result = await (await getService()).update(user.userId, id, values, readConfirmed(formData));
     if (result.ok) {
       return { values, saved: true };
     }
     if ("notFound" in result) {
       notFound();
     }
-    return { errors: result.errors, values };
+    return failure(result, values);
   }
 
   return {

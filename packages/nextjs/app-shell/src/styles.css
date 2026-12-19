@@ -295,6 +295,15 @@ a:focus-visible {
   border-color: #b3261e;
 }
 
+.ib-main form:not(.ib-search) .ib-warning {
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff4db;
+  color: #80510c;
+  font-weight: 700;
+}
+
 .ib-main form:not(.ib-search) [role="alert"] {
   color: #b3261e;
   font-weight: 700;

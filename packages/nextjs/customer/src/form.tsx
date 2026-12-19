@@ -41,15 +41,30 @@ export function CustomerForm({
   }, [created, onCreated]);
   const values = state?.values ?? initial;
   const errors = state?.errors ?? {};
+  const warnings = state?.warnings ?? {};
 
   function describe(name: FieldName) {
-    return errors[name] ? { "aria-invalid": true, "aria-describedby": `${name}-error` } : {};
+    const ids = [errors[name] && `${name}-error`, warnings[name] && `${name}-warning`].filter(
+      Boolean,
+    );
+    return {
+      ...(errors[name] ? { "aria-invalid": true } : {}),
+      ...(ids.length > 0 ? { "aria-describedby": ids.join(" ") } : {}),
+    };
   }
 
   function error(name: FieldName) {
     return errors[name] ? (
       <p id={`${name}-error`} role="alert">
         {errors[name]}
+      </p>
+    ) : null;
+  }
+
+  function warning(name: FieldName) {
+    return warnings[name] ? (
+      <p id={`${name}-warning`} role="status" className="ib-warning">
+        {warnings[name]}
       </p>
     ) : null;
   }
@@ -70,6 +85,7 @@ export function CustomerForm({
               {...describe(name)}
             />
             {error(name)}
+            {warning(name)}
           </div>
         ))}
         <div>
@@ -106,6 +122,11 @@ export function CustomerForm({
       <button type="submit" disabled={pending}>
         {submitLabel}
       </button>
+      {Object.keys(warnings).length > 0 ? (
+        <button type="submit" name="confirmDuplicate" value="1" disabled={pending}>
+          Save anyway
+        </button>
+      ) : null}
     </form>
   );
 }
