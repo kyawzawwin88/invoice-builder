@@ -2,6 +2,7 @@ import {
   CURRENCIES,
   EMPTY_VALUES,
   FIELD_NAMES,
+  readConfirmed,
   readFields,
   validateCustomer,
   type FieldValues,
@@ -126,5 +127,16 @@ describe("validateCustomer", () => {
     expect(validateCustomer({ ...valid, name: "n".repeat(200), taxId: "t".repeat(50) }).ok).toBe(
       true,
     );
+  });
+});
+
+describe("readConfirmed", () => {
+  it("is true only for the Save anyway button's value", () => {
+    const data = new FormData();
+    expect(readConfirmed(data)).toBe(false);
+    data.set("confirmDuplicate", "yes");
+    expect(readConfirmed(data)).toBe(false);
+    data.set("confirmDuplicate", "1");
+    expect(readConfirmed(data)).toBe(true);
   });
 });

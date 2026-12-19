@@ -46,7 +46,7 @@ describe("createCustomer", () => {
     await expect(createCustomer(undefined, form("Acme"))).rejects.toThrow(
       "REDIRECT:/customers/abc/edit",
     );
-    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("Acme"));
+    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("Acme"), false);
   });
 
   it("returns errors and the entered values", async () => {
@@ -64,6 +64,44 @@ describe("createCustomer", () => {
   });
 });
 
+describe("duplicate warnings", () => {
+  const warnings = { name: 'A customer named "Acme" already exists' };
+  const confirmed = (name: string) => {
+    const data = form(name);
+    data.set("confirmDuplicate", "1");
+    return data;
+  };
+
+  it("returns the warnings with the entered values when creating", async () => {
+    mocks.service.create.mockResolvedValue({ ok: false, warnings });
+    await expect(createCustomer(undefined, form("Acme"))).resolves.toEqual({
+      warnings,
+      values: submitted("Acme"),
+    });
+    await expect(addCustomerInline(undefined, form("Acme"))).resolves.toEqual({
+      warnings,
+      values: submitted("Acme"),
+    });
+  });
+
+  it("returns the warnings when updating", async () => {
+    mocks.service.update.mockResolvedValue({ ok: false, warnings });
+    await expect(updateCustomer("abc", undefined, form("Acme"))).resolves.toEqual({
+      warnings,
+      values: submitted("Acme"),
+    });
+  });
+
+  it("passes the user's confirmation on to the service", async () => {
+    mocks.service.create.mockResolvedValue({ ok: true, id: "abc" });
+    await expect(createCustomer(undefined, confirmed("Acme"))).rejects.toThrow("REDIRECT");
+    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("Acme"), true);
+    mocks.service.update.mockResolvedValue({ ok: true });
+    await updateCustomer("abc", undefined, confirmed("Acme"));
+    expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("Acme"), true);
+  });
+});
+
 describe("updateCustomer", () => {
   it("reports a saved edit with the saved values", async () => {
     mocks.service.update.mockResolvedValue({ ok: true });
@@ -71,7 +109,7 @@ describe("updateCustomer", () => {
       values: submitted("New"),
       saved: true,
     });
-    expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("New"));
+    expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("New"), false);
   });
 
   it("returns errors and the entered values", async () => {
@@ -102,7 +140,7 @@ describe("addCustomerInline", () => {
       values: EMPTY_VALUES,
       created: customer,
     });
-    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("Acme"));
+    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("Acme"), false);
   });
 
   it("returns the same field errors as createCustomer, with the entered values", async () => {

@@ -1,3 +1,4 @@
+import { duplicateWarnings } from "./duplicates";
 import type { CustomerSummary } from "./list";
 import type { CustomerStore } from "./store";
 import {
@@ -27,16 +28,25 @@ export interface CustomerDetail {
 /** `hasInvoices` is supplied by the route layer so the customer domain never reads invoices. */
 export type RemoveResult = "deleted" | "notFound" | "hasInvoices";
 
+/** Nothing was saved: a name or billing email matches another customer, and the user has not confirmed. */
+export interface DuplicateResult {
+  ok: false;
+  warnings: FieldErrors;
+}
+
 export type CreateResult =
   | { ok: true; id: string; customer: CustomerOption }
-  | { ok: false; errors: FieldErrors };
+  | { ok: false; errors: FieldErrors }
+  | DuplicateResult;
 export type UpdateResult =
   | { ok: true }
   | { ok: false; errors: FieldErrors }
+  | DuplicateResult
   | { ok: false; notFound: true };
 
 export interface CustomerService {
-  create(ownerId: string, raw: FieldValues): Promise<CreateResult>;
+  /** Validation errors block; a duplicate name or email blocks too unless `confirmed` is true. */
+  create(ownerId: string, raw: FieldValues, confirmed?: boolean): Promise<CreateResult>;
   /** Active customers for a picker, plus `keepId` when that customer is archived. */
   list(ownerId: string, keepId?: string): Promise<CustomerOption[]>;
   /** Every customer, archived ones flagged; the list page decides what to show. */
@@ -47,7 +57,12 @@ export interface CustomerService {
   archive(ownerId: string, id: string): Promise<boolean>;
   unarchive(ownerId: string, id: string): Promise<boolean>;
   remove(ownerId: string, id: string, hasInvoices: () => Promise<boolean>): Promise<RemoveResult>;
-  update(ownerId: string, id: string, raw: FieldValues): Promise<UpdateResult>;
+  update(
+    ownerId: string,
+    id: string,
+    raw: FieldValues,
+    confirmed?: boolean,
+  ): Promise<UpdateResult>;
 }
 
 function toValues(doc: CustomerDetails): FieldValues {
@@ -85,10 +100,16 @@ export function createCustomerService(
   now: () => Date = () => new Date(),
 ): CustomerService {
   return {
-    async create(ownerId, raw) {
+    async create(ownerId, raw, confirmed = false) {
       const checked = validateCustomer(raw);
       if (!checked.ok) {
         return checked;
+      }
+      const warnings = confirmed
+        ? {}
+        : duplicateWarnings(await store.listOwned(ownerId), checked.value);
+      if (Object.keys(warnings).length > 0) {
+        return { ok: false, warnings };
       }
       const at = now();
       const id = await store.insert({ ...checked.value, ownerId, createdAt: at, updatedAt: at });
@@ -129,10 +150,19 @@ export function createCustomerService(
       return doc ? { values: toValues(doc), archived: Boolean(doc.archivedAt) } : null;
     },
 
-    async update(ownerId, id, raw) {
+    async update(ownerId, id, raw, confirmed = false) {
       const checked = validateCustomer(raw);
       if (!checked.ok) {
         return checked;
+      }
+      if (!confirmed) {
+        const docs = await store.listOwned(ownerId);
+        if (docs.some((doc) => doc._id.toHexString() === id.toLowerCase())) {
+          const warnings = duplicateWarnings(docs, checked.value, id);
+          if (Object.keys(warnings).length > 0) {
+            return { ok: false, warnings };
+          }
+        }
       }
       const found = await store.updateOwned(id, ownerId, checked.value, now());
       return found ? { ok: true } : { ok: false, notFound: true };
