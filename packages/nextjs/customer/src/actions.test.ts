@@ -187,3 +187,22 @@ describe("archiveCustomer and unarchiveCustomer", () => {
     expect(mocks.service.unarchive).not.toHaveBeenCalled();
   });
 });
+
+describe("unauthenticated requests", () => {
+  it("reject every action before touching the service", async () => {
+    mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
+    const calls = [
+      createCustomer(undefined, form("Acme")),
+      addCustomerInline(undefined, form("Acme")),
+      updateCustomer("abc", undefined, form("Acme")),
+      archiveCustomer("abc"),
+      unarchiveCustomer("abc"),
+    ];
+    for (const call of calls) {
+      await expect(call).rejects.toThrow("REDIRECT:/login");
+    }
+    for (const fn of Object.values(mocks.service)) {
+      expect(fn).not.toHaveBeenCalled();
+    }
+  });
+});
