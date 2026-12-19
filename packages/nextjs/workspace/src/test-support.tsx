@@ -80,6 +80,7 @@ export const createTestPages = (appId: Parameters<typeof createWorkspacePages>[0
     signOut: vi.fn(),
     actions: {
       createCustomer: "create-customer",
+      importCustomers: "import-customers",
       addCustomerInline: "add-action",
       archiveCustomer: bind("archive"),
       unarchiveCustomer: bind("unarchive"),

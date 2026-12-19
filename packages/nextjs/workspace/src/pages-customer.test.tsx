@@ -114,6 +114,21 @@ describe("workspace customer pages", () => {
     expect(screen.getByText(/form .* Create customer/)).toBeTruthy();
   });
 
+  it("links the customer list to the CSV import", async () => {
+    mocks.listSummaries.mockResolvedValue([]);
+    mocks.lastInvoiceDates.mockResolvedValue(new Map());
+    render((await pages.CustomersPage({ searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(screen.getByRole("link", { name: "Import customers from CSV" }).getAttribute("href")).toBe(
+      "/customers/import",
+    );
+  });
+
+  it("renders the import upload for a signed-in user", async () => {
+    render((await pages.ImportCustomersPage()) as ReactNode);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Import customers");
+    expect(screen.getByLabelText("CSV file")).toBeTruthy();
+  });
+
   it("renders the edit form with the saved customer", async () => {
     mocks.get.mockResolvedValue({ name: "Acme" });
     render((await pages.EditCustomerPage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);
@@ -129,6 +144,7 @@ describe("workspace customer pages", () => {
   it("does not render without a session", async () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(pages.NewCustomerPage()).rejects.toThrow("REDIRECT:/login");
+    await expect(pages.ImportCustomersPage()).rejects.toThrow("REDIRECT:/login");
     await expect(pages.CustomersPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("REDIRECT:/login");
     expect(mocks.listSummaries).not.toHaveBeenCalled();
     await expect(pages.EditCustomerPage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow(

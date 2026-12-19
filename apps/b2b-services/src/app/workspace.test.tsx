@@ -2,6 +2,7 @@ import * as appActions from "./actions";
 import Route0 from "./dashboard/page";
 import Route1 from "./customers/page";
 import Route2 from "./customers/new/page";
+import Route7 from "./customers/import/page";
 import Route3 from "./customers/[id]/page";
 import Route4 from "./customers/[id]/edit/page";
 import Route5 from "./invoices/new/page";
@@ -15,10 +16,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@invoice-builder/nextjs-workspace", () => {
-  for (const name of ['createCustomer', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice']) {
+  for (const name of ['createCustomer', 'importCustomers', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice']) {
     mocks.actions[name] = vi.fn(async (...args: unknown[]) => `${name}:${args.join(",")}`);
   }
-  for (const name of ['DashboardPage', 'CustomersPage', 'NewCustomerPage', 'CustomerDetailPage', 'EditCustomerPage', 'NewInvoicePage', 'EditInvoicePage']) {
+  for (const name of ['DashboardPage', 'CustomersPage', 'ImportCustomersPage', 'NewCustomerPage', 'CustomerDetailPage', 'EditCustomerPage', 'NewInvoicePage', 'EditInvoicePage']) {
     mocks.pages[name] = `page:${name}`;
   }
   mocks.createWorkspaceActions.mockReturnValue(mocks.actions);
@@ -46,12 +47,12 @@ describe("b2b-services workspace wiring", () => {
   });
 
   it("serves each route with the matching shared page", () => {
-    const routes = [Route0, Route1, Route2, Route3, Route4, Route5, Route6];
-    expect(routes).toEqual(['page:DashboardPage', 'page:CustomersPage', 'page:NewCustomerPage', 'page:CustomerDetailPage', 'page:EditCustomerPage', 'page:NewInvoicePage', 'page:EditInvoicePage']);
+    const routes = [Route0, Route1, Route2, Route3, Route4, Route5, Route6, Route7];
+    expect(routes).toEqual(['page:DashboardPage', 'page:CustomersPage', 'page:NewCustomerPage', 'page:CustomerDetailPage', 'page:EditCustomerPage', 'page:NewInvoicePage', 'page:EditInvoicePage', 'page:ImportCustomersPage']);
   });
 
   it("delegates every server action to the shared workspace actions", async () => {
-    for (const name of ['createCustomer', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice'] as const) {
+    for (const name of ['createCustomer', 'importCustomers', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice'] as const) {
       await expect((appActions[name] as (...args: unknown[]) => Promise<string>)("a", "b")).resolves.toBe(`${name}:a,b`);
     }
   });
