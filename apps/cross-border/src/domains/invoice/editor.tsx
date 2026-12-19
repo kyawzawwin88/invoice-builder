@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useCallback, useState, type ReactNode } from "react";
-import type { InvoiceFormState } from "./actions";
+import type { InvoiceFormState } from "./validation";
 import {
   CURRENCIES,
   LABELS,

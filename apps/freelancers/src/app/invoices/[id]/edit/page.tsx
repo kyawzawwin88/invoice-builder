@@ -2,7 +2,7 @@ import { AppShell } from "@invoice-builder/nextjs-app-shell";
 import { notFound } from "next/navigation";
 import { getCustomerService } from "../../../../domains/customer/runtime";
 import { auth } from "../../../../domains/identity/auth";
-import { updateInvoice } from "../../../../domains/invoice/actions";
+import { updateInvoice } from "../../actions";
 import { getInvoiceService } from "../../../../domains/invoice/runtime";
 import { app } from "../../../../domains/recurring-invoicing/entry";
 import { InvoiceEditorWithCustomers } from "../../invoice-editor";

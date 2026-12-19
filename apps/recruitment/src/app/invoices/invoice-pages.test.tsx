@@ -35,7 +35,7 @@ vi.mock("../../domains/customer/form", () => ({
 vi.mock("../../domains/invoice/runtime", () => ({
   getInvoiceService: async () => ({ get: mocks.getInvoice }),
 }));
-vi.mock("../../domains/invoice/actions", () => ({
+vi.mock("./actions", () => ({
   createInvoice: "create-action",
   updateInvoice: { bind: (_this: null, id: string) => `update:${id}` },
 }));

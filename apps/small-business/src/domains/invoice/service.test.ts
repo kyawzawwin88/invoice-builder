@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { MongoClient, type Db } from "mongodb";
 import type { MongoMemoryServer } from "mongodb-memory-server";
-import { createInvoiceService } from "./service";
+import { createInvoiceService, ownsNoCustomer } from "./service";
 import { createInvoiceStore } from "./store";
 import { startMongo } from "./test-support";
 import type { FieldValues } from "./validation";
@@ -9,6 +9,8 @@ import type { FieldValues } from "./validation";
 let server: MongoMemoryServer;
 let client: MongoClient;
 let db: Db;
+
+const owns = async () => true;
 
 const input: FieldValues = {
   customerId: "cust-1",
@@ -31,7 +33,7 @@ afterAll(async () => {
 describe("invoice service", () => {
   it("creates a draft owned by the user and reads it back", async () => {
     const at = new Date("2026-01-02T03:04:05Z");
-    const service = createInvoiceService(createInvoiceStore(db), () => at);
+    const service = createInvoiceService(createInvoiceStore(db), owns, () => at);
     const created = await service.create("user-1", input);
     expect(created.ok).toBe(true);
     const id = created.ok ? created.id : "";
@@ -48,7 +50,7 @@ describe("invoice service", () => {
   });
 
   it("returns field errors and stores nothing for invalid input", async () => {
-    const service = createInvoiceService(createInvoiceStore(db));
+    const service = createInvoiceService(createInvoiceStore(db), owns);
     const before = await db.collection("invoices").countDocuments();
     const bad = { ...input, customerId: "" };
     expect(await service.create("user-1", bad)).toEqual({
@@ -66,7 +68,7 @@ describe("invoice service", () => {
     const created = new Date("2026-01-01T00:00:00Z");
     const edited = new Date("2026-02-01T00:00:00Z");
     let clock = created;
-    const service = createInvoiceService(createInvoiceStore(db), () => clock);
+    const service = createInvoiceService(createInvoiceStore(db), owns, () => clock);
     const result = await service.create("user-2", input);
     const id = result.ok ? result.id : "";
     clock = edited;
@@ -80,7 +82,7 @@ describe("invoice service", () => {
   });
 
   it("treats another user's, unknown and malformed ids as not found", async () => {
-    const service = createInvoiceService(createInvoiceStore(db));
+    const service = createInvoiceService(createInvoiceStore(db), owns);
     const result = await service.create("user-3", input);
     const id = result.ok ? result.id : "";
 
@@ -102,7 +104,7 @@ describe("invoice service", () => {
   });
 
   it("uses the current time by default", async () => {
-    const service = createInvoiceService(createInvoiceStore(db));
+    const service = createInvoiceService(createInvoiceStore(db), owns);
     const before = Date.now();
     await service.create("user-4", input);
     const stored = await db.collection("invoices").findOne({ ownerId: "user-4" });
@@ -110,7 +112,7 @@ describe("invoice service", () => {
   });
   it("reports the newest invoice date per customer for the owner only", async () => {
     let clock = new Date("2026-01-01T00:00:00Z");
-    const service = createInvoiceService(createInvoiceStore(db), () => clock);
+    const service = createInvoiceService(createInvoiceStore(db), owns, () => clock);
     await service.create("user-10", { ...input, customerId: "c1" });
     clock = new Date("2026-03-01T00:00:00Z");
     await service.create("user-10", { ...input, customerId: "c1" });
@@ -125,5 +127,39 @@ describe("invoice service", () => {
       ]),
     );
     expect((await service.lastInvoiceDates("nobody")).size).toBe(0);
+  });
+
+  it("rejects another user's customer on create and stores nothing", async () => {
+    const ownsCustomer = vi.fn(async (ownerId: string, customerId: string) => {
+      return ownerId === "user-20" && customerId === "mine";
+    });
+    const service = createInvoiceService(createInvoiceStore(db), ownsCustomer);
+    const before = await db.collection("invoices").countDocuments();
+
+    expect(await service.create("user-20", { ...input, customerId: "theirs" })).toEqual({
+      ok: false,
+      errors: { customerId: "Choose one of your customers" },
+    });
+    expect(ownsCustomer).toHaveBeenCalledWith("user-20", "theirs");
+    expect(await db.collection("invoices").countDocuments()).toBe(before);
+    expect((await service.create("user-20", { ...input, customerId: "mine" })).ok).toBe(true);
+  });
+
+  it("rejects another user's customer on update and keeps the stored draft", async () => {
+    const ownsCustomer = async (ownerId: string, customerId: string) =>
+      ownerId === "user-21" && customerId === "mine";
+    const service = createInvoiceService(createInvoiceStore(db), ownsCustomer);
+    const result = await service.create("user-21", { ...input, customerId: "mine" });
+    const id = result.ok ? result.id : "";
+
+    expect(await service.update("user-21", id, { ...input, customerId: "theirs" })).toEqual({
+      ok: false,
+      errors: { customerId: "Choose one of your customers" },
+    });
+    expect((await service.get("user-21", id))?.customerId).toBe("mine");
+  });
+
+  it("owns no customer by default", async () => {
+    expect(await ownsNoCustomer("u", "c")).toBe(false);
   });
 });

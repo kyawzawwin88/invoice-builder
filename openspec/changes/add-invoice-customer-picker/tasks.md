@@ -11,7 +11,12 @@
 - [x] 2.3 Routes `/invoices/new` and `/invoices/[id]/edit` guarded by `requireSession()`, plus dashboard link
 - [x] 2.4 Unit tests at 100% coverage in all six apps
 
-## 3. Checks
+## 3. Ownership follow-up (#7)
 
-- [x] 3.1 `pnpm check` passes (lint, typecheck, test with coverage, arch, build)
-- [x] 3.2 `openspec validate add-invoice-customer-picker --strict` passes
+- [x] 3.1 Server-side `ownsCustomer` port on invoice create and update, wired from the customer service in `src/app/invoices/actions.ts`
+- [x] 3.2 `customerId` rejection tests for create and update; `onCreated` form test waits for the effect
+
+## 4. Checks
+
+- [x] 4.1 `pnpm check` passes (lint, typecheck, test with coverage, arch, build)
+- [x] 4.2 `openspec validate add-invoice-customer-picker --strict` passes

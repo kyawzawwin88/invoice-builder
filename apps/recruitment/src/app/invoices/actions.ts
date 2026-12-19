@@ -2,15 +2,17 @@
 
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { notFound, redirect } from "next/navigation";
-import { getInvoiceService } from "./runtime";
-import { readFields, type FieldErrors, type FieldValues } from "./validation";
+import { getCustomerService } from "../../domains/customer/runtime";
+import { getInvoiceService } from "../../domains/invoice/runtime";
+import type { OwnsCustomer } from "../../domains/invoice/service";
+import { readFields, type InvoiceFormState } from "../../domains/invoice/validation";
 
 const auth = createAuth();
 
-/** `values` echoes the submitted fields so the editor keeps them; `saved` marks a successful save. */
-export type InvoiceFormState =
-  | { errors?: FieldErrors; values: FieldValues; saved?: boolean }
-  | undefined;
+/** Invoices and customers are separate domains; this route-layer check ties them together. */
+const ownsCustomer: OwnsCustomer = async (ownerId, customerId) =>
+  (await (await getCustomerService()).get(ownerId, customerId)) !== null;
+
 
 export async function createInvoice(
   _state: InvoiceFormState,
@@ -18,7 +20,7 @@ export async function createInvoice(
 ): Promise<InvoiceFormState> {
   const user = await auth.requireSession();
   const values = readFields(formData);
-  const result = await (await getInvoiceService()).create(user.userId, values);
+  const result = await (await getInvoiceService(process.env, ownsCustomer)).create(user.userId, values);
   if (!result.ok) {
     return { errors: result.errors, values };
   }
@@ -32,7 +34,7 @@ export async function updateInvoice(
 ): Promise<InvoiceFormState> {
   const user = await auth.requireSession();
   const values = readFields(formData);
-  const result = await (await getInvoiceService()).update(user.userId, id, values);
+  const result = await (await getInvoiceService(process.env, ownsCustomer)).update(user.userId, id, values);
   if (result.ok) {
     return { values, saved: true };
   }

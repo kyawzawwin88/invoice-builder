@@ -11,12 +11,22 @@ const submitted = (customerId: string) => ({
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
   service: { create: vi.fn(), update: vi.fn() },
+  getCustomer: vi.fn(),
+  ownership: undefined as unknown as (ownerId: string, customerId: string) => Promise<boolean>,
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
   createAuth: () => ({ requireSession: mocks.requireSession }),
 }));
-vi.mock("./runtime", () => ({ getInvoiceService: async () => mocks.service }));
+vi.mock("../../domains/invoice/runtime", () => ({
+  getInvoiceService: async (_env: unknown, owns: unknown) => {
+    mocks.ownership = owns as typeof mocks.ownership;
+    return mocks.service;
+  },
+}));
+vi.mock("../../domains/customer/runtime", () => ({
+  getCustomerService: async () => ({ get: mocks.getCustomer }),
+}));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`REDIRECT:${to}`);
@@ -58,6 +68,20 @@ describe("createInvoice", () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(createInvoice(undefined, form("x"))).rejects.toThrow("REDIRECT:/login");
     expect(mocks.service.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("customer ownership port", () => {
+  it("is true only when the customer service finds the owner's customer", async () => {
+    mocks.service.create.mockResolvedValue({ ok: false, errors: {} });
+    await createInvoice(undefined, form("c1"));
+
+    mocks.getCustomer.mockResolvedValueOnce({ name: "Acme" });
+    expect(await mocks.ownership("u1", "c1")).toBe(true);
+    expect(mocks.getCustomer).toHaveBeenCalledWith("u1", "c1");
+
+    mocks.getCustomer.mockResolvedValueOnce(null);
+    expect(await mocks.ownership("u1", "other")).toBe(false);
   });
 });
 

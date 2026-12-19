@@ -1,6 +1,11 @@
 import { MongoClient } from "mongodb";
-import { createInvoiceService, type InvoiceService } from "./service";
-import { createInvoiceStore } from "./store";
+import {
+  createInvoiceService,
+  ownsNoCustomer,
+  type InvoiceService,
+  type OwnsCustomer,
+} from "./service";
+import { createInvoiceStore, type InvoiceStore } from "./store";
 
 export const APP_ID = "recruitment";
 
@@ -8,7 +13,7 @@ export type InvoiceEnv = Readonly<Record<string, string | undefined>>;
 
 interface Runtime {
   client: MongoClient;
-  service: InvoiceService;
+  store: InvoiceStore;
 }
 
 const RUNTIME = Symbol.for(`invoice-builder.${APP_ID}.invoice.runtime`);
@@ -25,15 +30,21 @@ async function connect(env: InvoiceEnv): Promise<Runtime> {
   }
   const client = await new MongoClient(env.MONGODB_URI).connect();
   const store = createInvoiceStore(client.db(invoiceDbName(env)));
-  return { client, service: createInvoiceService(store) };
+  return { client, store };
 }
 
-/** One MongoDB connection per server process, created on first use. */
-export async function getInvoiceService(env: InvoiceEnv = process.env): Promise<InvoiceService> {
+/**
+ * One MongoDB connection per server process, created on first use. Writes need `ownsCustomer`;
+ * without it every customer is rejected.
+ */
+export async function getInvoiceService(
+  env: InvoiceEnv = process.env,
+  ownsCustomer: OwnsCustomer = ownsNoCustomer,
+): Promise<InvoiceService> {
   const holder = globalThis as Holder;
   const pending = (holder[RUNTIME] ??= connect(env));
   try {
-    return (await pending).service;
+    return createInvoiceService((await pending).store, ownsCustomer);
   } catch (error) {
     delete holder[RUNTIME];
     throw error;
