@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./forms": "./src/forms.tsx"
+    "./forms": "./src/forms.tsx",
+    "./env": "./src/env.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings=0",
@@ -13,6 +14,7 @@
     "test": "vitest run --coverage"
   },
   "dependencies": {
+    "@next/env": "16.5.3",
     "@node-rs/argon2": "^2.0.2",
     "mongodb": "^6.20.0"
   },

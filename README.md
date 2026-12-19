@@ -62,7 +62,7 @@ Each app owns its invoices and data; shared packages carry only identity, settin
 
 ## Authentication
 
-`@invoice-builder/nextjs-auth` (`packages/nextjs/auth`) provides registration, sign-in, MongoDB-backed sessions, sign-out, and the route guard. Every app exposes `/login`, `/register`, and a guarded `/dashboard`. Copy `.env.example` to `.env.local` in each app and fill in the variables; the key values are generated with `openssl rand -base64 32`. Package tests start an in-memory MongoDB; offline, set `MONGOMS_VERSION` to a cached mongod version or `MONGOMS_SYSTEM_BINARY` to a local `mongod`. Decisions: `openspec/changes/add-authentication/design.md`.
+`@invoice-builder/nextjs-auth` (`packages/nextjs/auth`) provides registration, sign-in, MongoDB-backed sessions, sign-out, and the route guard. Every app exposes `/login`, `/register`, and a guarded `/dashboard`. Copy `.env.example` to `.env` at the repository root and fill in the variables once; every app loads it (via `loadRootEnv` from `@invoice-builder/nextjs-auth/env` in its `next.config.ts`), and process env or an app-level `.env*` file takes precedence; the key values are generated with `openssl rand -base64 32`. Package tests start an in-memory MongoDB; offline, set `MONGOMS_VERSION` to a cached mongod version or `MONGOMS_SYSTEM_BINARY` to a local `mongod`. Decisions: `openspec/changes/add-authentication/design.md`.
 
 ## Out of scope
 
