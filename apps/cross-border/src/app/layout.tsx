@@ -1,0 +1,17 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import "@invoice-builder/nextjs-app-shell/styles.css";
+import { app } from "../domains/multi-currency-billing/entry";
+
+export const metadata: Metadata = {
+  title: `${app.name} | Invoice Builder`,
+  description: app.useCase,
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}

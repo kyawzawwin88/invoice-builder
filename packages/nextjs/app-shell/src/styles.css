@@ -1,0 +1,98 @@
+/* Tokens from DESIGN.md. DM Sans is not bundled; the system stack is the fallback. */
+:root {
+  --ib-canvas: #f4f8fa;
+  --ib-surface: #ffffff;
+  --ib-text: #172b3a;
+  --ib-muted: #506676;
+  --ib-border: #cbd9e2;
+  --ib-control-border: #718696;
+  --ib-primary: #006c8e;
+  --ib-primary-hover: #005675;
+  --ib-accent: #bdecf4;
+}
+
+body {
+  margin: 0;
+  background: var(--ib-canvas);
+  color: var(--ib-text);
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.ib-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+  background: var(--ib-surface);
+  border-bottom: 1px solid var(--ib-border);
+}
+
+.ib-brand {
+  font-weight: 700;
+}
+
+.ib-nav-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ib-nav-link {
+  display: block;
+  padding: 4px 12px;
+  border-radius: 8px;
+  color: var(--ib-primary);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.ib-nav-link:hover {
+  color: var(--ib-primary-hover);
+  text-decoration: underline;
+}
+
+.ib-nav-link[aria-current="page"] {
+  background: var(--ib-accent);
+  color: var(--ib-text);
+  font-weight: 700;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--ib-primary);
+  outline-offset: 2px;
+}
+
+.ib-skip-link {
+  position: absolute;
+  left: -9999px;
+}
+
+.ib-skip-link:focus {
+  left: 8px;
+  top: 8px;
+  padding: 8px 12px;
+  background: var(--ib-surface);
+  border-radius: 8px;
+}
+
+.ib-main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+.ib-main h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+}
+
+.ib-main p {
+  margin: 0;
+  color: var(--ib-muted);
+}
