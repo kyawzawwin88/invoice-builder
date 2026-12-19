@@ -3,13 +3,17 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { notFound, redirect } from "next/navigation";
 import { getCustomerService } from "./runtime";
-import { readFields, type FieldErrors, type FieldValues } from "./validation";
+import type { CustomerOption } from "./service";
+import { EMPTY_VALUES, readFields, type FieldErrors, type FieldValues } from "./validation";
 
 const auth = createAuth();
 
-/** `values` echoes the submitted fields so the form keeps them; `saved` marks a successful edit. */
+/**
+ * `values` echoes the submitted fields so the form keeps them; `saved` marks a successful edit;
+ * `created` carries a customer added in place, without leaving the page.
+ */
 export type CustomerFormState =
-  | { errors?: FieldErrors; values: FieldValues; saved?: boolean }
+  | { errors?: FieldErrors; values: FieldValues; saved?: boolean; created?: CustomerOption }
   | undefined;
 
 export async function createCustomer(
@@ -23,6 +27,20 @@ export async function createCustomer(
     return { errors: result.errors, values };
   }
   redirect(`/customers/${result.id}/edit`);
+}
+
+/** Same service and rules as `createCustomer`, but it stays on the page and reports the new customer. */
+export async function addCustomerInline(
+  _state: CustomerFormState,
+  formData: FormData,
+): Promise<CustomerFormState> {
+  const user = await auth.requireSession();
+  const values = readFields(formData);
+  const result = await (await getCustomerService()).create(user.userId, values);
+  if (!result.ok) {
+    return { errors: result.errors, values };
+  }
+  return { values: EMPTY_VALUES, created: result.customer };
 }
 
 export async function updateCustomer(

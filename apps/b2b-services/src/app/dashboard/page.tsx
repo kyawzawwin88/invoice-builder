@@ -13,6 +13,9 @@ export default async function Page() {
       <p>
         <Link href="/customers/new">New customer</Link>
       </p>
+      <p>
+        <Link href="/invoices/new">New invoice</Link>
+      </p>
       <form action={signOut}>
         <button type="submit">Sign out</button>
       </form>

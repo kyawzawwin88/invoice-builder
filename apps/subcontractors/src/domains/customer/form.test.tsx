@@ -83,4 +83,42 @@ describe("CustomerForm", () => {
       expect((screen.getByLabelText("Default currency") as HTMLSelectElement).value).toBe("JPY");
     });
   });
+
+  it("reports each customer the action created, once, and announces it", async () => {
+    const onCreated = vi.fn();
+    const customer = {
+      id: "c1",
+      name: "Acme",
+      currency: "EUR",
+      paymentTerms: "30",
+      billingAddress: "1 Main St",
+    };
+    render(
+      <CustomerForm
+        action={async () => ({ values: EMPTY_VALUES, created: customer })}
+        initial={EMPTY_VALUES}
+        submitLabel="Add"
+        onCreated={onCreated}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect((await screen.findByRole("status")).textContent).toBe("Customer added");
+    expect(onCreated).toHaveBeenCalledTimes(1);
+    expect(onCreated).toHaveBeenCalledWith(customer);
+  });
+
+  it("accepts a created customer without a listener", async () => {
+    render(
+      <CustomerForm
+        action={async () => ({
+          values: EMPTY_VALUES,
+          created: { id: "c1", name: "A", currency: "USD", paymentTerms: "30", billingAddress: "x" },
+        })}
+        initial={EMPTY_VALUES}
+        submitLabel="Add"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect((await screen.findByRole("status")).textContent).toBe("Customer added");
+  });
 });

@@ -29,6 +29,10 @@ export function createCustomerStore(db: Db) {
       return (await customers.findOne({ _id: new ObjectId(id), ownerId })) as CustomerDoc | null;
     },
 
+    async listOwned(ownerId: string): Promise<CustomerDoc[]> {
+      return (await customers.find({ ownerId }).sort({ name: 1 }).toArray()) as CustomerDoc[];
+    },
+
     async updateOwned(
       id: string,
       ownerId: string,

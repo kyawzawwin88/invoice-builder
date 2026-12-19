@@ -1,11 +1,23 @@
 import type { CustomerStore } from "./store";
 import {
   validateCustomer,
+  type CustomerDetails,
   type FieldErrors,
   type FieldValues,
 } from "./validation";
 
-export type CreateResult = { ok: true; id: string } | { ok: false; errors: FieldErrors };
+/** What an invoice copies from a customer: its defaults, with the billing address as display text. */
+export interface CustomerOption {
+  id: string;
+  name: string;
+  currency: string;
+  paymentTerms: string;
+  billingAddress: string;
+}
+
+export type CreateResult =
+  | { ok: true; id: string; customer: CustomerOption }
+  | { ok: false; errors: FieldErrors };
 export type UpdateResult =
   | { ok: true }
   | { ok: false; errors: FieldErrors }
@@ -13,8 +25,22 @@ export type UpdateResult =
 
 export interface CustomerService {
   create(ownerId: string, raw: FieldValues): Promise<CreateResult>;
+  list(ownerId: string): Promise<CustomerOption[]>;
   get(ownerId: string, id: string): Promise<FieldValues | null>;
   update(ownerId: string, id: string, raw: FieldValues): Promise<UpdateResult>;
+}
+
+function toOption(id: string, details: CustomerDetails): CustomerOption {
+  const { line1, line2, city, region, postalCode, country } = details.billingAddress;
+  return {
+    id,
+    name: details.name,
+    currency: details.defaultCurrency,
+    paymentTerms: String(details.defaultPaymentTerms),
+    billingAddress: [line1, line2, [city, region, postalCode].filter(Boolean).join(" "), country]
+      .filter(Boolean)
+      .join("\n"),
+  };
 }
 
 export function createCustomerService(
@@ -29,7 +55,12 @@ export function createCustomerService(
       }
       const at = now();
       const id = await store.insert({ ...checked.value, ownerId, createdAt: at, updatedAt: at });
-      return { ok: true, id };
+      return { ok: true, id, customer: toOption(id, checked.value) };
+    },
+
+    async list(ownerId) {
+      const docs = await store.listOwned(ownerId);
+      return docs.map((doc) => toOption(doc._id.toHexString(), doc));
     },
 
     async get(ownerId, id) {

@@ -110,4 +110,37 @@ describe("customer service", () => {
     const stored = await db.collection("customers").findOne({ ownerId: "user-4" });
     expect(stored?.createdAt.getTime()).toBeGreaterThanOrEqual(before);
   });
+
+  it("reports the created customer as an invoice option", async () => {
+    const service = createCustomerService(createCustomerStore(db));
+    const result = await service.create("user-5", {
+      ...input,
+      line2: "Unit 2",
+      city: "Singapore",
+      postalCode: "018956",
+    });
+    expect(result).toEqual({
+      ok: true,
+      id: expect.any(String),
+      customer: {
+        id: result.ok ? result.id : "",
+        name: "Acme",
+        currency: "SGD",
+        paymentTerms: "14",
+        billingAddress: "1 Main St\nUnit 2\nSingapore 018956\nSingapore",
+      },
+    });
+  });
+
+  it("lists only the owner's customers by name, with their defaults", async () => {
+    const service = createCustomerService(createCustomerStore(db));
+    await service.create("user-6", { ...input, name: "Zed", defaultCurrency: "EUR" });
+    await service.create("user-6", { ...input, name: "Abe" });
+    await service.create("user-7", { ...input, name: "Other" });
+
+    const list = await service.list("user-6");
+    expect(list.map((c) => c.name)).toEqual(["Abe", "Zed"]);
+    expect(list[1]).toMatchObject({ currency: "EUR", paymentTerms: "14", billingAddress: "1 Main St\nSingapore" });
+    expect(await service.list("nobody")).toEqual([]);
+  });
 });
