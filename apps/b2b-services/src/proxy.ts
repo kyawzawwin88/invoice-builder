@@ -4,5 +4,5 @@ import { createAuthProxy } from "@invoice-builder/nextjs-auth/proxy";
 export const proxy = createAuthProxy();
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|.*\\..*).*)"],
+  matcher: ["/((?!_next/static|_next/image|.*[.].*).*)"],
 };
