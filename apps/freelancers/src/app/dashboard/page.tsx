@@ -11,6 +11,9 @@ export default async function Page() {
       <h1>{app.name} dashboard</h1>
       <p>Signed in as {user.email}</p>
       <p>
+        <Link href="/customers">Customers</Link>
+      </p>
+      <p>
         <Link href="/customers/new">New customer</Link>
       </p>
       <p>

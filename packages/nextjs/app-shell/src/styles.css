@@ -96,3 +96,155 @@ a:focus-visible {
   margin: 0;
   color: var(--ib-muted);
 }
+
+/* Customer list: a table on wide screens, labeled cards on narrow ones. */
+.ib-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ib-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  margin: 24px 0 16px;
+}
+
+.ib-search label {
+  flex-basis: 100%;
+  font-weight: 700;
+}
+
+.ib-search input[type="search"] {
+  flex: 1 1 240px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--ib-control-border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.ib-search button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ib-primary);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ib-search button:hover {
+  background: var(--ib-primary-hover);
+}
+
+.ib-sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 16px;
+  color: var(--ib-muted);
+}
+
+.ib-sort ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ib-sort a {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--ib-primary);
+}
+
+.ib-sort a[aria-current="true"] {
+  background: var(--ib-accent);
+  color: var(--ib-text);
+  font-weight: 700;
+}
+
+.ib-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--ib-surface);
+  border: 1px solid var(--ib-border);
+  border-radius: 8px;
+}
+
+.ib-table th,
+.ib-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ib-border);
+  text-align: left;
+  font-weight: 400;
+}
+
+.ib-table thead th {
+  color: var(--ib-muted);
+  font-weight: 700;
+}
+
+.ib-table tbody th a {
+  font-weight: 700;
+}
+
+.ib-empty {
+  margin-top: 24px;
+  padding: 24px;
+  background: var(--ib-surface);
+  border: 1px solid var(--ib-border);
+  border-radius: 8px;
+}
+
+.ib-empty h2 {
+  margin: 0 0 8px;
+}
+
+@media (max-width: 640px) {
+  .ib-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ib-table,
+  .ib-table tbody,
+  .ib-table tr,
+  .ib-table th,
+  .ib-table td {
+    display: block;
+  }
+
+  .ib-table tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--ib-border);
+  }
+
+  .ib-table th,
+  .ib-table td {
+    border: 0;
+    padding: 4px 16px;
+  }
+
+  .ib-table td::before {
+    content: attr(data-label) ": ";
+    color: var(--ib-muted);
+  }
+}

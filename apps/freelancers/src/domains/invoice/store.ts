@@ -30,6 +30,17 @@ export function createInvoiceStore(db: Db) {
       return (await invoices.findOne({ _id: new ObjectId(id), ownerId })) as InvoiceDoc | null;
     },
 
+    /** Creation time of the newest invoice per customer, for this owner only. */
+    async lastCreatedByCustomer(ownerId: string): Promise<{ customerId: string; createdAt: Date }[]> {
+      const groups = await invoices
+        .aggregate<{ _id: string; createdAt: Date }>([
+          { $match: { ownerId } },
+          { $group: { _id: "$customerId", createdAt: { $max: "$createdAt" } } },
+        ])
+        .toArray();
+      return groups.map((group) => ({ customerId: group._id, createdAt: group.createdAt }));
+    },
+
     async updateOwned(
       id: string,
       ownerId: string,

@@ -143,4 +143,13 @@ describe("customer service", () => {
     expect(list[1]).toMatchObject({ currency: "EUR", paymentTerms: "14", billingAddress: "1 Main St\nSingapore" });
     expect(await service.list("nobody")).toEqual([]);
   });
+  it("lists summaries for the owner only, with email and default currency", async () => {
+    const service = createCustomerService(createCustomerStore(db));
+    await service.create("user-8", { ...input, name: "Mine", billingEmail: "mine@acme.test" });
+    await service.create("user-9", { ...input, name: "Theirs" });
+    expect(await service.listSummaries("user-8")).toEqual([
+      { id: expect.any(String), name: "Mine", billingEmail: "mine@acme.test", currency: "SGD" },
+    ]);
+    expect(await service.listSummaries("nobody")).toEqual([]);
+  });
 });
