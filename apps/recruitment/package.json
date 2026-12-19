@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@invoice-builder/nextjs-app-shell": "workspace:*",
+    "@invoice-builder/nextjs-auth": "workspace:*",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

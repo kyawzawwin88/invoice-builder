@@ -60,8 +60,12 @@ openspec/                         Specs and change records
 
 Each app owns its invoices and data; shared packages carry only identity, settings, and navigation. Cross-app and cross-worker communication goes through QStash events (not built yet).
 
-## Out of scope for the scaffold
+## Authentication
 
-These are follow-up issues and have no dependencies in this repository yet: MongoDB, QStash, the Go worker and PDF generation, authentication and authorization (shared sign-in and per-app checks on app switch), invoices and invoice data, and selected-invoice migrations. DM Sans is named in the CSS but not bundled; the system sans-serif stack is the fallback.
+`@invoice-builder/nextjs-auth` (`packages/nextjs/auth`) provides registration, sign-in, MongoDB-backed sessions, sign-out, and the route guard. Every app exposes `/login`, `/register`, and a guarded `/dashboard`. Copy `.env.example` to `.env.local` in each app and fill in the variables; the key values are generated with `openssl rand -base64 32`. Package tests start an in-memory MongoDB; offline, set `MONGOMS_VERSION` to a cached mongod version or `MONGOMS_SYSTEM_BINARY` to a local `mongod`. Decisions: `openspec/changes/add-authentication/design.md`.
+
+## Out of scope
+
+These are follow-up issues and have no dependencies in this repository yet: QStash, the Go worker and PDF generation, roles and per-app authorization rules beyond a valid session, invoices and invoice data, and selected-invoice migrations. DM Sans is named in the CSS but not bundled; the system sans-serif stack is the fallback.
 
 Design decisions are recorded in `openspec/changes/add-project-foundation/design.md`.

@@ -24,6 +24,7 @@
     "lint": {},
     "typecheck": {},
     "test": {
+      "passThroughEnv": ["MONGOMS_*"],
       "outputs": [
         "coverage/**"
       ]

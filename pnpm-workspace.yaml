@@ -2,3 +2,6 @@ packages:
   - "apps/*"
   - "packages/nextjs/*"
   - "tooling/*"
+
+allowBuilds:
+  mongodb-memory-server: false
