@@ -38,13 +38,13 @@ export function AppSelection({ action }: Readonly<AppPickerProps>) {
   return (
     <form action={action} aria-labelledby="select-app-title">
       <h1 id="select-app-title">Choose your app</h1>
-      <ul>
+      <ul className="ib-app-grid">
         {APP_LIST.map((app) => (
           <li key={app.id}>
-            <button type="submit" name="appId" value={app.id}>
-              {app.name}
-            </button>{" "}
-            <span>{app.useCase}</span>
+            <button type="submit" name="appId" value={app.id} className="ib-app-tile">
+              <span className="ib-app-tile-name">{app.name}</span>
+              <span className="ib-app-tile-desc">{app.useCase}</span>
+            </button>
           </li>
         ))}
       </ul>

@@ -60,3 +60,19 @@ describe("main content width", () => {
     expect(withNav).not.toContain("auto");
   });
 });
+
+describe("app selection tiles", () => {
+  it("lays tiles out in 3 equal columns with 2 and 1 column fallbacks", () => {
+    expect(css).toMatch(/\.ib-app-grid \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+    expect(css).toMatch(/@media \(max-width: 1023px\) \{\s*\.ib-app-grid \{[^}]*repeat\(2,/);
+    expect(css).toMatch(/@media \(max-width: 640px\) \{\s*\.ib-app-grid \{[^}]*minmax\(0, 1fr\);/);
+  });
+
+  it("makes tiles large cards with a visible focus ring", () => {
+    const tile = /\.ib-app-tile \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(tile).toContain("min-height: 160px");
+    expect(tile).toContain("padding: 24px");
+    expect(tile).toContain("border-radius: 12px");
+    expect(css).toContain(".ib-app-tile:focus-visible");
+  });
+});
