@@ -162,4 +162,22 @@ describe("invoice service", () => {
   it("owns no customer by default", async () => {
     expect(await ownsNoCustomer("u", "c")).toBe(false);
   });
+
+  it("lists one customer's invoices for the owner, newest first, with status and no amount", async () => {
+    let clock = new Date("2026-01-01T00:00:00Z");
+    const service = createInvoiceService(createInvoiceStore(db), owns, () => clock);
+    const first = await service.create("user-20", { ...input, customerId: "d1" });
+    clock = new Date("2026-03-01T00:00:00Z");
+    const newest = await service.create("user-20", { ...input, customerId: "d1" });
+    clock = new Date("2026-02-01T00:00:00Z");
+    await service.create("user-20", { ...input, customerId: "d2" });
+    await service.create("user-21", { ...input, customerId: "d1" });
+
+    const rows = await service.listForCustomer("user-20", "d1");
+    expect(rows).toEqual([
+      { id: newest.ok ? newest.id : "", status: "draft", createdAt: new Date("2026-03-01T00:00:00Z"), amount: 0 },
+      { id: first.ok ? first.id : "", status: "draft", createdAt: new Date("2026-01-01T00:00:00Z"), amount: 0 },
+    ]);
+    expect(await service.listForCustomer("user-20", "none")).toEqual([]);
+  });
 });

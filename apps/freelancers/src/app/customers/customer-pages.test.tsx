@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import DashboardPage from "../dashboard/page";
+import DetailPage from "./[id]/page";
 import EditPage from "./[id]/edit/page";
 import ListPage from "./page";
 import NewPage from "./new/page";
@@ -11,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   listSummaries: vi.fn(),
   lastInvoiceDates: vi.fn(),
+  listForCustomer: vi.fn(),
 }));
 
 vi.mock("../../domains/identity/auth", () => ({ auth: { requireSession: mocks.requireSession } }));
@@ -19,7 +21,10 @@ vi.mock("../../domains/customer/runtime", () => ({
   getCustomerService: async () => ({ get: mocks.get, listSummaries: mocks.listSummaries }),
 }));
 vi.mock("../../domains/invoice/runtime", () => ({
-  getInvoiceService: async () => ({ lastInvoiceDates: mocks.lastInvoiceDates }),
+  getInvoiceService: async () => ({
+    lastInvoiceDates: mocks.lastInvoiceDates,
+    listForCustomer: mocks.listForCustomer,
+  }),
 }));
 vi.mock("../../domains/customer/actions", () => ({
   createCustomer: vi.fn(),
@@ -93,6 +98,26 @@ describe("freelancers customer pages", () => {
     expect(screen.getByRole("link", { name: "Add your first customer" })).toBeTruthy();
   });
 
+  it("shows the customer's details and invoices, scoped to the signed-in user", async () => {
+    mocks.get.mockResolvedValue({ name: "Acme", defaultCurrency: "USD", defaultPaymentTerms: "30" });
+    mocks.listForCustomer.mockResolvedValue([
+      { id: "i1", status: "draft", createdAt: new Date("2026-03-01T00:00:00Z"), amount: 0 },
+    ]);
+    render((await DetailPage({ params: Promise.resolve({ id: "ABC" }) })) as ReactNode);
+    expect(mocks.get).toHaveBeenCalledWith("u1", "ABC");
+    expect(mocks.listForCustomer).toHaveBeenCalledWith("u1", "abc");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Acme");
+    expect(screen.getByRole("link", { name: "Edit" }).getAttribute("href")).toBe("/customers/ABC/edit");
+    expect(screen.getByText("Draft")).toBeTruthy();
+    expect(screen.getByText("Total outstanding").nextElementSibling?.textContent).toBe("$0.00");
+  });
+
+  it("responds 404 on the detail page without reading invoices", async () => {
+    mocks.get.mockResolvedValue(null);
+    await expect(DetailPage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow("NOT_FOUND");
+    expect(mocks.listForCustomer).not.toHaveBeenCalled();
+  });
+
   it("renders the create form for a signed-in user", async () => {
     render((await NewPage()) as ReactNode);
     expect(screen.getByRole("heading").textContent).toBe("New customer");
@@ -119,5 +144,9 @@ describe("freelancers customer pages", () => {
     await expect(EditPage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow(
       "REDIRECT:/login",
     );
+    await expect(DetailPage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow(
+      "REDIRECT:/login",
+    );
+    expect(mocks.get).not.toHaveBeenCalled();
   });
 });

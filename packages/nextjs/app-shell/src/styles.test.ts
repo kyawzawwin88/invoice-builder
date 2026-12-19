@@ -15,3 +15,19 @@ describe("shared form styles", () => {
     expect(css).toContain(selector);
   });
 });
+
+describe("customer detail styles", () => {
+  it.each(["neutral", "success", "warning", "critical"])("styles the %s status badge", (tone) => {
+    expect(css).toContain(`.ib-badge--${tone}`);
+  });
+
+  it.each([
+    ["success", "#176244", "#e9f6ef"],
+    ["warning", "#80510c", "#fff4db"],
+    ["critical", "#9b2637", "#fcecef"],
+  ])("uses the DESIGN.md %s colors", (tone, color, background) => {
+    const rule = new RegExp(`\\.ib-badge--${tone} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    expect(rule).toContain(color);
+    expect(rule).toContain(background);
+  });
+});
