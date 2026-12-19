@@ -42,3 +42,21 @@ describe("side navigation styles", () => {
     expect(css).toContain(selector);
   });
 });
+
+describe("main content width", () => {
+  const rule = (selector: string) =>
+    new RegExp(`${selector.replace(/[.>]/g, "\\$&")} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+
+  it("keeps the centered reading cap without side nav", () => {
+    const base = rule(".ib-main");
+    expect(base).toContain("max-width: 960px");
+    expect(base).toContain("margin: 0 auto");
+  });
+
+  it("fills the content track beside the side nav", () => {
+    const withNav = rule(".ib-body--with-nav > .ib-main");
+    expect(withNav).toContain("max-width: none");
+    expect(withNav).toContain("margin: 0;");
+    expect(withNav).not.toContain("auto");
+  });
+});

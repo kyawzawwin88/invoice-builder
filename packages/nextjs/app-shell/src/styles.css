@@ -410,6 +410,12 @@ a:focus-visible {
   padding: 0 24px;
 }
 
+/* Beside the nav, main fills the whole content track: no reading-width cap, no auto margins. */
+.ib-body--with-nav > .ib-main {
+  max-width: none;
+  margin: 0;
+}
+
 .ib-sidenav {
   margin-top: 24px;
   padding: 16px;
