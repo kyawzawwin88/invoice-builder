@@ -1,15 +1,8 @@
-import { render, screen } from "@testing-library/react";
-import { app, EntryContent } from "./entry";
+import { app } from "./entry";
 
-describe("EntryContent", () => {
+describe("app entry", () => {
   it("identifies the freelancers app", () => {
     expect(app.id).toBe("freelancers");
     expect(app.port).toBe(3001);
-  });
-
-  it("renders the app name as h1 with its primary use case", () => {
-    render(<EntryContent />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Freelancers");
-    expect(screen.getByText(app.useCase)).toBeTruthy();
   });
 });

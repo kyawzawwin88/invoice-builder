@@ -71,10 +71,16 @@ describe("signed out", () => {
 describe("signed in", () => {
   beforeEach(() => vi.mocked(service.validateSession).mockResolvedValue(user));
 
-  it.each(["/", "/dashboard", "/customers/new"])("lets %s render", async (path) => {
+  it.each(["/dashboard", "/customers/new"])("lets %s render", async (path) => {
     const response = await proxy(request(path, "good"));
     expect(service.validateSession).toHaveBeenCalledWith("good");
     expect(location(response)).toBeNull();
+  });
+
+  it("redirects / to /dashboard", async () => {
+    const response = await proxy(request("/", "good"));
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe("http://localhost:3001/dashboard");
   });
 
   it.each(["/login", "/register"])("redirects %s to the app home", async (path) => {
