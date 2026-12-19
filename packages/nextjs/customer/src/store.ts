@@ -24,6 +24,10 @@ export function createCustomerStore(db: Db) {
       return insertedId.toHexString();
     },
 
+    async insertMany(docs: CustomerDoc[]): Promise<void> {
+      await customers.insertMany(docs);
+    },
+
     async findOwned(id: string, ownerId: string): Promise<CustomerDoc | null> {
       if (!OBJECT_ID.test(id)) {
         return null;

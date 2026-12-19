@@ -10,6 +10,7 @@ import {
   CustomerForm,
   CustomerList,
   EMPTY_VALUES as EMPTY_CUSTOMER,
+  ImportForm,
 } from "@invoice-builder/nextjs-customer/views";
 import {
   CustomerInvoices,
@@ -72,7 +73,8 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
       <AppShell appId={app.id} sideNav={sideNav("customers")}>
         <h1>Customers</h1>
         <p>
-          <Link href="/customers/new">New customer</Link>
+          <Link href="/customers/new">New customer</Link> ·{" "}
+          <Link href="/customers/import">Import customers from CSV</Link>
         </p>
         <CustomerList
           rows={buildCustomerList(customers, lastInvoices, query)}
@@ -80,6 +82,16 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
           archivedCount={customers.filter((customer) => customer.archived).length}
           query={query}
         />
+      </AppShell>
+    );
+  }
+
+  async function ImportCustomersPage() {
+    await auth.requireSession();
+    return (
+      <AppShell appId={app.id} sideNav={sideNav("customers")}>
+        <h1>Import customers</h1>
+        <ImportForm action={actions.importCustomers} />
       </AppShell>
     );
   }
@@ -190,6 +202,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
   return {
     DashboardPage,
     CustomersPage,
+    ImportCustomersPage,
     NewCustomerPage,
     CustomerDetailPage,
     EditCustomerPage,

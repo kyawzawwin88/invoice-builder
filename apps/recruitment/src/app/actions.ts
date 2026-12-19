@@ -9,6 +9,10 @@ export async function createCustomer(...args: Parameters<typeof actions.createCu
   return actions.createCustomer(...args);
 }
 
+export async function importCustomers(...args: Parameters<typeof actions.importCustomers>) {
+  return actions.importCustomers(...args);
+}
+
 export async function addCustomerInline(...args: Parameters<typeof actions.addCustomerInline>) {
   return actions.addCustomerInline(...args);
 }

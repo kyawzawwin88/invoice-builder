@@ -1,6 +1,8 @@
+import { ObjectId } from "mongodb";
 import { duplicateWarnings } from "./duplicates";
+import type { ImportRow } from "./import";
 import type { CustomerSummary } from "./list";
-import type { CustomerStore } from "./store";
+import type { CustomerDoc, CustomerStore } from "./store";
 import {
   validateCustomer,
   type CustomerDetails,
@@ -63,6 +65,13 @@ export interface CustomerService {
     raw: FieldValues,
     confirmed?: boolean,
   ): Promise<UpdateResult>;
+  /** Checks CSV rows with the manual entry rules and saves nothing. */
+  previewImport(ownerId: string, rows: readonly FieldValues[]): Promise<ImportRow[]>;
+  /** Saves the valid, non-duplicate rows; every other row is reported and skipped. */
+  importCustomers(
+    ownerId: string,
+    rows: readonly FieldValues[],
+  ): Promise<{ created: number; rows: ImportRow[] }>;
 }
 
 function toValues(doc: CustomerDetails): FieldValues {
@@ -95,6 +104,32 @@ function toOption(id: string, details: CustomerDetails): CustomerOption {
   };
 }
 
+/**
+ * Applies the manual entry rules to each row: `validateCustomer`, then `duplicateWarnings` against
+ * the owner's customers and the rows already accepted from this file, so a repeat in the file or a
+ * retry of the same file is a duplicate.
+ */
+async function classify(store: CustomerStore, ownerId: string, rows: readonly FieldValues[], at: Date) {
+  const known = await store.listOwned(ownerId);
+  const accepted: CustomerDoc[] = [];
+  const items = rows.map((raw, index): ImportRow => {
+    const base = { row: index + 2, name: raw.name.trim(), billingEmail: raw.billingEmail.trim() };
+    const checked = validateCustomer(raw);
+    if (!checked.ok) {
+      return { ...base, status: "invalid", reasons: Object.values(checked.errors) };
+    }
+    const warnings = duplicateWarnings(known, checked.value);
+    if (Object.keys(warnings).length > 0) {
+      return { ...base, status: "duplicate", reasons: Object.values(warnings) };
+    }
+    const doc = { ...checked.value, _id: new ObjectId(), ownerId, createdAt: at, updatedAt: at };
+    known.push(doc);
+    accepted.push(doc);
+    return { ...base, status: "valid", reasons: [] };
+  });
+  return { items, accepted };
+}
+
 export function createCustomerService(
   store: CustomerStore,
   now: () => Date = () => new Date(),
@@ -114,6 +149,18 @@ export function createCustomerService(
       const at = now();
       const id = await store.insert({ ...checked.value, ownerId, createdAt: at, updatedAt: at });
       return { ok: true, id, customer: toOption(id, checked.value) };
+    },
+
+    async previewImport(ownerId, rows) {
+      return (await classify(store, ownerId, rows, now())).items;
+    },
+
+    async importCustomers(ownerId, rows) {
+      const { items, accepted } = await classify(store, ownerId, rows, now());
+      if (accepted.length > 0) {
+        await store.insertMany(accepted);
+      }
+      return { created: accepted.length, rows: items };
     },
 
     async list(ownerId, keepId) {
