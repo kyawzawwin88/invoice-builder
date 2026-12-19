@@ -22,6 +22,10 @@ Before modifying files for an issue, create a dedicated Git worktree from the `m
 - Organize reusable libraries under `packages/`, grouped by technical foundation, such as Next.js and Go. Share authentication, authorization, and global settings through packages.
 - Make switching between apps easy through shared sign-in and app navigation. Apply the destination app's authorization checks when a user switches.
 
+## UI design
+
+Follow `DESIGN.md` for UI design. Use its color, typography, spacing, app shell, invoice workspace, workflow emphasis, and accessibility rules when changing screens, components, or styles.
+
 ## Architecture boundaries
 
 - Apps must never import files from another app. An app or worker may import shared packages built for its own technical foundation.
