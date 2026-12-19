@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { MongoClient } from "mongodb";
 import type { MongoMemoryServer } from "mongodb-memory-server";
-import { APP_ID, closeInvoiceRuntime, invoiceDbName, getInvoiceService } from "./runtime";
+import { APP_ID, bindCustomerOwnership, closeInvoiceRuntime, invoiceDbName, getInvoiceService } from "./runtime";
 import { startMongo } from "./test-support";
 
 let server: MongoMemoryServer;
@@ -58,6 +58,21 @@ describe("getInvoiceService", () => {
       billingAddress: "x",
     });
     expect(result).toEqual({ ok: false, errors: { customerId: "Choose one of your customers" } });
+  });
+
+  it("uses the ownership check bound by the route layer", async () => {
+    const env = { MONGODB_URI: server.getUri(), MONGODB_DB: "rt" };
+    bindCustomerOwnership(async () => true);
+    const service = await getInvoiceService(env);
+    await expect(
+      service.create("u", {
+        customerId: "c1",
+        currency: "USD",
+        paymentTerms: "30",
+        billingAddress: "x",
+      }),
+    ).resolves.toMatchObject({ ok: true });
+    await closeInvoiceRuntime();
   });
 
   it("close is safe when nothing is open", async () => {

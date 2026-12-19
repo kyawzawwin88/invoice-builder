@@ -19,6 +19,13 @@ interface Runtime {
 const RUNTIME = Symbol.for(`invoice-builder.${APP_ID}.invoice.runtime`);
 type Holder = { [RUNTIME]?: Promise<Runtime> };
 
+let boundOwnsCustomer: OwnsCustomer = ownsNoCustomer;
+
+/** Route layer wires the customer-domain check; domains must not import each other. */
+export function bindCustomerOwnership(ownsCustomer: OwnsCustomer): void {
+  boundOwnsCustomer = ownsCustomer;
+}
+
 /** This app's own database: invoices of one app are never stored in another app's data. */
 export function invoiceDbName(env: InvoiceEnv): string {
   return `${env.MONGODB_DB || "invoice_builder"}_${APP_ID.replaceAll("-", "_")}`;
@@ -39,7 +46,7 @@ async function connect(env: InvoiceEnv): Promise<Runtime> {
  */
 export async function getInvoiceService(
   env: InvoiceEnv = process.env,
-  ownsCustomer: OwnsCustomer = ownsNoCustomer,
+  ownsCustomer: OwnsCustomer = boundOwnsCustomer,
 ): Promise<InvoiceService> {
   const holder = globalThis as Holder;
   const pending = (holder[RUNTIME] ??= connect(env));
@@ -52,6 +59,7 @@ export async function getInvoiceService(
 }
 
 export async function closeInvoiceRuntime(): Promise<void> {
+  boundOwnsCustomer = ownsNoCustomer;
   const holder = globalThis as Holder;
   const pending = holder[RUNTIME];
   delete holder[RUNTIME];

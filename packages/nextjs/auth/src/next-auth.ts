@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { getAuthService } from "./runtime";
 import type { AuthService, SessionUser } from "./service";
 
+export { NextResponse, type NextRequest } from "next/server";
+
 export const SESSION_COOKIE = "ib_session";
 export const LOGIN_PATH = "/login";
 export const HOME_PATH = "/dashboard";
