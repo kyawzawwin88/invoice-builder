@@ -1,6 +1,7 @@
 packages:
   - "apps/*"
   - "packages/nextjs/*"
+  - "packages/go/*"
   - "tooling/*"
 
 allowBuilds:

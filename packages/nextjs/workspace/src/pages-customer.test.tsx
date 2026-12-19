@@ -63,6 +63,17 @@ describe("workspace customer pages", () => {
     expect(screen.queryByRole("button", { name: "Delete customer" })).toBeNull();
   });
 
+  it("shows the customer's statement panel, scoped to the signed-in user, with its bound actions", async () => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.listForCustomer.mockResolvedValue([]);
+    mocks.statementPanel.mockResolvedValue({ statement: { status: "generated" }, recipient: "ap@acme.test" });
+    render((await pages.CustomerDetailPage({ params: Promise.resolve({ id: "ABC" }), searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(mocks.statementPanel).toHaveBeenCalledWith("u1", "abc");
+    expect(
+      screen.getByText("statement generated to ap@acme.test generate:ABC retry:ABC email:ABC /customers/ABC/statement/pdf"),
+    ).toBeTruthy();
+  });
+
   it("lists the customer's contacts and flags a refused contact removal", async () => {
     mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
     mocks.listForCustomer.mockResolvedValue([]);

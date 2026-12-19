@@ -33,7 +33,7 @@ describe("InvoiceEditorWithCustomers", () => {
       <InvoiceEditorWithCustomers
         action={async () => undefined}
         addCustomerAction={"add-action" as never}
-        initial={{ customerId: "", currency: "USD", paymentTerms: "30", billingAddress: "" }}
+        initial={{ customerId: "", currency: "USD", paymentTerms: "30", billingAddress: "", taxRate: "", language: "", reminderSchedule: "" }}
         customers={[]}
         submitLabel="Go"
       />,

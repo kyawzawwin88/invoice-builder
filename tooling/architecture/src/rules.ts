@@ -69,7 +69,7 @@ export async function crossAppImports(workspace: Workspace): Promise<Violations>
 
 /**
  * packages/nextjs never imports apps/ or packages/go. The go check is path-based because
- * packages/go does not exist yet and ArchUnitTS rejects an empty target folder.
+ * packages/go holds Go modules, which ArchUnitTS cannot analyse.
  */
 export async function nextjsPackageImports(workspace: Workspace): Promise<Violations> {
   const apps = await projectFiles(workspace.tsConfig)

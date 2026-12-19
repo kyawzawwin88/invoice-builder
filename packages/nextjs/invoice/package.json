@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./views": "./src/views.ts" },
+  "exports": { ".": "./src/index.ts", "./views": "./src/views.ts", "./status": "./src/status.ts" },
   "scripts": {
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",

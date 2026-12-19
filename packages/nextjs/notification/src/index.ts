@@ -1,8 +1,16 @@
+/** A file sent with the message; `content` is base64. */
+export interface EmailAttachment {
+  filename: string;
+  contentType: string;
+  content: string;
+}
+
 export interface EmailMessage {
   to: readonly string[];
   cc: readonly string[];
   subject: string;
   text: string;
+  attachments?: readonly EmailAttachment[];
 }
 
 /** The port every sender depends on; adapters decide how a message leaves the system. */
@@ -31,11 +39,55 @@ export function createResendNotifier(
           cc: message.cc,
           subject: message.subject,
           text: message.text,
+          ...(message.attachments && {
+            attachments: message.attachments.map((file) => ({
+              filename: file.filename,
+              content: file.content,
+              content_type: file.contentType,
+            })),
+          }),
         }),
       });
       if (!response.ok) {
         // The response body is not echoed: it is provider text, not ours to surface.
         throw new Error(`The email provider rejected the message (HTTP ${response.status})`);
+      }
+    },
+  };
+}
+
+const DEFAULT_MAILPIT_URL = "http://localhost:8025";
+const DEFAULT_MAILPIT_FROM = "invoices@invoice-builder.test";
+
+/**
+ * Local development adapter: Mailpit's HTTP send API, so mail is caught locally and never
+ * delivered. Needs no SMTP client.
+ */
+export function createMailpitNotifier(
+  baseUrl: string = DEFAULT_MAILPIT_URL,
+  from: string = DEFAULT_MAILPIT_FROM,
+  fetchImpl: typeof fetch = fetch,
+): Notifier {
+  return {
+    async send(message) {
+      const response = await fetchImpl(`${baseUrl.replace(/\/+$/, "")}/api/v1/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          From: { Email: from },
+          To: message.to.map((Email) => ({ Email })),
+          Cc: message.cc.map((Email) => ({ Email })),
+          Subject: message.subject,
+          Text: message.text,
+          Attachments: (message.attachments ?? []).map((file) => ({
+            Filename: file.filename,
+            ContentType: file.contentType,
+            Content: file.content,
+          })),
+        }),
+      });
+      if (!response.ok) {
+        throw new Error(`The local mail server rejected the message (HTTP ${response.status})`);
       }
     },
   };
@@ -47,7 +99,12 @@ export function createRecordingNotifier(): Notifier & { readonly sent: readonly 
   return {
     sent,
     async send(message) {
-      sent.push({ ...message, to: [...message.to], cc: [...message.cc] });
+      sent.push({
+        ...message,
+        to: [...message.to],
+        cc: [...message.cc],
+        ...(message.attachments && { attachments: message.attachments.map((file) => ({ ...file })) }),
+      });
     },
   };
 }
@@ -62,13 +119,17 @@ export function recordedMessages(): readonly EmailMessage[] {
 
 /**
  * Picks the adapter from the environment. `NOTIFICATION_TRANSPORT=recording` selects the
- * recording adapter; otherwise the production adapter needs `NOTIFICATION_RESEND_API_KEY` and
+ * recording adapter and `mailpit` posts to Mailpit at `MAILPIT_URL` (default
+ * http://localhost:8025) with `NOTIFICATION_FROM` as sender when set; otherwise the production adapter needs `NOTIFICATION_RESEND_API_KEY` and
  * `NOTIFICATION_FROM`, and a missing one fails with a message that names the variable only.
  */
 export function createNotifier(env: NotificationEnv = process.env): Notifier {
   if (env.NOTIFICATION_TRANSPORT === "recording") {
     const holder = globalThis as unknown as Holder;
     return (holder[RECORDER] ??= createRecordingNotifier());
+  }
+  if (env.NOTIFICATION_TRANSPORT === "mailpit") {
+    return createMailpitNotifier(env.MAILPIT_URL || undefined, env.NOTIFICATION_FROM || undefined);
   }
   for (const name of ["NOTIFICATION_RESEND_API_KEY", "NOTIFICATION_FROM"]) {
     if (!env[name]) {

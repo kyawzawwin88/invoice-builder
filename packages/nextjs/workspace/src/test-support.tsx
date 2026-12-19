@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   lastInvoiceDates: vi.fn(),
   listForCustomer: vi.fn(),
   getInvoice: vi.fn(),
+  statementPanel: vi.fn(),
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
@@ -32,7 +33,28 @@ vi.mock("./services", () => ({
       lastInvoiceDates: mocks.lastInvoiceDates,
       listForCustomer: mocks.listForCustomer,
     }),
+    getStatementService: async () => ({ panel: mocks.statementPanel }),
   }),
+}));
+vi.mock("@invoice-builder/nextjs-statement/views", () => ({
+  StatementPanel: ({
+    data,
+    generateAction,
+    retryAction,
+    sendAction,
+    downloadHref,
+  }: {
+    data: { statement: { status: string } | null; recipient: string | null };
+    generateAction: unknown;
+    retryAction: unknown;
+    sendAction: unknown;
+    downloadHref: string;
+  }) => (
+    <p>
+      statement {data.statement?.status ?? "none"} to {String(data.recipient)} {String(generateAction)}{" "}
+      {String(retryAction)} {String(sendAction)} {downloadHref}
+    </p>
+  ),
 }));
 vi.mock("@invoice-builder/nextjs-customer/views", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -98,6 +120,9 @@ export const createTestPages = (appId: Parameters<typeof createWorkspacePages>[0
       saveContact: vi.fn(),
       removeContact: vi.fn(),
       sendInvoiceEmail: bind("send"),
+      generateStatement: bind("generate"),
+      retryStatement: bind("retry"),
+      sendStatement: bind("email"),
     } as never,
   });
 
@@ -105,6 +130,7 @@ const customers = [{ name: "Acme" }, { name: "Beta" }];
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.statementPanel.mockResolvedValue({ statement: null, recipient: null });
   mocks.requireSession.mockResolvedValue({ userId: "u1", email: "ada@example.com" });
   mocks.requireSelectedApp.mockResolvedValue({
     userId: "u1",

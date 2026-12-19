@@ -7,16 +7,19 @@ import Route3 from "./customers/[id]/page";
 import Route4 from "./customers/[id]/edit/page";
 import Route5 from "./invoices/new/page";
 import Route6 from "./invoices/[id]/edit/page";
+import { POST as statementCallbackPost } from "./api/webhooks/statements/route";
+import { GET as statementPdfGet } from "./customers/[id]/statement/pdf/route";
 
 const mocks = vi.hoisted(() => ({
   createWorkspaceActions: vi.fn(),
   createWorkspacePages: vi.fn(),
+  createWorkspaceRoutes: vi.fn(),
   actions: {} as Record<string, ReturnType<typeof vi.fn>>,
   pages: {} as Record<string, string>,
 }));
 
 vi.mock("@invoice-builder/nextjs-workspace", () => {
-  for (const name of ['createCustomer', 'importCustomers', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'sendInvoiceEmail']) {
+  for (const name of ['createCustomer', 'importCustomers', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement']) {
     mocks.actions[name] = vi.fn(async (...args: unknown[]) => `${name}:${args.join(",")}`);
   }
   for (const name of ['DashboardPage', 'CustomersPage', 'ImportCustomersPage', 'NewCustomerPage', 'CustomerDetailPage', 'EditCustomerPage', 'NewInvoicePage', 'EditInvoicePage']) {
@@ -24,9 +27,14 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
   }
   mocks.createWorkspaceActions.mockReturnValue(mocks.actions);
   mocks.createWorkspacePages.mockReturnValue(mocks.pages);
+  mocks.createWorkspaceRoutes.mockReturnValue({
+    statementCallback: { POST: "post:statement-callback" },
+    statementPdf: { GET: "get:statement-pdf" },
+  });
   return {
     createWorkspaceActions: mocks.createWorkspaceActions,
     createWorkspacePages: mocks.createWorkspacePages,
+    createWorkspaceRoutes: mocks.createWorkspaceRoutes,
   };
 });
 vi.mock("../domains/identity/actions", () => ({ signOut: "sign-out" }));
@@ -35,6 +43,7 @@ import { app } from "../domains/milestone-billing/entry";
 
 const actionsCall = mocks.createWorkspaceActions.mock.calls[0];
 const pagesCall = mocks.createWorkspacePages.mock.calls[0];
+const routesCall = mocks.createWorkspaceRoutes.mock.calls[0];
 
 describe("b2b-services workspace wiring", () => {
   it("builds the shared workspace pages and actions for this app's id", () => {
@@ -52,8 +61,14 @@ describe("b2b-services workspace wiring", () => {
   });
 
   it("delegates every server action to the shared workspace actions", async () => {
-    for (const name of ['createCustomer', 'importCustomers', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'sendInvoiceEmail'] as const) {
+    for (const name of ['createCustomer', 'importCustomers', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement'] as const) {
       await expect((appActions[name] as (...args: unknown[]) => Promise<string>)("a", "b")).resolves.toBe(`${name}:a,b`);
     }
+  });
+
+  it("builds the shared route handlers for this app's id and serves them from the route files", () => {
+    expect(routesCall).toEqual([app.id]);
+    expect(statementCallbackPost).toBe("post:statement-callback");
+    expect(statementPdfGet).toBe("get:statement-pdf");
   });
 });
