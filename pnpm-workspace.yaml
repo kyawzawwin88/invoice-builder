@@ -5,3 +5,7 @@ packages:
 
 allowBuilds:
   mongodb-memory-server: false
+
+minimumReleaseAgeExclude:
+  - mongodb-memory-server-core@12.1.0
+  - mongodb-memory-server@12.1.0

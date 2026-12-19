@@ -1,9 +1,11 @@
 "use server";
 
+import { createAuth } from "@invoice-builder/nextjs-auth";
 import { notFound, redirect } from "next/navigation";
-import { auth } from "../identity/auth";
 import { getCustomerService } from "./runtime";
 import { readFields, type FieldErrors, type FieldValues } from "./validation";
+
+const auth = createAuth();
 
 /** `values` echoes the submitted fields so the form keeps them; `saved` marks a successful edit. */
 export type CustomerFormState =

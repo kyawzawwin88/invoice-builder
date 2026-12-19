@@ -13,12 +13,17 @@
   "dependencies": {
     "@invoice-builder/nextjs-app-shell": "workspace:*",
     "@invoice-builder/nextjs-auth": "workspace:*",
-    "mongodb": "^6.20.0",
+    "mongodb": "^7.8.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "mongodb-memory-server": "^10.2.3"
+    "mongodb-memory-server": "^12.1.0"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "7.0.48"
+    }
   }
 }

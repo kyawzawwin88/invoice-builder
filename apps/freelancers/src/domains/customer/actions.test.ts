@@ -2,14 +2,21 @@ import { createCustomer, updateCustomer } from "./actions";
 import { EMPTY_VALUES } from "./validation";
 
 /** What `readFields` yields when only the name is submitted. */
-const submitted = (name: string) => ({ ...EMPTY_VALUES, name, defaultCurrency: "", defaultPaymentTerms: "" });
+const submitted = (name: string) => ({
+  ...EMPTY_VALUES,
+  name,
+  defaultCurrency: "",
+  defaultPaymentTerms: "",
+});
 
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
   service: { create: vi.fn(), update: vi.fn() },
 }));
 
-vi.mock("../identity/auth", () => ({ auth: { requireSession: mocks.requireSession } }));
+vi.mock("@invoice-builder/nextjs-auth", () => ({
+  createAuth: () => ({ requireSession: mocks.requireSession }),
+}));
 vi.mock("./runtime", () => ({ getCustomerService: async () => mocks.service }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {

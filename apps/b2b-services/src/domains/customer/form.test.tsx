@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { CustomerForm } from "./form";
-import { EMPTY_VALUES, type FieldValues } from "./validation";
+import { EMPTY_VALUES, readFields, type FieldValues } from "./validation";
 
 const initial: FieldValues = { ...EMPTY_VALUES, name: "Acme", defaultCurrency: "EUR" };
 
@@ -46,5 +46,41 @@ describe("CustomerForm", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect((await screen.findByRole("status")).textContent).toBe("Customer saved");
+  });
+
+  it("keeps every saved value after the post-action form reset, and resubmits them", async () => {
+    const submitted: FormData[] = [];
+    const action = vi.fn(async (_state: unknown, data: FormData) => {
+      submitted.push(data);
+      return { values: readFields(data), saved: true };
+    });
+    render(<CustomerForm action={action} initial={initial} submitLabel="Save" />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Renamed" } });
+    fireEvent.change(screen.getByLabelText("Tax ID"), { target: { value: "TX-9" } });
+    fireEvent.change(screen.getByLabelText("Default currency"), { target: { value: "JPY" } });
+    fireEvent.change(screen.getByLabelText("Default payment terms (days net)"), {
+      target: { value: "45" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("status");
+
+    await waitFor(() => {
+      expect((screen.getByLabelText("Default currency") as HTMLSelectElement).value).toBe("JPY");
+    });
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Renamed");
+    expect((screen.getByLabelText("Tax ID") as HTMLInputElement).value).toBe("TX-9");
+    expect(
+      (screen.getByLabelText("Default payment terms (days net)") as HTMLInputElement).value,
+    ).toBe("45");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
+    expect(submitted[1]?.get("defaultCurrency")).toBe("JPY");
+    expect(submitted[1]?.get("name")).toBe("Renamed");
+    expect(submitted[1]?.get("defaultPaymentTerms")).toBe("45");
+    await waitFor(() => {
+      expect((screen.getByLabelText("Default currency") as HTMLSelectElement).value).toBe("JPY");
+    });
   });
 });

@@ -24,9 +24,9 @@ export function createAuthStore(db: Db) {
 
   return {
     async ensureIndexes(): Promise<void> {
-      await users.createIndex({ emailIndex: 1 }, { unique: true });
-      await sessions.createIndex({ tokenHash: 1 }, { unique: true });
-      await sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+      await users.createIndex({ emailIndex: 1 }, { unique: true }, undefined);
+      await sessions.createIndex({ tokenHash: 1 }, { unique: true }, undefined);
+      await sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }, undefined);
     },
 
     /** Returns the new user id, or null when the email blind index already exists. */

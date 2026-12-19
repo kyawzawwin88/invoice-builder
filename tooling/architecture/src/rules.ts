@@ -11,7 +11,7 @@ export interface Workspace {
 
 export type Violations = string[];
 
-const IMPORT_SPECIFIER = /(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
+const IMPORT_SPECIFIER = /(?:from|import)[\s(]*["']([^"']+)["']/g;
 
 function describe(violation: unknown): string {
   const dependency = (violation as { dependency?: { sourceLabel: string; targetLabel: string } })
@@ -145,4 +145,25 @@ export function manifestDependencies(workspace: Workspace): Violations {
       .filter((name) => appNames.includes(name) && name !== manifest.name)
       .map((name) => `${dir}/package.json depends on app package ${name}`);
   });
+}
+
+const DOMAIN_FILE = /^apps\/[^/]+\/src\/domains\/([^/]+)\//;
+const DOMAIN_TARGET = /^apps\/[^/]+\/src\/domains\/([^/]+)(?:\/|$)/;
+
+/** A domain never imports another domain of the same app; cross-domain needs go through packages. */
+export async function domainImports(workspace: Workspace): Promise<Violations> {
+  const results = await projectFiles(workspace.tsConfig)
+    .inFolder("apps/**")
+    .should()
+    .adhereTo((file) => {
+      const own = DOMAIN_FILE.exec(file.path)?.[1];
+      return (
+        own === undefined ||
+        relativeImportTargets(workspace, file).every(
+          (target) => (DOMAIN_TARGET.exec(target)?.[1] ?? own) === own,
+        )
+      );
+    }, "a domain must not import another domain")
+    .check();
+  return results.map(describe);
 }

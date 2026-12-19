@@ -11,7 +11,7 @@ interface AuthFormProps {
   footer: ReactNode;
 }
 
-function AuthForm({ title, submitLabel, passwordAutoComplete, action, footer }: AuthFormProps) {
+function AuthForm({ title, submitLabel, passwordAutoComplete, action, footer }: Readonly<AuthFormProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
   return (
     <form action={formAction} aria-labelledby="auth-title">
@@ -43,7 +43,7 @@ function AuthForm({ title, submitLabel, passwordAutoComplete, action, footer }: 
   );
 }
 
-export function LoginForm({ action }: { action: FormAction }) {
+export function LoginForm({ action }: Readonly<{ action: FormAction }>) {
   return (
     <AuthForm
       title="Sign in"
@@ -55,7 +55,7 @@ export function LoginForm({ action }: { action: FormAction }) {
   );
 }
 
-export function RegisterForm({ action }: { action: FormAction }) {
+export function RegisterForm({ action }: Readonly<{ action: FormAction }>) {
   return (
     <AuthForm
       title="Create an account"

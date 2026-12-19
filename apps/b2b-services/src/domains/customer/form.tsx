@@ -23,7 +23,7 @@ const TEXT_FIELDS: { name: FieldName; type?: string; autoComplete?: string }[] =
 ];
 
 /** Generic customer form: it renders the fields and echoes server errors, and holds no rules. */
-export function CustomerForm({ action, initial, submitLabel }: CustomerFormProps) {
+export function CustomerForm({ action, initial, submitLabel }: Readonly<CustomerFormProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const values = state?.values ?? initial;
   const errors = state?.errors ?? {};
@@ -42,49 +42,52 @@ export function CustomerForm({ action, initial, submitLabel }: CustomerFormProps
 
   return (
     <form action={formAction} noValidate>
-      {TEXT_FIELDS.map(({ name, type = "text", autoComplete }) => (
-        <div key={name}>
-          <label htmlFor={name}>{LABELS[name]}</label>
-          <input
-            id={name}
-            name={name}
-            type={type}
-            autoComplete={autoComplete}
-            defaultValue={values[name]}
-            {...describe(name)}
-          />
-          {error(name)}
+      {/* React resets an uncontrolled form after its action; remounting on the returned values makes the reset land on them. */}
+      <div key={JSON.stringify(values)}>
+        {TEXT_FIELDS.map(({ name, type = "text", autoComplete }) => (
+          <div key={name}>
+            <label htmlFor={name}>{LABELS[name]}</label>
+            <input
+              id={name}
+              name={name}
+              type={type}
+              autoComplete={autoComplete}
+              defaultValue={values[name]}
+              {...describe(name)}
+            />
+            {error(name)}
+          </div>
+        ))}
+        <div>
+          <label htmlFor="defaultCurrency">{LABELS.defaultCurrency}</label>
+          <select
+            id="defaultCurrency"
+            name="defaultCurrency"
+            defaultValue={values.defaultCurrency}
+            {...describe("defaultCurrency")}
+          >
+            {CURRENCIES.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+          {error("defaultCurrency")}
         </div>
-      ))}
-      <div>
-        <label htmlFor="defaultCurrency">{LABELS.defaultCurrency}</label>
-        <select
-          id="defaultCurrency"
-          name="defaultCurrency"
-          defaultValue={values.defaultCurrency}
-          {...describe("defaultCurrency")}
-        >
-          {CURRENCIES.map((code) => (
-            <option key={code} value={code}>
-              {code}
-            </option>
-          ))}
-        </select>
-        {error("defaultCurrency")}
+        <div>
+          <label htmlFor="defaultPaymentTerms">{LABELS.defaultPaymentTerms}</label>
+          <input
+            id="defaultPaymentTerms"
+            name="defaultPaymentTerms"
+            type="text"
+            inputMode="numeric"
+            defaultValue={values.defaultPaymentTerms}
+            {...describe("defaultPaymentTerms")}
+          />
+          {error("defaultPaymentTerms")}
+        </div>
       </div>
-      <div>
-        <label htmlFor="defaultPaymentTerms">{LABELS.defaultPaymentTerms}</label>
-        <input
-          id="defaultPaymentTerms"
-          name="defaultPaymentTerms"
-          type="text"
-          inputMode="numeric"
-          defaultValue={values.defaultPaymentTerms}
-          {...describe("defaultPaymentTerms")}
-        />
-        {error("defaultPaymentTerms")}
-      </div>
-      {state?.saved ? <p role="status">Customer saved</p> : null}
+      {state?.saved ? <output>Customer saved</output> : null}
       <button type="submit" disabled={pending}>
         {submitLabel}
       </button>
