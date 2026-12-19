@@ -68,6 +68,8 @@ Every app has its own `customer` domain (`src/domains/customer`) with `/customer
 
 Each app also lists the user's customers at `/customers`, with search by name or email and sorting by name, outstanding amount, and last invoice (`?q=&sort=&dir=`). Decisions: `openspec/changes/add-customer-list/design.md`.
 
+Each customer row opens `/customers/[id]`, which shows the saved details with an Edit link and the customer's invoices newest first, with status badges and total outstanding and overdue in the customer's default currency. Invoices are drafts without amounts today, so both totals are 0 until issuing exists. Spec: `openspec/changes/add-customer-detail/`.
+
 ## Out of scope
 
 These are follow-up issues and have no dependencies in this repository yet: QStash, the Go worker and PDF generation, roles and per-app authorization rules beyond a valid session, invoices and invoice data, and selected-invoice migrations. DM Sans is named in the CSS but not bundled; the system sans-serif stack is the fallback.

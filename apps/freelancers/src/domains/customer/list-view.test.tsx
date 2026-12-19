@@ -27,7 +27,7 @@ describe("CustomerList", () => {
     render(<CustomerList rows={rows} total={2} query={query} />);
     const cells = within(screen.getByRole("row", { name: /Alpha Co/ })).getAllByRole("cell");
     expect(cells.map((cell) => cell.textContent?.replaceAll("\u00a0", " "))).toEqual(["a@alpha.test", "SGD 0.00", "Mar 1, 2026"]);
-    expect(screen.getByRole("link", { name: "Alpha Co" }).getAttribute("href")).toBe("/customers/a1/edit");
+    expect(screen.getByRole("link", { name: "Alpha Co" }).getAttribute("href")).toBe("/customers/a1");
     expect(within(screen.getByRole("row", { name: /Bravo/ })).getByText("No invoices")).toBeTruthy();
     expect(within(screen.getByRole("row", { name: /Bravo/ })).getByText("$0.00")).toBeTruthy();
   });

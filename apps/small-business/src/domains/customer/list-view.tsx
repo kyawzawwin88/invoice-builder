@@ -120,7 +120,7 @@ export function CustomerList({ rows, total, query }: Readonly<CustomerListProps>
             {rows.map((row) => (
               <tr key={row.id}>
                 <th scope="row" data-label="Name">
-                  <a href={`/customers/${row.id}/edit`}>{row.name}</a>
+                  <a href={`/customers/${row.id}`}>{row.name}</a>
                 </th>
                 <td data-label="Email">{row.billingEmail}</td>
                 <td data-label="Outstanding">{formatAmount(row.outstanding, row.currency)}</td>

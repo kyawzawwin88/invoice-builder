@@ -1,3 +1,4 @@
+import type { InvoiceRow } from "./status";
 import type { InvoiceStore } from "./store";
 import { validateInvoice, type FieldErrors, type FieldValues } from "./validation";
 
@@ -19,6 +20,8 @@ export interface InvoiceService {
   create(ownerId: string, raw: FieldValues): Promise<CreateResult>;
   /** Creation date of each customer's most recent invoice, drafts included. */
   lastInvoiceDates(ownerId: string): Promise<Map<string, Date>>;
+  /** The owner's invoices for one customer, newest first. */
+  listForCustomer(ownerId: string, customerId: string): Promise<InvoiceRow[]>;
   get(ownerId: string, id: string): Promise<FieldValues | null>;
   update(ownerId: string, id: string, raw: FieldValues): Promise<UpdateResult>;
 }
@@ -51,6 +54,16 @@ export function createInvoiceService(
     async lastInvoiceDates(ownerId) {
       const groups = await store.lastCreatedByCustomer(ownerId);
       return new Map(groups.map((group) => [group.customerId, group.createdAt]));
+    },
+
+    async listForCustomer(ownerId, customerId) {
+      const docs = await store.listForCustomer(ownerId, customerId);
+      return docs.map((doc) => ({
+        id: doc._id.toHexString(),
+        status: doc.status,
+        createdAt: doc.createdAt,
+        amount: 0,
+      }));
     },
 
     async get(ownerId, id) {
