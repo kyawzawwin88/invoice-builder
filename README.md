@@ -1,0 +1,67 @@
+# Invoice Builder
+
+Turborepo monorepo of six Next.js invoicing apps, one per audience. This repository is the project scaffold: each app boots and serves an accessible entry page, and the checks that protect the architecture are in place. Invoicing behaviour comes in follow-up issues.
+
+## Setup
+
+Requirements: Node.js 24 or newer and pnpm 12 (the version is pinned in `package.json` as `packageManager`).
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium   # once, for pnpm test:e2e
+```
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Starts all six apps in development mode on their ports |
+| `pnpm start` | Builds, then serves all six built apps with `next start` on ports 3001-3006. One app: `pnpm --filter @invoice-builder/<dir> start` (after `pnpm build`) |
+| `pnpm build` | Builds every workspace |
+| `pnpm lint` | ESLint 9 with `--max-warnings=0` |
+| `pnpm typecheck` | `tsc --noEmit` in every workspace |
+| `pnpm test` | Vitest unit tests with v8 coverage; fails below 100% lines, branches, functions, or statements |
+| `pnpm arch` | ArchUnitTS architecture checks (also covers the rules' own failure cases) |
+| `pnpm test:e2e` | Builds, starts all six apps, and checks each entry page with Playwright and axe. Videos go to `test-results/`, the HTML report to `playwright-report/` (both gitignored) |
+| `pnpm check` | `lint`, `typecheck`, `test`, `arch`, then `build` |
+
+## Apps
+
+| App | Port | Primary use case |
+| --- | --- | --- |
+| `apps/freelancers` | 3001 | Recurring invoices and payment chasing |
+| `apps/small-business` | 3002 | Manual invoicing and reconciliation |
+| `apps/recruitment` | 3003 | Timesheet-based invoicing |
+| `apps/b2b-services` | 3004 | Milestone-based billing |
+| `apps/subcontractors` | 3005 | Progress billing and outstanding payments |
+| `apps/cross-border` | 3006 | Multi-currency billing |
+
+The app switcher links to `http://localhost:<port>` by default. Set `NEXT_PUBLIC_FREELANCERS_URL`, `NEXT_PUBLIC_SMALL_BUSINESS_URL`, `NEXT_PUBLIC_RECRUITMENT_URL`, `NEXT_PUBLIC_B2B_SERVICES_URL`, `NEXT_PUBLIC_SUBCONTRACTORS_URL`, or `NEXT_PUBLIC_CROSS_BORDER_URL` to point at deployed apps. These are read at build time.
+
+## Structure
+
+```
+apps/<app>/                       Next.js app; src/app routes, src/domains/<workflow> business domain
+packages/nextjs/app-shell/        @invoice-builder/nextjs-app-shell: app catalog and accessible app switcher
+tooling/architecture/             ArchUnitTS rules and tests (fixtures/ holds deliberately violating code)
+tooling/e2e/                      Playwright boot and accessibility checks
+openspec/                         Specs and change records
+```
+
+`packages/` is grouped by technical foundation. Only `packages/nextjs/` exists today; `packages/go/` is reserved for Go workers and is not created yet.
+
+## Boundaries (enforced by `pnpm arch`)
+
+- An app never imports another app's files.
+- An app imports shared code by package name, never by relative path into `packages/`.
+- `packages/nextjs` never imports `apps/` or `packages/go`.
+- No import cycles.
+- No workspace manifest depends on an app package.
+
+Each app owns its invoices and data; shared packages carry only identity, settings, and navigation. Cross-app and cross-worker communication goes through QStash events (not built yet).
+
+## Out of scope for the scaffold
+
+These are follow-up issues and have no dependencies in this repository yet: MongoDB, QStash, the Go worker and PDF generation, authentication and authorization (shared sign-in and per-app checks on app switch), invoices and invoice data, and selected-invoice migrations. DM Sans is named in the CSS but not bundled; the system sans-serif stack is the fallback.
+
+Design decisions are recorded in `openspec/changes/add-project-foundation/design.md`.

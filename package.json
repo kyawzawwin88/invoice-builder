@@ -1,0 +1,32 @@
+{
+  "name": "invoice-builder",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "start": "turbo run start",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "arch": "pnpm --filter @invoice-builder/architecture run arch",
+    "test:e2e": "turbo run build && pnpm --filter @invoice-builder/e2e run e2e",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm arch && pnpm build"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "jsdom": "~29.1.1",
+    "turbo": "^2.11.17",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
