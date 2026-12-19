@@ -7,8 +7,31 @@ export const DEFAULT_CURRENCY = "USD";
 export const DEFAULT_PAYMENT_TERMS = 30;
 export const MAX_PAYMENT_TERMS = 365;
 export const MAX_ADDRESS_LENGTH = 1000;
+export const MAX_TAX_RATE = 100;
 
-export const FIELD_NAMES = ["customerId", "currency", "paymentTerms", "billingAddress"] as const;
+/** Languages an invoice can be set to; stored as a code only, nothing is translated. */
+export const LANGUAGES = ["en"] as const;
+export const LANGUAGE_LABELS: Record<(typeof LANGUAGES)[number], string> = { en: "English" };
+
+/** Reminder presets an invoice can carry; stored as a code only, nothing is sent. */
+export const REMINDER_SCHEDULES = ["none", "on-due", "after-3", "after-7", "after-14"] as const;
+export const REMINDER_LABELS: Record<(typeof REMINDER_SCHEDULES)[number], string> = {
+  none: "No reminders",
+  "on-due": "On the due date",
+  "after-3": "3 days after due",
+  "after-7": "7 days after due",
+  "after-14": "14 days after due",
+};
+
+export const FIELD_NAMES = [
+  "customerId",
+  "currency",
+  "paymentTerms",
+  "billingAddress",
+  "taxRate",
+  "language",
+  "reminderSchedule",
+] as const;
 
 export type FieldName = (typeof FIELD_NAMES)[number];
 export type FieldValues = Record<FieldName, string>;
@@ -25,6 +48,10 @@ export interface CustomerOption {
   name: string;
   currency: string;
   paymentTerms: string;
+  /** The customer's other defaults as form text; "" when the customer has none. */
+  taxRate: string;
+  language: string;
+  reminderSchedule: string;
   billingAddress: string;
   /** True only for an archived customer an existing invoice still points at. */
   archived?: boolean;
@@ -35,6 +62,10 @@ export interface InvoiceDetails {
   currency: string;
   paymentTerms: number;
   billingAddress: string;
+  /** Percentage from 0 to 100; null when no tax rate is set. */
+  taxRate: number | null;
+  language: string | null;
+  reminderSchedule: string | null;
 }
 
 export const LABELS: Record<FieldName, string> = {
@@ -42,6 +73,9 @@ export const LABELS: Record<FieldName, string> = {
   currency: "Currency",
   paymentTerms: "Payment terms (days net)",
   billingAddress: "Billing address",
+  taxRate: "Tax rate (%)",
+  language: "Language",
+  reminderSchedule: "Reminder schedule",
 };
 
 export const EMPTY_VALUES: FieldValues = {
@@ -49,6 +83,9 @@ export const EMPTY_VALUES: FieldValues = {
   currency: DEFAULT_CURRENCY,
   paymentTerms: String(DEFAULT_PAYMENT_TERMS),
   billingAddress: "",
+  taxRate: "",
+  language: "",
+  reminderSchedule: "",
 };
 
 export function readFields(formData: FormData): FieldValues {
@@ -86,6 +123,21 @@ export function validateInvoice(raw: FieldValues): Validation {
   } else if (v.billingAddress.length > MAX_ADDRESS_LENGTH) {
     errors.billingAddress = `Billing address must be at most ${MAX_ADDRESS_LENGTH} characters`;
   }
+  if (
+    v.taxRate !== "" &&
+    !(/^\d+(\.\d{1,2})?$/.test(v.taxRate) && Number(v.taxRate) <= MAX_TAX_RATE)
+  ) {
+    errors.taxRate = `Enter a percentage from 0 to ${MAX_TAX_RATE} with at most 2 decimals`;
+  }
+  if (v.language !== "" && !(LANGUAGES as readonly string[]).includes(v.language)) {
+    errors.language = "Choose a language from the list";
+  }
+  if (
+    v.reminderSchedule !== "" &&
+    !(REMINDER_SCHEDULES as readonly string[]).includes(v.reminderSchedule)
+  ) {
+    errors.reminderSchedule = "Choose a reminder schedule from the list";
+  }
 
   if (Object.keys(errors).length > 0) {
     return { ok: false, errors };
@@ -97,6 +149,9 @@ export function validateInvoice(raw: FieldValues): Validation {
       currency: v.currency,
       paymentTerms: Number(v.paymentTerms),
       billingAddress: v.billingAddress,
+      taxRate: v.taxRate === "" ? null : Number(v.taxRate),
+      language: v.language || null,
+      reminderSchedule: v.reminderSchedule || null,
     },
   };
 }

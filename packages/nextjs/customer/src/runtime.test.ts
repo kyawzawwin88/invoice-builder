@@ -46,6 +46,9 @@ describe("getCustomerService", () => {
       taxId: "",
       defaultCurrency: "USD",
       defaultPaymentTerms: "",
+      defaultTaxRate: "",
+      defaultLanguage: "",
+      defaultReminderSchedule: "",
     });
     const client = await new MongoClient(server.getUri()).connect();
     const count = await client

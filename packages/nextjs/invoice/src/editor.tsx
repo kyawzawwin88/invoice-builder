@@ -4,6 +4,10 @@ import { useActionState, useCallback, useState, type ReactNode } from "react";
 import {
   CURRENCIES,
   LABELS,
+  LANGUAGES,
+  LANGUAGE_LABELS,
+  REMINDER_LABELS,
+  REMINDER_SCHEDULES,
   type CustomerOption,
   type FieldName,
   type FieldValues,
@@ -42,6 +46,9 @@ export function InvoiceEditor({
       currency: customer.currency,
       paymentTerms: customer.paymentTerms,
       billingAddress: customer.billingAddress,
+      taxRate: customer.taxRate,
+      language: customer.language,
+      reminderSchedule: customer.reminderSchedule,
     });
   }, []);
 
@@ -131,6 +138,55 @@ export function InvoiceEditor({
             {...describe("paymentTerms")}
           />
           {error("paymentTerms")}
+        </div>
+        <div>
+          <label htmlFor="taxRate">{LABELS.taxRate}</label>
+          <input
+            id="taxRate"
+            name="taxRate"
+            type="text"
+            inputMode="decimal"
+            value={values.taxRate}
+            onChange={(event) => change("taxRate", event.target.value)}
+            {...describe("taxRate")}
+          />
+          {error("taxRate")}
+        </div>
+        <div>
+          <label htmlFor="language">{LABELS.language}</label>
+          <select
+            id="language"
+            name="language"
+            value={values.language}
+            onChange={(event) => change("language", event.target.value)}
+            {...describe("language")}
+          >
+            <option value="">Not set</option>
+            {LANGUAGES.map((code) => (
+              <option key={code} value={code}>
+                {LANGUAGE_LABELS[code]}
+              </option>
+            ))}
+          </select>
+          {error("language")}
+        </div>
+        <div>
+          <label htmlFor="reminderSchedule">{LABELS.reminderSchedule}</label>
+          <select
+            id="reminderSchedule"
+            name="reminderSchedule"
+            value={values.reminderSchedule}
+            onChange={(event) => change("reminderSchedule", event.target.value)}
+            {...describe("reminderSchedule")}
+          >
+            <option value="">Not set</option>
+            {REMINDER_SCHEDULES.map((code) => (
+              <option key={code} value={code}>
+                {REMINDER_LABELS[code]}
+              </option>
+            ))}
+          </select>
+          {error("reminderSchedule")}
         </div>
         <div>
           <label htmlFor="billingAddress">{LABELS.billingAddress}</label>

@@ -3,7 +3,16 @@
 import { useActionState, useEffect } from "react";
 import type { CustomerFormState } from "./actions";
 import type { CustomerOption } from "./service";
-import { CURRENCIES, LABELS, type FieldName, type FieldValues } from "./validation";
+import {
+  CURRENCIES,
+  LABELS,
+  LANGUAGES,
+  LANGUAGE_LABELS,
+  REMINDER_LABELS,
+  REMINDER_SCHEDULES,
+  type FieldName,
+  type FieldValues,
+} from "./validation";
 
 interface CustomerFormProps {
   action: (state: CustomerFormState, formData: FormData) => Promise<CustomerFormState>;
@@ -115,6 +124,52 @@ export function CustomerForm({
             {...describe("defaultPaymentTerms")}
           />
           {error("defaultPaymentTerms")}
+        </div>
+        <div>
+          <label htmlFor="defaultTaxRate">{LABELS.defaultTaxRate}</label>
+          <input
+            id="defaultTaxRate"
+            name="defaultTaxRate"
+            type="text"
+            inputMode="decimal"
+            defaultValue={values.defaultTaxRate}
+            {...describe("defaultTaxRate")}
+          />
+          {error("defaultTaxRate")}
+        </div>
+        <div>
+          <label htmlFor="defaultLanguage">{LABELS.defaultLanguage}</label>
+          <select
+            id="defaultLanguage"
+            name="defaultLanguage"
+            defaultValue={values.defaultLanguage}
+            {...describe("defaultLanguage")}
+          >
+            <option value="">No default</option>
+            {LANGUAGES.map((code) => (
+              <option key={code} value={code}>
+                {LANGUAGE_LABELS[code]}
+              </option>
+            ))}
+          </select>
+          {error("defaultLanguage")}
+        </div>
+        <div>
+          <label htmlFor="defaultReminderSchedule">{LABELS.defaultReminderSchedule}</label>
+          <select
+            id="defaultReminderSchedule"
+            name="defaultReminderSchedule"
+            defaultValue={values.defaultReminderSchedule}
+            {...describe("defaultReminderSchedule")}
+          >
+            <option value="">No default</option>
+            {REMINDER_SCHEDULES.map((code) => (
+              <option key={code} value={code}>
+                {REMINDER_LABELS[code]}
+              </option>
+            ))}
+          </select>
+          {error("defaultReminderSchedule")}
         </div>
       </div>
       {state?.saved ? <output>Customer saved</output> : null}

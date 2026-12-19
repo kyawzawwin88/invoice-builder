@@ -79,6 +79,9 @@ export function createInvoiceService(
         currency: doc.currency,
         paymentTerms: String(doc.paymentTerms),
         billingAddress: doc.billingAddress,
+        taxRate: doc.taxRate == null ? "" : String(doc.taxRate),
+        language: doc.language ?? "",
+        reminderSchedule: doc.reminderSchedule ?? "",
       };
     },
 

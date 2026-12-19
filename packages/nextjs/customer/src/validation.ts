@@ -6,6 +6,21 @@ export const CURRENCIES = [
 export const DEFAULT_CURRENCY = "USD";
 export const DEFAULT_PAYMENT_TERMS = 30;
 export const MAX_PAYMENT_TERMS = 365;
+export const MAX_TAX_RATE = 100;
+
+/** Languages an invoice can be set to; stored as a code only, nothing is translated. */
+export const LANGUAGES = ["en"] as const;
+export const LANGUAGE_LABELS: Record<(typeof LANGUAGES)[number], string> = { en: "English" };
+
+/** Reminder presets an invoice can carry; stored as a code only, nothing is sent. */
+export const REMINDER_SCHEDULES = ["none", "on-due", "after-3", "after-7", "after-14"] as const;
+export const REMINDER_LABELS: Record<(typeof REMINDER_SCHEDULES)[number], string> = {
+  none: "No reminders",
+  "on-due": "On the due date",
+  "after-3": "3 days after due",
+  "after-7": "7 days after due",
+  "after-14": "14 days after due",
+};
 
 export const FIELD_NAMES = [
   "name",
@@ -19,6 +34,9 @@ export const FIELD_NAMES = [
   "taxId",
   "defaultCurrency",
   "defaultPaymentTerms",
+  "defaultTaxRate",
+  "defaultLanguage",
+  "defaultReminderSchedule",
 ] as const;
 
 export type FieldName = (typeof FIELD_NAMES)[number];
@@ -39,6 +57,10 @@ export interface CustomerDetails {
   taxId: string;
   defaultCurrency: string;
   defaultPaymentTerms: number;
+  /** Percentage from 0 to 100. Null or missing (customers saved earlier) means no default. */
+  defaultTaxRate?: number | null;
+  defaultLanguage?: string | null;
+  defaultReminderSchedule?: string | null;
 }
 
 export const LABELS: Record<FieldName, string> = {
@@ -53,6 +75,9 @@ export const LABELS: Record<FieldName, string> = {
   taxId: "Tax ID",
   defaultCurrency: "Default currency",
   defaultPaymentTerms: "Default payment terms (days net)",
+  defaultTaxRate: "Default tax rate (%)",
+  defaultLanguage: "Default language",
+  defaultReminderSchedule: "Default reminder schedule",
 };
 
 export const EMPTY_VALUES: FieldValues = {
@@ -67,6 +92,9 @@ export const EMPTY_VALUES: FieldValues = {
   taxId: "",
   defaultCurrency: DEFAULT_CURRENCY,
   defaultPaymentTerms: String(DEFAULT_PAYMENT_TERMS),
+  defaultTaxRate: "",
+  defaultLanguage: "",
+  defaultReminderSchedule: "",
 };
 
 const REQUIRED: readonly FieldName[] = ["name", "billingEmail", "line1", "country"];
@@ -143,6 +171,21 @@ export function validateCustomer(raw: FieldValues): Validation {
   ) {
     errors.defaultPaymentTerms = `Enter a whole number of days from 0 to ${MAX_PAYMENT_TERMS}`;
   }
+  if (
+    v.defaultTaxRate !== "" &&
+    !(/^\d+(\.\d{1,2})?$/.test(v.defaultTaxRate) && Number(v.defaultTaxRate) <= MAX_TAX_RATE)
+  ) {
+    errors.defaultTaxRate = `Enter a percentage from 0 to ${MAX_TAX_RATE} with at most 2 decimals`;
+  }
+  if (v.defaultLanguage !== "" && !(LANGUAGES as readonly string[]).includes(v.defaultLanguage)) {
+    errors.defaultLanguage = "Choose a language from the list";
+  }
+  if (
+    v.defaultReminderSchedule !== "" &&
+    !(REMINDER_SCHEDULES as readonly string[]).includes(v.defaultReminderSchedule)
+  ) {
+    errors.defaultReminderSchedule = "Choose a reminder schedule from the list";
+  }
 
   if (Object.keys(errors).length > 0) {
     return { ok: false, errors };
@@ -163,6 +206,9 @@ export function validateCustomer(raw: FieldValues): Validation {
       taxId: v.taxId,
       defaultCurrency: v.defaultCurrency,
       defaultPaymentTerms: terms,
+      defaultTaxRate: v.defaultTaxRate === "" ? null : Number(v.defaultTaxRate),
+      defaultLanguage: v.defaultLanguage || null,
+      defaultReminderSchedule: v.defaultReminderSchedule || null,
     },
   };
 }
