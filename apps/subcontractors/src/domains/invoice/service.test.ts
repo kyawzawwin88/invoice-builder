@@ -108,4 +108,22 @@ describe("invoice service", () => {
     const stored = await db.collection("invoices").findOne({ ownerId: "user-4" });
     expect(stored?.createdAt.getTime()).toBeGreaterThanOrEqual(before);
   });
+  it("reports the newest invoice date per customer for the owner only", async () => {
+    let clock = new Date("2026-01-01T00:00:00Z");
+    const service = createInvoiceService(createInvoiceStore(db), () => clock);
+    await service.create("user-10", { ...input, customerId: "c1" });
+    clock = new Date("2026-03-01T00:00:00Z");
+    await service.create("user-10", { ...input, customerId: "c1" });
+    clock = new Date("2026-02-01T00:00:00Z");
+    await service.create("user-10", { ...input, customerId: "c2" });
+    await service.create("user-11", { ...input, customerId: "c1" });
+
+    expect(await service.lastInvoiceDates("user-10")).toEqual(
+      new Map([
+        ["c1", new Date("2026-03-01T00:00:00Z")],
+        ["c2", new Date("2026-02-01T00:00:00Z")],
+      ]),
+    );
+    expect((await service.lastInvoiceDates("nobody")).size).toBe(0);
+  });
 });

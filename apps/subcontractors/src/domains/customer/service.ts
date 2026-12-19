@@ -1,3 +1,4 @@
+import type { CustomerSummary } from "./list";
 import type { CustomerStore } from "./store";
 import {
   validateCustomer,
@@ -26,6 +27,7 @@ export type UpdateResult =
 export interface CustomerService {
   create(ownerId: string, raw: FieldValues): Promise<CreateResult>;
   list(ownerId: string): Promise<CustomerOption[]>;
+  listSummaries(ownerId: string): Promise<CustomerSummary[]>;
   get(ownerId: string, id: string): Promise<FieldValues | null>;
   update(ownerId: string, id: string, raw: FieldValues): Promise<UpdateResult>;
 }
@@ -61,6 +63,16 @@ export function createCustomerService(
     async list(ownerId) {
       const docs = await store.listOwned(ownerId);
       return docs.map((doc) => toOption(doc._id.toHexString(), doc));
+    },
+
+    async listSummaries(ownerId) {
+      const docs = await store.listOwned(ownerId);
+      return docs.map((doc) => ({
+        id: doc._id.toHexString(),
+        name: doc.name,
+        billingEmail: doc.billingEmail,
+        currency: doc.defaultCurrency,
+      }));
     },
 
     async get(ownerId, id) {

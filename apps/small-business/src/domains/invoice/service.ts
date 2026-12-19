@@ -9,6 +9,8 @@ export type UpdateResult =
 
 export interface InvoiceService {
   create(ownerId: string, raw: FieldValues): Promise<CreateResult>;
+  /** Creation date of each customer's most recent invoice, drafts included. */
+  lastInvoiceDates(ownerId: string): Promise<Map<string, Date>>;
   get(ownerId: string, id: string): Promise<FieldValues | null>;
   update(ownerId: string, id: string, raw: FieldValues): Promise<UpdateResult>;
 }
@@ -32,6 +34,11 @@ export function createInvoiceService(
         updatedAt: at,
       });
       return { ok: true, id };
+    },
+
+    async lastInvoiceDates(ownerId) {
+      const groups = await store.lastCreatedByCustomer(ownerId);
+      return new Map(groups.map((group) => [group.customerId, group.createdAt]));
     },
 
     async get(ownerId, id) {

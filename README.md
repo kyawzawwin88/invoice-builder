@@ -66,6 +66,8 @@ Each app owns its invoices and data; shared packages carry only identity, settin
 
 Every app has its own `customer` domain (`src/domains/customer`) with `/customers/new` and `/customers/[id]/edit`, both guarded by the session. Customers are stored per app in the MongoDB database `<MONGODB_DB>_<app id>`, collection `customers`, and belong to the user who created them. Decisions: `openspec/changes/add-customer-management/design.md`.
 
+Each app also lists the user's customers at `/customers`, with search by name or email and sorting by name, outstanding amount, and last invoice (`?q=&sort=&dir=`). Decisions: `openspec/changes/add-customer-list/design.md`.
+
 ## Out of scope
 
 These are follow-up issues and have no dependencies in this repository yet: QStash, the Go worker and PDF generation, roles and per-app authorization rules beyond a valid session, invoices and invoice data, and selected-invoice migrations. DM Sans is named in the CSS but not bundled; the system sans-serif stack is the fallback.

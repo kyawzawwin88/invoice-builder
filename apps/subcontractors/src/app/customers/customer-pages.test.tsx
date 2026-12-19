@@ -2,18 +2,24 @@ import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import DashboardPage from "../dashboard/page";
 import EditPage from "./[id]/edit/page";
+import ListPage from "./page";
 import NewPage from "./new/page";
 
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
   get: vi.fn(),
   update: vi.fn(),
+  listSummaries: vi.fn(),
+  lastInvoiceDates: vi.fn(),
 }));
 
 vi.mock("../../domains/identity/auth", () => ({ auth: { requireSession: mocks.requireSession } }));
 vi.mock("../../domains/identity/actions", () => ({ signOut: vi.fn() }));
 vi.mock("../../domains/customer/runtime", () => ({
-  getCustomerService: async () => ({ get: mocks.get }),
+  getCustomerService: async () => ({ get: mocks.get, listSummaries: mocks.listSummaries }),
+}));
+vi.mock("../../domains/invoice/runtime", () => ({
+  getInvoiceService: async () => ({ lastInvoiceDates: mocks.lastInvoiceDates }),
 }));
 vi.mock("../../domains/customer/actions", () => ({
   createCustomer: vi.fn(),
@@ -53,6 +59,40 @@ describe("subcontractors customer pages", () => {
     );
   });
 
+  it("links to the customer list from the dashboard", async () => {
+    render((await DashboardPage()) as ReactNode);
+    expect(screen.getByRole("link", { name: "Customers" }).getAttribute("href")).toBe("/customers");
+  });
+
+  it("lists only the signed-in user's customers, searched and sorted from the URL", async () => {
+    mocks.listSummaries.mockResolvedValue([
+      { id: "1", name: "Acme", billingEmail: "a@acme.test", currency: "USD" },
+      { id: "2", name: "Beta", billingEmail: "b@beta.test", currency: "EUR" },
+      { id: "3", name: "Acre", billingEmail: "c@acre.test", currency: "GBP" },
+    ]);
+    mocks.lastInvoiceDates.mockResolvedValue(new Map([["1", new Date("2026-03-01T00:00:00Z")]]));
+    render(
+      (await ListPage({
+        searchParams: Promise.resolve({ q: "AC", sort: "lastInvoice", dir: "desc" }),
+      })) as ReactNode,
+    );
+    expect(mocks.listSummaries).toHaveBeenCalledWith("u1");
+    expect(mocks.lastInvoiceDates).toHaveBeenCalledWith("u1");
+    expect(screen.getByRole("heading", { name: "Customers" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "New customer" }).getAttribute("href")).toBe("/customers/new");
+    const names = screen.getAllByRole("rowheader").map((cell) => cell.textContent);
+    expect(names).toEqual(["Acme", "Acre"]);
+    expect(screen.getByText("Mar 1, 2026")).toBeTruthy();
+    expect(screen.getByText("No invoices")).toBeTruthy();
+  });
+
+  it("shows the empty state when the user has no customers", async () => {
+    mocks.listSummaries.mockResolvedValue([]);
+    mocks.lastInvoiceDates.mockResolvedValue(new Map());
+    render((await ListPage({ searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(screen.getByRole("link", { name: "Add your first customer" })).toBeTruthy();
+  });
+
   it("renders the create form for a signed-in user", async () => {
     render((await NewPage()) as ReactNode);
     expect(screen.getByRole("heading").textContent).toBe("New customer");
@@ -74,6 +114,8 @@ describe("subcontractors customer pages", () => {
   it("does not render without a session", async () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(NewPage()).rejects.toThrow("REDIRECT:/login");
+    await expect(ListPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("REDIRECT:/login");
+    expect(mocks.listSummaries).not.toHaveBeenCalled();
     await expect(EditPage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow(
       "REDIRECT:/login",
     );
