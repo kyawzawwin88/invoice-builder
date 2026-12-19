@@ -83,7 +83,15 @@ const MAX_LENGTH: Partial<Record<FieldName, number>> = {
   taxId: 50,
 };
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Linear scan, no regular expression: one "@", a local part, and a dotted domain without empty labels. */
+function isEmail(value: string): boolean {
+  const at = value.indexOf("@");
+  if (at < 1 || at !== value.lastIndexOf("@") || /\s/.test(value)) {
+    return false;
+  }
+  const labels = value.slice(at + 1).split(".");
+  return labels.length >= 2 && labels.every((label) => label.length > 0);
+}
 
 export function readFields(formData: FormData): FieldValues {
   const values = { ...EMPTY_VALUES };
@@ -116,7 +124,7 @@ export function validateCustomer(raw: FieldValues): Validation {
       errors[name] = `${LABELS[name]} must be at most ${max} characters`;
     }
   }
-  if (!errors.billingEmail && !EMAIL.test(v.billingEmail)) {
+  if (!errors.billingEmail && !isEmail(v.billingEmail)) {
     errors.billingEmail = "Enter a valid email address";
   }
   if (!(CURRENCIES as readonly string[]).includes(v.defaultCurrency)) {

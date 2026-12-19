@@ -18,6 +18,9 @@ Each of the six apps owns its invoice data. A customer is app data, so each app 
 6. **Data isolation.** The app's MongoDB database is `<MONGODB_DB or invoice_builder>_<app id>` with collection `customers`, so one app cannot read or write another app's customers. The client is created lazily and shared per process, like the auth package, so builds need no environment variables.
 7. **Validation errors** are returned per field and the entered values are kept in the form (DESIGN.md). Errors are announced with `role="alert"` and linked with `aria-describedby`.
 8. **Updates** use `$set` of the validated fields plus `updatedAt`; `createdAt` and `ownerId` never change.
+9. **Domain independence.** The customer domain reaches sign-in through `createAuth()` from `@invoice-builder/nextjs-auth`, never through another domain; an ArchUnitTS rule (`domainImports`) fails the build when a domain imports another domain.
+10. **Form reset.** React 19 resets an uncontrolled form after its action. The field group is keyed on the returned values so the reset lands on the saved values; a save-twice test covers it.
+11. **Dependencies.** `mongodb` ^7.8.0 and `mongodb-memory-server` ^12.1.0 (no 6.x driver remains); the test mongod is pinned to 7.0.48 in each `package.json`.
 
 ## Risks / Trade-offs
 

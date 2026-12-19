@@ -6,7 +6,7 @@ import { getCustomerService } from "../../../../domains/customer/runtime";
 import { auth } from "../../../../domains/identity/auth";
 import { app } from "../../../../domains/multi-currency-billing/entry";
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function Page({ params }: Readonly<{ params: Promise<{ id: string }> }>) {
   const user = await auth.requireSession();
   const { id } = await params;
   const customer = await (await getCustomerService()).get(user.userId, id);

@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import {
   crossAppImports,
   cycles,
+  domainImports,
   listApps,
   manifestDependencies,
   nextjsPackageImports,
@@ -43,6 +44,10 @@ describe("repository architecture", () => {
     expect(await relativeImportsIntoPackages(repo)).toEqual([]);
   });
 
+  it("keeps domains independent of each other", async () => {
+    expect(await domainImports(repo)).toEqual([]);
+  });
+
   it("declares no workspace dependency on an app package", () => {
     expect(manifestDependencies(repo)).toEqual([]);
   });
@@ -74,6 +79,12 @@ describe("rules fail on a violating fixture", () => {
   it("reports relative imports into packages", async () => {
     expect(await relativeImportsIntoPackages(fixture)).toEqual([
       "apps/alpha/src/index.ts: apps must import shared code by package name, not by relative path into packages/",
+    ]);
+  });
+
+  it("reports a domain importing another domain", async () => {
+    expect(await domainImports(fixture)).toEqual([
+      "apps/alpha/src/domains/one/index.ts: a domain must not import another domain",
     ]);
   });
 

@@ -85,8 +85,18 @@ describe("validateCustomer", () => {
     });
   });
 
-  it("rejects a malformed billing email", () => {
-    expect(validateCustomer({ ...valid, billingEmail: "not-an-email" })).toEqual({
+  it.each([
+    "not-an-email",
+    "@acme.test",
+    "a@@acme.test",
+    "a@b@acme.test",
+    "a@acme",
+    "a@.test",
+    "a@acme.",
+    "a@ac..me",
+    "a b@acme.test",
+  ])("rejects malformed billing email %s", (billingEmail) => {
+    expect(validateCustomer({ ...valid, billingEmail })).toEqual({
       ok: false,
       errors: { billingEmail: "Enter a valid email address" },
     });
@@ -113,8 +123,8 @@ describe("validateCustomer", () => {
     });
     const email = `${"a".repeat(245)}@acme.test`;
     expect(validateCustomer({ ...valid, billingEmail: email }).ok).toBe(false);
-    expect(
-      validateCustomer({ ...valid, name: "n".repeat(200), taxId: "t".repeat(50) }).ok,
-    ).toBe(true);
+    expect(validateCustomer({ ...valid, name: "n".repeat(200), taxId: "t".repeat(50) }).ok).toBe(
+      true,
+    );
   });
 });
