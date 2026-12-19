@@ -87,3 +87,7 @@ export const APP_LIST: readonly AppDefinition[] = Object.values(APPS);
 export function getApp(id: AppId): AppDefinition {
   return APPS[id];
 }
+
+export function isAppId(value: unknown): value is AppId {
+  return typeof value === "string" && Object.hasOwn(APPS, value);
+}

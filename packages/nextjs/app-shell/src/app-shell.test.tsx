@@ -31,4 +31,14 @@ describe("AppShell", () => {
       "#main",
     );
   });
+
+  it("shows the app dropdown instead of links when given a selectApp action", () => {
+    render(
+      <AppShell appId="freelancers" selectApp={async () => {}}>
+        content
+      </AppShell>,
+    );
+    expect(screen.queryByRole("navigation", { name: "Invoice Builder apps" })).toBeNull();
+    expect(screen.getByText("Freelancers", { selector: "summary" })).toBeTruthy();
+  });
 });

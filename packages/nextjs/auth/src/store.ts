@@ -6,6 +6,8 @@ export interface UserDoc {
   emailCipher: string;
   passwordHash: string;
   createdAt: Date;
+  /** Last app the user chose; unvalidated here, the service checks it against the catalogue. */
+  selectedApp?: string;
 }
 
 export interface SessionDoc {
@@ -47,6 +49,10 @@ export function createAuthStore(db: Db) {
 
     findUserById(id: ObjectId): Promise<UserDoc | null> {
       return users.findOne({ _id: id }) as Promise<UserDoc | null>;
+    },
+
+    async setSelectedApp(id: ObjectId, selectedApp: string): Promise<void> {
+      await users.updateOne({ _id: id }, { $set: { selectedApp } });
     },
 
     async insertSession(session: Omit<SessionDoc, "_id">): Promise<void> {

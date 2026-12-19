@@ -1,5 +1,6 @@
-import { AppShell, type AppId } from "@invoice-builder/nextjs-app-shell";
-import { register, signIn } from "./actions";
+import { AppSelection, AppShell, type AppId } from "@invoice-builder/nextjs-app-shell";
+import { register, selectApp, signIn } from "./actions";
+import { createAuth } from "./next-auth";
 import { LoginForm, RegisterForm } from "./forms";
 
 export interface AuthPageProps {
@@ -20,6 +21,16 @@ export function RegisterPage({ appId }: Readonly<AuthPageProps>) {
   return (
     <AppShell appId={appId}>
       <RegisterForm action={register} />
+    </AppShell>
+  );
+}
+
+/** Shared app selection page: every app's `/select-app` route renders this with its own identity. */
+export async function SelectAppPage({ appId }: Readonly<AuthPageProps>) {
+  await createAuth().requireSession();
+  return (
+    <AppShell appId={appId}>
+      <AppSelection action={selectApp} />
     </AppShell>
   );
 }
