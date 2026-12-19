@@ -53,3 +53,11 @@ The system SHALL trim every value and enforce these rules in the service layer: 
 #### Scenario: Missing customer and address
 - **WHEN** a draft is saved without a customer or billing address
 - **THEN** an error is returned for each and nothing is stored
+
+### Requirement: Customer ownership on drafts
+Creating or updating a draft SHALL accept only a customer owned by the signed-in user in the same app. The check SHALL run on the server for every create and update, reject with a `customerId` field error, and store nothing.
+
+#### Scenario: Another user's customer
+- **WHEN** a signed-in user submits the editor with the id of a customer owned by another user, or one that does not exist
+- **THEN** the response carries a `customerId` field error
+- **AND** no draft is created or changed

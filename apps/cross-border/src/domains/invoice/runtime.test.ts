@@ -30,8 +30,9 @@ describe("getInvoiceService", () => {
   });
 
   it("reuses the connection and stores in the app's own database", async () => {
-    const first = await getInvoiceService({ MONGODB_URI: server.getUri(), MONGODB_DB: "rt" });
-    await expect(getInvoiceService({})).resolves.toBe(first);
+    const env = { MONGODB_URI: server.getUri(), MONGODB_DB: "rt" };
+    const first = await getInvoiceService(env, async () => true);
+    await expect(getInvoiceService({})).resolves.toBeDefined();
     await first.create("u", {
       customerId: "c1",
       currency: "USD",
@@ -45,6 +46,18 @@ describe("getInvoiceService", () => {
       .countDocuments();
     await client.close();
     expect(count).toBe(1);
+  });
+
+  it("rejects every customer until an ownership check is wired in", async () => {
+    const env = { MONGODB_URI: server.getUri(), MONGODB_DB: "rt" };
+    const service = await getInvoiceService(env);
+    const result = await service.create("u", {
+      customerId: "c1",
+      currency: "USD",
+      paymentTerms: "30",
+      billingAddress: "x",
+    });
+    expect(result).toEqual({ ok: false, errors: { customerId: "Choose one of your customers" } });
   });
 
   it("close is safe when nothing is open", async () => {

@@ -103,7 +103,7 @@ describe("CustomerForm", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect((await screen.findByRole("status")).textContent).toBe("Customer added");
-    expect(onCreated).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
     expect(onCreated).toHaveBeenCalledWith(customer);
   });
 
