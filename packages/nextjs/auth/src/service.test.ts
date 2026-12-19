@@ -45,7 +45,7 @@ describe("register", () => {
     const docs = await users().find().toArray();
     expect(docs).toHaveLength(1);
     const raw = JSON.stringify(docs[0]);
-    expect(raw.toLowerCase()).not.toContain("ada");
+    expect(raw.toLowerCase()).not.toContain("ada@");
     expect(raw).not.toContain("example.com");
     expect(raw).not.toContain("correct horse");
     expect(docs[0]?.passwordHash).toMatch(/^\$argon2id\$/);

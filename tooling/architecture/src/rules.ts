@@ -11,7 +11,7 @@ export interface Workspace {
 
 export type Violations = string[];
 
-const IMPORT_SPECIFIER = /(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
+const IMPORT_SPECIFIER = /(?:from|import)[\s(]*["']([^"']+)["']/g;
 
 function describe(violation: unknown): string {
   const dependency = (violation as { dependency?: { sourceLabel: string; targetLabel: string } })

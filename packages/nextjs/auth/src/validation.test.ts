@@ -9,7 +9,19 @@ describe("validateCredentials", () => {
   });
 
   it("rejects malformed or oversized emails", () => {
-    for (const email of ["", "ada", "ada@", "ada@example", "a b@example.com"]) {
+    for (const email of [
+      "",
+      "ada",
+      "ada@",
+      "ada@example",
+      "a b@example.com",
+      "@example.com",
+      "a@@example.com",
+      "a@b@example.com",
+      "a@.com",
+      "a@example.",
+      "a@ex..com",
+    ]) {
       expect(validateCredentials({ ...ok, email })).toBe("Enter a valid email address");
     }
     const long = `${"a".repeat(250)}@example.com`;
