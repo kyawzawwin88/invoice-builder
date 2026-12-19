@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { LoginPage, RegisterPage, SelectAppPage } from "./pages";
 
 const requireSession = vi.hoisted(() => vi.fn());
@@ -40,7 +40,9 @@ describe("SelectAppPage", () => {
     render(await SelectAppPage({ appId: "freelancers" }));
     expect(requireSession).toHaveBeenCalled();
     expect(screen.getByRole("heading", { level: 1, name: "Choose your app" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Recruitment agencies" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Recruitment agencies/ })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Invoice Builder apps" })).toBeNull();
+    expect(within(screen.getByRole("banner")).queryByRole("link")).toBeNull();
   });
 
   it("does not render when the session check redirects", async () => {

@@ -8,10 +8,12 @@ export interface AppShellProps {
   sideNav?: ReactNode;
   /** Server action receiving `appId`; authenticated pages pass it to get the header dropdown. */
   selectApp?: (formData: FormData) => Promise<void>;
+  /** Omit all header app navigation (the app selection page offers the choice itself). */
+  hideAppNav?: boolean;
   children: ReactNode;
 }
 
-export function AppShell({ appId, sideNav, selectApp, children }: Readonly<AppShellProps>) {
+export function AppShell({ appId, sideNav, selectApp, hideAppNav, children }: Readonly<AppShellProps>) {
   return (
     <div className="ib-shell">
       <a className="ib-skip-link" href="#main">
@@ -19,7 +21,7 @@ export function AppShell({ appId, sideNav, selectApp, children }: Readonly<AppSh
       </a>
       <header className="ib-header">
         <span className="ib-brand">Invoice Builder</span>
-        {selectApp ? (
+        {hideAppNav ? null : selectApp ? (
           <AppSwitcher appId={appId} action={selectApp} />
         ) : (
           <nav aria-label="Invoice Builder apps">
