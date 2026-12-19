@@ -338,6 +338,9 @@ importers:
 
   packages/nextjs/auth:
     dependencies:
+      '@next/env':
+        specifier: 16.5.3
+        version: 16.5.3
       '@node-rs/argon2':
         specifier: ^2.0.2
         version: 2.2.2
