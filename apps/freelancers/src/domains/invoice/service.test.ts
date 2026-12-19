@@ -180,4 +180,12 @@ describe("invoice service", () => {
     ]);
     expect(await service.listForCustomer("user-20", "none")).toEqual([]);
   });
+
+  it("reports whether the owner has any invoice for a customer", async () => {
+    const service = createInvoiceService(createInvoiceStore(db), owns);
+    await service.create("user-30", { ...input, customerId: "e1" });
+    expect(await service.hasInvoicesForCustomer("user-30", "e1")).toBe(true);
+    expect(await service.hasInvoicesForCustomer("user-30", "e2")).toBe(false);
+    expect(await service.hasInvoicesForCustomer("user-31", "e1")).toBe(false);
+  });
 });

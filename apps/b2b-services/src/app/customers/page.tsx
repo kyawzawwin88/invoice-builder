@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AppShell } from "@invoice-builder/nextjs-app-shell";
-import { buildCustomerList, parseListQuery } from "../../domains/customer/list";
+import { buildCustomerList, parseListQuery, visibleCustomers } from "../../domains/customer/list";
 import { CustomerList } from "../../domains/customer/list-view";
 import { getCustomerService } from "../../domains/customer/runtime";
 import { auth } from "../../domains/identity/auth";
@@ -25,7 +25,8 @@ export default async function Page({
       </p>
       <CustomerList
         rows={buildCustomerList(customers, lastInvoices, query)}
-        total={customers.length}
+        total={visibleCustomers(customers, query).length}
+        archivedCount={customers.filter((customer) => customer.archived).length}
         query={query}
       />
     </AppShell>

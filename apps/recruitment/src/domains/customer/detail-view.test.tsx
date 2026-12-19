@@ -15,10 +15,13 @@ const customer = {
   defaultPaymentTerms: "30",
 };
 
+const noop = async () => {};
+const base = { id: "abc", customer, archived: false, archiveAction: noop, unarchiveAction: noop };
+
 describe("CustomerDetail", () => {
   it("shows the saved details, an Edit link and its children", () => {
     render(
-      <CustomerDetail id="abc" customer={customer}>
+      <CustomerDetail {...base}>
         <p>child</p>
       </CustomerDetail>,
     );
@@ -33,7 +36,29 @@ describe("CustomerDetail", () => {
   });
 
   it("omits the tax ID when none is saved", () => {
-    render(<CustomerDetail id="abc" customer={{ ...customer, taxId: "" }} />);
+    render(<CustomerDetail {...base} customer={{ ...customer, taxId: "" }} />);
     expect(screen.queryByText("Tax ID")).toBeNull();
+  });
+
+  it("shows Active with an Archive control and no delete when none is offered", () => {
+    render(<CustomerDetail {...base} />);
+    expect(screen.getByText("Status: Active")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Archive customer" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Unarchive customer" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete customer" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows Archived with an Unarchive control and a delete control when offered", () => {
+    render(<CustomerDetail {...base} archived deleteAction={noop} />);
+    expect(screen.getByText("Status: Archived")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Unarchive customer" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Archive customer" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Delete customer" })).toBeTruthy();
+  });
+
+  it("explains a refused delete", () => {
+    render(<CustomerDetail {...base} deleteRefused />);
+    expect(screen.getByRole("alert").textContent).toMatch(/has invoices.*Archive/);
   });
 });

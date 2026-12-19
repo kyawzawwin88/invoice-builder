@@ -5,6 +5,7 @@ import {
   listHref,
   parseListQuery,
   searchRows,
+  visibleCustomers,
   sortRows,
   toRows,
   type CustomerSummary,
@@ -25,7 +26,7 @@ const names = (rows: { name: string }[]) => rows.map((row) => row.name);
 
 describe("parseListQuery", () => {
   it("defaults to no search, name, ascending", () => {
-    expect(parseListQuery({})).toEqual({ q: "", sort: "name", dir: "asc" });
+    expect(parseListQuery({})).toEqual({ q: "", sort: "name", dir: "asc", archived: false });
   });
 
   it("reads valid values, trimming the search", () => {
@@ -33,6 +34,7 @@ describe("parseListQuery", () => {
       q: "acme",
       sort: "lastInvoice",
       dir: "desc",
+      archived: false,
     });
   });
 
@@ -41,11 +43,13 @@ describe("parseListQuery", () => {
       q: "",
       sort: "name",
       dir: "asc",
+      archived: false,
     });
     expect(parseListQuery({ q: ["a", "b"], sort: ["outstanding", "name"], dir: ["desc"] })).toEqual({
       q: "a",
       sort: "outstanding",
       dir: "desc",
+      archived: false,
     });
   });
 
@@ -109,9 +113,34 @@ describe("rows", () => {
   });
 
   it("builds the list from query: search then sort", () => {
-    const rows = buildCustomerList(customers, lastInvoices, { q: "a", sort: "lastInvoice", dir: "desc" });
+    const rows = buildCustomerList(customers, lastInvoices, { q: "a", sort: "lastInvoice", dir: "desc", archived: false });
     expect(names(rows)).toEqual(["Alpha Co", "bravo Ltd", "Charlie", "Delta"]);
-    expect(names(buildCustomerList(customers, lastInvoices, { q: "charlie", sort: "name", dir: "asc" }))).toEqual(["Charlie"]);
+    expect(names(buildCustomerList(customers, lastInvoices, { q: "charlie", sort: "name", dir: "asc", archived: false }))).toEqual(["Charlie"]);
+  });
+});
+
+describe("archived customers", () => {
+  const withArchived: CustomerSummary[] = [...customers, { ...customers[3], id: "5", name: "Echo", archived: true }];
+  const base = { q: "", sort: "name", dir: "asc" } as const;
+
+  it("reads archived=1 from the URL and nothing else", () => {
+    expect(parseListQuery({ archived: "1" }).archived).toBe(true);
+    expect(parseListQuery({ archived: ["1", "0"] }).archived).toBe(true);
+    expect(parseListQuery({ archived: "true" }).archived).toBe(false);
+  });
+
+  it("hides archived customers unless asked, keeping search and sort", () => {
+    expect(names(buildCustomerList(withArchived, new Map(), { ...base, archived: false }))).not.toContain("Echo");
+    expect(visibleCustomers(withArchived, { ...base, archived: false })).toHaveLength(4);
+    const shown = buildCustomerList(withArchived, new Map(), { ...base, archived: true });
+    expect(names(shown)).toEqual(["Alpha Co", "bravo Ltd", "Charlie", "Delta", "Echo"]);
+    expect(shown.at(-1)?.archived).toBe(true);
+    expect(names(buildCustomerList(withArchived, new Map(), { ...base, q: "echo", archived: true }))).toEqual(["Echo"]);
+    expect(names(buildCustomerList(withArchived, new Map(), { ...base, q: "echo", archived: false }))).toEqual([]);
+  });
+
+  it("keeps archived=1 in list links", () => {
+    expect(listHref({ ...base, archived: true })).toBe("/customers?sort=name&dir=asc&archived=1");
   });
 });
 
@@ -126,8 +155,8 @@ describe("formatting", () => {
   });
 
   it("builds list links, omitting an empty search", () => {
-    expect(listHref({ q: "", sort: "name", dir: "asc" })).toBe("/customers?sort=name&dir=asc");
-    expect(listHref({ q: "a b", sort: "lastInvoice", dir: "desc" })).toBe(
+    expect(listHref({ q: "", sort: "name", dir: "asc", archived: false })).toBe("/customers?sort=name&dir=asc");
+    expect(listHref({ q: "a b", sort: "lastInvoice", dir: "desc", archived: false })).toBe(
       "/customers?q=a+b&sort=lastInvoice&dir=desc",
     );
   });

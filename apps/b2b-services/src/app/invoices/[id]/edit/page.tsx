@@ -14,7 +14,7 @@ export default async function Page({ params }: Readonly<{ params: Promise<{ id: 
   if (!invoice) {
     notFound();
   }
-  const customers = await (await getCustomerService()).list(user.userId);
+  const customers = await (await getCustomerService()).list(user.userId, invoice.customerId);
   return (
     <AppShell appId={app.id}>
       <h1>Edit invoice</h1>

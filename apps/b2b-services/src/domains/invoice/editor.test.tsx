@@ -54,6 +54,12 @@ describe("InvoiceEditor", () => {
     expect(field<HTMLSelectElement>("Customer").value).toBe("");
   });
 
+  it("labels an archived customer that the invoice still points at", () => {
+    renderEditor({ customers: [acme, { ...beta, archived: true }] });
+    const options = [...field<HTMLSelectElement>("Customer").options].map((o) => o.text);
+    expect(options).toEqual(["Select a customer", "Acme", "Beta (archived)"]);
+  });
+
   it("copies currency, payment terms and billing address from the picked customer", () => {
     renderEditor();
     fireEvent.change(field("Customer"), { target: { value: "c1" } });

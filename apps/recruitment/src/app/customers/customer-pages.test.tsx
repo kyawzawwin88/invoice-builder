@@ -9,6 +9,7 @@ import NewPage from "./new/page";
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
   get: vi.fn(),
+  getDetail: vi.fn(),
   update: vi.fn(),
   listSummaries: vi.fn(),
   lastInvoiceDates: vi.fn(),
@@ -18,7 +19,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../domains/identity/auth", () => ({ auth: { requireSession: mocks.requireSession } }));
 vi.mock("../../domains/identity/actions", () => ({ signOut: vi.fn() }));
 vi.mock("../../domains/customer/runtime", () => ({
-  getCustomerService: async () => ({ get: mocks.get, listSummaries: mocks.listSummaries }),
+  getCustomerService: async () => ({
+    get: mocks.get,
+    getDetail: mocks.getDetail,
+    listSummaries: mocks.listSummaries,
+  }),
 }));
 vi.mock("../../domains/invoice/runtime", () => ({
   getInvoiceService: async () => ({
@@ -28,6 +33,8 @@ vi.mock("../../domains/invoice/runtime", () => ({
 }));
 vi.mock("../../domains/customer/actions", () => ({
   createCustomer: vi.fn(),
+  archiveCustomer: { bind: (_this: null, id: string) => `archive:${id}` },
+  unarchiveCustomer: { bind: (_this: null, id: string) => `unarchive:${id}` },
   updateCustomer: { bind: (_this: null, id: string) => `update:${id}` },
 }));
 vi.mock("../../domains/customer/form", () => ({
@@ -45,11 +52,16 @@ vi.mock("../../domains/customer/form", () => ({
     </p>
   ),
 }));
+vi.mock("./actions", () => ({
+  deleteCustomer: { bind: (_this: null, id: string) => `delete:${id}` },
+}));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
   },
 }));
+
+const acme = { name: "Acme", defaultCurrency: "USD", defaultPaymentTerms: "30" };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -99,22 +111,63 @@ describe("recruitment customer pages", () => {
   });
 
   it("shows the customer's details and invoices, scoped to the signed-in user", async () => {
-    mocks.get.mockResolvedValue({ name: "Acme", defaultCurrency: "USD", defaultPaymentTerms: "30" });
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
     mocks.listForCustomer.mockResolvedValue([
       { id: "i1", status: "draft", createdAt: new Date("2026-03-01T00:00:00Z"), amount: 0 },
     ]);
-    render((await DetailPage({ params: Promise.resolve({ id: "ABC" }) })) as ReactNode);
-    expect(mocks.get).toHaveBeenCalledWith("u1", "ABC");
+    render((await DetailPage({ params: Promise.resolve({ id: "ABC" }), searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(mocks.getDetail).toHaveBeenCalledWith("u1", "ABC");
     expect(mocks.listForCustomer).toHaveBeenCalledWith("u1", "abc");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Acme");
     expect(screen.getByRole("link", { name: "Edit" }).getAttribute("href")).toBe("/customers/ABC/edit");
     expect(screen.getByText("Draft")).toBeTruthy();
     expect(screen.getByText("Total outstanding").nextElementSibling?.textContent).toBe("$0.00");
+    expect(screen.getByText("Status: Active")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Delete customer" })).toBeNull();
+  });
+
+  it("offers delete only for a customer with no invoices", async () => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.listForCustomer.mockResolvedValue([]);
+    render((await DetailPage({ params: Promise.resolve({ id: "abc" }), searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(screen.getByRole("button", { name: "Delete customer" })).toBeTruthy();
+  });
+
+  it("shows an archived customer with its invoices and the refused-delete notice", async () => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: true });
+    mocks.listForCustomer.mockResolvedValue([
+      { id: "i1", status: "draft", createdAt: new Date("2026-03-01T00:00:00Z"), amount: 0 },
+    ]);
+    render(
+      (await DetailPage({
+        params: Promise.resolve({ id: "abc" }),
+        searchParams: Promise.resolve({ delete: "refused" }),
+      })) as ReactNode,
+    );
+    expect(screen.getByText("Status: Archived")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Unarchive customer" })).toBeTruthy();
+    expect(screen.getByText("Draft")).toBeTruthy();
+    expect(screen.getByRole("alert")).toBeTruthy();
+  });
+
+  it("passes the archived toggle through to the list", async () => {
+    mocks.listSummaries.mockResolvedValue([
+      { id: "1", name: "Acme", billingEmail: "a@acme.test", currency: "USD" },
+      { id: "2", name: "Old", billingEmail: "o@old.test", currency: "USD", archived: true },
+    ]);
+    mocks.lastInvoiceDates.mockResolvedValue(new Map());
+    const { unmount } = render((await ListPage({ searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(screen.getAllByRole("rowheader").map((cell) => cell.textContent)).toEqual(["Acme"]);
+    expect(screen.getByRole("link", { name: "Show archived" })).toBeTruthy();
+    unmount();
+    render((await ListPage({ searchParams: Promise.resolve({ archived: "1" }) })) as ReactNode);
+    expect(screen.getAllByRole("rowheader").map((cell) => cell.textContent.replace("Archived", ""))).toEqual(["Acme", "Old"]);
+    expect(screen.getByText("Archived")).toBeTruthy();
   });
 
   it("responds 404 on the detail page without reading invoices", async () => {
-    mocks.get.mockResolvedValue(null);
-    await expect(DetailPage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow("NOT_FOUND");
+    mocks.getDetail.mockResolvedValue(null);
+    await expect(DetailPage({ params: Promise.resolve({ id: "abc" }), searchParams: Promise.resolve({}) })).rejects.toThrow("NOT_FOUND");
     expect(mocks.listForCustomer).not.toHaveBeenCalled();
   });
 
@@ -144,9 +197,10 @@ describe("recruitment customer pages", () => {
     await expect(EditPage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow(
       "REDIRECT:/login",
     );
-    await expect(DetailPage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow(
-      "REDIRECT:/login",
-    );
+    await expect(
+      DetailPage({ params: Promise.resolve({ id: "abc" }), searchParams: Promise.resolve({}) }),
+    ).rejects.toThrow("REDIRECT:/login");
     expect(mocks.get).not.toHaveBeenCalled();
+    expect(mocks.getDetail).not.toHaveBeenCalled();
   });
 });
