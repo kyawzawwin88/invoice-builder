@@ -380,6 +380,9 @@ importers:
 
   packages/nextjs/auth:
     dependencies:
+      '@invoice-builder/nextjs-app-shell':
+        specifier: workspace:*
+        version: link:../app-shell
       '@next/env':
         specifier: 16.5.3
         version: 16.5.3

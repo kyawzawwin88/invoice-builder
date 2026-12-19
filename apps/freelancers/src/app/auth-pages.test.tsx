@@ -3,35 +3,29 @@ import type { ReactNode } from "react";
 import LoginPage from "./login/page";
 import RegisterPage from "./register/page";
 import DashboardPage from "./dashboard/page";
-import { register, signIn, signOut } from "../domains/identity/actions";
+import { app } from "../domains/recurring-invoicing/entry";
+import { signOut } from "../domains/identity/actions";
 
 const auth = vi.hoisted(() => ({
-  register: vi.fn(async () => ({ error: "register" })),
-  signIn: vi.fn(async () => ({ error: "sign-in" })),
   signOut: vi.fn(async () => undefined),
   requireSession: vi.fn(),
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({ createAuth: () => auth }));
-vi.mock("@invoice-builder/nextjs-auth/forms", () => ({
-  LoginForm: ({ action }: { action: unknown }) => <p>login form {String(action === signIn)}</p>,
-  RegisterForm: ({ action }: { action: unknown }) => (
-    <p>register form {String(action === register)}</p>
-  ),
+vi.mock("@invoice-builder/nextjs-auth/pages", () => ({
+  LoginPage: ({ appId }: { appId: string }) => <p>login page {appId}</p>,
+  RegisterPage: ({ appId }: { appId: string }) => <p>register page {appId}</p>,
 }));
 
 describe("freelancers authentication", () => {
-  it("renders the shared login and register forms with this app's actions", () => {
+  it("renders the shared login and register pages with this app's identity", () => {
     render(<LoginPage />);
-    expect(screen.getByText("login form true")).toBeTruthy();
+    expect(screen.getByText(`login page ${app.id}`)).toBeTruthy();
     render(<RegisterPage />);
-    expect(screen.getByText("register form true")).toBeTruthy();
+    expect(screen.getByText(`register page ${app.id}`)).toBeTruthy();
   });
 
-  it("delegates actions to the shared auth", async () => {
-    const data = new FormData();
-    await expect(register(undefined, data)).resolves.toEqual({ error: "register" });
-    await expect(signIn(undefined, data)).resolves.toEqual({ error: "sign-in" });
+  it("delegates sign-out to the shared auth", async () => {
     await signOut();
     expect(auth.signOut).toHaveBeenCalled();
   });
