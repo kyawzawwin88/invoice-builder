@@ -27,7 +27,7 @@ function list(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
-    .sort();
+    .sort((left, right) => left.localeCompare(right));
 }
 
 export function listApps(root: string): string[] {
@@ -42,7 +42,7 @@ function relativeImportTargets(workspace: Workspace, file: FileInfo): string[] {
   const fileDir = resolve(workspace.root, dirname(file.path));
   const content = readFileSync(resolve(workspace.root, file.path), "utf8");
   return [...content.matchAll(IMPORT_SPECIFIER)]
-    .map((match) => match[1] as string)
+    .map((match) => match[1])
     .filter((specifier) => specifier.startsWith("."))
     .map((specifier) => relative(workspace.root, resolve(fileDir, specifier)));
 }
@@ -121,13 +121,15 @@ export function manifestDependencies(workspace: Workspace): Violations {
     join("packages", "nextjs", name),
   );
   const manifests = [...apps.map((app) => join("apps", app)), ...sharedDirs];
-  const appNames = apps.map(
-    (app) =>
-      (
-        JSON.parse(
-          readFileSync(join(workspace.root, "apps", app, "package.json"), "utf8"),
-        ) as { name: string }
-      ).name,
+  const appNames = new Set(
+    apps.map(
+      (app) =>
+        (
+          JSON.parse(
+            readFileSync(join(workspace.root, "apps", app, "package.json"), "utf8"),
+          ) as { name: string }
+        ).name,
+    ),
   );
   return manifests.flatMap((dir) => {
     const manifest = JSON.parse(readFileSync(join(workspace.root, dir, "package.json"), "utf8")) as {
@@ -142,7 +144,7 @@ export function manifestDependencies(workspace: Workspace): Violations {
       ...manifest.peerDependencies,
     });
     return declared
-      .filter((name) => appNames.includes(name) && name !== manifest.name)
+      .filter((name) => appNames.has(name) && name !== manifest.name)
       .map((name) => `${dir}/package.json depends on app package ${name}`);
   });
 }
