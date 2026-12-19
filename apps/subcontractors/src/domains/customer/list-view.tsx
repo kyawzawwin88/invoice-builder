@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   formatAmount,
   formatDate,
@@ -38,7 +37,7 @@ function SortLinks({ query }: Readonly<{ query: ListQuery }>) {
           const dir = active && query.dir === "asc" ? "desc" : "asc";
           return (
             <li key={key}>
-              <Link
+              <a
                 href={listHref({ ...query, sort: key, dir })}
                 aria-current={active ? "true" : undefined}
               >
@@ -51,7 +50,7 @@ function SortLinks({ query }: Readonly<{ query: ListQuery }>) {
                     {query.dir === "asc" ? ", ascending" : ", descending"}
                   </span>
                 ) : null}
-              </Link>
+              </a>
             </li>
           );
         })}
@@ -68,7 +67,7 @@ export function CustomerList({ rows, total, query }: Readonly<CustomerListProps>
         <h2>No customers yet</h2>
         <p>Add a customer to start building invoices for them.</p>
         <p>
-          <Link href="/customers/new">Add your first customer</Link>
+          <a href="/customers/new">Add your first customer</a>
         </p>
       </section>
     );
@@ -95,7 +94,7 @@ export function CustomerList({ rows, total, query }: Readonly<CustomerListProps>
           <h2>No customers match your search</h2>
           <p>Nothing matches “{query.q}”. Check the spelling or try a shorter term.</p>
           <p>
-            <Link href={listHref({ ...query, q: "" })}>Clear search</Link>
+            <a href={listHref({ ...query, q: "" })}>Clear search</a>
           </p>
         </section>
       ) : (
@@ -121,7 +120,7 @@ export function CustomerList({ rows, total, query }: Readonly<CustomerListProps>
             {rows.map((row) => (
               <tr key={row.id}>
                 <th scope="row" data-label="Name">
-                  <Link href={`/customers/${row.id}/edit`}>{row.name}</Link>
+                  <a href={`/customers/${row.id}/edit`}>{row.name}</a>
                 </th>
                 <td data-label="Email">{row.billingEmail}</td>
                 <td data-label="Outstanding">{formatAmount(row.outstanding, row.currency)}</td>

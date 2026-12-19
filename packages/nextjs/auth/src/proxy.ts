@@ -1,5 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
-import { HOME_PATH, LOGIN_PATH, SESSION_COOKIE } from "./next-auth";
+import { HOME_PATH, LOGIN_PATH, NextResponse, SESSION_COOKIE, type NextRequest } from "./next-auth";
 import { getAuthService } from "./runtime";
 import type { AuthService } from "./service";
 
