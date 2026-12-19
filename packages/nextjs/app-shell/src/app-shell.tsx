@@ -6,7 +6,7 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
-export function AppShell({ appId, children }: AppShellProps) {
+export function AppShell({ appId, children }: Readonly<AppShellProps>) {
   return (
     <div className="ib-shell">
       <a className="ib-skip-link" href="#main">

@@ -1,13 +1,13 @@
 "use client";
 
 import { useActionState, useCallback, useState, type ReactNode } from "react";
-import type { InvoiceFormState } from "./validation";
 import {
   CURRENCIES,
   LABELS,
   type CustomerOption,
   type FieldName,
   type FieldValues,
+  type InvoiceFormState,
 } from "./validation";
 
 interface InvoiceEditorProps {
