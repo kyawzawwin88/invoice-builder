@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 const mocks = vi.hoisted(() => ({
@@ -280,11 +280,30 @@ describe("workspace dashboard", () => {
     render((await pages.DashboardPage()) as ReactNode);
     expect(screen.getByRole("heading").textContent).toContain("dashboard");
     expect(screen.getByText("Signed in as ada@example.com")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
   });
 
   it("does not render the dashboard when the session check redirects", async () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(pages.DashboardPage()).rejects.toThrow("REDIRECT:/login");
+  });
+});
+
+describe("workspace side navigation", () => {
+  const navPages: Array<[string, () => Promise<unknown>, string | null]> = [
+    ["dashboard", () => pages.DashboardPage(), null],
+    ["customer list", () => pages.CustomersPage({ searchParams: Promise.resolve({}) }), "Customer"],
+    ["new customer", () => pages.NewCustomerPage(), "Customer"],
+    ["new invoice", () => pages.NewInvoicePage(), "Invoice"],
+  ];
+
+  it.each(navPages)("renders Customer, Invoice and Logout on the %s page", async (_n, page, current) => {
+    render((await page()) as ReactNode);
+    const nav = screen.getByRole("navigation", { name: "Workspace" });
+    const marked = within(nav)
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page")
+      .map((link) => link.textContent);
+    expect(marked).toEqual(current ? [current] : []);
+    expect(within(nav).getByRole("button", { name: "Logout" })).toBeTruthy();
   });
 });

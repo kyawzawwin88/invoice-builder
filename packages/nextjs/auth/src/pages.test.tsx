@@ -23,4 +23,12 @@ describe("shared auth pages", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Create an account" })).toBeTruthy();
     expect(currentApp()).toEqual(["Cross-border businesses"]);
   });
+
+  it.each([
+    ["sign-in", <LoginPage appId="freelancers" key="l" />],
+    ["registration", <RegisterPage appId="freelancers" key="r" />],
+  ])("does not render the workspace navigation on the %s page", (_name, page) => {
+    render(page);
+    expect(screen.queryByRole("navigation", { name: "Workspace" })).toBeNull();
+  });
 });

@@ -3,10 +3,12 @@ import { APP_LIST, type AppId } from "./catalog";
 
 export interface AppShellProps {
   appId: AppId;
+  /** Left navigation, passed by authenticated pages only. */
+  sideNav?: ReactNode;
   children: ReactNode;
 }
 
-export function AppShell({ appId, children }: Readonly<AppShellProps>) {
+export function AppShell({ appId, sideNav, children }: Readonly<AppShellProps>) {
   return (
     <div className="ib-shell">
       <a className="ib-skip-link" href="#main">
@@ -30,9 +32,12 @@ export function AppShell({ appId, children }: Readonly<AppShellProps>) {
           </ul>
         </nav>
       </header>
-      <main id="main" className="ib-main">
-        {children}
-      </main>
+      <div className={sideNav ? "ib-body ib-body--with-nav" : "ib-body"}>
+        {sideNav}
+        <main id="main" className="ib-main">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

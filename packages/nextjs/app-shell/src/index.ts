@@ -8,3 +8,4 @@ export {
   type AppEnv,
   type AppId,
 } from "./catalog";
+export { SideNav, type NavSection, type SideNavProps } from "./side-nav";

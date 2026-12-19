@@ -399,3 +399,75 @@ a:focus-visible {
   background: #fcecef;
   color: #9b2637;
 }
+
+/* Side navigation (DESIGN.md app shell): a left column on wide screens, stacked above the
+   content on small screens. Items keep the header link look; the current item is accented. */
+.ib-body--with-nav {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  padding: 0 24px;
+}
+
+.ib-sidenav {
+  margin-top: 24px;
+  padding: 16px;
+  background: var(--ib-surface);
+  border: 1px solid var(--ib-border);
+  border-radius: 12px;
+}
+
+.ib-sidenav-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ib-sidenav-list form {
+  margin: 0;
+}
+
+.ib-sidenav-link {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ib-primary);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.ib-sidenav-link:hover {
+  color: var(--ib-primary-hover);
+  text-decoration: underline;
+}
+
+.ib-sidenav-link[aria-current="page"] {
+  background: var(--ib-accent);
+  color: var(--ib-text);
+  font-weight: 700;
+}
+
+.ib-sidenav-link:focus-visible {
+  outline: 3px solid var(--ib-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .ib-body--with-nav {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 0 16px;
+  }
+}
