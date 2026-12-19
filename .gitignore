@@ -9,3 +9,10 @@ playwright-report
 !.env.example
 .DS_Store
 next-env.d.ts
+
+# Local agent configs and Langfuse tracing
+.claude/settings.local.json
+.cursor/hooks.json
+.codex/hooks.json
+.agents/hooks.json
+.langfuse/
