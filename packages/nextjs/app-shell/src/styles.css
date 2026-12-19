@@ -248,3 +248,81 @@ a:focus-visible {
     color: var(--ib-muted);
   }
 }
+
+/* Forms (DESIGN.md): every form inside the app shell, such as sign-in, register, customer and
+   invoice forms, is styled here once. The inline search form keeps its own `.ib-search` styles. */
+:where(.ib-main form:not(.ib-search)) {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+  padding: 24px;
+  border: 1px solid var(--ib-border);
+  border-radius: 8px;
+  background: var(--ib-surface);
+}
+
+:where(.ib-main form:not(.ib-search)) p,
+:where(.ib-main form:not(.ib-search)) div {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+:where(.ib-main form:not(.ib-search)) label {
+  font-weight: 700;
+  color: var(--ib-text);
+}
+
+:where(.ib-main form:not(.ib-search)) :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--ib-control-border);
+  border-radius: 8px;
+  background: var(--ib-surface);
+  color: var(--ib-text);
+  font: inherit;
+}
+
+:where(.ib-main form:not(.ib-search)) :is(input, select, textarea):focus-visible,
+:where(.ib-main form:not(.ib-search)) button:focus-visible {
+  outline: 3px solid var(--ib-primary);
+  outline-offset: 2px;
+}
+
+:where(.ib-main form:not(.ib-search)) :is(input, select)[aria-invalid="true"] {
+  border-color: #b3261e;
+}
+
+.ib-main form:not(.ib-search) [role="alert"] {
+  color: #b3261e;
+  font-weight: 700;
+}
+
+:where(.ib-main form:not(.ib-search)) output {
+  color: var(--ib-text);
+  font-weight: 700;
+}
+
+:where(.ib-main form:not(.ib-search)) button {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ib-primary);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+:where(.ib-main form:not(.ib-search)) button:hover:not(:disabled) {
+  background: var(--ib-primary-hover);
+}
+
+:where(.ib-main form:not(.ib-search)) button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
