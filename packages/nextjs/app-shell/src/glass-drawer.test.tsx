@@ -20,7 +20,7 @@ function open() {
   fireEvent.click(screen.getByRole("button", { name: "Open" }));
 }
 
-describe("GlassDrawer", () => {
+describe("GlassDrawer dialog", () => {
   it("renders nothing while closed", () => {
     render(<Harness />);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -56,6 +56,21 @@ describe("GlassDrawer", () => {
     open();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
   });
+});
+
+describe("GlassDrawer closing", () => {
+  it("closes without error when the opener is not an HTML element", () => {
+    render(
+      <>
+        <svg tabIndex={0} data-testid="opener" />
+        <Harness />
+      </>,
+    );
+    screen.getByTestId("opener").focus();
+    open();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 
   it("closes on Escape and ignores other keys", () => {
     render(<Harness />);
@@ -71,6 +86,27 @@ describe("GlassDrawer", () => {
     open();
     fireEvent.click(container.querySelector(".ib-drawer__backdrop") as Element);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+});
+
+describe("GlassDrawer focus trap", () => {
+  it("skips hidden inputs, as Next.js form actions inject them", () => {
+    render(
+      <Harness>
+        <input type="hidden" name="$ACTION_ID_1" />
+        <input aria-label="Name" />
+        <input type="hidden" name="$ACTION_ID_2" />
+      </Harness>,
+    );
+    open();
+    const name = screen.getByLabelText("Name");
+    expect(document.activeElement).toBe(name);
+    const close = screen.getByRole("button", { name: "Close" });
+    fireEvent.keyDown(name, { key: "Tab" });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(name);
   });
 
   it("wraps Tab and Shift+Tab inside the drawer", () => {

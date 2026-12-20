@@ -59,7 +59,6 @@ export function InvoiceEditor({
     });
   }, []);
 
-  const closeDrawer = useCallback(() => setAdding(false), []);
 
   const added = useCallback(
     (customer: CustomerOption) => {
@@ -220,7 +219,7 @@ export function InvoiceEditor({
           Add new customer
         </GlassButton>
       </section>
-      <GlassDrawer open={adding} onClose={closeDrawer} title="New customer">
+      <GlassDrawer open={adding} onClose={() => setAdding(false)} title="New customer">
         {renderAddCustomer(added)}
       </GlassDrawer>
     </>

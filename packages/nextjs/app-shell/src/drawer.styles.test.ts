@@ -7,7 +7,18 @@ describe("drawer styles", () => {
     expect(panel).toContain("inset-inline-end");
     expect(panel).toContain("var(--lq-shadow)");
     expect(panel).toContain("var(--ib-control-border)");
-    expect(rule(".ib-drawer__backdrop")).toContain("var(--lq-text)");
+    expect(rule(".ib-drawer__backdrop")).toContain("var(--ib-scrim)");
+  });
+
+  it("keeps the scrim dark in both themes", () => {
+    expect(rule(":root")).toContain("--ib-scrim: rgba(20, 20, 26, 0.4)");
+    expect(rule(".dark")).toContain("--ib-scrim: rgba(0, 0, 0, 0.6)");
+  });
+
+  it("keeps the close button its natural width in the header", () => {
+    const close = rule(".ib-drawer__header .ib-glass-button");
+    expect(close).toContain("width: auto");
+    expect(close).toContain("flex-shrink: 0");
   });
 
   it("uses design tokens only, so both themes apply", () => {

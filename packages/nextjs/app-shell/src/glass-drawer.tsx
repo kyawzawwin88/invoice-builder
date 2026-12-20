@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { GlassButton } from "./glass-button";
 import { GlassSurface } from "./glass-surface";
 
@@ -14,7 +14,7 @@ export interface GlassDrawerProps {
 }
 
 const FOCUSABLE =
-  'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+  'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 function focusable(root: HTMLElement) {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE));
@@ -38,6 +38,54 @@ function trapTab(event: KeyboardEvent, root: HTMLElement) {
   }
 }
 
+/** Moves focus into the drawer when it opens and returns it to the opener when it closes. */
+function useDrawerFocus(
+  open: boolean,
+  dialog: RefObject<HTMLDivElement | null>,
+  body: RefObject<HTMLDivElement | null>,
+) {
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const opener = document.activeElement;
+    const target = dialog.current as HTMLElement;
+    (focusable(body.current as HTMLElement)[0] ?? focusable(target)[0])?.focus();
+    return () => {
+      if (opener instanceof HTMLElement) {
+        opener.focus();
+      }
+    };
+  }, [open, dialog, body]);
+}
+
+/** Closes on Escape and traps Tab; `onClose` is read through a ref so it may change every render. */
+function useDrawerKeys(
+  open: boolean,
+  onClose: () => void,
+  dialog: RefObject<HTMLDivElement | null>,
+) {
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close.current();
+      } else if (event.key === "Tab") {
+        trapTab(event, dialog.current as HTMLElement);
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, dialog]);
+}
+
 /**
  * Liquid glass Drawer: a modal dialog that slides in from the inline-end edge. `@liqui-design/glass`
  * has no Drawer export, so it is built on GlassSurface. Focus moves into the drawer and stays there,
@@ -49,33 +97,8 @@ export function GlassDrawer({ open, onClose, title, children }: Readonly<GlassDr
   const dialog = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const opener = document.activeElement;
-    const target = dialog.current as HTMLElement;
-    (focusable(body.current as HTMLElement)[0] ?? focusable(target)[0])?.focus();
-    return () => {
-      (opener as HTMLElement).focus();
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-      } else if (event.key === "Tab") {
-        trapTab(event, dialog.current as HTMLElement);
-      }
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  useDrawerFocus(open, dialog, body);
+  useDrawerKeys(open, onClose, dialog);
 
   if (!open) {
     return null;

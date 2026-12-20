@@ -119,6 +119,9 @@ describe("InvoiceEditor", () => {
     expect(field<HTMLTextAreaElement>("Billing address").value).toBe("Edited");
   });
 
+});
+
+describe("InvoiceEditor add-customer drawer", () => {
   it("shows the add-customer form in a drawer only on request", () => {
     renderEditor();
     expect(screen.queryByText("add-customer-form")).toBeNull();
@@ -175,6 +178,9 @@ describe("InvoiceEditor", () => {
     ).toHaveLength(1);
   });
 
+});
+
+describe("InvoiceEditor submission", () => {
   it("submits the current values and announces a saved draft", async () => {
     const action = vi.fn(async (_state: unknown, data: FormData) => ({
       values: { ...EMPTY_VALUES, customerId: String(data.get("customerId")) },

@@ -14,6 +14,7 @@
   --lq-rim-lo: rgba(20, 20, 26, 0.14);
   --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1);
   --lq-highlight: rgba(20, 20, 26, 0.08);
+  --ib-scrim: rgba(20, 20, 26, 0.4);
   --lq-accent: #8a5a00;
   --ib-canvas: #dfe6e4;
   --ib-panel: rgba(255, 255, 255, 0.76);
@@ -48,6 +49,7 @@
   --lq-rim-lo: rgba(255, 255, 255, 0.08);
   --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45);
   --lq-highlight: rgba(255, 255, 255, 0.18);
+  --ib-scrim: rgba(0, 0, 0, 0.6);
   --lq-accent: #e5c07b;
   --ib-canvas: #0b1011;
   --ib-panel: rgba(20, 27, 28, 0.78);
