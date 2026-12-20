@@ -197,9 +197,17 @@ a:focus-visible {
   backdrop-filter: none;
 }
 
-.ib-list-table .ib-table th,
-.ib-list-table .ib-table td {
-  padding: 8px 16px;
+/* Wide screens only: narrow screens keep the stacked-card padding from the max-width rule below. */
+@media (min-width: 641px) {
+  .ib-list-table .ib-table th,
+  .ib-list-table .ib-table td {
+    padding: 8px 16px;
+  }
+}
+
+/* The box clips only its rounded corners; wide tables scroll inside the body instead of being cut off. */
+.ib-list-table__body {
+  overflow-x: auto;
 }
 
 .ib-list-table .ib-table tbody tr:last-child > * {

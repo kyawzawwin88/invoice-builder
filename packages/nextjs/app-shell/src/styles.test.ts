@@ -145,4 +145,15 @@ describe("list table styles", () => {
     expect(css).toMatch(/\.ib-list-table \{[^}]*border: 1px solid var\(--ib-control-border\)/);
     expect(css).toContain(".ib-list-table .ib-table td");
   });
+
+  it("applies compact cell padding only above the narrow breakpoint", () => {
+    const wide = /@media \(min-width: 641px\) \{\s*\.ib-list-table \.ib-table th,\s*\.ib-list-table \.ib-table td \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(wide).toContain("padding: 8px 16px");
+    // No unconditional compact padding rule that would override the narrow card padding.
+    expect(css).not.toMatch(/\n\.ib-list-table \.ib-table td \{[^}]*padding/);
+  });
+
+  it("scrolls wide tables inside the body instead of clipping them", () => {
+    expect(rule(".ib-list-table__body")).toContain("overflow-x: auto");
+  });
 });
