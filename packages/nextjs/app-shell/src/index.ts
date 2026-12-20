@@ -11,6 +11,8 @@ export {
 } from "./catalog";
 export { SideNav, type NavSection, type SideNavProps } from "./side-nav";
 export { GlassSurface } from "./glass-surface";
+export { GlassButton, type GlassButtonProps } from "./glass-button";
+export { GlassInput, GlassSelect, GlassTextarea } from "./glass-field";
 export { AppSelection, type AppPickerProps } from "./app-picker";
 export { AppSwitcher, type AppSwitcherProps } from "./app-switcher";
 export { MetricCard, type MetricCardProps } from "./metric-card";

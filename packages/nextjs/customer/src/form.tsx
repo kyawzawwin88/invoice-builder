@@ -1,5 +1,6 @@
 "use client";
 
+import { GlassButton, GlassInput, GlassSelect } from "@invoice-builder/nextjs-app-shell";
 import { useActionState, useEffect } from "react";
 import type { CustomerFormState } from "./actions";
 import { limitMessage } from "./plan";
@@ -90,7 +91,7 @@ export function CustomerForm({
         {TEXT_FIELDS.map(({ name, type = "text", autoComplete }) => (
           <div key={name}>
             <label htmlFor={name}>{LABELS[name]}</label>
-            <input
+            <GlassInput
               id={name}
               name={name}
               type={type}
@@ -109,7 +110,7 @@ export function CustomerForm({
         ))}
         <div>
           <label htmlFor="defaultCurrency">{LABELS.defaultCurrency}</label>
-          <select
+          <GlassSelect
             id="defaultCurrency"
             name="defaultCurrency"
             defaultValue={values.defaultCurrency}
@@ -120,12 +121,12 @@ export function CustomerForm({
                 {code}
               </option>
             ))}
-          </select>
+          </GlassSelect>
           {error("defaultCurrency")}
         </div>
         <div>
           <label htmlFor="defaultPaymentTerms">{LABELS.defaultPaymentTerms}</label>
-          <input
+          <GlassInput
             id="defaultPaymentTerms"
             name="defaultPaymentTerms"
             type="text"
@@ -137,7 +138,7 @@ export function CustomerForm({
         </div>
         <div>
           <label htmlFor="defaultTaxRate">{LABELS.defaultTaxRate}</label>
-          <input
+          <GlassInput
             id="defaultTaxRate"
             name="defaultTaxRate"
             type="text"
@@ -149,7 +150,7 @@ export function CustomerForm({
         </div>
         <div>
           <label htmlFor="defaultLanguage">{LABELS.defaultLanguage}</label>
-          <select
+          <GlassSelect
             id="defaultLanguage"
             name="defaultLanguage"
             defaultValue={values.defaultLanguage}
@@ -161,12 +162,12 @@ export function CustomerForm({
                 {LANGUAGE_LABELS[code]}
               </option>
             ))}
-          </select>
+          </GlassSelect>
           {error("defaultLanguage")}
         </div>
         <div>
           <label htmlFor="defaultReminderSchedule">{LABELS.defaultReminderSchedule}</label>
-          <select
+          <GlassSelect
             id="defaultReminderSchedule"
             name="defaultReminderSchedule"
             defaultValue={values.defaultReminderSchedule}
@@ -178,20 +179,20 @@ export function CustomerForm({
                 {REMINDER_LABELS[code]}
               </option>
             ))}
-          </select>
+          </GlassSelect>
           {error("defaultReminderSchedule")}
         </div>
       </div>
       {state?.limitReached ? <p role="alert">{limitMessage(state.limitReached)}</p> : null}
       {state?.saved ? <output>Customer saved</output> : null}
       {created ? <output>Customer added</output> : null}
-      <button type="submit" disabled={pending}>
+      <GlassButton type="submit" disabled={pending}>
         {submitLabel}
-      </button>
+      </GlassButton>
       {Object.keys(warnings).length > 0 ? (
-        <button type="submit" name="confirmDuplicate" value="1" disabled={pending}>
+        <GlassButton type="submit" name="confirmDuplicate" value="1" disabled={pending}>
           Save anyway
-        </button>
+        </GlassButton>
       ) : null}
     </form>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { GlassButton, GlassInput, GlassSelect } from "@invoice-builder/nextjs-app-shell";
 import { useActionState } from "react";
 import type { ContactFormState } from "./actions";
 import {
@@ -60,7 +61,7 @@ export function ContactForm({
         {TEXT_FIELDS.map(({ name, type = "text", autoComplete }) => (
           <div key={name}>
             <label htmlFor={`${idPrefix}-${name}`}>{CONTACT_LABELS[name]}</label>
-            <input
+            <GlassInput
               id={`${idPrefix}-${name}`}
               name={name}
               type={type}
@@ -73,7 +74,7 @@ export function ContactForm({
         ))}
         <div>
           <label htmlFor={`${idPrefix}-recipient`}>{CONTACT_LABELS.recipient}</label>
-          <select
+          <GlassSelect
             id={`${idPrefix}-recipient`}
             name="recipient"
             defaultValue={values.recipient}
@@ -84,15 +85,15 @@ export function ContactForm({
                 {RECIPIENT_LABELS[kind]}
               </option>
             ))}
-          </select>
+          </GlassSelect>
           {error("recipient")}
         </div>
       </div>
       {errors.form ? <p role="alert">{errors.form}</p> : null}
       {state?.saved ? <output>Contact saved</output> : null}
-      <button type="submit" disabled={pending}>
+      <GlassButton type="submit" disabled={pending}>
         {submitLabel}
-      </button>
+      </GlassButton>
     </form>
   );
 }
