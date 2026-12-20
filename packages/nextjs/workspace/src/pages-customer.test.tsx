@@ -96,7 +96,7 @@ describe("workspace customer pages", () => {
 
   it("renders the create form for a signed-in user", async () => {
     render((await pages.NewCustomerPage()) as ReactNode);
-    expect(screen.getByRole("heading").textContent).toBe("New customer");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("New customer");
     expect(screen.getByText(/form .* Create customer/)).toBeTruthy();
   });
 

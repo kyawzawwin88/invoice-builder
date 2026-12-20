@@ -15,7 +15,7 @@ describe("workspace invoice pages", () => {
   it("renders an empty editor with the signed-in user's customers", async () => {
     render((await pages.NewInvoicePage()) as ReactNode);
     expect(mocks.list).toHaveBeenCalledWith("u1");
-    expect(screen.getByRole("heading").textContent).toBe("New invoice");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("New invoice");
     expect(screen.getByText("editor create-action [] Acme,Beta Create draft")).toBeTruthy();
   });
 
