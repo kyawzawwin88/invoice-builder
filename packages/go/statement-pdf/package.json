@@ -4,7 +4,7 @@
   "private": true,
   "description": "Go worker that renders customer statement PDFs. These scripts let turbo run the Go checks.",
   "scripts": {
-    "dev": "go run .",
+    "dev": "node --env-file-if-exists=../../../.env --env-file-if-exists=../../../.env.local -e \"process.exit(require('node:child_process').spawnSync('go', ['run', '.'], { stdio: 'inherit' }).status ?? 1)\"",
     "lint": "go vet ./...",
     "typecheck": "go build ./...",
     "test": "go test -cover ./..."
