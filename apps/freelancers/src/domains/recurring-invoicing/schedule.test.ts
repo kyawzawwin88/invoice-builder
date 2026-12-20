@@ -68,4 +68,13 @@ describe("schedule store", () => {
       "2026-04-15T00:00:00.000Z",
     ]);
   });
+
+  it("names each owner with something due once", async () => {
+    const store = createScheduleStore(client.db("sched_owners"));
+    await store.add("u1", valid);
+    await store.add("u1", { ...valid, nextDueAt: new Date("2026-03-20T00:00:00Z") });
+    await store.add("u2", valid);
+    await store.add("u3", { ...valid, nextDueAt: new Date("2026-09-01T00:00:00Z") });
+    expect((await store.dueOwners(new Date("2026-04-01T00:00:00Z"))).sort()).toEqual(["u1", "u2"]);
+  });
 });

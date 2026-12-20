@@ -459,6 +459,9 @@ importers:
       '@invoice-builder/nextjs-notification':
         specifier: workspace:*
         version: link:../notification
+      '@upstash/qstash':
+        specifier: ^2
+        version: 2.13.0
       mongodb:
         specifier: ^7.8.0
         version: 7.10.1

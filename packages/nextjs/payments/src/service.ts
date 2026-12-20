@@ -24,6 +24,11 @@ export type EnableResult =
   | { ok: false; errors: SetupErrors }
   | { ok: false; notFound: true };
 
+export type SetupResult =
+  | { ok: true; setupToken: string }
+  | { ok: false; error: string }
+  | { ok: false; notFound: true };
+
 /** One invoice for one billing period; together they name the charge. */
 export interface InvoiceCharge {
   customerId: string;
@@ -42,6 +47,8 @@ export type ChargeResult =
 
 export interface PaymentsService {
   status(ownerId: string, customerId: string): Promise<AutopayStatus>;
+  /** Asks the provider to start a payment method setup for a customer the owner has; returns its token. */
+  beginSetup(ownerId: string, customerId: string): Promise<SetupResult>;
   /** Saves the provider's reference to the payment method with the user's consent, and turns autopay on. */
   enable(ownerId: string, customerId: string, raw: SetupFields): Promise<EnableResult>;
   /** Turns autopay off; false when the owner has no saved method for the customer. */
@@ -80,6 +87,18 @@ export function createPaymentsService({
         ...(setting && { consentedAt: setting.consent.at }),
         notices: found.map((notice) => notice.message),
       };
+    },
+
+    async beginSetup(ownerId, customerId) {
+      if (!(await ownsCustomer(ownerId, customerId))) {
+        return { ok: false, notFound: true };
+      }
+      try {
+        const { setupToken } = await provider.createSetupToken({ customerKey: `${ownerId}:${customerId}` });
+        return { ok: true, setupToken };
+      } catch {
+        return { ok: false, error: "The payment provider could not start a payment method setup" };
+      }
     },
 
     async enable(ownerId, customerId, raw) {
@@ -130,6 +149,8 @@ export function createPaymentsService({
         ownerId,
         customerId: request.customerId,
         chargeKey,
+        customerRef: setting.customerRef,
+        methodRef: setting.methodRef,
         amountMinor: request.amountMinor,
         currency: request.currency,
         status: "pending",
@@ -143,16 +164,16 @@ export function createPaymentsService({
         return { status: "failed", reason: previous.reason as string, duplicate: true };
       }
 
-      // Claimed now, or left pending by a run that stopped: the same key makes the provider
-      // return the first outcome instead of charging again.
+      // Claimed now, or left pending by a run that stopped. A retry sends the inputs stored when
+      // the charge was claimed, never the current setting, so one key always means one request.
       let outcome;
       try {
         outcome = await provider.charge({
           idempotencyKey: chargeKey,
-          customerRef: setting.customerRef,
-          methodRef: setting.methodRef,
-          amountMinor: request.amountMinor,
-          currency: request.currency,
+          customerRef: (previous ?? setting).customerRef,
+          methodRef: (previous ?? setting).methodRef,
+          amountMinor: (previous ?? request).amountMinor,
+          currency: (previous ?? request).currency,
         });
       } catch {
         return { status: "pending" };

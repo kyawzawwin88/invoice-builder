@@ -3,3 +3,6 @@
 - [x] 1.3 Workspace: payments service and opt-in autopay section on the customer page
 - [x] 1.4 Freelancers: schedule, due-run, route, autopay server actions
 - [x] 2.1 Unit tests at 100% coverage, lint, typecheck, architecture checks
+- [x] 2.1 Fix: schedule creation on the customer page and a signed QStash route that runs due autopay for every owner
+- [x] 2.2 Fix: charge inputs frozen on the first claim; local provider outcome independent of memory; restart recovery test
+- [x] 2.3 Fix: in-app setup step that gets the provider token, then saves it with consent

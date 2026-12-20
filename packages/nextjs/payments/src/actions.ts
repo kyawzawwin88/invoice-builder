@@ -5,6 +5,9 @@ import { readSetupFields, type SetupErrors, type SetupFields } from "./validatio
 
 export type AutopayFormState = { errors?: SetupErrors; values: Pick<SetupFields, "setupToken"> } | undefined;
 
+/** The provider's setup token once the client started a setup, or why it could not start. */
+export type SetupFormState = { setupToken?: string; error?: string } | undefined;
+
 /** Gets the app's payments service; the actions never know which app they serve. */
 export type GetPaymentsService = () => Promise<PaymentsService>;
 
@@ -32,6 +35,18 @@ export function createPaymentsActions(getService: GetPaymentsService) {
     return { errors: result.errors, values: { setupToken: fields.setupToken } };
   }
 
+  async function beginSetup(customerId: string): Promise<SetupFormState> {
+    const user = await auth.requireSession();
+    const result = await (await getService()).beginSetup(user.userId, customerId);
+    if (result.ok) {
+      return { setupToken: result.setupToken };
+    }
+    if ("notFound" in result) {
+      notFound();
+    }
+    return { error: result.error };
+  }
+
   async function disableAutopay(customerId: string): Promise<void> {
     const user = await auth.requireSession();
     if (!(await (await getService()).disable(user.userId, customerId))) {
@@ -40,7 +55,7 @@ export function createPaymentsActions(getService: GetPaymentsService) {
     redirect(`/customers/${customerId}`);
   }
 
-  return { enableAutopay, disableAutopay };
+  return { beginSetup, enableAutopay, disableAutopay };
 }
 
 export type PaymentsActions = ReturnType<typeof createPaymentsActions>;

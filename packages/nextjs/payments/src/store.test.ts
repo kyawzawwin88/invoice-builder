@@ -32,6 +32,8 @@ const charge = (ownerId: string, chargeKey = "i1:2026-03") => ({
   ownerId,
   customerId: "c1",
   chargeKey,
+  customerRef: "cus_1",
+  methodRef: "pm_1",
   amountMinor: 500,
   currency: "USD",
   status: "pending" as const,

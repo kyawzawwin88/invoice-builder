@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { AppShell, SideNav, getApp, type AppId, type NavSection } from "@invoice-builder/nextjs-app-shell";
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
@@ -43,13 +44,15 @@ export interface WorkspacePagesOptions {
   signOut: () => Promise<void>;
   /** The app's own `"use server"` autopay actions; an app that passes none shows no autopay section. */
   autopay?: AutopayActions;
+  /** App-specific sections shown on the customer page after autopay, such as the app's own billing setup. */
+  customerSections?: (customerId: string) => ReactNode;
 }
 
 /**
  * Route page bodies shared by every app. Pages compose the customer and invoice domains:
  * neither domain imports the other. An app re-exports each page as its route.
  */
-export function createWorkspacePages({ appId, actions, signOut, autopay }: WorkspacePagesOptions) {
+export function createWorkspacePages({ appId, actions, signOut, autopay, customerSections }: WorkspacePagesOptions) {
   const auth = createAuth();
   const app = getApp(appId);
   const { getCustomerService, getInvoiceService, getPaymentsService, getStatementService, getSyncService } =
@@ -180,6 +183,7 @@ export function createWorkspacePages({ appId, actions, signOut, autopay }: Works
     const autopaySection = autopay ? (
       <AutopaySection
         status={await (await getPaymentsService()).status(user.userId, id.toLowerCase())}
+        setupAction={autopay.beginSetup.bind(null, id.toLowerCase())}
         enableAction={autopay.enableAutopay.bind(null, id.toLowerCase())}
         disableAction={autopay.disableAutopay.bind(null, id.toLowerCase())}
       />
@@ -217,6 +221,7 @@ export function createWorkspacePages({ appId, actions, signOut, autopay }: Works
           />
           <CustomerPaymentInsights insights={insights} />
           {autopaySection}
+          {customerSections?.(id.toLowerCase())}
           <CustomerInvoices invoices={invoices} currency={detail.values.defaultCurrency} />
           <StatementPanel
             data={statementPanel}

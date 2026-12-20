@@ -1,4 +1,5 @@
-import { createPaymentsRuntime } from "@invoice-builder/nextjs-payments";
+import { createPaymentsRuntime, type OwnsCustomer } from "@invoice-builder/nextjs-payments";
+import { createWorkspaceServices } from "@invoice-builder/nextjs-workspace";
 import { MongoClient } from "mongodb";
 import { runDueAutopay, type AutopayRunSummary } from "./autopay-run";
 import { createScheduleStore, validateSchedule, type ScheduleInput } from "./schedule";
@@ -29,17 +30,59 @@ async function schedules(env: Env) {
   }
 }
 
+/** A schedule may only be for a customer the owner has, as the customer pages decide it. */
+const ownsCustomer: OwnsCustomer = async (ownerId, customerId) =>
+  (await (await createWorkspaceServices(app.id).getCustomerService()).get(ownerId, customerId)) !== null;
+
+export interface ScheduledRunSummary extends AutopayRunSummary {
+  owners: number;
+  /** Owners whose run threw; the next delivery runs them again, which cannot charge twice. */
+  failedOwners: number;
+}
+
 /** Recurring invoices of the freelancers app: a schedule, and the run that charges what is due. */
-export function createRecurringService(env: Env = process.env, now = () => new Date()) {
-  return {
+export function createRecurringService(
+  env: Env = process.env,
+  now = () => new Date(),
+  owns: OwnsCustomer = ownsCustomer,
+) {
+  const recurring = {
     async addSchedule(ownerId: string, input: ScheduleInput): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
       const error = validateSchedule(input);
-      return error ? { ok: false, error } : { ok: true, id: await (await schedules(env)).add(ownerId, input) };
+      if (error) {
+        return { ok: false, error };
+      }
+      if (!(await owns(ownerId, input.customerId))) {
+        return { ok: false, error: "Choose one of your customers" };
+      }
+      return { ok: true, id: await (await schedules(env)).add(ownerId, input) };
     },
 
     async runDue(ownerId: string): Promise<AutopayRunSummary> {
       const service = await payments.getPaymentsService(env);
       return runDueAutopay(ownerId, now(), await schedules(env), (owner, request) => service.charge(owner, request));
     },
+
+    /**
+     * What the scheduled trigger runs: every owner with something due, each on their own. One
+     * owner's failure does not stop the others; the totals say how many failed.
+     */
+    async runAllDue(): Promise<ScheduledRunSummary> {
+      const total: ScheduledRunSummary = { succeeded: 0, failed: 0, skipped: 0, pending: 0, owners: 0, failedOwners: 0 };
+      for (const ownerId of await (await schedules(env)).dueOwners(now())) {
+        total.owners++;
+        try {
+          const summary = await recurring.runDue(ownerId);
+          total.succeeded += summary.succeeded;
+          total.failed += summary.failed;
+          total.skipped += summary.skipped;
+          total.pending += summary.pending;
+        } catch {
+          total.failedOwners++;
+        }
+      }
+      return total;
+    },
   };
+  return recurring;
 }

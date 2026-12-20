@@ -30,7 +30,26 @@ describe("local payment provider", () => {
     ).rejects.toThrow("rejected");
   });
 
-  it("charges once per idempotency key and returns the first outcome after", async () => {
+  it("issues a setup token the provider accepts, the same for the same customer", async () => {
+    const provider = createLocalPaymentProvider();
+    const { setupToken } = await provider.createSetupToken({ customerKey: "u1:c1" });
+    expect(setupToken).toMatch(/^tok_local_/);
+    expect(await provider.createSetupToken({ customerKey: "u1:c1" })).toEqual({ setupToken });
+    expect((await provider.createSetupToken({ customerKey: "u1:c2" })).setupToken).not.toBe(setupToken);
+    expect((await provider.savePaymentMethod({ setupToken, customerKey: "u1:c1" })).methodRef).toMatch(/^pm_local_/);
+  });
+
+  it("answers a replayed key the same after a restart, with no memory of the first call", async () => {
+    const first = await createLocalPaymentProvider().charge(request);
+    const restarted = createLocalPaymentProvider();
+    expect(await restarted.charge(request)).toEqual(first);
+    expect(await restarted.charge({ ...request, methodRef: "pm_local_decline" })).toEqual({
+      ok: false,
+      reason: "card_declined",
+    });
+  });
+
+  it("charges once per idempotency key and returns the same outcome after", async () => {
     const provider = createLocalPaymentProvider();
     const first = await provider.charge(request);
     const second = await provider.charge(request);

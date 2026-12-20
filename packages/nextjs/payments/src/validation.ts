@@ -18,7 +18,7 @@ export function validateSetup(
   const errors: SetupErrors = {};
   const setupToken = fields.setupToken.trim();
   if (!SETUP_TOKEN.test(setupToken)) {
-    errors.setupToken = "Enter the payment method token the payment provider issued";
+    errors.setupToken = "Set up a payment method first to get the provider's token";
   }
   if (fields.consent !== "on") {
     errors.consent = "Agree to automatic charging to turn on autopay";
