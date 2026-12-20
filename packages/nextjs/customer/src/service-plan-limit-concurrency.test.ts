@@ -88,6 +88,29 @@ describe("active customer counter", () => {
     expect(await service.listSummaries(ownerId)).toHaveLength(0);
   });
 
+  it("classifies an import again when another request took the slots first", async () => {
+    const { ownerId, store, add } = await workspace("small");
+    await add("Existing");
+    let refuse = true;
+    const racing = createCustomerService(
+      {
+        ...store,
+        reserveActive: async (...args) => {
+          if (refuse) {
+            refuse = false;
+            return false;
+          }
+          return store.reserveActive(...args);
+        },
+      },
+      undefined,
+      plans,
+    );
+    const result = await racing.importCustomers(ownerId, [person("A"), person("B"), person("C")]);
+    expect(result.created).toBe(2);
+    expect(await counter(ownerId)).toBe(3);
+  });
+
   it("frees a slot on archive, and only once", async () => {
     const { ownerId, service, add } = await workspace("tiny");
     const id = await add("One");
