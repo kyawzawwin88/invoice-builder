@@ -61,6 +61,9 @@ describe("CustomerForm tabs", () => {
     expect(screen.getByText("No recurring invoices for this customer yet.")).toBeTruthy();
   });
 
+});
+
+describe("CustomerForm tabs saving", () => {
   it("submits the fields of hidden tabs with the form", async () => {
     const action = vi.fn(async () => undefined);
     render(<CustomerForm action={action} initial={initial} submitLabel="Save" sections={sections} />);
@@ -86,6 +89,17 @@ describe("CustomerForm tabs", () => {
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Fix this"));
     expect(selected()).toBe(tab);
     expect(screen.getByRole("tabpanel", { name: tab })).toBeTruthy();
+  });
+
+  it("reselects the error tab on every rejected save, even when the result repeats", async () => {
+    const action = vi.fn(async () => ({ values: initial, errors: { defaultTaxRate: "Fix this" } }));
+    render(<CustomerForm action={action} initial={initial} submitLabel="Save" sections={sections} />);
+    for (const round of [1, 2]) {
+      fireEvent.click(screen.getByRole("tab", { name: "Notes" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(action).toHaveBeenCalledTimes(round));
+      await waitFor(() => expect(selected()).toBe("Invoice"));
+    }
   });
 
   it("stays on the first tab when only an identity field has an error", async () => {

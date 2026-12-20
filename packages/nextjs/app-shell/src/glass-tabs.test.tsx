@@ -36,6 +36,9 @@ describe("GlassTabs", () => {
     expect(screen.getByRole("tab", { name: "One" }).getAttribute("aria-selected")).toBe("true");
   });
 
+});
+
+describe("GlassTabs selection", () => {
   it("selects a tab on click and shows only its panel", () => {
     render(<GlassTabs label="Sections" items={items} />);
     fireEvent.click(screen.getByRole("tab", { name: "Two" }));

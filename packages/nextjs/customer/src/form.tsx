@@ -63,6 +63,35 @@ function IdentityFields({
   ));
 }
 
+interface Tracked {
+  state: CustomerFormState;
+  /** Counts saves, so every rejected save remounts the fields and tabs even when its result repeats. */
+  revision: number;
+}
+
+function FormActions({
+  state,
+  formId,
+  pending,
+  submitLabel,
+}: Readonly<{ state: CustomerFormState; formId: string; pending: boolean; submitLabel: string }>) {
+  return (
+    <>
+      {state?.limitReached ? <p role="alert">{limitMessage(state.limitReached)}</p> : null}
+      {state?.saved ? <output>Customer saved</output> : null}
+      {state?.created ? <output>Customer added</output> : null}
+      <GlassButton type="submit" form={formId} disabled={pending}>
+        {submitLabel}
+      </GlassButton>
+      {Object.keys(state?.warnings ?? {}).length > 0 ? (
+        <GlassButton type="submit" form={formId} name="confirmDuplicate" value="1" disabled={pending}>
+          Save anyway
+        </GlassButton>
+      ) : null}
+    </>
+  );
+}
+
 /** Generic customer form: it renders the fields and echoes server errors, and holds no rules. */
 export function CustomerForm({
   action,
@@ -72,7 +101,13 @@ export function CustomerForm({
   onCreated,
   sections,
 }: Readonly<CustomerFormProps>) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const [{ state, revision }, formAction, pending] = useActionState<Tracked, FormData>(
+    async (previous, data) => ({
+      state: await action(previous.state, data),
+      revision: previous.revision + 1,
+    }),
+    { state: undefined, revision: 0 },
+  );
   const formId = useId();
   const created = state?.created;
   useEffect(() => {
@@ -82,24 +117,12 @@ export function CustomerForm({
   }, [created, onCreated]);
   const values = state?.values ?? initial;
   const errors = state?.errors ?? {};
-  const warnings = state?.warnings ?? {};
-  const helpers = createFieldHelpers(errors, warnings, formId);
-  // React resets an uncontrolled form after its action; remounting on the returned values makes the reset land on them.
-  const key = JSON.stringify([values, errors]);
+  const helpers = createFieldHelpers(errors, state?.warnings ?? {}, formId);
+  // React resets an uncontrolled form after its action; remounting on each save makes the reset land on the returned values.
+  const key = `${revision}:${JSON.stringify(values)}`;
+  const identity = <IdentityFields values={values} helpers={helpers} taxIdCheck={taxIdCheck} />;
   const actions = (
-    <>
-      {state?.limitReached ? <p role="alert">{limitMessage(state.limitReached)}</p> : null}
-      {state?.saved ? <output>Customer saved</output> : null}
-      {created ? <output>Customer added</output> : null}
-      <GlassButton type="submit" form={formId} disabled={pending}>
-        {submitLabel}
-      </GlassButton>
-      {Object.keys(warnings).length > 0 ? (
-        <GlassButton type="submit" form={formId} name="confirmDuplicate" value="1" disabled={pending}>
-          Save anyway
-        </GlassButton>
-      ) : null}
-    </>
+    <FormActions state={state} formId={formId} pending={pending} submitLabel={submitLabel} />
   );
 
   if (sections) {
@@ -107,9 +130,7 @@ export function CustomerForm({
     return (
       <>
         <form id={formId} action={formAction} noValidate>
-          <div key={key}>
-            <IdentityFields values={values} helpers={helpers} taxIdCheck={taxIdCheck} />
-          </div>
+          <div key={key}>{identity}</div>
         </form>
         <CustomerFormTabs key={key} values={values} errors={errors} helpers={helpers} sections={sections} />
         <div className="ib-form-fields">{actions}</div>
@@ -119,7 +140,7 @@ export function CustomerForm({
   return (
     <form id={formId} action={formAction} noValidate>
       <div key={key}>
-        <IdentityFields values={values} helpers={helpers} taxIdCheck={taxIdCheck} />
+        {identity}
         <InvoiceDefaultsFields values={values} helpers={helpers} />
         <ReminderScheduleField values={values} helpers={helpers} />
       </div>
