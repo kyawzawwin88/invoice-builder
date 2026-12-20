@@ -1,0 +1,100 @@
+/* Tokens from DESIGN.md. Montserrat is loaded by RootDocument via next/font; the system stack is the fallback. */
+:root { color-scheme: light; --lq-text: rgba(20, 20, 26, 0.92); --lq-text-dim: rgba(20, 20, 26, 0.68); --lq-tint: rgba(255, 255, 255, 0.72); --lq-tint-deep: rgba(20, 20, 26, 0.06); --lq-rim-hi: rgba(20, 20, 26, 0.5); --lq-rim-lo: rgba(20, 20, 26, 0.14); --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1); --lq-highlight: rgba(20, 20, 26, 0.08); --lq-accent: #8a5a00; }
+[data-theme='dark'], .dark { color-scheme: dark; --lq-text: rgba(255, 255, 255, 0.85); --lq-text-dim: rgba(255, 255, 255, 0.55); --lq-tint: rgba(16, 16, 20, 0.7); --lq-tint-deep: rgba(8, 8, 11, 0.5); --lq-rim-hi: rgba(255, 255, 255, 0.4); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.18); --lq-accent: #e5c07b; }
+
+/* App aliases onto the liquid glass tokens (DESIGN.md). Each theme sets its own neutral canvas, text,
+   and action colors; glass surfaces sit over the canvas and keep WCAG AA contrast. */
+:root {
+  --ib-canvas: #f4f4f5;
+  --ib-surface: var(--lq-tint);
+  --ib-nav-surface: #ffffff;
+  --ib-text: var(--lq-text);
+  --ib-muted: var(--lq-text-dim);
+  --ib-border: var(--lq-rim-lo);
+  --ib-control-border: var(--lq-rim-hi);
+  --ib-primary: var(--lq-accent);
+  --ib-primary-hover: #6f4800;
+  --ib-accent: var(--lq-highlight);
+  --ib-on-primary: #ffffff;
+  --ib-danger: #b3261e;
+}
+
+[data-theme='dark'],
+.dark {
+  --ib-canvas: #111113;
+  --ib-nav-surface: var(--ib-surface);
+  --ib-primary-hover: color-mix(in srgb, var(--lq-accent), #ffffff 25%);
+  --ib-on-primary: #14141a;
+  --ib-danger: #ff8f86;
+}
+
+/* The page and main content sit on one neutral canvas color per theme and no backdrop image. */
+body {
+  margin: 0;
+  background: var(--ib-canvas);
+  min-height: 100vh;
+  color: var(--ib-text);
+  font-family: var(--font-montserrat), Montserrat, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+button, input, select, textarea { font-family: inherit; }
+
+/* Theme control (DESIGN.md): a segmented System / Light / Dark radio group in the nav. The native
+   radios stay focusable; the selected label is filled and bold, and focus draws the accent ring. */
+/* Theme Toggle Group: a glass surface around native radios. The inputs are visually hidden but
+   stay focusable; the selected item takes the --lq-highlight fill, focus a 3 px --lq-accent ring. */
+.ib-toggle-group,
+.ib-toggle-group__content {
+  display: block;
+  width: 100%;
+}
+
+.ib-toggle-group__items {
+  display: flex;
+}
+
+.ib-toggle-group__item {
+  position: relative;
+  flex: 1 1 0;
+}
+
+.ib-toggle-group__item input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ib-toggle-group__item span {
+  display: block;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 12px 4px;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--lq-text);
+}
+
+.ib-toggle-group__item:hover span {
+  background: var(--lq-highlight);
+}
+
+.ib-toggle-group__item input:checked + span {
+  background: var(--lq-highlight);
+  font-weight: 700;
+}
+
+.ib-toggle-group__item input:focus-visible + span {
+  outline: 3px solid var(--lq-accent);
+  outline-offset: -3px;
+}
+
+/* Decorative glass separator between the brand/app selection block and the theme toggle. */
+.ib-glass-separator {
+  display: block;
+  width: 100%;
+  height: 2px;
+}
