@@ -13,3 +13,6 @@ export const PLACEMENT: RecordKind = {
     { name: "rate", label: "Rate", type: "amount", required: true },
   ],
 };
+
+/** The kinds of record this app keeps on a customer. */
+export const RECORD_KINDS: readonly RecordKind[] = [PLACEMENT];

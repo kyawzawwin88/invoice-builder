@@ -6,7 +6,7 @@
 
 ## 2. Apps
 
-- [x] 2.1 Recruitment: placement definition, actions, `customerSections`
+- [x] 2.1 Recruitment: placement definition and wiring
 - [x] 2.2 B2B services and subcontractors: contract and project wiring
 
 ## 3. Checks

@@ -33,6 +33,7 @@ export function createCustomerPages({
   sideNav,
   actions,
   autopay,
+  recordsSection,
   customerSections,
   getCustomerService,
   getInvoiceService,
@@ -186,6 +187,7 @@ export function createCustomerPages({
           />
           <CustomerPaymentInsights insights={insights} />
           {autopaySection}
+          {recordsSection?.(id.toLowerCase())}
           {customerSections?.(id.toLowerCase())}
           <CustomerInvoices invoices={invoices} currency={detail.values.defaultCurrency} />
           <StatementPanel

@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   portalOverview: vi.fn(),
   portalSession: vi.fn(),
   autopayStatus: vi.fn(),
+  customerRecords: vi.fn(),
   countCustomers: vi.fn(),
   countInvoices: vi.fn(),
 }));
@@ -51,6 +52,7 @@ vi.mock("./services", () => ({
     getStatementService: async () => ({ panel: mocks.statementPanel }),
     getPortalService: async () => ({ listLinks: mocks.portalLinks, overview: mocks.portalOverview }),
     getSyncService: async () => ({ overview: mocks.syncOverview }),
+    customerRecords: mocks.customerRecords,
     getPaymentsService: async () => ({ status: mocks.autopayStatus }),
   }),
 }));
@@ -156,10 +158,12 @@ const bind = (prefix: string) => ({ bind: (_this: null, id: string) => `${prefix
 export const createTestPages = (
   appId: Parameters<typeof createWorkspacePages>[0]["appId"],
   autopay?: Parameters<typeof createWorkspacePages>[0]["autopay"],
+  records?: Parameters<typeof createWorkspacePages>[0]["records"],
 ) =>
   createWorkspacePages({
     appId,
     autopay,
+    records,
     signOut: vi.fn(),
     actions: {
       createCustomer: "create-customer",
@@ -197,6 +201,7 @@ const customers = [{ name: "Acme" }, { name: "Beta" }];
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.statementPanel.mockResolvedValue({ statement: null, recipient: null });
+  mocks.customerRecords.mockReturnValue({ getRecordService: "record-service-getter" });
   mocks.portalLinks.mockResolvedValue([]);
   mocks.requireSession.mockResolvedValue({ userId: "u1", email: "ada@example.com" });
   mocks.requireSelectedApp.mockResolvedValue({

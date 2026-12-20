@@ -18,9 +18,11 @@ import { GET as customersCsvGet } from "./customers/export/route";
 
 const mocks = vi.hoisted(() => ({
   createWorkspaceActions: vi.fn(),
+  createCustomerRecordActions: vi.fn(),
   createWorkspacePages: vi.fn(),
   createWorkspaceRoutes: vi.fn(),
   actions: {} as Record<string, ReturnType<typeof vi.fn>>,
+  records: { saveRecord: vi.fn(async (...args: unknown[]) => args), removeRecord: vi.fn(async (...args: unknown[]) => args) },
   pages: {} as Record<string, string>,
 }));
 
@@ -32,6 +34,7 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
     mocks.pages[name] = `page:${name}`;
   }
   mocks.createWorkspaceActions.mockReturnValue(mocks.actions);
+  mocks.createCustomerRecordActions.mockReturnValue(mocks.records);
   mocks.createWorkspacePages.mockReturnValue(mocks.pages);
   mocks.createWorkspaceRoutes.mockReturnValue({
     statementCallback: { POST: "post:statement-callback" },
@@ -42,16 +45,18 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
   });
   return {
     createWorkspaceActions: mocks.createWorkspaceActions,
+    createCustomerRecordActions: mocks.createCustomerRecordActions,
     createWorkspacePages: mocks.createWorkspacePages,
     createWorkspaceRoutes: mocks.createWorkspaceRoutes,
   };
 });
 vi.mock("../domains/identity/actions", () => ({ signOut: "sign-out" }));
-vi.mock("../domains/customer/sections", () => ({ customerSections: "customer-sections" }));
 
+import { CONTRACT_AND_PROJECT_KINDS } from "@invoice-builder/nextjs-customer-records";
 import { app } from "../domains/milestone-billing/entry";
 
 const actionsCall = mocks.createWorkspaceActions.mock.calls[0];
+const recordsCall = mocks.createCustomerRecordActions.mock.calls[0];
 const pagesCall = mocks.createWorkspacePages.mock.calls[0];
 const routesCall = mocks.createWorkspaceRoutes.mock.calls[0];
 
@@ -62,7 +67,7 @@ describe("b2b-services workspace wiring", () => {
       appId: app.id,
       actions: appActions,
       signOut: "sign-out",
-      customerSections: "customer-sections",
+      records: { kinds: CONTRACT_AND_PROJECT_KINDS, saveRecord: appActions.saveRecord, removeRecord: appActions.removeRecord },
     }]);
   });
 
@@ -80,6 +85,14 @@ describe("b2b-services workspace wiring", () => {
     for (const name of ['createCustomer', 'importCustomers', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'sendPortalLink', 'revokePortalLink', 'payPortalInvoice', 'signOutOfPortal'] as const) {
       await expect((appActions[name] as (...args: unknown[]) => Promise<string>)("a", "b")).resolves.toBe(`${name}:a,b`);
     }
+  });
+
+  it("keeps this app's record kinds on its customers", async () => {
+    expect(recordsCall).toEqual([app.id, CONTRACT_AND_PROJECT_KINDS]);
+    expect(CONTRACT_AND_PROJECT_KINDS.map(({ kind }) => kind)).toEqual(["contract", "project"]);
+    const data = new FormData();
+    await expect(appActions.saveRecord("c1", "k", {}, data)).resolves.toEqual(["c1", "k", {}, data]);
+    await expect(appActions.removeRecord("c1", "k", "r1")).resolves.toEqual(["c1", "k", "r1"]);
   });
 
   it("builds the shared route handlers for this app's id and serves them from the route files", () => {
