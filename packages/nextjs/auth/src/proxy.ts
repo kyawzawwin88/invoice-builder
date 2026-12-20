@@ -22,15 +22,24 @@ export function isStaticAsset(pathname: string): boolean {
 export const WEBHOOK_PREFIX = "/api/webhooks/";
 
 /**
+ * The customer client portal. Its visitors are customers, not workspace users: they hold a portal
+ * session (a different cookie) that the portal routes validate themselves. Nothing under this
+ * prefix reads the workspace session, so it never grants workspace access.
+ */
+export const PORTAL_PREFIX = "/portal";
+
+const isPortalPath = (pathname: string) => pathname === PORTAL_PREFIX || pathname.startsWith(`${PORTAL_PREFIX}/`);
+
+/**
  * The login gate every app wires in as its `proxy.ts`. It runs before any route renders and
  * validates the session against the shared session store (not merely the cookie's presence).
- * `/login`, `/register`, static assets and signature-checked webhooks are exempt, so the redirect cannot loop; a signed-in
+ * `/login`, `/register`, static assets, the client portal and signature-checked webhooks are exempt, so the redirect cannot loop; a signed-in
  * user opening an auth page, or the app root, is sent to the app home (`/dashboard`).
  */
 export function createAuthProxy({ getService = () => getAuthService() }: AuthProxyOptions = {}) {
   return async function proxy(request: NextRequest): Promise<NextResponse> {
     const { pathname } = request.nextUrl;
-    if (isStaticAsset(pathname) || pathname.startsWith(WEBHOOK_PREFIX)) {
+    if (isStaticAsset(pathname) || pathname.startsWith(WEBHOOK_PREFIX) || isPortalPath(pathname)) {
       return NextResponse.next();
     }
     const token = request.cookies.get(SESSION_COOKIE)?.value;

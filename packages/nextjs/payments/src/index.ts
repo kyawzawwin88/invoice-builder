@@ -16,6 +16,8 @@ export {
   type AutopayStatus,
   type ChargeResult,
   type InvoiceCharge,
+  type InvoicePayment,
+  type PayResult,
   type OwnsCustomer,
   type PaymentsService,
 } from "./service";

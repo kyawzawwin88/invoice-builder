@@ -1,4 +1,5 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
+import { createPortalActions } from "@invoice-builder/nextjs-client-portal";
 import {
   createCustomerActions,
   createSyncActions,
@@ -22,7 +23,7 @@ export type SendInvoiceEmailState = { sent: Recipients } | { error: string } | u
  */
 export function createWorkspaceActions(appId: string) {
   const auth = createAuth();
-  const { getCustomerService, getInvoiceService, getNotifier, getStatementService, getSyncService } = createWorkspaceServices(appId);
+  const { getCustomerService, getInvoiceService, getNotifier, getPortalService, getStatementService, getSyncService } = createWorkspaceServices(appId);
 
   /**
    * Customers and invoices are separate domains; this action ties them together.
@@ -100,6 +101,7 @@ export function createWorkspaceActions(appId: string) {
     ...createSyncActions(getSyncService, headers, auth),
     ...createStatementActions(getStatementService, auth),
     ...createInvoiceActions(getInvoiceService),
+    ...createPortalActions(getPortalService, auth),
     deleteCustomer,
     sendInvoiceEmail,
   };

@@ -268,3 +268,58 @@ describe("charge", () => {
     expect(local.charged).toHaveLength(1);
   });
 });
+
+describe("payInvoice", () => {
+  const pay = { customerId: "c1", invoiceId: "i1", amountMinor: 2500, currency: "USD", setupToken: "tok_visa" };
+
+  it("rejects an amount that is not a positive whole number of minor units", async () => {
+    const { service } = await setup();
+    await expect(service.payInvoice("u1", { ...pay, amountMinor: 0 })).rejects.toThrow(RangeError);
+  });
+
+  it("refuses a customer the owner does not have, before the provider is called", async () => {
+    const provider = createLocalPaymentProvider();
+    const { service } = await setup(provider, false);
+    expect(await service.payInvoice("u1", pay)).toEqual({ status: "notFound" });
+    expect(provider.charged).toHaveLength(0);
+  });
+
+  it("rejects something that is not a provider token", async () => {
+    const provider = createLocalPaymentProvider();
+    const { service } = await setup(provider);
+    expect(await service.payInvoice("u1", { ...pay, setupToken: "4242424242424242" })).toMatchObject({ status: "rejected" });
+    expect(provider.charged).toHaveLength(0);
+  });
+
+  it("rejects a token the provider refuses to save, without echoing its message", async () => {
+    const provider = createLocalPaymentProvider();
+    provider.savePaymentMethod = async () => {
+      throw new Error("secret provider text");
+    };
+    const { service } = await setup(provider);
+    const result = await service.payInvoice("u1", pay);
+    expect(result).toEqual({ status: "rejected", error: "The payment provider could not use this payment method" });
+  });
+
+  it("charges once whether or not autopay is on, saves nothing, and replays a token without charging again", async () => {
+    const provider = createLocalPaymentProvider();
+    const { service, store } = await setup(provider);
+    const first = await service.payInvoice("u1", pay);
+    expect(first).toMatchObject({ status: "succeeded", duplicate: false });
+    expect(await service.payInvoice("u1", pay)).toMatchObject({ status: "succeeded", duplicate: true });
+    expect(provider.charged).toHaveLength(1);
+    expect(provider.charged[0]).toMatchObject({ idempotencyKey: "i1:portal:tok_visa", amountMinor: 2500, currency: "USD" });
+    expect(await store.findSetting("u1", "c1")).toBeNull();
+  });
+
+  it("notes a decline for the owner and allows a retry with a new token", async () => {
+    const provider = createLocalPaymentProvider();
+    const { service } = await setup(provider);
+    const declined = await service.payInvoice("u1", { ...pay, setupToken: DECLINE_TOKEN });
+    expect(declined).toMatchObject({ status: "failed", reason: "card_declined", duplicate: false });
+    expect(await service.status("u1", "c1")).toMatchObject({
+      notices: ["A payment of invoice i1 from the client portal failed (card_declined)."],
+    });
+    expect(await service.payInvoice("u1", pay)).toMatchObject({ status: "succeeded" });
+  });
+});

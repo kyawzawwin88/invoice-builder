@@ -1,3 +1,4 @@
+import { createPortalRuntime } from "@invoice-builder/nextjs-client-portal";
 import { createCustomerRuntime } from "@invoice-builder/nextjs-customer";
 import { createNotifier } from "@invoice-builder/nextjs-notification";
 import { createPaymentsRuntime } from "@invoice-builder/nextjs-payments";
@@ -39,8 +40,19 @@ export function createWorkspaceServices(appId: string) {
   };
   const payments = createPaymentsRuntime(appId, ownsCustomer);
   const statements = createStatementRuntime(appId, loadStatementSubject);
+  /**
+   * The portal reads what the statement reads (the owner's customer, never another's) and pays
+   * through the payments domain. Each port is called with the owner and customer of a server-side
+   * portal session, so the portal never chooses its own workspace.
+   */
+  const portal = createPortalRuntime(appId, {
+    loadSubject: loadStatementSubject,
+    payInvoice: async (ownerId, request) => (await payments.getPaymentsService()).payInvoice(ownerId, request),
+    markPaid: async (ownerId, invoiceId) => (await invoices.getInvoiceService()).setStatus(ownerId, invoiceId, "paid"),
+  });
   return {
     getStatementService: statements.getStatementService,
+    getPortalService: portal.getPortalService,
     getPaymentsService: payments.getPaymentsService,
     getCustomerService: customers.getCustomerService,
     getSyncService: customers.getSyncService,

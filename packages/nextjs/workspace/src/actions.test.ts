@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   syncActions: vi.fn(),
   headers: vi.fn(),
   paymentsActions: vi.fn(),
+  portalActions: vi.fn(),
 }));
 vi.mock("next/headers", () => ({ headers: mocks.headers }));
 
@@ -35,6 +36,9 @@ vi.mock("@invoice-builder/nextjs-invoice", () => ({
 vi.mock("@invoice-builder/nextjs-statement", () => ({
   createStatementActions: mocks.statementActions.mockImplementation(() => ({ generateStatement: "g" })),
 }));
+vi.mock("@invoice-builder/nextjs-client-portal", () => ({
+  createPortalActions: mocks.portalActions.mockImplementation(() => ({ sendPortalLink: "p" })),
+}));
 vi.mock("@invoice-builder/nextjs-payments", () => ({
   createPaymentsActions: mocks.paymentsActions.mockImplementation(() => ({ beginSetup: "b", enableAutopay: "e", disableAutopay: "d" })),
 }));
@@ -47,6 +51,7 @@ vi.mock("./services", () => ({
     }),
     getNotifier: async () => ({ send: mocks.send }),
     getStatementService: "statement-service-getter",
+    getPortalService: "portal-service-getter",
     getSyncService: "sync-service-getter",
     getPaymentsService: "payments-service-getter",
   }),
@@ -67,6 +72,7 @@ const customerCalls = mocks.customerActions.mock.calls.length;
 const invoiceCalls = mocks.invoiceActions.mock.calls.length;
 const statementCall = mocks.statementActions.mock.calls[0];
 const syncCall = mocks.syncActions.mock.calls[0];
+const portalCall = mocks.portalActions.mock.calls[0];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -75,10 +81,12 @@ beforeEach(() => {
 
 describe("createWorkspaceActions", () => {
   it("combines the customer and invoice actions", () => {
-    expect(rest).toEqual({ createCustomer: "c", syncProvider: "s", createInvoice: "i", generateStatement: "g" });
+    expect(rest).toEqual({ createCustomer: "c", syncProvider: "s", createInvoice: "i", sendPortalLink: "p", generateStatement: "g" });
     expect(syncCall?.slice(0, 2)).toEqual(["sync-service-getter", mocks.headers]);
     expect([customerCalls, invoiceCalls]).toEqual([1, 1]);
     expect(statementCall?.[0]).toBe("statement-service-getter");
+    expect(portalCall?.[0]).toBe("portal-service-getter");
+    expect(portalCall?.[1]).toEqual(expect.objectContaining({ requireSession: mocks.requireSession }));
   });
 });
 

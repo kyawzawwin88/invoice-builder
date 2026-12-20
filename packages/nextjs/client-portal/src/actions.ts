@@ -1,0 +1,59 @@
+import { createAuth, type Auth } from "@invoice-builder/nextjs-auth";
+import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { PORTAL_COOKIE, PORTAL_PATH, currentPortalSession, type GetPortalService } from "./session";
+
+export type SendLinkState = { sent: string } | { error: string } | undefined;
+export type PayFormState = { paid: true } | { error: string } | undefined;
+
+/** Actions of the workspace user (send, revoke) and of the portal visitor (pay, sign out). */
+export function createPortalActions(getService: GetPortalService, auth: Pick<Auth, "requireSession"> = createAuth()) {
+  return {
+    /** A workspace user emails one of their own customers a login link. */
+    async sendPortalLink(customerId: string): Promise<SendLinkState> {
+      const user = await auth.requireSession();
+      const result = await (await getService()).sendLink(user.userId, customerId);
+      if ("notFound" in result) {
+        notFound();
+      }
+      return result.ok ? { sent: result.sentTo } : { error: result.error };
+    },
+
+    /** A workspace user revokes one of their own links. */
+    async revokePortalLink(customerId: string, linkId: string): Promise<void> {
+      const user = await auth.requireSession();
+      await (await getService()).revokeLink(user.userId, linkId);
+      redirect(`/customers/${customerId}`);
+    },
+
+    /** The portal visitor pays one open invoice of their own customer. The invoice id is checked against that customer. */
+    async payPortalInvoice(invoiceId: string, _state: PayFormState, formData: FormData): Promise<PayFormState> {
+      const service = await getService();
+      const session = await currentPortalSession(getService);
+      if (!session) {
+        redirect(PORTAL_PATH);
+      }
+      const token = formData.get("setupToken");
+      const result = await service.pay(session, invoiceId, typeof token === "string" ? token : "");
+      if (result.ok) {
+        return { paid: true };
+      }
+      if ("notFound" in result) {
+        notFound();
+      }
+      return { error: result.error };
+    },
+
+    async signOutOfPortal(): Promise<void> {
+      const store = await cookies();
+      const token = store.get(PORTAL_COOKIE)?.value;
+      if (token) {
+        await (await getService()).endSession(token);
+      }
+      store.delete(PORTAL_COOKIE);
+      redirect(PORTAL_PATH);
+    },
+  };
+}
+
+export type PortalActions = ReturnType<typeof createPortalActions>;

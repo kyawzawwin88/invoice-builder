@@ -1,4 +1,5 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
+import { createPortalLoginRoute } from "@invoice-builder/nextjs-client-portal";
 import {
   buildCustomerList,
   customersCsv,
@@ -14,12 +15,14 @@ import { createWorkspaceServices } from "./services";
  * per route file, the same way it re-exports pages.
  */
 export function createWorkspaceRoutes(appId: string, auth = createAuth(), now = () => new Date()) {
-  const { getCustomerService, getInvoiceService, getStatementService, getSyncService } = createWorkspaceServices(appId);
+  const { getCustomerService, getInvoiceService, getPortalService, getStatementService, getSyncService } = createWorkspaceServices(appId);
   return {
     /** The OAuth return of a Xero, QuickBooks Online or HubSpot connection. */
     syncCallback: createSyncCallbackRoute(getSyncService, auth),
     statementCallback: createStatementCallbackRoute(appId, getStatementService),
     statementPdf: createStatementPdfRoute(getStatementService),
+    /** The emailed client-portal link: starts a portal session, never a workspace session. */
+    portalLogin: createPortalLoginRoute(getPortalService),
     /** The customer list as CSV: the user's own customers, with the list's search, filters and sort. */
     customersCsv: {
       async GET(request: Request): Promise<Response> {

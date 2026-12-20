@@ -39,6 +39,18 @@ describe("webhooks", () => {
   });
 });
 
+describe("client portal", () => {
+  it.each(["/portal", "/portal/login"])("lets %s through without a workspace session lookup", async (path) => {
+    const response = await proxy(request(path));
+    expect(response.status).toBe(200);
+    expect(getService).not.toHaveBeenCalled();
+  });
+  it.each(["/portals", "/portal-x/login"])("still gates %s", async (path) => {
+    const response = await proxy(request(path));
+    expect(location(response)).toBe("http://localhost:3001/login");
+  });
+});
+
 describe("signed out", () => {
   it.each(["/", "/dashboard", "/customers/new", "/customers/abc"])(
     "redirects %s to /login without a session lookup",
