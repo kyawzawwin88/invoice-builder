@@ -17,7 +17,8 @@
   --ib-scrim: rgba(20, 20, 26, 0.4);
   --lq-accent: #8a5a00;
   --ib-canvas: #dfe6e4;
-  --ib-panel: rgba(255, 255, 255, 0.76);
+  --lq-surface: rgba(255, 255, 255, 0.76);
+  --ib-panel: var(--lq-surface);
   --ib-input-fill: rgba(255, 255, 255, 0.82);
   --ib-surface: var(--ib-panel);
   --ib-nav-surface: var(--lq-tint);
@@ -52,7 +53,7 @@
   --ib-scrim: rgba(0, 0, 0, 0.6);
   --lq-accent: #e5c07b;
   --ib-canvas: #0b1011;
-  --ib-panel: rgba(20, 27, 28, 0.78);
+  --lq-surface: rgba(20, 27, 28, 0.78);
   --ib-input-fill: rgba(8, 12, 13, 0.6);
   --ib-primary-hover: color-mix(in srgb, var(--lq-accent), #ffffff 25%);
   --ib-primary-edge: inset 0 1px 0 rgba(255, 255, 255, 0.4);
@@ -78,14 +79,14 @@ html:is([data-theme='dark'], .dark) {
 
 /* Browsers without backdrop-filter (no blur, no refraction) get denser tints so text stays readable. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root { --lq-tint: rgba(255, 255, 255, 0.82); --ib-panel: rgba(255, 255, 255, 0.94); --ib-input-fill: #ffffff; }
-  html:is([data-theme='dark'], .dark) { --lq-tint: rgba(22, 32, 33, 0.86); --ib-panel: rgba(20, 27, 28, 0.95); --ib-input-fill: rgba(8, 12, 13, 0.9); }
+  :root { --lq-tint: rgba(255, 255, 255, 0.82); --lq-surface: rgba(255, 255, 255, 0.94); --ib-input-fill: #ffffff; }
+  html:is([data-theme='dark'], .dark) { --lq-tint: rgba(22, 32, 33, 0.86); --lq-surface: rgba(20, 27, 28, 0.95); --ib-input-fill: rgba(8, 12, 13, 0.9); }
 }
 
 /* Glass surfaces become opaque and the image is dropped for users who ask for less transparency. */
 @media (prefers-reduced-transparency: reduce) {
-  :root { --lq-tint: #ffffff; --ib-panel: #ffffff; --ib-input-fill: #ffffff; }
-  html:is([data-theme='dark'], .dark) { --lq-tint: #141b1c; --ib-panel: #141b1c; --ib-input-fill: #0b1011; }
+  :root { --lq-tint: #ffffff; --lq-surface: #ffffff; --ib-input-fill: #ffffff; }
+  html:is([data-theme='dark'], .dark) { --lq-tint: #141b1c; --lq-surface: #141b1c; --ib-input-fill: #0b1011; }
   html, html:is([data-theme='dark'], .dark) { background-image: none; }
 }
 

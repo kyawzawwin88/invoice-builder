@@ -27,6 +27,15 @@ describe("AppShell", () => {
     expect(current.map((link) => link.textContent)).toEqual(["Recruitment agencies"]);
   });
 
+  it("wraps all page content in a single content wrapper inside main", () => {
+    render(<AppShell appId="freelancers">hello</AppShell>);
+    const main = screen.getByRole("main");
+    const wrappers = main.querySelectorAll(".ib-content");
+    expect(wrappers).toHaveLength(1);
+    expect(main.children).toHaveLength(1);
+    expect(wrappers[0].textContent).toContain("hello");
+  });
+
   it("renders children in the main landmark with a skip link", () => {
     render(
       <AppShell appId="cross-border">

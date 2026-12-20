@@ -33,7 +33,7 @@ describe("liquid glass theme tokens (issue #124)", () => {
     ["--lq-tint", "rgba(255, 255, 255, 0.42)", "rgba(22, 32, 33, 0.46)"],
     ["--lq-rim-hi", "rgba(20, 20, 26, 0.48)", "rgba(255, 255, 255, 0.42)"],
     ["--lq-accent", "#8a5a00", "#e5c07b"],
-    ["--ib-panel", "rgba(255, 255, 255, 0.76)", "rgba(20, 27, 28, 0.78)"],
+    ["--lq-surface", "rgba(255, 255, 255, 0.76)", "rgba(20, 27, 28, 0.78)"],
     ["--ib-input-fill", "rgba(255, 255, 255, 0.82)", "rgba(8, 12, 13, 0.6)"],
     ["--ib-canvas", "#dfe6e4", "#0b1011"],
     ["--ib-on-primary", "#ffffff", "#14141a"],
@@ -81,7 +81,7 @@ describe("liquid glass surfaces (issue #124)", () => {
   it("falls back to denser tints where backdrop-filter is unsupported", () => {
     const fallback = /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? "";
     expect(fallback).toContain("--lq-tint: rgba(255, 255, 255, 0.82)");
-    expect(fallback).toContain("--ib-panel: rgba(255, 255, 255, 0.94)");
+    expect(fallback).toContain("--lq-surface: rgba(255, 255, 255, 0.94)");
   });
 
   it("makes surfaces solid for reduced transparency and stops motion for reduced motion", () => {
