@@ -9,8 +9,6 @@
 .ib-tabs__surface {
   justify-self: start;
   max-width: 100%;
-  border: 1px solid var(--ib-control-border);
-  border-radius: 16px;
 }
 
 .ib-tabs__list {
@@ -24,7 +22,7 @@
   min-height: 44px;
   padding: 0 16px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 999px;
   background: transparent;
   color: var(--lq-text);
   font: inherit;
@@ -36,7 +34,7 @@
 }
 
 .ib-tabs__tab[aria-selected="true"] {
-  background: var(--lq-highlight);
+  background: var(--lq-selected);
   font-weight: 700;
 }
 

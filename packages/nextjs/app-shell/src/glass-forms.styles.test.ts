@@ -3,7 +3,7 @@ import { css, rule } from "./styles-test-helpers";
 describe("liquid glass form styles (issue #120)", () => {
   it("makes the form a 22 px glass container with a rim border", () => {
     const form = rule(".ib-main form:not(.ib-search)");
-    expect(form).toContain("border: 1px solid var(--ib-control-border)");
+    expect(form).toContain("border: 1px solid var(--lq-rim-lo)");
     expect(form).toContain("border-radius: var(--ib-radius-panel)");
   });
 
@@ -38,6 +38,12 @@ describe("liquid glass form styles (issue #120)", () => {
     expect(button).toContain("border-radius: 999px");
     expect(button).toContain("box-shadow: var(--ib-primary-edge)");
     expect(rule(".ib-main :is(form, .ib-form-fields) .ib-glass-button__control:disabled")).toContain("opacity: 0.6");
+  });
+
+  it("draws no glass rim behind a filled button and one outline on a field", () => {
+    expect(css).toMatch(/\.ib-glass-button:not\(\.ib-detail-actions \*\) > span \{\s*display: none/);
+    expect(rule(".ib-glass-field > .liqui-glass__shine")).toContain("display: none");
+    expect(rule(".ib-main :is(form, .ib-form-fields) .ib-glass-field")).toContain("border: 1px solid var(--ib-control-border)");
   });
 
   it("keeps glass layers out of the form field row grid", () => {

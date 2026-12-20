@@ -6,10 +6,11 @@
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
   margin: 0 0 24px;
-  padding: 16px;
+  padding: 24px;
   background: var(--ib-surface);
   border: 1px solid var(--ib-border);
-  border-radius: 8px;
+  border-radius: var(--ib-radius-panel);
+  box-shadow: var(--lq-edge);
 }
 
 .ib-details dt,
@@ -107,9 +108,9 @@
   align-items: center;
   width: 100%;
   min-height: 44px;
-  padding: 8px 12px;
+  padding: 8px 16px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   background: transparent;
   color: var(--lq-text);
   font: inherit;
@@ -124,13 +125,34 @@
 }
 
 .ib-glass-button[data-current="true"] .ib-glass-button__control {
-  background: var(--lq-highlight);
+  background: var(--lq-selected);
   font-weight: 700;
+}
+
+.ib-sidenav .ib-glass-button[data-current="true"] .ib-glass-button__control {
+  background: var(--lq-selected-nav);
 }
 
 .ib-glass-button__control:focus-visible {
   outline: 3px solid var(--lq-accent);
   outline-offset: -3px;
+}
+
+/* Customer actions sit in one row; a form that only holds a button draws no panel around it. */
+.ib-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 24px;
+}
+
+.ib-detail-actions .ib-glass-button {
+  width: auto;
+}
+
+.ib-detail-actions .ib-glass-button__control {
+  padding: 8px 20px;
+  font-weight: 700;
 }
 
 /* Below the md breakpoint the nav stacks above main as a static, auto-height full-width block. */

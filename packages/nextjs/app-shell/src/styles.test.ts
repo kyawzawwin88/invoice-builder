@@ -73,7 +73,7 @@ describe("admin-panel shell layout (issue #78)", () => {
 
   it("floats the nav 16 px from the edges with a 32 px radius and keeps the control border token", () => {
     expect(rule(".ib-nav")).toContain("margin: var(--ib-nav-inset) 0 var(--ib-nav-inset) var(--ib-nav-inset)");
-    expect(rule(".ib-nav")).toContain("border-radius: var(--ib-radius-nav)");
+    expect(rule(".ib-nav")).toContain("border-radius: calc(var(--ib-radius-nav) * var(--lq-corner-k, 1))");
     expect(css).toContain("--ib-nav-inset: 16px");
     expect(css).toContain("--ib-radius-nav: 32px");
     expect(css).toContain("--ib-control-border: var(--lq-rim-hi)");
@@ -81,16 +81,15 @@ describe("admin-panel shell layout (issue #78)", () => {
 });
 
 describe("admin-panel shell nav surface (issue #78)", () => {
-  it("keeps the glass surface in the nav", () => {
-    expect(rule(".ib-nav-inner")).toContain("backdrop-filter: blur(var(--ib-blur-clear)) saturate(1.4)");
+  it("fills the nav once, on its glass surface, so no second pane shows inside it", () => {
+    expect(rule(".ib-nav-glass")).toContain("background: var(--lq-tint)");
+    expect(rule(".ib-nav-inner")).not.toMatch(/background|backdrop-filter/);
   });
 
-  it("paints the nav column, its glass wrapper and inner content with the translucent surface token", () => {
-    expect(css).toContain("--ib-nav-surface: var(--lq-tint)");
-    expect(css).not.toContain("--ib-nav-surface: #ffffff");
-    for (const selector of [".ib-nav-glass", ".ib-nav-inner"]) {
-      expect(rule(selector)).toContain("background: var(--ib-nav-surface)");
-    }
+  it("stretches the nav content to the full column so Logout sits at the bottom", () => {
+    expect(rule(".ib-nav-glass")).toContain("display: flex");
+    expect(rule(".ib-nav-inner")).toContain("flex: 1");
+    expect(rule(".ib-sidenav-logout")).toContain("margin: auto 0 0");
   });
 
   it("keeps the glass layers and rounded corners of the nav in both themes so the image shows through", () => {
@@ -143,13 +142,13 @@ describe("liquid glass tokens (issues #71, #86)", () => {
 
   it("defines the light tokens verbatim on :root", () => {
     expect(flat).toContain(
-      ":root { color-scheme: light; --lq-text: rgba(20, 20, 26, 0.92); --lq-text-dim: rgba(20, 20, 26, 0.7); --lq-tint: rgba(255, 255, 255, 0.42); --lq-tint-deep: rgba(20, 20, 26, 0.06); --lq-rim-hi: rgba(20, 20, 26, 0.48); --lq-rim-lo: rgba(20, 20, 26, 0.14); --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1); --lq-highlight: rgba(20, 20, 26, 0.08); --ib-scrim: rgba(20, 20, 26, 0.4); --lq-accent: #8a5a00; --ib-canvas:",
+      ":root { color-scheme: light; --lq-text: rgba(20, 20, 26, 0.92); --lq-text-dim: rgba(20, 20, 26, 0.7); --lq-tint: rgba(255, 255, 255, 0.42); --lq-tint-deep: rgba(255, 255, 255, 0.18); --lq-rim-hi: rgba(20, 20, 26, 0.48); --lq-rim-lo: rgba(20, 20, 26, 0.14); --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1); --lq-highlight: rgba(20, 20, 26, 0.08); --lq-selected: rgba(138, 90, 0, 0.16); --lq-selected-nav: rgba(255, 255, 255, 0.62); --lq-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9); --ib-scrim: rgba(20, 20, 26, 0.4); --lq-accent: #8a5a00; --ib-canvas:",
     );
   });
 
   it("defines the dark tokens verbatim", () => {
     expect(flat).toContain(
-      "[data-theme='dark'], .dark { color-scheme: dark; --lq-text: rgba(255, 255, 255, 0.92); --lq-text-dim: rgba(255, 255, 255, 0.68); --lq-tint: rgba(22, 32, 33, 0.46); --lq-tint-deep: rgba(8, 8, 11, 0.5); --lq-rim-hi: rgba(255, 255, 255, 0.42); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.18); --ib-scrim: rgba(0, 0, 0, 0.6); --lq-accent: #e5c07b; --ib-canvas:",
+      "[data-theme='dark'], .dark { color-scheme: dark; --lq-text: rgba(255, 255, 255, 0.92); --lq-text-dim: rgba(255, 255, 255, 0.68); --lq-tint: rgba(22, 32, 33, 0.46); --lq-tint-deep: rgba(255, 255, 255, 0.06); --lq-rim-hi: rgba(255, 255, 255, 0.42); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.12); --lq-selected: rgba(229, 192, 123, 0.24); --lq-selected-nav: rgba(229, 192, 123, 0.24); --lq-edge: inset 0 1px 0 rgba(255, 255, 255, 0.16); --ib-scrim: rgba(0, 0, 0, 0.6); --lq-accent: #e5c07b; --ib-canvas:",
     );
   });
 
@@ -164,15 +163,15 @@ describe("liquid glass tokens (issues #71, #86)", () => {
     expect(css).not.toContain("color: #ffffff");
   });
 
-  it("keeps only the 3 px clear backdrop blur and drops the dense one (issue #148)", () => {
-    expect(css).not.toContain("--ib-blur-dense");
-    expect(css).toContain("--ib-blur-clear: 3px");
+  it("declares no backdrop blur of its own: GlassSurface owns the optics (issue #148)", () => {
+    expect(css).not.toContain("--ib-blur-");
+    expect(css).not.toMatch(/backdrop-filter: blur\([^)]*\)[^)]*;/);
   });
 });
 
 describe("list table styles", () => {
   it("bounds the container with a visible border and compact rows", () => {
-    expect(css).toMatch(/\.ib-list-table \{[^}]*border: 1px solid var\(--ib-control-border\)/);
+    expect(css).toMatch(/\.ib-list-table \{[^}]*border: 1px solid var\(--lq-rim-lo\)/);
     expect(css).toContain(".ib-list-table .ib-table td");
   });
 

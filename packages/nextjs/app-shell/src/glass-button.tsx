@@ -26,7 +26,7 @@ export function GlassButton({ current, children, ...props }: Readonly<GlassButto
       tone="clear"
       className="ib-glass-button"
       contentClassName="ib-glass-button__content"
-      radius={10}
+      radius={22}
       refraction={45}
       bezel={11}
       data-current={current ? "true" : undefined}

@@ -1,9 +1,9 @@
 import { css, rule } from "./styles-test-helpers";
 
 describe("liquid glass tabs styles (issue #134)", () => {
-  it("highlights the selected tab with the glass highlight token and bold text", () => {
+  it("highlights the selected tab with the selected token and bold text", () => {
     const selected = rule('.ib-tabs__tab[aria-selected="true"]');
-    expect(selected).toContain("background: var(--lq-highlight)");
+    expect(selected).toContain("background: var(--lq-selected)");
     expect(selected).toContain("font-weight: 700");
   });
 

@@ -148,33 +148,29 @@ function Actions({
   >
 >) {
   return (
-    <>
-      <p>
-        <a href={`/customers/${id}/edit`}>Edit</a>
-      </p>
-      <div>
-        {archived ? (
-          <form action={unarchiveAction}>
-            <GlassButton type="submit" aria-label="Unarchive customer">
-              Unarchive
-            </GlassButton>
-          </form>
-        ) : (
-          <form action={archiveAction}>
-            <GlassButton type="submit" aria-label="Archive customer">
-              Archive
-            </GlassButton>
-          </form>
-        )}
-        {deleteAction ? (
-          <form action={deleteAction}>
-            <GlassButton type="submit" aria-label="Delete customer">
-              Delete
-            </GlassButton>
-          </form>
-        ) : null}
-      </div>
-    </>
+    <div className="ib-detail-actions">
+      <GlassButton href={`/customers/${id}/edit`}>Edit</GlassButton>
+      {archived ? (
+        <form action={unarchiveAction}>
+          <GlassButton type="submit" aria-label="Unarchive customer">
+            Unarchive
+          </GlassButton>
+        </form>
+      ) : (
+        <form action={archiveAction}>
+          <GlassButton type="submit" aria-label="Archive customer">
+            Archive
+          </GlassButton>
+        </form>
+      )}
+      {deleteAction ? (
+        <form action={deleteAction}>
+          <GlassButton type="submit" aria-label="Delete customer">
+            Delete
+          </GlassButton>
+        </form>
+      ) : null}
+    </div>
   );
 }
 

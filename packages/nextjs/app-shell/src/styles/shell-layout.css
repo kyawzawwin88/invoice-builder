@@ -17,25 +17,25 @@
   height: calc(100dvh - 2 * var(--ib-nav-inset));
   margin: var(--ib-nav-inset) 0 var(--ib-nav-inset) var(--ib-nav-inset);
   overflow-y: auto;
-  border-radius: var(--ib-radius-nav);
+  border-radius: calc(var(--ib-radius-nav) * var(--lq-corner-k, 1));
+  corner-shape: squircle;
 }
 
+/* One pane from top to bottom: the glass layers fill it and the content adds no fill of its own. */
 .ib-nav-glass {
+  display: flex;
   min-height: 100%;
-  background: var(--ib-nav-surface);
+  background: var(--lq-tint);
 }
 
 .ib-nav-inner {
   box-sizing: border-box;
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 24px;
-  min-height: 100%;
-  padding: 16px;
-  background: var(--ib-nav-surface);
-  -webkit-backdrop-filter: blur(var(--ib-blur-clear)) saturate(1.4);
-  backdrop-filter: blur(var(--ib-blur-clear)) saturate(1.4);
-  border-radius: var(--ib-radius-nav);
+  min-width: 0;
+  padding: 20px 16px 16px;
 }
 
 .ib-nav-top {
@@ -50,8 +50,8 @@
 }
 
 .ib-brand-section {
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--lq-rim-lo);
+  padding: 0 8px;
+  white-space: nowrap;
 }
 
 .ib-brand {
@@ -74,21 +74,19 @@
 
 .ib-nav-link {
   display: block;
-  padding: 4px 12px;
-  border-radius: 8px;
-  color: var(--ib-primary);
+  padding: 8px 12px;
+  border-radius: 999px;
+  color: var(--lq-text);
   font-size: 14px;
   text-decoration: none;
 }
 
 .ib-nav-link:hover {
-  color: var(--ib-primary-hover);
-  text-decoration: underline;
+  background: var(--lq-highlight);
 }
 
 .ib-nav-link[aria-current="page"] {
-  background: var(--ib-accent);
-  color: var(--ib-text);
+  background: var(--lq-selected-nav);
   font-weight: 700;
 }
 
@@ -114,7 +112,7 @@ a:focus-visible {
   box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 32px 24px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
 }
@@ -130,7 +128,24 @@ a:focus-visible {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   border: 1px solid var(--lq-rim-lo);
-  border-radius: 24px;
+  border-radius: 32px;
+  box-shadow: var(--lq-edge);
+}
+
+/* Glass inside the content panel has only the flat panel behind it. Bending that shows nothing and
+   its tone curve greys the white, so these surfaces keep the blur, tint and rim alone. */
+.ib-content .liqui-glass__refract {
+  display: none;
+}
+
+/* The rim light is white, so glass controls on the pale panel also need a fine line to stand out. */
+.ib-content :is(.ib-glass-button, .ib-glass-toolbar, .ib-tabs__surface) {
+  box-shadow: 0 0 0 1px var(--lq-rim-lo), 0 2px 6px var(--lq-highlight);
+}
+
+/* Links in page content use the accent, never the browser's blue. */
+:where(.ib-content) a:where(:not([class])) {
+  color: var(--lq-accent);
 }
 
 .ib-main h1 {
@@ -147,8 +162,9 @@ a:focus-visible {
 .ib-list-table {
   overflow: hidden;
   background: var(--lq-surface);
-  border: 1px solid var(--ib-control-border);
+  border: 1px solid var(--lq-rim-lo);
   border-radius: var(--ib-radius-panel);
+  box-shadow: var(--lq-edge);
 }
 
 .ib-list-table__head,
@@ -179,16 +195,16 @@ a:focus-visible {
   gap: 4px;
   padding: 4px;
   background: var(--ib-surface);
-  border: 1px solid var(--ib-control-border);
-  border-radius: 10px;
+  border: 1px solid var(--lq-rim-lo);
+  border-radius: 22px;
 }
 
 .ib-action-toolbar__link {
   display: inline-flex;
   align-items: center;
   min-height: 36px;
-  padding: 0 12px;
-  border-radius: 8px;
+  padding: 0 16px;
+  border-radius: 999px;
   color: var(--ib-primary);
   font-weight: 600;
   text-decoration: none;

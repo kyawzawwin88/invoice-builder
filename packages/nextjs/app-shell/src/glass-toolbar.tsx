@@ -17,7 +17,7 @@ export function GlassToolbar({ children }: Readonly<GlassToolbarProps>) {
       tone="clear"
       className="ib-glass-toolbar"
       contentClassName="ib-glass-toolbar__content"
-      radius={10}
+      radius={22}
       refraction={45}
       bezel={11}
     >

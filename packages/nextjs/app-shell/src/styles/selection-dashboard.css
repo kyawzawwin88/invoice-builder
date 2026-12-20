@@ -80,8 +80,14 @@
   padding: 24px;
   color: var(--ib-text);
   background: var(--ib-surface);
-  border: 1px solid var(--ib-control-border);
+  border: 1px solid var(--lq-rim-lo);
   border-radius: var(--ib-radius-panel);
+  box-shadow: var(--lq-edge);
+}
+
+.ib-metric-card .ib-glass-button {
+  align-self: flex-start;
+  width: auto;
 }
 
 .ib-metric-card:hover {

@@ -47,7 +47,7 @@ export function ThemeToggle() {
       tone="clear"
       className="ib-toggle-group"
       contentClassName="ib-toggle-group__content"
-      radius={10}
+      radius={22}
       refraction={45}
       bezel={11}
     >

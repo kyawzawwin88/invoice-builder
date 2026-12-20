@@ -12,9 +12,8 @@ function GlassField({ children }: Readonly<{ children: ReactNode }>) {
     <GlassSurface
       className="ib-glass-field"
       contentClassName="ib-glass-field__content"
-      radius={8}
-      refraction={45}
-      bezel={11}
+      radius={12}
+      specular={0}
     >
       {children}
     </GlassSurface>
