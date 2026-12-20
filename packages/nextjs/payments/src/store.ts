@@ -48,8 +48,8 @@ export function createPaymentsStore(db: Db) {
 
   return {
     async ensureIndexes(): Promise<void> {
-      await settings.createIndex({ ownerId: 1, customerId: 1 }, { unique: true });
-      await charges.createIndex({ ownerId: 1, chargeKey: 1 }, { unique: true });
+      await settings.createIndexes([{ key: { ownerId: 1, customerId: 1 }, unique: true }]);
+      await charges.createIndexes([{ key: { ownerId: 1, chargeKey: 1 }, unique: true }]);
     },
 
     findSetting(ownerId: string, customerId: string): Promise<AutopayDoc | null> {

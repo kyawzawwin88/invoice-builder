@@ -44,6 +44,23 @@ describe("resend adapter", () => {
 });
 
 describe("mailpit adapter", () => {
+  it("strips every trailing slash from the base URL, and only trailing ones, in linear time", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+    await createMailpitNotifier("http://m.test//a//", "f@me.test", fetchImpl).send(message);
+    await createMailpitNotifier("/", "f@me.test", fetchImpl).send(message);
+    await createMailpitNotifier("http://m.test", "f@me.test", fetchImpl).send(message);
+    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([
+      "http://m.test//a/api/v1/send",
+      "/api/v1/send",
+      "http://m.test/api/v1/send",
+    ]);
+    const adversarial = `http://m.test${"/".repeat(100_000)}x`;
+    const started = Date.now();
+    await createMailpitNotifier(adversarial, "f@me.test", fetchImpl).send(message);
+    expect(fetchImpl.mock.calls[3][0]).toBe(`${adversarial}/api/v1/send`);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
   it("posts to Mailpit's send API with recipients and attachments", async () => {
     const fetchImpl = vi.fn().mockResolvedValue({ ok: true, status: 200 });
     const attachments = [{ filename: "a.pdf", contentType: "application/pdf", content: "QUJD" }];
