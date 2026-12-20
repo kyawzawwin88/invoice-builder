@@ -7,7 +7,7 @@
 :root {
   --ib-canvas: #f4f4f5;
   --ib-surface: var(--lq-tint);
-  --ib-nav-surface: #ffffff;
+  --ib-nav-surface: var(--ib-surface);
   --ib-text: var(--lq-text);
   --ib-muted: var(--lq-text-dim);
   --ib-border: var(--lq-rim-lo);
@@ -22,16 +22,38 @@
 [data-theme='dark'],
 .dark {
   --ib-canvas: #111113;
-  --ib-nav-surface: var(--ib-surface);
+  --ib-surface: rgba(16, 16, 20, 0.78);
   --ib-primary-hover: color-mix(in srgb, var(--lq-accent), #ffffff 25%);
   --ib-on-primary: #14141a;
   --ib-danger: #ff8f86;
 }
 
-/* The page and main content sit on one neutral canvas color per theme and no backdrop image. */
+/* App backdrop (issue #118): the root paints the theme image, fixed and covering the viewport, over a
+   solid canvas color that shows while the image loads. The theme class on <html> switches the image
+   with no reload, so System mode and the toggle both follow it. The body stays transparent. */
+html {
+  background-color: var(--ib-canvas);
+  background-image: url("../assets/bg-light.jpg");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+html:is([data-theme='dark'], .dark) {
+  background-image: url("../assets/bg-dark.jpg");
+}
+
+/* Glass surfaces become opaque and the image is dropped for users who ask for less transparency. */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --ib-surface: #ffffff; }
+  html:is([data-theme='dark'], .dark) { --ib-surface: #16161a; }
+  html, html:is([data-theme='dark'], .dark) { background-image: none; }
+}
+
 body {
   margin: 0;
-  background: var(--ib-canvas);
+  background: transparent;
   min-height: 100vh;
   color: var(--ib-text);
   font-family: var(--font-montserrat), Montserrat, system-ui, -apple-system, "Segoe UI", sans-serif;
