@@ -1,10 +1,18 @@
 /* Tokens from DESIGN.md. Montserrat is loaded by RootDocument via next/font; the system stack is the fallback. */
-:root { color-scheme: light; --lq-text: rgba(20, 20, 26, 0.92); --lq-text-dim: rgba(20, 20, 26, 0.68); --lq-tint: rgba(255, 255, 255, 0.72); --lq-tint-deep: rgba(20, 20, 26, 0.06); --lq-rim-hi: rgba(20, 20, 26, 0.5); --lq-rim-lo: rgba(20, 20, 26, 0.14); --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1); --lq-highlight: rgba(20, 20, 26, 0.08); --lq-accent: #8a5a00; }
-[data-theme='dark'], .dark { color-scheme: dark; --lq-text: rgba(255, 255, 255, 0.85); --lq-text-dim: rgba(255, 255, 255, 0.55); --lq-tint: rgba(16, 16, 20, 0.7); --lq-tint-deep: rgba(8, 8, 11, 0.5); --lq-rim-hi: rgba(255, 255, 255, 0.4); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.18); --lq-accent: #e5c07b; }
 
 /* App aliases onto the liquid glass tokens (DESIGN.md). Each theme sets its own neutral canvas, text,
    and action colors; glass surfaces sit over the canvas and keep WCAG AA contrast. */
 :root {
+  color-scheme: light;
+  --lq-text: rgba(20, 20, 26, 0.92);
+  --lq-text-dim: rgba(20, 20, 26, 0.68);
+  --lq-tint: rgba(255, 255, 255, 0.72);
+  --lq-tint-deep: rgba(20, 20, 26, 0.06);
+  --lq-rim-hi: rgba(20, 20, 26, 0.5);
+  --lq-rim-lo: rgba(20, 20, 26, 0.14);
+  --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1);
+  --lq-highlight: rgba(20, 20, 26, 0.08);
+  --lq-accent: #8a5a00;
   --ib-canvas: #f4f4f5;
   --ib-surface: var(--lq-tint);
   --ib-nav-surface: var(--ib-surface);
@@ -21,6 +29,16 @@
 
 [data-theme='dark'],
 .dark {
+  color-scheme: dark;
+  --lq-text: rgba(255, 255, 255, 0.85);
+  --lq-text-dim: rgba(255, 255, 255, 0.55);
+  --lq-tint: rgba(16, 16, 20, 0.7);
+  --lq-tint-deep: rgba(8, 8, 11, 0.5);
+  --lq-rim-hi: rgba(255, 255, 255, 0.4);
+  --lq-rim-lo: rgba(255, 255, 255, 0.08);
+  --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45);
+  --lq-highlight: rgba(255, 255, 255, 0.18);
+  --lq-accent: #e5c07b;
   --ib-canvas: #111113;
   --ib-surface: rgba(16, 16, 20, 0.78);
   --ib-primary-hover: color-mix(in srgb, var(--lq-accent), #ffffff 25%);

@@ -9,8 +9,9 @@ export interface SortableHeaderProps {
 /** A column header that links to its own sort and shows the direction icon at the end of the cell (DESIGN.md, list tables). */
 export function SortableHeader({ label, href, direction }: Readonly<SortableHeaderProps>) {
   const ascending = direction === "asc";
+  const ariaSort = ascending ? "ascending" : "descending";
   return (
-    <th scope="col" aria-sort={direction ? (ascending ? "ascending" : "descending") : undefined}>
+    <th scope="col" aria-sort={direction ? ariaSort : undefined}>
       <a className="ib-th-sort" href={href}>
         <span>{label}</span>
         {direction ? (
@@ -18,7 +19,7 @@ export function SortableHeader({ label, href, direction }: Readonly<SortableHead
             <span className="ib-th-sort__icon" aria-hidden="true">
               {ascending ? "↑" : "↓"}
             </span>
-            <span className="ib-visually-hidden">{ascending ? ", ascending" : ", descending"}</span>
+            <span className="ib-visually-hidden">{`, ${ariaSort}`}</span>
           </>
         ) : null}
       </a>

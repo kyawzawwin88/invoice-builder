@@ -60,7 +60,7 @@ vi.mock("./services", () => ({
       lastInvoiceDates: mocks.lastInvoiceDates,
       get: mocks.getInvoice,
     }),
-    getNotifier: async () => ({ send: mocks.send }),
+    getNotifier: () => ({ send: mocks.send }),
     getStatementService: "statement-service-getter",
     getPortalService: "portal-service-getter",
     getSyncService: "sync-service-getter",
