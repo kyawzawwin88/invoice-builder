@@ -119,11 +119,31 @@ describe("InvoiceEditor", () => {
     expect(field<HTMLTextAreaElement>("Billing address").value).toBe("Edited");
   });
 
-  it("shows the add-customer form only on request", () => {
+  it("shows the add-customer form in a drawer only on request", () => {
     renderEditor();
     expect(screen.queryByText("add-customer-form")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Add new customer" }));
-    expect(screen.getByText("add-customer-form")).toBeTruthy();
+    const dialog = screen.getByRole("dialog", { name: "New customer" });
+    expect(dialog.contains(screen.getByText("add-customer-form"))).toBe(true);
+    expect(dialog.closest("form")).toBeNull();
+    expect(dialog.closest(".liqui-glass.ib-drawer__panel")).not.toBeNull();
+  });
+
+  it("discards the unsaved customer form on close and returns focus to the trigger", () => {
+    renderEditor({ renderAddCustomer: () => <input aria-label="Draft name" /> });
+    const trigger = screen.getByRole("button", { name: "Add new customer" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    fireEvent.change(screen.getByLabelText("Draft name"), { target: { value: "Typed" } });
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.click(trigger);
+    expect((screen.getByLabelText("Draft name") as HTMLInputElement).value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("renders the add-customer control as a glass button", () => {
@@ -147,6 +167,7 @@ describe("InvoiceEditor", () => {
     expect(field<HTMLTextAreaElement>("Billing address").value).toBe("3 High St\nLondon");
     expect([...field<HTMLSelectElement>("Customer").options].map((o) => o.text)).toContain("Gamma");
     expect(screen.queryByText("add-customer-form")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
 
     act(() => added.current(gamma));
     expect(
