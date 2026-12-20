@@ -130,6 +130,19 @@ describe("createNotifier", () => {
     expect(() => createNotifier(env)).not.toThrow(/secret-key/);
   });
 
+  it.each([{ NOTIFICATION_TRANSPORT: "mailpit" }, { NOTIFICATION_RESEND_API_KEY: "k" }])(
+    "names the setting, not its value, when the sender is not an email address (%j)",
+    (env) => {
+      const create = () => createNotifier({ ...env, NOTIFICATION_FROM: "localhost" });
+      expect(create).toThrow("NOTIFICATION_FROM must be an email address");
+      expect(create).not.toThrow(/localhost/);
+    },
+  );
+
+  it.each(["f@me.test", "Billing <f@me.test>"])("accepts %s as the sender", (from) => {
+    expect(() => createNotifier({ NOTIFICATION_TRANSPORT: "mailpit", NOTIFICATION_FROM: from })).not.toThrow();
+  });
+
   it("builds the production adapter when configured", () => {
     const notifier = createNotifier({ NOTIFICATION_RESEND_API_KEY: "k", NOTIFICATION_FROM: "f@me.test" });
     expect(typeof notifier.send).toBe("function");
