@@ -23,6 +23,12 @@ export interface PaymentRecord {
   paidAt?: Date | null;
 }
 
+/** One customer's payment records, as grouped by the database. */
+export interface CustomerPaymentRecords {
+  customerId: string;
+  records: Omit<PaymentRecord, "customerId">[];
+}
+
 /** Issued invoices only: drafts are not part of anyone's payment behaviour. */
 const ISSUED_STATUSES: InvoiceStatus[] = ["due-soon", "overdue", "paid"];
 
@@ -70,15 +76,43 @@ export function createInvoiceStore(db: Db) {
       return groups.map((group) => ({ customerId: group._id, createdAt: group.createdAt }));
     },
 
-    /**
-     * Issued invoices of the owner, for one customer or (without `customerId`) all of them, in a
-     * single query. Another owner's invoices never match.
-     */
-    async paymentRecords(ownerId: string, customerId?: string): Promise<PaymentRecord[]> {
-      const filter = { ownerId, status: { $in: ISSUED_STATUSES }, ...(customerId ? { customerId } : {}) };
+    /** Issued invoices of one of the owner's customers. Another owner's invoices never match. */
+    async paymentRecords(ownerId: string, customerId: string): Promise<PaymentRecord[]> {
       return (await invoices
-        .find(filter, { projection: { _id: 0, customerId: 1, status: 1, issuedAt: 1, dueDate: 1, paidAt: 1 } })
+        .find(
+          { ownerId, customerId, status: { $in: ISSUED_STATUSES } },
+          { projection: { _id: 0, customerId: 1, status: 1, issuedAt: 1, dueDate: 1, paidAt: 1 } },
+        )
         .toArray()) as PaymentRecord[];
+    },
+
+    /**
+     * Every customer's payment records for the owner, grouped by the database in one aggregation:
+     * match the owner's issued invoices, keep only the fields the rule reads, group by customer.
+     */
+    async paymentRecordsByCustomer(ownerId: string): Promise<CustomerPaymentRecords[]> {
+      return invoices
+        .aggregate<CustomerPaymentRecords>([
+          { $match: { ownerId, status: { $in: ISSUED_STATUSES } } },
+          {
+            $project: {
+              _id: 0,
+              customerId: 1,
+              status: 1,
+              issuedAt: { $ifNull: ["$issuedAt", null] },
+              dueDate: { $ifNull: ["$dueDate", null] },
+              paidAt: { $ifNull: ["$paidAt", null] },
+            },
+          },
+          {
+            $group: {
+              _id: "$customerId",
+              records: { $push: { status: "$status", issuedAt: "$issuedAt", dueDate: "$dueDate", paidAt: "$paidAt" } },
+            },
+          },
+          { $project: { _id: 0, customerId: "$_id", records: 1 } },
+        ])
+        .toArray();
     },
 
     /**

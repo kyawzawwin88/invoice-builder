@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { MongoClient, ObjectId, type Db } from "mongodb";
+import { Collection, MongoClient, ObjectId, type Db } from "mongodb";
 import type { MongoMemoryServer } from "mongodb-memory-server";
 import { createInvoiceService } from "./service";
 import { createInvoiceStore } from "./store";
@@ -97,6 +97,41 @@ describe("payment insights", () => {
       { ownerId: "user-2", customerId: "other", status: "overdue", dueDate: d("2026-01-01") },
     ]);
     expect([...(await service().latePayerIds("user-1"))].sort()).toEqual(["late-open", "late-rate"]);
+  });
+});
+
+describe("payment records aggregation", () => {
+  it("groups the owner's issued invoices by customer in one database aggregation", async () => {
+    await seed([
+      paid("2026-01-11", { customerId: "a" }),
+      { customerId: "a", status: "overdue" },
+      { customerId: "b", status: "due-soon", dueDate: d("2026-07-01") },
+      { customerId: "b", status: "draft" },
+      { ownerId: "user-2", customerId: "c", status: "paid" },
+    ]);
+    const store = createInvoiceStore(db);
+    const aggregate = vi.spyOn(Collection.prototype, "aggregate");
+    const find = vi.spyOn(Collection.prototype, "find");
+    const groups = await store.paymentRecordsByCustomer("user-1");
+    expect(aggregate).toHaveBeenCalledTimes(1);
+    expect(find).not.toHaveBeenCalled();
+    const [pipeline] = aggregate.mock.calls[0] as unknown as [Record<string, unknown>[]];
+    expect(pipeline[0]).toEqual({ $match: { ownerId: "user-1", status: { $in: ["due-soon", "overdue", "paid"] } } });
+    expect(pipeline.map((stage) => Object.keys(stage)[0])).toEqual(["$match", "$project", "$group", "$project"]);
+    aggregate.mockRestore();
+    find.mockRestore();
+
+    const byCustomer = new Map(groups.map((group) => [group.customerId, group.records]));
+    expect([...byCustomer.keys()].sort()).toEqual(["a", "b"]);
+    expect(byCustomer.get("a")).toHaveLength(2);
+    expect(byCustomer.get("a")).toContainEqual({ status: "overdue", issuedAt: null, dueDate: null, paidAt: null });
+    expect(byCustomer.get("b")).toEqual([
+      { status: "due-soon", issuedAt: null, dueDate: d("2026-07-01"), paidAt: null },
+    ]);
+  });
+
+  it("returns nothing for an owner without issued invoices", async () => {
+    expect(await createInvoiceStore(db).paymentRecordsByCustomer("nobody")).toEqual([]);
   });
 });
 
