@@ -10,6 +10,22 @@ export async function createCustomer(...args: Parameters<typeof actions.createCu
   return actions.createCustomer(...args);
 }
 
+export async function connectProvider(...args: Parameters<typeof actions.connectProvider>) {
+  return actions.connectProvider(...args);
+}
+
+export async function disconnectProvider(...args: Parameters<typeof actions.disconnectProvider>) {
+  return actions.disconnectProvider(...args);
+}
+
+export async function saveSyncMapping(...args: Parameters<typeof actions.saveSyncMapping>) {
+  return actions.saveSyncMapping(...args);
+}
+
+export async function syncProvider(...args: Parameters<typeof actions.syncProvider>) {
+  return actions.syncProvider(...args);
+}
+
 export async function importCustomers(...args: Parameters<typeof actions.importCustomers>) {
   return actions.importCustomers(...args);
 }

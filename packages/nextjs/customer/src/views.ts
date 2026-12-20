@@ -7,3 +7,4 @@ export { ImportForm } from "./import-form";
 export { CustomerList } from "./list-view";
 export { EMPTY_VALUES } from "./validation";
 export { RECIPIENT_KINDS, RECIPIENT_LABELS, recipientFieldName, type Contact } from "./contacts";
+export { SyncPanel, CONFLICT_RULE, type SyncPanelActions } from "./sync-view";

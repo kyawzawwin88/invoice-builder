@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   getNotesAndTags: vi.fn(),
   list: vi.fn(),
   listSummaries: vi.fn(),
+  syncOverview: vi.fn(),
   lastInvoiceDates: vi.fn(),
   listForCustomer: vi.fn(),
   paymentInsights: vi.fn(),
@@ -41,6 +42,7 @@ vi.mock("./services", () => ({
       latePayerIds: mocks.latePayerIds,
     }),
     getStatementService: async () => ({ panel: mocks.statementPanel }),
+    getSyncService: async () => ({ overview: mocks.syncOverview }),
     getPaymentsService: async () => ({ status: mocks.autopayStatus }),
   }),
 }));
@@ -138,6 +140,10 @@ export const createTestPages = (
     actions: {
       createCustomer: "create-customer",
       importCustomers: "import-customers",
+      connectProvider: "connect",
+      disconnectProvider: "disconnect",
+      saveSyncMapping: "save-mapping",
+      syncProvider: "sync",
       addCustomerInline: "add-action",
       archiveCustomer: bind("archive"),
       unarchiveCustomer: bind("unarchive"),
