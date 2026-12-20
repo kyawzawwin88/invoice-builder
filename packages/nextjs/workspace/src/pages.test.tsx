@@ -30,7 +30,7 @@ describe("workspace dashboard", () => {
 
   it("greets the signed-in user and links to the workspace", async () => {
     render((await pages.DashboardPage()) as ReactNode);
-    expect(screen.getByRole("heading").textContent).toContain("dashboard");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("dashboard");
     expect(screen.getByText("Signed in as ada@example.com")).toBeTruthy();
   });
 
@@ -43,8 +43,7 @@ describe("workspace dashboard", () => {
 describe("workspace header", () => {
   it("shows the app dropdown on authenticated pages", async () => {
     render((await pages.NewCustomerPage()) as ReactNode);
-    expect(screen.getByText("Freelancers", { selector: "summary" })).toBeTruthy();
-    expect(screen.getByRole("form", { name: "Invoice Builder apps" })).toBeTruthy();
+    expect((screen.getByRole("combobox", { name: "Switch app" }) as HTMLInputElement).value).toBe("Freelancers");
   });
 });
 
