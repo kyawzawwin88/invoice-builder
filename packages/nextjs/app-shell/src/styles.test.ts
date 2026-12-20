@@ -77,6 +77,14 @@ describe("admin-panel shell layout (issue #78)", () => {
     expect(rule(".ib-nav-inner")).toContain("backdrop-filter: blur(24px) saturate(1.4)");
   });
 
+  it("paints the whole nav solid white in light mode and keeps the glass fill in dark mode", () => {
+    expect(css).toContain("--ib-nav-surface: #ffffff");
+    expect(css).toMatch(/\.dark \{[^}]*--ib-nav-surface: var\(--ib-surface\)/);
+    for (const selector of [".ib-nav", ".ib-nav-glass", ".ib-nav-inner"]) {
+      expect(rule(selector)).toContain("background: var(--ib-nav-surface)");
+    }
+  });
+
   it("stacks the nav above main as a static auto-height block below 768px", () => {
     expect(small).toContain("grid-template-columns: minmax(0, 1fr)");
     const nav = rule(".ib-nav", small);
