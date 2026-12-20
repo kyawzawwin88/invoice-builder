@@ -1,9 +1,11 @@
 "use server";
 
-import { createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
+import { createCustomerRecordActions, createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
 import { app } from "../domains/timesheet-invoicing/entry";
+import { RECORD_KINDS } from "../domains/timesheet-invoicing/placement";
 
 const actions = createWorkspaceActions(app.id);
+const records = createCustomerRecordActions(app.id, RECORD_KINDS);
 
 export async function createCustomer(...args: Parameters<typeof actions.createCustomer>) {
   return actions.createCustomer(...args);
@@ -111,4 +113,12 @@ export async function payPortalInvoice(...args: Parameters<typeof actions.payPor
 
 export async function signOutOfPortal(...args: Parameters<typeof actions.signOutOfPortal>) {
   return actions.signOutOfPortal(...args);
+}
+
+export async function saveRecord(...args: Parameters<typeof records.saveRecord>) {
+  return records.saveRecord(...args);
+}
+
+export async function removeRecord(...args: Parameters<typeof records.removeRecord>) {
+  return records.removeRecord(...args);
 }

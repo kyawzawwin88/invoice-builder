@@ -16,6 +16,7 @@
     "@invoice-builder/nextjs-auth": "workspace:*",
     "@invoice-builder/nextjs-client-portal": "workspace:*",
     "@invoice-builder/nextjs-customer": "workspace:*",
+    "@invoice-builder/nextjs-customer-records": "workspace:*",
     "@invoice-builder/nextjs-invoice": "workspace:*",
     "@invoice-builder/nextjs-notification": "workspace:*",
     "@invoice-builder/nextjs-payments": "workspace:*",

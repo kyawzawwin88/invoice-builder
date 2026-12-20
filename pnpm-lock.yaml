@@ -602,6 +602,9 @@ importers:
       '@invoice-builder/nextjs-customer':
         specifier: workspace:*
         version: link:../customer
+      '@invoice-builder/nextjs-customer-records':
+        specifier: workspace:*
+        version: link:../customer-records
       '@invoice-builder/nextjs-invoice':
         specifier: workspace:*
         version: link:../invoice

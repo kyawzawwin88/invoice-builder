@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   portalRuntime: vi.fn(),
   payInvoice: vi.fn(),
   setStatus: vi.fn(),
+  customerRecords: vi.fn(),
   getDetail: vi.fn(),
   getContacts: vi.fn(),
   listForCustomer: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock("@invoice-builder/nextjs-customer", () => ({
     }),
   })),
 }));
+vi.mock("@invoice-builder/nextjs-customer-records", () => ({ createCustomerRecords: mocks.customerRecords }));
 vi.mock("@invoice-builder/nextjs-invoice", () => ({
   createInvoiceRuntime: mocks.invoiceRuntime.mockImplementation(() => ({
     getInvoiceService: async () => ({ listForCustomer: mocks.listForCustomer, setStatus: mocks.setStatus }),
@@ -64,6 +66,14 @@ describe("createWorkspaceServices", () => {
     expect(appId).toBe("freelancers");
     mocks.get.mockResolvedValueOnce({ name: "Acme" });
     expect(await ownsCustomer("u1", "c1")).toBe(true);
+  });
+
+  it("keeps records of the app's kinds only on customers the owner has", () => {
+    const kinds = [{ kind: "placement", title: "Placements", noun: "placement", fields: [] }];
+    mocks.customerRecords.mockReturnValue("customer-records");
+    expect(createWorkspaceServices("recruitment").customerRecords(kinds)).toBe("customer-records");
+    const ownsCustomer = mocks.invoiceRuntime.mock.calls.at(-1)?.[1];
+    expect(mocks.customerRecords).toHaveBeenCalledWith("recruitment", kinds, ownsCustomer);
   });
 
   it("creates the notifier lazily so apps without email settings still start", () => {

@@ -7,6 +7,7 @@ import {
   recipientFieldName,
   resolveRecipients,
 } from "@invoice-builder/nextjs-customer";
+import type { RecordActions, RecordKind } from "@invoice-builder/nextjs-customer-records";
 import { createInvoiceActions } from "@invoice-builder/nextjs-invoice";
 import { createPaymentsActions } from "@invoice-builder/nextjs-payments";
 import { createStatementActions } from "@invoice-builder/nextjs-statement";
@@ -118,3 +119,11 @@ export function createAutopayActions(appId: string) {
 }
 
 export type AutopayActions = ReturnType<typeof createAutopayActions>;
+
+/**
+ * Save and remove actions for the record kinds one app tracks on a customer. Like autopay, an app
+ * opts in by re-exporting these from its own `"use server"` module and passing them to the pages.
+ */
+export function createCustomerRecordActions(appId: string, kinds: readonly RecordKind[]): RecordActions {
+  return createWorkspaceServices(appId).customerRecords(kinds).actions;
+}

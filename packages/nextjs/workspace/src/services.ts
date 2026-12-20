@@ -1,5 +1,6 @@
 import { createPortalRuntime } from "@invoice-builder/nextjs-client-portal";
 import { createCustomerRuntime } from "@invoice-builder/nextjs-customer";
+import { createCustomerRecords, type RecordKind } from "@invoice-builder/nextjs-customer-records";
 import { createNotifier } from "@invoice-builder/nextjs-notification";
 import { createPaymentsRuntime } from "@invoice-builder/nextjs-payments";
 import { createInvoiceRuntime, type OwnsCustomer } from "@invoice-builder/nextjs-invoice";
@@ -57,6 +58,8 @@ export function createWorkspaceServices(appId: string) {
     getCustomerService: customers.getCustomerService,
     getSyncService: customers.getSyncService,
     getInvoiceService: invoices.getInvoiceService,
+    /** The records of the given kinds, kept only on customers the owner has. */
+    customerRecords: (kinds: readonly RecordKind[]) => createCustomerRecords(appId, kinds, ownsCustomer),
     /** Resolved on first send, so an app without email settings still runs everything else. */
     getNotifier: () => createNotifier(),
   };

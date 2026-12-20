@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   headers: vi.fn(),
   paymentsActions: vi.fn(),
   portalActions: vi.fn(),
+  customerRecords: vi.fn(),
 }));
 vi.mock("next/headers", () => ({ headers: mocks.headers }));
 
@@ -54,6 +55,7 @@ vi.mock("./services", () => ({
     getPortalService: "portal-service-getter",
     getSyncService: "sync-service-getter",
     getPaymentsService: "payments-service-getter",
+    customerRecords: mocks.customerRecords,
   }),
 }));
 vi.mock("next/navigation", () => ({
@@ -65,7 +67,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import { createAutopayActions, createWorkspaceActions } from "./actions";
+import { createAutopayActions, createCustomerRecordActions, createWorkspaceActions } from "./actions";
 
 const { deleteCustomer, sendInvoiceEmail, ...rest } = createWorkspaceActions("freelancers");
 const customerCalls = mocks.customerActions.mock.calls.length;
@@ -197,5 +199,13 @@ describe("createAutopayActions", () => {
   it("builds the payments actions over this app's payments service", () => {
     expect(createAutopayActions("freelancers")).toEqual({ beginSetup: "b", enableAutopay: "e", disableAutopay: "d" });
     expect(mocks.paymentsActions).toHaveBeenCalledWith("payments-service-getter");
+  });
+});
+
+describe("createCustomerRecordActions", () => {
+  it("returns the record actions for the kinds the app tracks", () => {
+    mocks.customerRecords.mockReturnValue({ actions: "record-actions" });
+    expect(createCustomerRecordActions("freelancers", [])).toBe("record-actions");
+    expect(mocks.customerRecords).toHaveBeenCalledWith([]);
   });
 });
