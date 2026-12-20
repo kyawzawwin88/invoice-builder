@@ -6,6 +6,7 @@ import {
   resolveRecipients,
 } from "@invoice-builder/nextjs-customer";
 import { createInvoiceActions } from "@invoice-builder/nextjs-invoice";
+import { createPaymentsActions } from "@invoice-builder/nextjs-payments";
 import { createStatementActions } from "@invoice-builder/nextjs-statement";
 import { notFound, redirect } from "next/navigation";
 import { createWorkspaceServices } from "./services";
@@ -102,3 +103,13 @@ export function createWorkspaceActions(appId: string) {
 }
 
 export type WorkspaceActions = ReturnType<typeof createWorkspaceActions>;
+
+/**
+ * Saved-card and autopay actions of one app. Kept apart from `createWorkspaceActions`: an app
+ * opts in by re-exporting these from its own `"use server"` module and passing them to the pages.
+ */
+export function createAutopayActions(appId: string) {
+  return createPaymentsActions(createWorkspaceServices(appId).getPaymentsService);
+}
+
+export type AutopayActions = ReturnType<typeof createAutopayActions>;

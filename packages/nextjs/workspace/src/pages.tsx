@@ -23,10 +23,11 @@ import {
   CustomerPaymentInsights,
   EMPTY_VALUES as EMPTY_INVOICE,
 } from "@invoice-builder/nextjs-invoice/views";
+import { AutopaySection } from "@invoice-builder/nextjs-payments/views";
 import { StatementPanel } from "@invoice-builder/nextjs-statement/views";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { WorkspaceActions } from "./actions";
+import type { AutopayActions, WorkspaceActions } from "./actions";
 import { InvoiceEditorWithCustomers } from "./invoice-editor";
 import { SendInvoiceEmail } from "./send-invoice-email";
 import { createWorkspaceServices } from "./services";
@@ -39,16 +40,19 @@ export interface WorkspacePagesOptions {
   /** The app's own `"use server"` actions: forms must receive server actions, not plain functions. */
   actions: WorkspaceActions;
   signOut: () => Promise<void>;
+  /** The app's own `"use server"` autopay actions; an app that passes none shows no autopay section. */
+  autopay?: AutopayActions;
 }
 
 /**
  * Route page bodies shared by every app. Pages compose the customer and invoice domains:
  * neither domain imports the other. An app re-exports each page as its route.
  */
-export function createWorkspacePages({ appId, actions, signOut }: WorkspacePagesOptions) {
+export function createWorkspacePages({ appId, actions, signOut, autopay }: WorkspacePagesOptions) {
   const auth = createAuth();
   const app = getApp(appId);
-  const { getCustomerService, getInvoiceService, getStatementService } = createWorkspaceServices(appId);
+  const { getCustomerService, getInvoiceService, getPaymentsService, getStatementService } =
+    createWorkspaceServices(appId);
   // Authenticated pages only: login and register render AppShell without the side navigation.
   const sideNav = (current?: NavSection) => <SideNav current={current} signOut={signOut} />;
 
@@ -148,6 +152,13 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
       invoiceService.paymentInsights(user.userId, id.toLowerCase()),
     ]);
     const statementPanel = await (await getStatementService()).panel(user.userId, id.toLowerCase());
+    const autopaySection = autopay ? (
+      <AutopaySection
+        status={await (await getPaymentsService()).status(user.userId, id.toLowerCase())}
+        enableAction={autopay.enableAutopay.bind(null, id.toLowerCase())}
+        disableAction={autopay.disableAutopay.bind(null, id.toLowerCase())}
+      />
+    ) : null;
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
         <CustomerDetail
@@ -180,6 +191,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
             removeConflict={query.tags === "conflict"}
           />
           <CustomerPaymentInsights insights={insights} />
+          {autopaySection}
           <CustomerInvoices invoices={invoices} currency={detail.values.defaultCurrency} />
           <StatementPanel
             data={statementPanel}

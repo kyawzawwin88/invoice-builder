@@ -1,0 +1,74 @@
+import { createPaymentsActions } from "./actions";
+
+const mocks = vi.hoisted(() => ({
+  requireSession: vi.fn(),
+  service: { enable: vi.fn(), disable: vi.fn() },
+}));
+
+vi.mock("@invoice-builder/nextjs-auth", () => ({
+  createAuth: () => ({ requireSession: mocks.requireSession }),
+}));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Error(`REDIRECT:${to}`);
+  },
+  notFound: () => {
+    throw new Error("NOT_FOUND");
+  },
+}));
+
+const { enableAutopay, disableAutopay } = createPaymentsActions(async () => mocks.service as never);
+
+function form(setupToken: string, consent?: string) {
+  const data = new FormData();
+  data.set("setupToken", setupToken);
+  if (consent) {
+    data.set("consent", consent);
+  }
+  return data;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.requireSession.mockResolvedValue({ userId: "u1", email: "a@b.co" });
+});
+
+describe("enableAutopay", () => {
+  it("saves for the signed-in user and returns to the customer", async () => {
+    mocks.service.enable.mockResolvedValue({ ok: true });
+    await expect(enableAutopay("c1", undefined, form("tok_a", "on"))).rejects.toThrow("REDIRECT:/customers/c1");
+    expect(mocks.service.enable).toHaveBeenCalledWith("u1", "c1", { setupToken: "tok_a", consent: "on" });
+  });
+
+  it("echoes the token and errors, never the consent", async () => {
+    mocks.service.enable.mockResolvedValue({ ok: false, errors: { consent: "Agree" } });
+    expect(await enableAutopay("c1", undefined, form("tok_a"))).toEqual({
+      errors: { consent: "Agree" },
+      values: { setupToken: "tok_a" },
+    });
+  });
+
+  it("is not found for a customer the user does not own", async () => {
+    mocks.service.enable.mockResolvedValue({ ok: false, notFound: true });
+    await expect(enableAutopay("c9", undefined, form("tok_a", "on"))).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("needs a session", async () => {
+    mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
+    await expect(enableAutopay("c1", undefined, form("tok_a", "on"))).rejects.toThrow("/login");
+    expect(mocks.service.enable).not.toHaveBeenCalled();
+  });
+});
+
+describe("disableAutopay", () => {
+  it("turns autopay off and returns to the customer", async () => {
+    mocks.service.disable.mockResolvedValue(true);
+    await expect(disableAutopay("c1")).rejects.toThrow("REDIRECT:/customers/c1");
+    expect(mocks.service.disable).toHaveBeenCalledWith("u1", "c1");
+  });
+
+  it("is not found when nothing is saved", async () => {
+    mocks.service.disable.mockResolvedValue(false);
+    await expect(disableAutopay("c1")).rejects.toThrow("NOT_FOUND");
+  });
+});
