@@ -8,7 +8,7 @@
 - [x] 2.1 Count only non-archived customers
 - [x] 2.2 Reject create, inline create and CSV import rows past the limit with a typed limit result
 - [x] 2.3 Reject unarchive past the limit
-- [x] 2.4 Count, decide and write inside a per-workspace lock in the store, with no compensation path
+- [x] 2.4 Admit writes with an atomic per-workspace reservation counter (`customer_active_counts`), released when the write fails or is unused; keep it in sync on archive, unarchive, create, import and delete
 - [x] 2.5 Leave list, view, edit and archive unaffected
 
 ## 3. UI
