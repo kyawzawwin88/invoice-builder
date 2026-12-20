@@ -72,8 +72,10 @@ export function AppShell({
           </GlassSurface>
         </aside>
         <main id="main" className="ib-main">
-          {sideNav ? <Breadcrumbs /> : null}
-          {children}
+          <div className="ib-content">
+            {sideNav ? <Breadcrumbs /> : null}
+            {children}
+          </div>
         </main>
       </div>
     </div>

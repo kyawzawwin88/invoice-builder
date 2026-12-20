@@ -16,6 +16,7 @@ Define the glass tokens once, verbatim, in the shared app-shell stylesheet (`pac
 | `--lq-text` | Headings, invoice amounts, and body text |
 | `--lq-text-dim` | Labels, metadata, and supporting copy |
 | `--lq-tint` | Clear glass fill |
+| `--lq-surface` | Dense panel fill shared by the list table and the page content wrapper (no extra blur on the wrapper) |
 | `--lq-tint-deep` | Recessed fills, such as neutral badges |
 | `--lq-rim-hi` | Control and panel borders (at least 3:1), such as input outlines, and essential control boundaries |
 | `--lq-rim-lo` | Dividers and glass edges |

@@ -33,7 +33,7 @@ describe("app shell background image (issue #118)", () => {
 
   it("drops the image and the translucency for users who prefer reduced transparency", () => {
     const reduced = /@media \(prefers-reduced-transparency: reduce\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? "";
-    expect(reduced).toContain("--ib-panel: #ffffff");
+    expect(reduced).toContain("--lq-surface: #ffffff");
     expect(reduced).toContain("background-image: none");
   });
 });
@@ -48,7 +48,7 @@ describe("glassmorphism surfaces (issue #118)", () => {
   });
 
   it("fills dark glass with a translucent surface", () => {
-    const dark = /\.dark \{[^}]*--ib-panel: (rgba\([^)]*\))/.exec(css)?.[1] ?? "";
+    const dark = /\.dark \{[^}]*--lq-surface: (rgba\([^)]*\))/.exec(css)?.[1] ?? "";
     expect(alpha(dark)).toBeGreaterThan(0);
     expect(alpha(dark)).toBeLessThan(1);
   });
@@ -67,7 +67,7 @@ describe("glassmorphism surfaces (issue #118)", () => {
     const start = padded.indexOf(marker);
     const end = start === -1 ? -1 : padded.indexOf("}", start + marker.length);
     const own = end === -1 ? "" : padded.slice(start + marker.length, end);
-    expect(own).toMatch(/background: var\(--ib-(surface|nav-surface)\)/);
+    expect(own).toMatch(/background: var\(--(ib-surface|ib-nav-surface|lq-surface)\)/);
     expect(own).toContain(
       selector === ".ib-nav-inner"
         ? "backdrop-filter: blur(var(--ib-blur-clear)) saturate(1.4)"
