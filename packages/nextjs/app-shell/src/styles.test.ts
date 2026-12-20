@@ -212,9 +212,10 @@ describe("theme modes (issue #86)", () => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(min);
   });
 
-  it("styles the theme radio group with selected state and visible focus", () => {
-    expect(css).toContain(".ib-theme-option input:checked + span");
-    expect(css).toContain(".ib-theme-option input:focus-visible + span");
+  it("styles the theme toggle group with selected state and visible focus", () => {
+    expect(css).toContain(".ib-toggle-group__item input:checked + span");
+    expect(css).toContain(".ib-toggle-group__item input:focus-visible + span");
+    expect(css).toContain(".ib-glass-separator");
   });
 });
 

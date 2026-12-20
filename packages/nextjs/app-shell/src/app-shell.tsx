@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AppSwitcher } from "./app-switcher";
+import { GlassSeparator } from "./glass-separator";
 import { GlassSurface } from "./glass-surface";
 import { APP_LIST, type AppId } from "./catalog";
 import { THEME_SCRIPT } from "./theme";
@@ -55,6 +56,7 @@ export function AppShell({
                   </ul>
                 </nav>
               )}
+              <GlassSeparator />
               <ThemeToggle />
             </div>
             {sideNav}

@@ -91,7 +91,7 @@ describe("AppShell admin layout (issue #78)", () => {
         </AppShell>,
       );
       const landmark = screen.getByRole("complementary", { name: "Invoice Builder" });
-      expect(within(landmark).getByRole("group", { name: "Theme" })).toBeTruthy();
+      expect(within(landmark).getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
       unmount();
     }
   });
@@ -133,11 +133,26 @@ describe("AppShell admin layout (issue #78)", () => {
     const { container } = render(<AppShell appId="freelancers">content</AppShell>);
     expect(container.querySelector("script")?.innerHTML).toBe(THEME_SCRIPT);
     const nav = navTop().closest(".ib-nav") as HTMLElement;
-    expect(within(nav).getByRole("group", { name: "Theme" })).toBeTruthy();
+    expect(within(nav).getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+  });
+
+  it("puts a glass separator between the app selection block and the theme toggle", () => {
+    for (const hideAppNav of [false, true]) {
+      const { container, unmount } = render(
+        <AppShell appId="freelancers" hideAppNav={hideAppNav}>
+          content
+        </AppShell>,
+      );
+      const rule = container.querySelector(".ib-nav-top > .ib-glass-separator") as HTMLElement;
+      const toggle = container.querySelector(".ib-toggle-group") as HTMLElement;
+      expect(rule.nextElementSibling).toBe(toggle);
+      expect(rule.previousElementSibling).not.toBe(toggle);
+      unmount();
+    }
   });
 
   it("keeps the theme control on the app selection page", () => {
     render(<AppShell appId="freelancers" hideAppNav>content</AppShell>);
-    expect(screen.getByRole("group", { name: "Theme" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
   });
 });

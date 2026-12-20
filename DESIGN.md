@@ -27,7 +27,7 @@ Define the glass tokens once, verbatim, in the shared app-shell stylesheet (`pac
 
 - Offer three modes: **System** (the default), **Light**, and **Dark**. System follows `prefers-color-scheme` and tracks later OS changes. Light and Dark override it.
 - The shared app shell sets the resolved theme on `<html>` as `data-theme='light'|'dark'`, plus the `dark` class for dark. `:root` holds the light tokens and `[data-theme='dark'], .dark` the dark ones. Apps never set the theme themselves.
-- Put a System / Light / Dark radio group labelled **Theme** in the left nav, under the app switcher. It is native and keyboard operable, marks the selected option, and shows the accent focus ring.
+- Put a System / Light / Dark liquid glass Toggle Group in the left nav, under the app switcher, with a decorative liquid glass separator (`GlassSeparator`) between the brand and app selection block and the toggle. Show no visible **Theme** label; the group is a `radiogroup` named `Theme` (`aria-label`). It is built from `LiquiGlass` around native radios, so it is keyboard operable, marks the selected option with the `--lq-highlight` fill, and shows a 3 px `--lq-accent` focus ring. Use `--lq-*` tokens only.
 - Persist the choice in the `ib-theme` cookie (path `/`, one year, `SameSite=Lax`). Cookies ignore ports, so apps on the same host share it. An inline script in the shell applies the theme before first paint, so the wrong theme never flashes. An unknown cookie value means System.
 - The page and main content background is one neutral canvas per theme: `#F4F4F5` in light and `#111113` in dark. Use no gradients or tinted backdrops. Glass surfaces (`--lq-tint`) sit over it.
 
