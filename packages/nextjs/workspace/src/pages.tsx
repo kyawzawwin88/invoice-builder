@@ -3,7 +3,6 @@ import { currentPortalSession } from "@invoice-builder/nextjs-client-portal";
 import { PortalLinkInvalid, PortalPage as PortalView } from "@invoice-builder/nextjs-client-portal/views";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
 import { EMPTY_VALUES as EMPTY_INVOICE } from "@invoice-builder/nextjs-invoice/views";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { InvoiceEditorWithCustomers } from "./invoice-editor";
 import { createPageContext, type IdParams, type WorkspacePagesOptions } from "./page-context";
@@ -31,14 +30,20 @@ export function createWorkspacePages(options: WorkspacePagesOptions) {
         <h1>{app.name} dashboard</h1>
         <p>Signed in as {user.email}</p>
         <div className="ib-metric-cards">
-          <MetricCard href="/customers" label="Customers" value={customerCount} />
+          <MetricCard
+            href="/customers"
+            label="Customers"
+            value={customerCount}
+            action={{ href: "/customers/new", label: "New customer" }}
+          />
           {/* No invoice list route exists yet, so the Invoices card opens the new-invoice form. */}
-          <MetricCard href="/invoices/new" label="Invoices" value={invoiceCount} />
+          <MetricCard
+            href="/invoices/new"
+            label="Invoices"
+            value={invoiceCount}
+            action={{ href: "/invoices/new", label: "New invoice" }}
+          />
         </div>
-        <p className="ib-quick-actions">
-          <Link href="/customers/new">New customer</Link>
-          <Link href="/invoices/new">New invoice</Link>
-        </p>
       </AppShell>
     );
   }
