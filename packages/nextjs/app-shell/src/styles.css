@@ -120,6 +120,16 @@ body {
   background: var(--ib-nav-surface);
 }
 
+/* Light theme: GlassSurface paints its own backdrop, tint, specular and shine layers under the content,
+   leaving a tinted and rounded fringe. Drop them so the whole nav column is solid white. */
+:root:not([data-theme='dark']):not(.dark) .ib-nav-glass {
+  border-radius: 0;
+}
+
+:root:not([data-theme='dark']):not(.dark) .ib-nav-glass > :is(.liqui-glass__backdrop, .liqui-glass__tint, .liqui-glass__specular, .liqui-glass__shine) {
+  display: none;
+}
+
 .ib-nav-inner {
   box-sizing: border-box;
   display: flex;

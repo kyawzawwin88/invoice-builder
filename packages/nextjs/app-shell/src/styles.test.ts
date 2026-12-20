@@ -33,7 +33,7 @@ describe("customer detail styles", () => {
 });
 
 const rule = (selector: string, source = css) =>
-  new RegExp(`${selector.replace(/[.>]/g, "\\$&")} \\{([^}]*)\\}`).exec(source)?.[1] ?? "";
+  new RegExp(`${selector.replace(/[.>()[\]|:]/g, "\\$&")} \\{([^}]*)\\}`).exec(source)?.[1] ?? "";
 
 describe("side navigation styles", () => {
   it.each([
@@ -83,6 +83,16 @@ describe("admin-panel shell layout (issue #78)", () => {
     for (const selector of [".ib-nav", ".ib-nav-glass", ".ib-nav-inner"]) {
       expect(rule(selector)).toContain("background: var(--ib-nav-surface)");
     }
+  });
+
+  it("removes the glass layers and rounded corners from the nav in light mode only", () => {
+    const light = ":root:not([data-theme='dark']):not(.dark) .ib-nav-glass";
+    expect(rule(light)).toContain("border-radius: 0");
+    const layers = rule(
+      `${light} > :is(.liqui-glass__backdrop, .liqui-glass__tint, .liqui-glass__specular, .liqui-glass__shine)`,
+    );
+    expect(layers).toContain("display: none");
+    expect(css).not.toMatch(/(^|\n)(\[data-theme='dark'\]|\.dark)[^{]*\.liqui-glass__/);
   });
 
   it("stacks the nav above main as a static auto-height block below 768px", () => {
