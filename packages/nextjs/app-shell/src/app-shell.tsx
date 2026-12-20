@@ -30,7 +30,7 @@ export function AppShell({
         Skip to main content
       </a>
       <div className="ib-body">
-        <div className="ib-nav">
+        <aside className="ib-nav" aria-label="Invoice Builder">
           <GlassSurface className="ib-nav-glass" contentClassName="ib-nav-inner">
             <div className="ib-nav-top">
               <span className="ib-brand">Invoice Builder</span>
@@ -57,7 +57,7 @@ export function AppShell({
             </div>
             {sideNav}
           </GlassSurface>
-        </div>
+        </aside>
         <main id="main" className="ib-main">
           {children}
         </main>

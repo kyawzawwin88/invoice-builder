@@ -69,6 +69,25 @@ describe("AppShell admin layout (issue #78)", () => {
     expect(screen.queryByRole("banner")).toBeNull();
   });
 
+  it("keeps the brand inside a labelled landmark so no content sits outside one", () => {
+    render(<AppShell appId="freelancers">content</AppShell>);
+    const landmark = screen.getByRole("complementary", { name: "Invoice Builder" });
+    expect(within(landmark).getByText("Invoice Builder", { selector: ".ib-brand" })).toBeTruthy();
+  });
+
+  it("keeps the theme toggle inside a labelled landmark, with or without the app nav", () => {
+    for (const hideAppNav of [false, true]) {
+      const { unmount } = render(
+        <AppShell appId="freelancers" hideAppNav={hideAppNav}>
+          content
+        </AppShell>,
+      );
+      const landmark = screen.getByRole("complementary", { name: "Invoice Builder" });
+      expect(within(landmark).getByRole("group", { name: "Theme" })).toBeTruthy();
+      unmount();
+    }
+  });
+
   it("renders the brand and app navigation in the nav top section", () => {
     render(<AppShell appId="freelancers">content</AppShell>);
     const top = navTop();
