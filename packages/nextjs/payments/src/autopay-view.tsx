@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import type { AutopayFormState, SetupFormState } from "./actions";
 import type { AutopayStatus } from "./service";
 import { CONSENT_TEXT } from "./validation";
+import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 
 interface AutopaySectionProps {
   status: AutopayStatus;
@@ -40,13 +41,13 @@ export function AutopaySection({ status, setupAction, enableAction, disableActio
       ) : null}
       {status.enabled ? (
         <form action={disableAction}>
-          <button type="submit">Turn off autopay</button>
+          <GlassButton type="submit">Turn off autopay</GlassButton>
         </form>
       ) : null}
       <form action={setupFormAction}>
-        <button type="submit" disabled={settingUp}>
+        <GlassButton type="submit" disabled={settingUp}>
           Set up payment method
-        </button>
+        </GlassButton>
         {setup?.error ? <p role="alert">{setup.error}</p> : null}
       </form>
       <form action={formAction} noValidate>
@@ -80,9 +81,9 @@ export function AutopaySection({ status, setupAction, enableAction, disableActio
             {errors.consent}
           </p>
         ) : null}
-        <button type="submit" disabled={pending}>
+        <GlassButton type="submit" disabled={pending}>
           {status.hasMethod ? "Replace payment method" : "Save payment method and turn on autopay"}
-        </button>
+        </GlassButton>
       </form>
     </section>
   );

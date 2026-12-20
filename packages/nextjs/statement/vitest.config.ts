@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     environment: "node",
     globals: true,
+    setupFiles: ["@invoice-builder/nextjs-app-shell/vitest-setup"],
     server: { deps: { inline: ["@liqui-design/glass"] } },
     coverage: {
       provider: "v8",

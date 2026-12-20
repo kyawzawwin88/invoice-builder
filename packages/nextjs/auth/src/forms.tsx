@@ -2,6 +2,7 @@
 
 import { useActionState, type ReactNode } from "react";
 import type { FormAction } from "./next-auth";
+import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 
 interface AuthFormProps {
   title: string;
@@ -35,9 +36,9 @@ function AuthForm({ title, submitLabel, passwordAutoComplete, action, footer }: 
           required
         />
       </p>
-      <button type="submit" disabled={pending}>
+      <GlassButton type="submit" disabled={pending}>
         {submitLabel}
-      </button>
+      </GlassButton>
       <p>{footer}</p>
     </form>
   );

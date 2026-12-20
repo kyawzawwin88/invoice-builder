@@ -64,9 +64,9 @@ describe("liquid glass contrast over the fallback canvas (issue #124)", () => {
 });
 
 describe("liquid glass surfaces (issue #124)", () => {
-  it("makes dense panels 22 px radius with a 30 px blur and clear glass a 3 px blur", () => {
+  it("makes dense panels 22 px radius and clear glass a 3 px blur", () => {
     expect(css).toContain("--ib-radius-panel: 22px");
-    expect(css).toContain("--ib-blur-dense: 30px");
+    expect(css).not.toContain("--ib-blur-dense");
     expect(css).toContain("--ib-blur-clear: 3px");
     expect(rule(".ib-list-table")).toContain("border-radius: var(--ib-radius-panel)");
     expect(rule(".ib-metric-card")).toContain("border-radius: var(--ib-radius-panel)");

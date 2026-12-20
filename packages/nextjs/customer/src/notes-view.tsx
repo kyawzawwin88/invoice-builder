@@ -2,6 +2,7 @@ import type { TextFormState } from "./actions";
 import { formatDate } from "./list";
 import type { Note } from "./notes-tags";
 import { TextForm } from "./text-form";
+import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 
 interface NotesSectionProps {
   notes: readonly Note[];
@@ -53,9 +54,9 @@ export function NotesSection({
                 />
               </details>
               <form action={removeAction.bind(null, note.id)}>
-                <button type="submit" aria-label={`Remove note: ${note.text.slice(0, 40)}`}>
+                <GlassButton type="submit" aria-label={`Remove note: ${note.text.slice(0, 40)}`}>
                   Remove
-                </button>
+                </GlassButton>
               </form>
             </li>
           ))}

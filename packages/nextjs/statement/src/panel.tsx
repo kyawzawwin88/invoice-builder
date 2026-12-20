@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect } from "react";
 import type { StatementActionState } from "./actions";
 import type { StatementPanelData, StatementView } from "./service";
+import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 
 type Tone = "neutral" | "success" | "critical";
 
@@ -42,9 +43,9 @@ function ActionForm({ action, label, busy }: Readonly<{ action: Action; label: s
   const [state, formAction, pending] = useActionState<StatementActionState>(() => action(), undefined);
   return (
     <form action={formAction}>
-      <button type="submit" disabled={pending}>
+      <GlassButton type="submit" disabled={pending}>
         {pending ? busy : label}
-      </button>
+      </GlassButton>
       {state ? <p role="alert">{state.error}</p> : null}
     </form>
   );

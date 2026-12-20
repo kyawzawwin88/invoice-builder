@@ -1,6 +1,7 @@
 import { ContactForm } from "./contact-form";
 import type { ContactFormState } from "./actions";
 import { emptyContactValues, RECIPIENT_LABELS, type Contact } from "./contacts";
+import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 
 interface ContactsSectionProps {
   contacts: readonly Contact[];
@@ -46,9 +47,9 @@ export function ContactsSection({
                 />
               </details>
               <form action={removeAction.bind(null, contact.id)}>
-                <button type="submit" aria-label={`Remove ${contact.name}`}>
+                <GlassButton type="submit" aria-label={`Remove ${contact.name}`}>
                   Remove
-                </button>
+                </GlassButton>
               </form>
             </li>
           ))}

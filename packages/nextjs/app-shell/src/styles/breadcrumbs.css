@@ -1,13 +1,13 @@
-/* Breadcrumb (DESIGN.md): a translucent glass strip above the page content. Ancestors are links
-   separated by a decorative slash; the last item is the current page. */
-.ib-breadcrumbs {
+/* Breadcrumb (DESIGN.md): the trail sits in a liquid glass toolbar (GlassToolbar) above the page
+   content. Ancestors are links separated by a decorative slash; the last item is the current page. */
+.ib-glass-toolbar {
+  display: block;
   margin: 0 0 16px;
+}
+
+.ib-glass-toolbar__content {
+  display: block;
   padding: 4px 12px;
-  background: var(--ib-surface);
-  -webkit-backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
-  backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
-  border: 1px solid var(--ib-border);
-  border-radius: 8px;
 }
 
 .ib-breadcrumbs__list {
@@ -23,11 +23,11 @@
 .ib-breadcrumbs__item + .ib-breadcrumbs__item::before {
   content: "/";
   padding: 0 8px;
-  color: var(--ib-muted);
+  color: var(--lq-text-dim);
 }
 
 .ib-breadcrumbs__item [aria-current="page"] {
-  color: var(--ib-text);
+  color: var(--lq-text);
   font-weight: 700;
 }
 
@@ -37,7 +37,7 @@
   min-height: 44px;
   padding: 0 4px;
   border-radius: 4px;
-  color: var(--ib-primary);
+  color: var(--lq-accent);
   text-decoration: underline;
 }
 

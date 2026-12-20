@@ -8,6 +8,7 @@ import {
 } from "@invoice-builder/nextjs-customer/views";
 import { useActionState } from "react";
 import type { SendInvoiceEmailState } from "./actions";
+import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 
 interface SendInvoiceEmailProps {
   action: (state: SendInvoiceEmailState, formData: FormData) => Promise<SendInvoiceEmailState>;
@@ -51,9 +52,9 @@ export function SendInvoiceEmail({ action, contacts, billingEmail }: Readonly<Se
             {state.sent.cc.length > 0 ? `, CC ${state.sent.cc.join(", ")}` : ""}
           </output>
         ) : null}
-        <button type="submit" disabled={pending}>
+        <GlassButton type="submit" disabled={pending}>
           Send invoice email
-        </button>
+        </GlassButton>
       </form>
     </section>
   );

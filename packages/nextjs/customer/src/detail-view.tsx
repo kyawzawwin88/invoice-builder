@@ -1,4 +1,5 @@
 import {
+  GlassButton,
   GlassTabs,
   type GlassTabItem,
 } from "@invoice-builder/nextjs-app-shell";
@@ -137,22 +138,22 @@ export function CustomerDetail({
       <div>
         {archived ? (
           <form action={unarchiveAction}>
-            <button type="submit" aria-label="Unarchive customer">
+            <GlassButton type="submit" aria-label="Unarchive customer">
               Unarchive
-            </button>
+            </GlassButton>
           </form>
         ) : (
           <form action={archiveAction}>
-            <button type="submit" aria-label="Archive customer">
+            <GlassButton type="submit" aria-label="Archive customer">
               Archive
-            </button>
+            </GlassButton>
           </form>
         )}
         {deleteAction ? (
           <form action={deleteAction}>
-            <button type="submit" aria-label="Delete customer">
+            <GlassButton type="submit" aria-label="Delete customer">
               Delete
-            </button>
+            </GlassButton>
           </form>
         ) : null}
       </div>

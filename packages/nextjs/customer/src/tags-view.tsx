@@ -1,6 +1,7 @@
 import type { TextFormState } from "./actions";
 import { hasTag } from "./notes-tags";
 import { TextForm } from "./text-form";
+import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 
 interface TagsSectionProps {
   tags: readonly string[];
@@ -37,9 +38,9 @@ export function TagsSection({
                 {tag}
               </a>
               <form action={removeAction.bind(null, tag)}>
-                <button type="submit" aria-label={`Remove tag ${tag}`}>
+                <GlassButton type="submit" aria-label={`Remove tag ${tag}`}>
                   Remove
-                </button>
+                </GlassButton>
               </form>
             </li>
           ))}
