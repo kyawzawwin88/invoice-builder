@@ -47,3 +47,5 @@ Follow `DESIGN.md` for UI design. Use its color, typography, spacing, app shell,
 - Pass linting.
 - Achieve 100% unit test coverage.
 - Pass ArchUnitTS architecture checks.
+- Keep every function to 60 lines of code or fewer.
+- Keep every file to 300 lines or fewer.
