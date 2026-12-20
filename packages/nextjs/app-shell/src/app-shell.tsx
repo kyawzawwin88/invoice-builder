@@ -26,35 +26,34 @@ export function AppShell({
       <a className="ib-skip-link" href="#main">
         Skip to main content
       </a>
-      <header className="ib-header">
-        <GlassSurface
-          className="ib-header-glass"
-          contentClassName="ib-header-inner"
-        >
-          <span className="ib-brand">Invoice Builder</span>
-          {hideAppNav ? null : selectApp ? (
-            <AppSwitcher appId={appId} action={selectApp} />
-          ) : (
-            <nav aria-label="Invoice Builder apps">
-              <ul className="ib-nav-list">
-                {APP_LIST.map((app) => (
-                  <li key={app.id}>
-                    <a
-                      className="ib-nav-link"
-                      href={app.url}
-                      aria-current={app.id === appId ? "page" : undefined}
-                    >
-                      {app.name}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
-        </GlassSurface>
-      </header>
-      <div className={sideNav ? "ib-body ib-body--with-nav" : "ib-body"}>
-        {sideNav}
+      <div className="ib-body">
+        <div className="ib-nav">
+          <GlassSurface className="ib-nav-glass" contentClassName="ib-nav-inner">
+            <div className="ib-nav-top">
+              <span className="ib-brand">Invoice Builder</span>
+              {hideAppNav ? null : selectApp ? (
+                <AppSwitcher appId={appId} action={selectApp} />
+              ) : (
+                <nav aria-label="Invoice Builder apps">
+                  <ul className="ib-nav-list">
+                    {APP_LIST.map((app) => (
+                      <li key={app.id}>
+                        <a
+                          className="ib-nav-link"
+                          href={app.url}
+                          aria-current={app.id === appId ? "page" : undefined}
+                        >
+                          {app.name}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              )}
+            </div>
+            {sideNav}
+          </GlassSurface>
+        </div>
         <main id="main" className="ib-main">
           {children}
         </main>

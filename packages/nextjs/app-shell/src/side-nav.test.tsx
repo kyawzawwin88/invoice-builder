@@ -42,7 +42,7 @@ describe("SideNav", () => {
 });
 
 describe("AppShell side navigation slot", () => {
-  it("renders the slot beside main when given", () => {
+  it("renders the slot in the nav column beside main when given", () => {
     render(
       <AppShell appId="freelancers" sideNav={<SideNav signOut={vi.fn()} />}>
         content
@@ -50,8 +50,9 @@ describe("AppShell side navigation slot", () => {
     );
     expect(screen.getByRole("navigation", { name: "Workspace" })).toBeTruthy();
     expect(
-      screen.getByRole("navigation", { name: "Workspace" }).parentElement?.className,
-    ).toContain("ib-body--with-nav");
+      screen.getByRole("navigation", { name: "Workspace" }).closest(".ib-nav")?.parentElement
+        ?.className,
+    ).toBe("ib-body");
   });
 
   it("renders no workspace navigation without the slot", () => {

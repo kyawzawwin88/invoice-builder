@@ -2,6 +2,12 @@ import { render, screen, within } from "@testing-library/react";
 import { AppShell } from "./app-shell";
 import { APP_LIST } from "./catalog";
 
+const navTop = () => {
+  const top = document.querySelector(".ib-nav .ib-nav-top");
+  if (!top) throw new Error("nav top section missing");
+  return top as HTMLElement;
+};
+
 describe("AppShell", () => {
   it("renders a named nav landmark linking every app", () => {
     render(<AppShell appId="freelancers">content</AppShell>);
@@ -50,7 +56,48 @@ describe("AppShell", () => {
     );
     expect(screen.getByText("Invoice Builder")).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Invoice Builder apps" })).toBeNull();
-    expect(within(screen.getByRole("banner")).queryByRole("link")).toBeNull();
+    expect(within(navTop()).queryByRole("link")).toBeNull();
     expect(screen.queryByText("Freelancers", { selector: "summary" })).toBeNull();
+  });
+});
+
+describe("AppShell admin layout (issue #78)", () => {
+  it("has no header element: the banner landmark is gone", () => {
+    const { container } = render(<AppShell appId="freelancers">content</AppShell>);
+    expect(container.querySelector("header")).toBeNull();
+    expect(screen.queryByRole("banner")).toBeNull();
+  });
+
+  it("renders the brand and app navigation in the nav top section", () => {
+    render(<AppShell appId="freelancers">content</AppShell>);
+    const top = navTop();
+    expect(within(top).getByText("Invoice Builder")).toBeTruthy();
+    expect(within(top).getByRole("navigation", { name: "Invoice Builder apps" })).toBeTruthy();
+  });
+
+  it("keeps the app switcher reachable in the nav top section", () => {
+    render(
+      <AppShell appId="freelancers" selectApp={async () => {}}>
+        content
+      </AppShell>,
+    );
+    expect(within(navTop()).getByText("Freelancers", { selector: "summary" })).toBeTruthy();
+  });
+
+  it("makes the nav a column of the body beside main, with the side nav below the top section", () => {
+    render(
+      <AppShell appId="freelancers" sideNav={<nav aria-label="Workspace">items</nav>}>
+        content
+      </AppShell>,
+    );
+    const nav = navTop().closest(".ib-nav") as HTMLElement;
+    const body = nav.closest(".ib-body") as HTMLElement;
+    expect(body.contains(screen.getByRole("main"))).toBe(true);
+    expect(nav.contains(screen.getByRole("main"))).toBe(false);
+    expect(nav.contains(screen.getByRole("navigation", { name: "Workspace" }))).toBe(true);
+    expect(
+      navTop().compareDocumentPosition(screen.getByRole("navigation", { name: "Workspace" })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
