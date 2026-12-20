@@ -46,7 +46,7 @@ describe("AppShell", () => {
       </AppShell>,
     );
     expect(screen.queryByRole("navigation", { name: "Invoice Builder apps" })).toBeNull();
-    expect(screen.getByText("Freelancers", { selector: "summary" })).toBeTruthy();
+    expect((screen.getByRole("combobox", { name: "Switch app" }) as HTMLInputElement).value).toBe("Freelancers");
   });
 
   it("omits all header app navigation when hideAppNav is set", () => {
@@ -58,7 +58,7 @@ describe("AppShell", () => {
     expect(screen.getByText("Invoice Builder")).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Invoice Builder apps" })).toBeNull();
     expect(within(navTop()).queryByRole("link")).toBeNull();
-    expect(screen.queryByText("Freelancers", { selector: "summary" })).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
   });
 });
 
@@ -101,7 +101,7 @@ describe("AppShell admin layout (issue #78)", () => {
         content
       </AppShell>,
     );
-    expect(within(navTop()).getByText("Freelancers", { selector: "summary" })).toBeTruthy();
+    expect(within(navTop()).getByRole("combobox", { name: "Switch app" })).toBeTruthy();
   });
 
   it("makes the nav a column of the body beside main, with the side nav below the top section", () => {

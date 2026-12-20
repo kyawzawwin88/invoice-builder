@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AppSwitcher } from "./app-picker";
+import { AppSwitcher } from "./app-switcher";
 import { GlassSurface } from "./glass-surface";
 import { APP_LIST, type AppId } from "./catalog";
 import { THEME_SCRIPT } from "./theme";
