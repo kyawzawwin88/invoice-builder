@@ -199,8 +199,14 @@ describe("sortable header on narrow screens", () => {
 
   it("keeps the header row visible as a sort bar instead of clipping the whole thead", () => {
     expect(rule(".ib-table thead", narrow)).toBe("");
-    expect(rule(".ib-table thead tr", narrow)).toContain("display: flex");
-    expect(narrow).toContain('content: "Sort by"');
+    expect(rule(".ib-table thead tr:has(.ib-th-sort)", narrow)).toContain("display: flex");
+    expect(rule(".ib-table thead tr:has(.ib-th-sort)::before", narrow)).toContain('content: "Sort by"');
+    expect(rule(".ib-table thead tr", narrow)).toBe("");
+    expect(rule(".ib-table thead tr::before", narrow)).toBe("");
+  });
+
+  it("keeps the thead of a table without sort links clipped", () => {
+    expect(rule(".ib-table thead:not(:has(.ib-th-sort))", narrow)).toContain("clip-path: inset(50%)");
   });
 
   it("clips only the headers that have no sort link", () => {

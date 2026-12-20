@@ -105,9 +105,18 @@
 }
 
 @media (max-width: 640px) {
-  /* The header row stays visible as a wrapping "Sort by" bar so every sort link keeps a visible,
-     focusable target. Headers without a sort link are clipped away, as they label nothing here. */
-  .ib-table thead tr {
+  /* A header row with sort links stays visible as a wrapping "Sort by" bar so every sort link keeps
+     a visible, focusable target; its headers without a sort link are clipped away. A table with no
+     sort links keeps its whole thead clipped, as its headers label nothing here. */
+  .ib-table thead:not(:has(.ib-th-sort)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ib-table thead tr:has(.ib-th-sort) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -115,7 +124,7 @@
     padding: 0 16px;
   }
 
-  .ib-table thead tr::before {
+  .ib-table thead tr:has(.ib-th-sort)::before {
     content: "Sort by";
     color: var(--ib-muted);
   }
