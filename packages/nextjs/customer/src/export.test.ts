@@ -8,6 +8,7 @@ const row = (overrides: Partial<CustomerRow> = {}): CustomerRow => ({
   currency: "SGD",
   outstanding: 0,
   lastInvoiceAt: null,
+  latePayer: false,
   ...overrides,
 });
 
