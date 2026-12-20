@@ -139,3 +139,10 @@ describe("liquid glass tokens (issue #71)", () => {
     expect(css).toContain("backdrop-filter: blur(24px) saturate(1.4)");
   });
 });
+
+describe("list table styles", () => {
+  it("bounds the container with a visible border and compact rows", () => {
+    expect(css).toMatch(/\.ib-list-table \{[^}]*border: 1px solid var\(--ib-control-border\)/);
+    expect(css).toContain(".ib-list-table .ib-table td");
+  });
+});

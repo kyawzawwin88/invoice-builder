@@ -42,6 +42,14 @@ Use a 4 px spacing base, with 8 px between related controls, 16 px within compac
 - Use one primary action per step. Choose precise labels such as **Save draft**, **Send invoice**, or **Mark as paid**. Place errors beside the relevant field, keep entered values available after validation errors, and explain how to recover.
 - Keep printed and exported invoices legible in grayscale. Give the invoice number, due date, currency, amount due, and payment details clear visual hierarchy.
 
+## List tables
+
+- Render a list as one compact boxed unit with the shared `ListTable` from `@invoice-builder/nextjs-app-shell`. Title, actions, search or filter, and the data table all sit inside one bounded `--lq-*` glass container: a 1 px `--lq-rim-hi` border (`--ib-control-border`), a 12 px radius, and the frosted surface. Do not scatter these pieces over the page.
+- Order inside the box: a header row with the title at the start and the actions at the end; a toolbar row with the labelled search and filters, sort links, and secondary toggles; then the table or its empty state. Separate rows with 1 px `--ib-border` hairlines. The box has one `h1`.
+- Use compact row density: 8 px vertical and 16 px horizontal cell padding, no border under the last row, and a muted bold header row. Keep `th scope`, a visually hidden caption, and `aria-sort` on sorted columns.
+- Below 640 px, stack each row as a labelled card (`data-label`) inside the same box. Header and toolbar rows wrap, and actions wrap under the title.
+- Accessibility: the container is a labelled region named by its title. Every search field keeps a visible label, every control keeps a visible focus ring, and action links meet the 3:1 boundary and 4.5:1 text contrast rules.
+
 ## Workflow emphasis by app
 
 | App | What to make prominent |

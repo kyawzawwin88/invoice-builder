@@ -147,6 +147,65 @@ a:focus-visible {
   color: var(--ib-muted);
 }
 
+/* List table (DESIGN.md): title, actions, search and table sit in one bounded glass container. */
+.ib-list-table {
+  overflow: hidden;
+  background: var(--ib-surface);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid var(--ib-control-border);
+  border-radius: 12px;
+}
+
+.ib-list-table__head,
+.ib-list-table__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ib-border);
+}
+
+.ib-list-table__head h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.ib-list-table__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-left: auto;
+}
+
+.ib-list-table .ib-search {
+  margin: 0;
+}
+
+.ib-list-table .ib-sort {
+  margin: 0;
+}
+
+.ib-list-table .ib-table,
+.ib-list-table .ib-empty {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.ib-list-table .ib-table th,
+.ib-list-table .ib-table td {
+  padding: 8px 16px;
+}
+
+.ib-list-table .ib-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
 /* Customer list: a table on wide screens, labeled cards on narrow ones. */
 .ib-visually-hidden {
   position: absolute;

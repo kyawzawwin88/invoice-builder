@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { ListTable } from "@invoice-builder/nextjs-app-shell";
 import {
   formatAmount,
   formatDate,
@@ -22,6 +24,8 @@ interface CustomerListProps {
   query: ListQuery;
   /** Every tag in use, offered in the tag filter. */
   tags?: readonly string[];
+  /** Action links shown beside the title, composed by the route. */
+  actions?: ReactNode;
 }
 
 function ariaSort(query: ListQuery, key: SortKey) {
@@ -74,54 +78,63 @@ function ArchivedToggle({ query }: Readonly<{ query: ListQuery }>) {
 }
 
 /** Presentational customer list: it renders what the route composed and holds no rules. */
-export function CustomerList({ rows, total, archivedCount, query, tags = [] }: Readonly<CustomerListProps>) {
+export function CustomerList({ rows, total, archivedCount, query, tags = [], actions }: Readonly<CustomerListProps>) {
   const toggle = archivedCount > 0 || query.archived ? <ArchivedToggle query={query} /> : null;
   if (total === 0) {
     return (
-      <section className="ib-empty">
-        <h2>No customers yet</h2>
-        <p>Add a customer to start building invoices for them.</p>
-        <p>
-          <a href="/customers/new">Add your first customer</a>
-        </p>
-        {toggle}
-      </section>
+      <ListTable title="Customers" actions={actions}>
+        <section className="ib-empty">
+          <h2>No customers yet</h2>
+          <p>Add a customer to start building invoices for them.</p>
+          <p>
+            <a href="/customers/new">Add your first customer</a>
+          </p>
+          {toggle}
+        </section>
+      </ListTable>
     );
   }
   return (
-    <>
-      <form action="/customers" method="get" role="search" className="ib-search">
-        <label htmlFor="q">Search customers</label>
-        <input
-          id="q"
-          name="q"
-          type="search"
-          defaultValue={query.q}
-          placeholder="Name or email"
-          autoComplete="off"
-        />
-        <label htmlFor="tag">Tag</label>
-        <input
-          id="tag"
-          name="tag"
-          type="search"
-          list="tag-options"
-          defaultValue={query.tag}
-          placeholder="Any tag"
-          autoComplete="off"
-        />
-        <datalist id="tag-options">
-          {tags.map((tag) => (
-            <option key={tag} value={tag} />
-          ))}
-        </datalist>
-        <input type="hidden" name="sort" value={query.sort} />
-        <input type="hidden" name="dir" value={query.dir} />
-        {query.archived ? <input type="hidden" name="archived" value="1" /> : null}
-        <button type="submit">Search</button>
-      </form>
-      <SortLinks query={query} />
-      {toggle}
+    <ListTable
+      title="Customers"
+      actions={actions}
+      toolbar={
+        <>
+            <form action="/customers" method="get" role="search" className="ib-search">
+              <label htmlFor="q">Search customers</label>
+              <input
+                id="q"
+                name="q"
+                type="search"
+                defaultValue={query.q}
+                placeholder="Name or email"
+                autoComplete="off"
+              />
+              <label htmlFor="tag">Tag</label>
+              <input
+                id="tag"
+                name="tag"
+                type="search"
+                list="tag-options"
+                defaultValue={query.tag}
+                placeholder="Any tag"
+                autoComplete="off"
+              />
+              <datalist id="tag-options">
+                {tags.map((tag) => (
+                  <option key={tag} value={tag} />
+                ))}
+              </datalist>
+              <input type="hidden" name="sort" value={query.sort} />
+              <input type="hidden" name="dir" value={query.dir} />
+              {query.archived ? <input type="hidden" name="archived" value="1" /> : null}
+              <button type="submit">Search</button>
+            </form>
+          <SortLinks query={query} />
+          {toggle}
+        </>
+      }
+    >
       {rows.length === 0 ? (
         <section className="ib-empty">
           <h2>No customers match your search</h2>
@@ -180,6 +193,6 @@ export function CustomerList({ rows, total, archivedCount, query, tags = [] }: R
           </tbody>
         </table>
       )}
-    </>
+    </ListTable>
   );
 }
