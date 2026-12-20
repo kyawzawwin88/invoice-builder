@@ -73,8 +73,9 @@ describe("liquid glass surfaces (issue #124)", () => {
   });
 
   it("shapes primary buttons as accent pills with a light top edge", () => {
-    expect(rule(".ib-search button")).toContain("border-radius: 999px");
-    expect(rule(".ib-search button")).toContain("box-shadow: var(--ib-primary-edge)");
+    const primary = rule(".ib-main :is(form, .ib-form-fields) .ib-glass-button__control");
+    expect(primary).toContain("border-radius: 999px");
+    expect(primary).toContain("box-shadow: var(--ib-primary-edge)");
     expect(css).toContain("--ib-primary-edge: inset 0 1px 0 rgba(255, 255, 255, 0.55)");
   });
 

@@ -17,9 +17,14 @@ export function ActionToolbar({ label, children }: Readonly<ActionToolbarProps>)
   );
 }
 
+export type ToolbarLinkProps = ComponentProps<typeof Toolbar.Link> & {
+  /** The list's one primary action: filled with the accent. */
+  primary?: boolean;
+};
+
 /** One action link inside an `ActionToolbar`. Pass `render={<Link href="…" />}` for a router link. */
-export function ToolbarLink(props: Readonly<ComponentProps<typeof Toolbar.Link>>) {
-  return <Toolbar.Link className="ib-action-toolbar__link" {...props} />;
+export function ToolbarLink({ primary, ...props }: Readonly<ToolbarLinkProps>) {
+  return <Toolbar.Link className="ib-action-toolbar__link" data-primary={primary ? "true" : undefined} {...props} />;
 }
 
 /** One action button inside an `ActionToolbar`, for an action that runs here instead of opening a page. */

@@ -39,6 +39,19 @@ describe("workspace customer list page", () => {
     expect(mocks.latePayerIds).toHaveBeenCalledTimes(1);
     expect(mocks.latePayerIds).toHaveBeenCalledWith("u1");
     expect(screen.getAllByText("Late payer")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Late payers (1)" })).toBeTruthy();
+  });
+
+  it("shows only late payers when the URL asks for them", async () => {
+    mocks.listSummaries.mockResolvedValue([
+      { id: "1", name: "Acme", billingEmail: "a@acme.test", currency: "USD" },
+      { id: "2", name: "Beta", billingEmail: "b@beta.test", currency: "EUR" },
+    ]);
+    mocks.lastInvoiceDates.mockResolvedValue(new Map());
+    mocks.latePayerIds.mockResolvedValue(new Set(["2"]));
+    render((await pages.CustomersPage({ searchParams: Promise.resolve({ late: "1" }) })) as ReactNode);
+    expect(screen.getAllByRole("rowheader")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Beta" })).toBeTruthy();
   });
 
   it("shows the empty state when the user has no customers", async () => {

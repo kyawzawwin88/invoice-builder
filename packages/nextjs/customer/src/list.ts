@@ -13,6 +13,8 @@ export interface ListQuery {
   archived: boolean;
   /** Only customers with this tag, ignoring case; empty means no tag filter. */
   tag?: string;
+  /** Only customers flagged as late payers. */
+  late?: boolean;
 }
 
 export const MAX_SEARCH_LENGTH = 100;
@@ -57,6 +59,7 @@ export function parseListQuery(params: Readonly<Record<string, Param>>): ListQue
     dir: first(params.dir) === "desc" ? "desc" : "asc",
     archived: first(params.archived) === "1",
     tag: (first(params.tag) ?? "").trim().slice(0, MAX_TAG_LENGTH),
+    late: first(params.late) === "1",
   };
 }
 
@@ -122,6 +125,25 @@ export function filterByTag<T extends { tags?: readonly string[] }>(rows: readon
   return tag ? rows.filter((row) => hasTag(row.tags, tag)) : [...rows];
 }
 
+/** How many of the customers the query makes visible are late payers, before any search. */
+export function countLatePayers(
+  customers: readonly CustomerSummary[],
+  query: ListQuery,
+  latePayers: ReadonlySet<string>,
+): number {
+  return toRows(visibleCustomers(customers, query), new Map(), latePayers).filter((row) => row.latePayer).length;
+}
+
+/** Whether a search, tag or late payer filter narrows the list. */
+export function isFiltered(query: ListQuery): boolean {
+  return Boolean(query.q || query.tag || query.late);
+}
+
+/** The same view with no search, tag or late payer filter; sort and archived stay. */
+export function clearFilters(query: ListQuery): ListQuery {
+  return { ...query, q: "", tag: "", late: false };
+}
+
 export function buildCustomerList(
   customers: readonly CustomerSummary[],
   lastInvoices: ReadonlyMap<string, Date>,
@@ -130,11 +152,13 @@ export function buildCustomerList(
 ): CustomerRow[] {
   const visible = visibleCustomers(customers, query);
   const searched = searchRows(toRows(filterByTag(visible, query.tag), lastInvoices, latePayers), query.q);
-  return sortRows(searched, query.sort, query.dir);
+  const matching = query.late ? searched.filter((row) => row.latePayer) : searched;
+  return sortRows(matching, query.sort, query.dir);
 }
 
+/** The currency code, not its symbol: one list mixes currencies, and `$` alone is ambiguous (DESIGN.md). */
 export function formatAmount(amount: number, currency: string): string {
-  return new Intl.NumberFormat("en", { style: "currency", currency }).format(amount);
+  return new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: "code" }).format(amount);
 }
 
 export function formatDate(date: Date): string {
@@ -154,6 +178,9 @@ export function listHref(query: ListQuery): string {
   }
   if (query.tag) {
     params.set("tag", query.tag);
+  }
+  if (query.late) {
+    params.set("late", "1");
   }
   return `/customers?${params.toString()}`;
 }

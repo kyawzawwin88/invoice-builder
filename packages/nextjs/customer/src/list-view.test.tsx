@@ -52,7 +52,7 @@ describe("CustomerList", () => {
     expect(cells.map((cell) => cell.textContent?.replaceAll("\u00a0", " "))).toEqual(["a@alpha.test", "SGD 0.00", "Mar 1, 2026"]);
     expect(screen.getByRole("link", { name: "Alpha Co" }).getAttribute("href")).toBe("/customers/a1");
     expect(within(screen.getByRole("row", { name: /Bravo/ })).getByText("No invoices")).toBeTruthy();
-    expect(within(screen.getByRole("row", { name: /Bravo/ })).getByText("$0.00")).toBeTruthy();
+    expect(within(screen.getByRole("row", { name: /Bravo/ })).getByText(/^USD\s0\.00$/)).toBeTruthy();
   });
 
   it("flags only the late payers", () => {

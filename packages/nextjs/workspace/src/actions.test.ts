@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   customerRecords: vi.fn(),
   listSummaries: vi.fn(),
   lastInvoiceDates: vi.fn(),
+  latePayerIds: vi.fn(),
   startExport: vi.fn(),
 }));
 vi.mock("next/headers", () => ({ headers: mocks.headers }));
@@ -58,6 +59,7 @@ vi.mock("./services", () => ({
     getInvoiceService: async () => ({
       hasInvoicesForCustomer: mocks.hasInvoicesForCustomer,
       lastInvoiceDates: mocks.lastInvoiceDates,
+      latePayerIds: mocks.latePayerIds,
       get: mocks.getInvoice,
     }),
     getNotifier: () => ({ send: mocks.send }),
@@ -119,6 +121,7 @@ describe("startCustomerExport", () => {
   beforeEach(() => {
     mocks.listSummaries.mockResolvedValue(customers);
     mocks.lastInvoiceDates.mockResolvedValue(new Map());
+    mocks.latePayerIds.mockResolvedValue(new Set(["2"]));
     mocks.startExport.mockResolvedValue({ ok: true, jobId: "j1" });
   });
 
@@ -141,6 +144,8 @@ describe("startCustomerExport", () => {
     expect(await names("tag=VIP")).toEqual(["Bravo"]);
     expect(await names("tag=vip&archived=1")).toEqual(["Bravo", "Old"]);
     expect(await names("q=alp")).toEqual(["Alpha"]);
+    expect(await names("late=1")).toEqual(["Alpha"]);
+    expect(mocks.latePayerIds).toHaveBeenCalledWith("u1");
     expect(await names("sort=name&dir=desc")).toEqual(["Bravo", "Alpha", "=EVIL()"]);
   });
 

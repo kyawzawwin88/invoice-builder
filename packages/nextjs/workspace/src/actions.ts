@@ -33,11 +33,12 @@ function createCustomerExport(auth: ReturnType<typeof createAuth>, services: Wor
   return async function startCustomerExport(search: string): Promise<StartResult> {
     const user = await auth.requireSession();
     const query = parseListQuery(Object.fromEntries(new URLSearchParams(search)));
-    const [customers, lastInvoices] = await Promise.all([
+    const [customers, lastInvoices, latePayers] = await Promise.all([
       services.getCustomerService().then((service) => service.listSummaries(user.userId)),
       services.getInvoiceService().then((service) => service.lastInvoiceDates(user.userId)),
+      services.getInvoiceService().then((service) => service.latePayerIds(user.userId)),
     ]);
-    const list = buildCustomerList(customers, lastInvoices, query);
+    const list = buildCustomerList(customers, lastInvoices, query, latePayers);
     return (await services.getCsvJobService()).startExport(user.userId, exportCustomers(list));
   };
 }

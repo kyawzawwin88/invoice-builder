@@ -1,0 +1,104 @@
+/* List controls and cells (DESIGN.md, list tables): search, one-click filters, the result summary,
+   tags and amounts. Imported last so they win over the form field defaults. */
+.ib-list-table .ib-search {
+  flex: 1 1 320px;
+  max-width: 560px;
+}
+
+.ib-list-table .ib-search .ib-glass-field {
+  flex: 1 1 180px;
+  width: auto;
+}
+
+/* Searching is secondary here: the one filled button is the list's primary action. */
+.ib-main .ib-list-table .ib-search .ib-glass-button__control {
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--lq-text);
+}
+
+.ib-main .ib-list-table .ib-search .ib-glass-button__control:hover:not(:disabled) {
+  background: var(--lq-highlight);
+}
+
+.ib-list-table__toolbar {
+  align-items: end;
+}
+
+.ib-list-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ib-list-filters .ib-glass-button {
+  width: auto;
+}
+
+.ib-list-table .ib-empty .ib-list-filters {
+  margin-top: 16px;
+}
+
+.ib-list-table .ib-list-summary {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--lq-rim-lo);
+  color: var(--lq-text-dim);
+}
+
+.ib-list-table :is(.ib-table tbody, .ib-empty p, .ib-list-summary) a {
+  color: var(--lq-accent);
+}
+
+.ib-list-table .ib-table td a:not(:hover) {
+  text-decoration: none;
+}
+
+.ib-name-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.ib-list-table .ib-table .ib-name-cell .ib-tag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--lq-tint-deep);
+  color: var(--lq-text-dim);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.ib-list-table .ib-table .ib-name-cell .ib-tag:hover {
+  background: var(--lq-highlight);
+  color: var(--lq-text);
+}
+
+.ib-action-toolbar__link[data-primary="true"] {
+  border-radius: 999px;
+  background: var(--lq-accent);
+  color: var(--ib-on-primary);
+}
+
+.ib-action-toolbar__link[data-primary="true"]:hover {
+  background: var(--ib-primary-hover);
+  color: var(--ib-on-primary);
+}
+
+/* Amounts line up on the right in the table; stacked cards keep them beside their label. */
+@media (min-width: 641px) {
+  .ib-list-table .ib-table .ib-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .ib-list-table .ib-num .ib-th-sort {
+    justify-content: flex-end;
+  }
+
+  .ib-list-table .ib-num .ib-th-sort__icon {
+    margin-inline-start: 0;
+  }
+}

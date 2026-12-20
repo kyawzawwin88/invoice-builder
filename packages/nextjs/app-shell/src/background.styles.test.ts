@@ -76,7 +76,7 @@ describe("glassmorphism surfaces (issue #118)", () => {
   });
 
   it("fills form inputs and the search field with the translucent surface", () => {
-    expect(rule(".ib-search input[type=\"search\"]")).toContain("background: var(--ib-input-fill)");
+    expect(rule(".ib-main :is(form, .ib-form-fields) .ib-glass-field")).toContain("background: var(--ib-input-fill)");
     expect(css).toMatch(/:is\(input, select, textarea\) \{[^}]*background: var\(--ib-input-fill\)/);
   });
 
