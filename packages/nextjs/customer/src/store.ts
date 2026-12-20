@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { ObjectId, type Db } from "mongodb";
 import type { Contact } from "./contacts";
 import type { Note } from "./notes-tags";
@@ -22,9 +23,24 @@ type NewCustomerDoc = Omit<CustomerDoc, "_id">;
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 
+const DUPLICATE_KEY = 11000;
+
+/** How a workspace lock behaves; tests shorten it. */
+export interface LockOptions {
+  /** A lock whose holder died is taken over after this long. Must outlast any one locked section. */
+  leaseMs: number;
+  /** How long to wait for a busy lock before giving up with an error. */
+  waitMs: number;
+  /** Pause between attempts on a busy lock. */
+  retryMs: number;
+}
+
+const DEFAULT_LOCK: LockOptions = { leaseMs: 10_000, waitMs: 5_000, retryMs: 10 };
+
 /** Every read and write is scoped to the owner, so another user's customer looks missing. */
-export function createCustomerStore(db: Db) {
+export function createCustomerStore(db: Db, lock: LockOptions = DEFAULT_LOCK) {
   const customers = db.collection<NewCustomerDoc>("customers");
+  const locks = db.collection<{ _id: string; token: string; until: Date }>("customer_workspace_locks");
   const workspaces = db.collection<{ ownerId: string; plan: string }>("workspaces");
 
   async function setGuarded(
@@ -41,7 +57,48 @@ export function createCustomerStore(db: Db) {
     return result.matchedCount === 1;
   }
 
+  /** True when this caller now holds the owner's lock: it was free, or its lease had run out. */
+  async function tryLock(ownerId: string, token: string): Promise<boolean> {
+    const until = new Date(Date.now() + lock.leaseMs);
+    try {
+      await locks.insertOne({ _id: ownerId, token, until });
+      return true;
+    } catch (error) {
+      if ((error as { code?: number }).code !== DUPLICATE_KEY) {
+        throw error;
+      }
+    }
+    const taken = await locks.updateOne(
+      { _id: ownerId, until: { $lt: new Date() } },
+      { $set: { token, until } },
+    );
+    return taken.matchedCount === 1;
+  }
+
   return {
+    /**
+     * Runs `section` as the only locked section for this workspace at a time, so a capacity
+     * decision and the write that uses it cannot interleave with another request's. The lock is
+     * one document keyed by owner (`_id` is unique, so inserting it is the atomic acquire); it
+     * works on a standalone MongoDB, which has no transactions. It is released when `section`
+     * settles, and a crashed holder's lock expires after `leaseMs`.
+     */
+    async withWorkspaceLock<T>(ownerId: string, section: () => Promise<T>): Promise<T> {
+      const token = randomUUID();
+      const deadline = Date.now() + lock.waitMs;
+      while (!(await tryLock(ownerId, token))) {
+        if (Date.now() >= deadline) {
+          throw new Error("Timed out waiting for the workspace lock");
+        }
+        await new Promise((resolve) => setTimeout(resolve, lock.retryMs));
+      }
+      try {
+        return await section();
+      } finally {
+        await locks.deleteOne({ _id: ownerId, token });
+      }
+    },
+
     async insert(doc: NewCustomerDoc): Promise<string> {
       const { insertedId } = await customers.insertOne(doc);
       return insertedId.toHexString();
@@ -54,11 +111,6 @@ export function createCustomerStore(db: Db) {
     /** Customers that are not archived: the ones a plan limit counts. */
     countActive(ownerId: string): Promise<number> {
       return customers.countDocuments({ ownerId, archivedAt: { $exists: false } });
-    },
-
-    /** Undoes `insertMany` when a re-count shows the plan limit was passed. */
-    async deleteManyOwned(ids: ObjectId[], ownerId: string): Promise<void> {
-      await customers.deleteMany({ _id: { $in: ids }, ownerId });
     },
 
     /** The workspace's plan id; undefined when none was stored, which reads as the default plan. */

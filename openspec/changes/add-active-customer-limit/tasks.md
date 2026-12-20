@@ -8,7 +8,7 @@
 - [x] 2.1 Count only non-archived customers
 - [x] 2.2 Reject create, inline create and CSV import rows past the limit with a typed limit result
 - [x] 2.3 Reject unarchive past the limit
-- [x] 2.4 Re-count after the write and roll back on overshoot
+- [x] 2.4 Count, decide and write inside a per-workspace lock in the store, with no compensation path
 - [x] 2.5 Leave list, view, edit and archive unaffected
 
 ## 3. UI

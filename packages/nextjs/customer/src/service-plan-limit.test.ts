@@ -100,7 +100,7 @@ describe("active customer limit on create", () => {
   });
 
   it("uses the default plan when none is stored or the stored one is unknown", async () => {
-    for (const plan of [undefined, "retired-plan"]) {
+    for (const plan of [undefined, "retired-plan", "constructor", "toString", "__proto__"]) {
       const { ownerId, service, add } = await workspace(plan);
       await add("One");
       expect(await service.create(ownerId, person("Two"))).toMatchObject({
@@ -125,26 +125,33 @@ describe("active customer limit on create", () => {
     expect((await service.create(ownerId, person("One"), true)).ok).toBe(false);
   });
 
-  it("rolls back and rejects when a concurrent write passed the limit", async () => {
-    const { ownerId, service, store, sneak } = await workspace("tiny");
-    let injected = false;
-    const racing = createCustomerService(
+  it("lets exactly the remaining capacity through when creates race at the limit", async () => {
+    const { ownerId, service, add } = await workspace("small");
+    await add("Existing");
+    const results = await Promise.all(["A", "B", "C", "D", "E", "F"].map((n) => service.create(ownerId, person(n))));
+    expect(results.filter((r) => r.ok)).toHaveLength(2);
+    expect(results.filter((r) => !r.ok && "limitReached" in r)).toHaveLength(4);
+    expect(await service.listSummaries(ownerId)).toHaveLength(3);
+  });
+
+  it("commits nothing over the limit when the insert fails, and frees the workspace", async () => {
+    const { ownerId, service, store, add } = await workspace("tiny");
+    await add("One");
+    const failing = createCustomerService(
       {
         ...store,
-        insert: async (doc) => {
-          if (!injected) {
-            injected = true;
-            await sneak("Sneaky");
-            await sneak("Other");
-          }
-          return store.insert(doc);
+        withWorkspaceLock: store.withWorkspaceLock,
+        insert: async () => {
+          throw new Error("insert failed");
         },
       },
       undefined,
       plans,
     );
-    expect(await racing.create(ownerId, person("Racer"))).toMatchObject({ ok: false, limitReached: { limit: 2 } });
-    expect((await service.listSummaries(ownerId)).map((c) => c.name)).not.toContain("Racer");
+    await expect(failing.create(ownerId, person("Two"))).rejects.toThrow("insert failed");
+    expect(await service.listSummaries(ownerId)).toHaveLength(1);
+    expect((await service.create(ownerId, person("Two"))).ok).toBe(true);
+    expect((await service.create(ownerId, person("Three"))).ok).toBe(false);
   });
 });
 
@@ -200,27 +207,26 @@ describe("active customer limit on unarchive", () => {
     }
   });
 
-  it("restores the archive state when a concurrent write passed the limit", async () => {
+  it("lets exactly the remaining capacity through when unarchives race at the limit", async () => {
     const ws = await workspace("tiny");
-    const archived = await ws.add("Retired");
-    await ws.service.archive(ws.ownerId, archived);
-    await ws.add("One");
-    const racing = createCustomerService(
-      {
-        ...ws.store,
-        setArchivedOwned: async (...args) => {
-          const done = await ws.store.setArchivedOwned(...args);
-          if (args[2] === null) {
-            await ws.sneak("Interloper");
-          }
-          return done;
-        },
-      },
-      undefined,
-      plans,
-    );
-    expect(await racing.unarchive(ws.ownerId, archived)).toMatchObject({ ok: false, limitReached: { limit: 2 } });
-    expect(await ws.service.getDetail(ws.ownerId, archived)).toMatchObject({ archived: true });
+    const ids: string[] = [];
+    for (const name of ["A", "B", "C"]) {
+      const id = await ws.add(name);
+      await ws.service.archive(ws.ownerId, id);
+      ids.push(id);
+    }
+    await ws.add("Active");
+    const results = await Promise.all(ids.map((id) => ws.service.unarchive(ws.ownerId, id)));
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.filter((r) => !r.ok && "limitReached" in r)).toHaveLength(2);
+    expect((await ws.service.listSummaries(ws.ownerId)).filter((c) => !c.archived)).toHaveLength(2);
+  });
+
+  it("does not touch a concurrent edit's updatedAt when it refuses", async () => {
+    const { ownerId, service, store, archived } = await full();
+    const before = await store.findOwned(archived, ownerId);
+    expect(await service.unarchive(ownerId, archived)).toMatchObject({ ok: false, limitReached: {} });
+    expect((await store.findOwned(archived, ownerId))?.updatedAt).toEqual(before?.updatedAt);
   });
 });
 
@@ -275,26 +281,81 @@ describe("active customer limit on CSV import", () => {
     expect((await service.importCustomers(ownerId, rows("A", "B", "C", "D"))).created).toBe(4);
   });
 
-  it("rolls back and reports over the limit when a concurrent write passed the limit", async () => {
-    const { ownerId, service, store, sneak } = await workspace("small");
-    const racing = createCustomerService(
+  it("keeps the workspace within the limit when imports and creates race", async () => {
+    const { ownerId, service } = await workspace("small");
+    const results = await Promise.all([
+      service.importCustomers(ownerId, rows("A", "B")),
+      service.importCustomers(ownerId, rows("C", "D")),
+      service.create(ownerId, person("E")),
+    ]);
+    const created = (results[0] as { created: number }).created + (results[1] as { created: number }).created;
+    expect(created + (results[2].ok ? 1 : 0)).toBe(3);
+    expect(await service.listSummaries(ownerId)).toHaveLength(3);
+  });
+
+  it("leaves nothing over the limit when the insert fails partway", async () => {
+    const { ownerId, service, store } = await workspace("small");
+    const failing = createCustomerService(
       {
         ...store,
         insertMany: async (docs) => {
-          await store.insertMany(docs);
-          await sneak("Interloper One");
-          await sneak("Interloper Two");
+          await store.insertMany(docs.slice(0, 1));
+          throw new Error("insert failed");
         },
       },
       undefined,
       plans,
     );
-    const result = await racing.importCustomers(ownerId, [...rows("A", "B"), { ...input, name: "" }]);
-    expect(result.created).toBe(0);
-    expect(result.rows.map((r) => r.status)).toEqual(["limit", "limit", "invalid"]);
-    expect((await service.listSummaries(ownerId)).map((c) => c.name).sort()).toEqual([
-      "Interloper One",
-      "Interloper Two",
+    await expect(failing.importCustomers(ownerId, rows("A", "B", "C"))).rejects.toThrow("insert failed");
+    expect(await service.listSummaries(ownerId)).toHaveLength(1);
+    expect((await service.importCustomers(ownerId, rows("B", "C", "D"))).created).toBe(2);
+  });
+});
+
+describe("workspace lock", () => {
+  const lockOptions = { leaseMs: 60, waitMs: 40, retryMs: 5 };
+  const locks = () => db.collection<{ _id: string }>("customer_workspace_locks");
+
+  it("serializes sections for one workspace and runs other workspaces freely", async () => {
+    const store = createCustomerStore(db, lockOptions);
+    const order: string[] = [];
+    const section = (label: string) => async () => {
+      order.push(`${label}:start`);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      order.push(`${label}:end`);
+    };
+    await Promise.all([
+      store.withWorkspaceLock("lock-a", section("1")),
+      store.withWorkspaceLock("lock-a", section("2")),
+      store.withWorkspaceLock("lock-b", section("3")),
     ]);
+    expect(order.indexOf("1:end")).toBeLessThan(order.indexOf("2:start"));
+    expect(await locks().countDocuments({ _id: { $in: ["lock-a", "lock-b"] } })).toBe(0);
+  });
+
+  it("releases the lock and returns the value when the section throws or finishes", async () => {
+    const store = createCustomerStore(db, lockOptions);
+    await expect(store.withWorkspaceLock("lock-c", async () => Promise.reject(new Error("boom")))).rejects.toThrow("boom");
+    expect(await store.withWorkspaceLock("lock-c", async () => 7)).toBe(7);
+  });
+
+  it("gives up with an error when a live lock is never released", async () => {
+    const store = createCustomerStore(db, { leaseMs: 5_000, waitMs: 30, retryMs: 5 });
+    await locks().insertOne({ _id: "lock-d", token: "other", until: new Date(Date.now() + 5_000) } as never);
+    await expect(store.withWorkspaceLock("lock-d", async () => 1)).rejects.toThrow("Timed out");
+    await locks().deleteOne({ _id: "lock-d" });
+  });
+
+  it("takes over a lock whose lease expired", async () => {
+    const store = createCustomerStore(db, lockOptions);
+    await locks().insertOne({ _id: "lock-e", token: "dead", until: new Date(Date.now() - 1) } as never);
+    expect(await store.withWorkspaceLock("lock-e", async () => "ok")).toBe("ok");
+  });
+
+  it("rethrows an acquire failure that is not a held lock", async () => {
+    const broken = {
+      collection: () => ({ insertOne: async () => Promise.reject(new Error("db down")) }),
+    } as unknown as Db;
+    await expect(createCustomerStore(broken).withWorkspaceLock("x", async () => 1)).rejects.toThrow("db down");
   });
 });
