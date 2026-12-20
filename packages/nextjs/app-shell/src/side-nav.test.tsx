@@ -33,6 +33,28 @@ describe("SideNav", () => {
     ).toHaveLength(0);
   });
 
+  it("renders every nav item as a glass Button, links staying real links", () => {
+    const { container } = render(<SideNav current="customers" signOut={vi.fn()} />);
+    const glass = container.querySelectorAll("nav .ib-glass-button");
+    expect(glass).toHaveLength(3);
+    for (const name of ["Customer", "Invoice"]) {
+      const link = screen.getByRole("link", { name });
+      expect(link.tagName).toBe("A");
+      expect(link.closest(".ib-glass-button")).not.toBeNull();
+    }
+    const logout = screen.getByRole("button", { name: "Logout" });
+    expect(logout.closest(".ib-glass-button")).not.toBeNull();
+    expect(container.querySelector(".ib-sidenav-link")).toBeNull();
+  });
+
+  it("flags the current glass button as selected", () => {
+    render(<SideNav current="invoices" signOut={vi.fn()} />);
+    const selected = (name: string) =>
+      screen.getByRole("link", { name }).closest(".ib-glass-button")?.getAttribute("data-current");
+    expect(selected("Invoice")).toBe("true");
+    expect(selected("Customer")).toBeNull();
+  });
+
   it("submits the sign-out action from Logout", () => {
     render(<SideNav signOut={vi.fn()} />);
     const button = screen.getByRole("button", { name: "Logout" });
