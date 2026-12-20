@@ -25,6 +25,27 @@ const rows: CustomerRow[] = [
 const query = { q: "", sort: "name", dir: "asc", archived: false } as const;
 
 describe("CustomerList", () => {
+  it("renders title, actions, search and table inside one bounded list-table container", () => {
+    render(
+      <CustomerList rows={rows} total={2} archivedCount={0} query={query} actions={<a href="/customers/new">New customer</a>} />,
+    );
+    const box = screen.getByRole("region", { name: "Customers" });
+    expect(box.classList.contains("ib-list-table")).toBe(true);
+    for (const el of [
+      screen.getByRole("heading", { name: "Customers" }),
+      screen.getByRole("link", { name: "New customer" }),
+      screen.getByRole("search"),
+      screen.getByRole("table"),
+    ]) {
+      expect(box.contains(el)).toBe(true);
+    }
+  });
+
+  it("keeps the empty state inside the container", () => {
+    render(<CustomerList rows={[]} total={0} archivedCount={0} query={query} />);
+    expect(within(screen.getByRole("region", { name: "Customers" })).getByText("No customers yet")).toBeTruthy();
+  });
+
   it("shows name, email, outstanding amount and last invoice for each customer", () => {
     render(<CustomerList rows={rows} total={2} archivedCount={0} query={query} />);
     const cells = within(screen.getByRole("row", { name: /Alpha Co/ })).getAllByRole("cell");

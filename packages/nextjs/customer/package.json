@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage"
   },
-  "dependencies": { "@invoice-builder/nextjs-auth": "workspace:*", "mongodb": "^7.8.0", "zod": "^4" },
+  "dependencies": { "@invoice-builder/nextjs-app-shell": "workspace:*", "@invoice-builder/nextjs-auth": "workspace:*", "mongodb": "^7.8.0", "zod": "^4" },
   "peerDependencies": {
     "next": "^16",
     "react": "^19"

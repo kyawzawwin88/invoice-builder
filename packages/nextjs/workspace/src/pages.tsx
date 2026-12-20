@@ -91,16 +91,17 @@ export function createWorkspacePages({ appId, actions, signOut, autopay, custome
     ]);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
-        <h1>Customers</h1>
-        <p>
-          <Link href="/customers/new">New customer</Link> ·{" "}
-          <Link href="/customers/import">Import customers from CSV</Link> ·{" "}
-          <Link href="/customers/sync">Sync with Xero, QuickBooks or HubSpot</Link> ·{" "}
-          <a href={exportHref(query)} download>
-            Export customers to CSV
-          </a>
-        </p>
         <CustomerList
+          actions={
+            <>
+              <Link href="/customers/new">New customer</Link>
+              <Link href="/customers/import">Import customers from CSV</Link>
+              <Link href="/customers/sync">Sync with Xero, QuickBooks or HubSpot</Link>
+              <a href={exportHref(query)} download>
+                Export customers to CSV
+              </a>
+            </>
+          }
           rows={buildCustomerList(customers, lastInvoices, query, latePayers)}
           total={visibleCustomers(customers, query).length}
           archivedCount={customers.filter((customer) => customer.archived).length}
