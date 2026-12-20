@@ -117,11 +117,23 @@ export function recordedMessages(): readonly EmailMessage[] {
   return (globalThis as unknown as Holder)[RECORDER]?.sent ?? [];
 }
 
+/** `name@domain`, alone or as `Display name <name@domain>`. */
+const SENDER = /^(?:[^\s<>@]+@[^\s<>@]+|[^<>]*<[^\s<>@]+@[^\s<>@]+>)$/;
+
+/** Mail servers refuse a malformed sender with a bare HTTP 400, so name the setting to fix instead. */
+function requireValidSender(from: string): string {
+  if (!SENDER.test(from.trim())) {
+    throw new Error("Email sending is not configured: NOTIFICATION_FROM must be an email address");
+  }
+  return from;
+}
+
 /**
  * Picks the adapter from the environment. `NOTIFICATION_TRANSPORT=recording` selects the
  * recording adapter and `mailpit` posts to Mailpit at `MAILPIT_URL` (default
  * http://localhost:8025) with `NOTIFICATION_FROM` as sender when set; otherwise the production adapter needs `NOTIFICATION_RESEND_API_KEY` and
- * `NOTIFICATION_FROM`, and a missing one fails with a message that names the variable only.
+ * `NOTIFICATION_FROM`, and a missing one fails with a message that names the variable only. So does
+ * a `NOTIFICATION_FROM` that is not an email address.
  */
 export function createNotifier(env: NotificationEnv = process.env): Notifier {
   if (env.NOTIFICATION_TRANSPORT === "recording") {
@@ -129,12 +141,13 @@ export function createNotifier(env: NotificationEnv = process.env): Notifier {
     return (holder[RECORDER] ??= createRecordingNotifier());
   }
   if (env.NOTIFICATION_TRANSPORT === "mailpit") {
-    return createMailpitNotifier(env.MAILPIT_URL || undefined, env.NOTIFICATION_FROM || undefined);
+    const from = env.NOTIFICATION_FROM ? requireValidSender(env.NOTIFICATION_FROM) : undefined;
+    return createMailpitNotifier(env.MAILPIT_URL || undefined, from);
   }
   for (const name of ["NOTIFICATION_RESEND_API_KEY", "NOTIFICATION_FROM"]) {
     if (!env[name]) {
       throw new Error(`Email sending is not configured: missing environment variable ${name}`);
     }
   }
-  return createResendNotifier(env.NOTIFICATION_RESEND_API_KEY as string, env.NOTIFICATION_FROM as string);
+  return createResendNotifier(env.NOTIFICATION_RESEND_API_KEY as string, requireValidSender(env.NOTIFICATION_FROM as string));
 }
