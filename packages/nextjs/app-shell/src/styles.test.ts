@@ -199,3 +199,13 @@ describe("theme modes (issue #86)", () => {
     expect(css).toContain(".ib-theme-option input:focus-visible + span");
   });
 });
+
+describe("dashboard metric card styles", () => {
+  it("draws a 12 px glass box from the theme tokens with a visible focus ring", () => {
+    const rule = /\.ib-metric-card \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toContain("var(--ib-surface)");
+    expect(rule).toContain("var(--ib-control-border)");
+    expect(rule).toContain("border-radius: 12px");
+    expect(css).toContain(".ib-metric-card:focus-visible");
+  });
+});

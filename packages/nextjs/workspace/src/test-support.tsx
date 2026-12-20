@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   portalOverview: vi.fn(),
   portalSession: vi.fn(),
   autopayStatus: vi.fn(),
+  countCustomers: vi.fn(),
+  countInvoices: vi.fn(),
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
@@ -36,9 +38,11 @@ vi.mock("./services", () => ({
       getNotesAndTags: mocks.getNotesAndTags,
       list: mocks.list,
       listSummaries: mocks.listSummaries,
+      countActive: mocks.countCustomers,
     }),
     getInvoiceService: async () => ({
       get: mocks.getInvoice,
+      count: mocks.countInvoices,
       lastInvoiceDates: mocks.lastInvoiceDates,
       listForCustomer: mocks.listForCustomer,
       paymentInsights: mocks.paymentInsights,

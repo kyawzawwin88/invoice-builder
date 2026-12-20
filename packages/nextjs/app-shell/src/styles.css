@@ -765,3 +765,51 @@ button.ib-nav-link {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Dashboard metric cards (DESIGN.md): glass boxes with a 12 px radius, one link each, themed by the --lq tokens. */
+.ib-metric-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.ib-metric-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  color: var(--ib-text);
+  text-decoration: none;
+  background: var(--ib-surface);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid var(--ib-control-border);
+  border-radius: 12px;
+}
+
+.ib-metric-card:hover {
+  background: var(--ib-accent);
+}
+
+.ib-metric-card:focus-visible {
+  outline: 2px solid var(--ib-primary);
+  outline-offset: 2px;
+}
+
+.ib-metric-card__label {
+  color: var(--ib-muted);
+}
+
+.ib-metric-card__value {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.ib-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 24px;
+}

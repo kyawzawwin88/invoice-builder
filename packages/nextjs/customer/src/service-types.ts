@@ -90,6 +90,8 @@ export interface CustomerService {
   list(ownerId: string, keepId?: string): Promise<CustomerOption[]>;
   /** Every customer, archived ones flagged; the list page decides what to show. */
   listSummaries(ownerId: string): Promise<CustomerSummary[]>;
+  /** How many active (non-archived) customers the owner has; the dashboard total. */
+  countActive(ownerId: string): Promise<number>;
   get(ownerId: string, id: string): Promise<FieldValues | null>;
   getDetail(ownerId: string, id: string): Promise<CustomerDetail | null>;
   /** False when the owner has no such customer. */

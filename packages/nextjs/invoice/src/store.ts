@@ -61,6 +61,11 @@ export function createInvoiceStore(db: Db) {
         .toArray()) as InvoiceDoc[];
     },
 
+    /** Every invoice the owner has; another owner's never count. */
+    countOwned(ownerId: string): Promise<number> {
+      return invoices.countDocuments({ ownerId });
+    },
+
     async existsForCustomer(ownerId: string, customerId: string): Promise<boolean> {
       return (await invoices.countDocuments({ ownerId, customerId }, { limit: 1 })) > 0;
     },

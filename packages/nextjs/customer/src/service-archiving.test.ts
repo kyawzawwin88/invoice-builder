@@ -31,6 +31,16 @@ describe("customer service archiving", () => {
     return { active: a.ok ? a.id : "", retired: b.ok ? b.id : "" };
   };
 
+  it("counts only the owner's active customers", async () => {
+    const service = createCustomerService(createCustomerStore(db));
+    const { retired } = await ids(service, "user-count");
+    await service.create("user-count-other", input);
+    expect(await service.countActive("user-count")).toBe(2);
+    await service.archive("user-count", retired);
+    expect(await service.countActive("user-count")).toBe(1);
+    expect(await service.countActive("nobody")).toBe(0);
+  });
+
   it("archives and unarchives, changing the stored state", async () => {
     const at = new Date("2026-02-03T00:00:00Z");
     const service = createCustomerService(createCustomerStore(db), () => at);
