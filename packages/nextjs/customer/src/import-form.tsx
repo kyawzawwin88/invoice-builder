@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import type { ImportState } from "./actions";
 import { useCsvJob, type CsvJobStatusAction } from "./csv-job-poller";
 import { ImportResult } from "./import-result";
+import { SAMPLE_CSV_FILENAME, sampleCsvHref } from "./sample-csv";
 import { FIELD_NAMES, LABELS } from "./validation";
 
 interface ImportFormProps {
@@ -74,6 +75,11 @@ export function ImportForm({ action, status }: Readonly<ImportFormProps>) {
       <p id="import-help">
         The first row must hold column names. Up to 1,000 customers and 500 KB. Rows that match an existing customer
         are skipped.
+      </p>
+      <p>
+        <a href={sampleCsvHref()} download={SAMPLE_CSV_FILENAME}>
+          Download sample CSV
+        </a>
       </p>
       {state?.error ? <p role="alert">{state.error}</p> : null}
       <p>
