@@ -12,11 +12,20 @@ function requireEnv(env: ScheduledRunEnv, name: string): string {
   return value;
 }
 
+/** Strips trailing slashes in one linear pass; a `/\/+$/` regex backtracks quadratically on a long run of slashes. */
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 /** The public URL QStash calls for this app; the app's own variable wins, as each app has its own port. */
 export function scheduledRunUrl(appId: string, path: string, env: ScheduledRunEnv): string {
   const override = `AUTOPAY_RUN_BASE_URL_${appId.toUpperCase().replaceAll("-", "_")}`;
   const base = env[override] || requireEnv(env, "AUTOPAY_RUN_BASE_URL");
-  return `${base.replace(/\/+$/, "")}${path}`;
+  return `${trimTrailingSlashes(base)}${path}`;
 }
 
 /**

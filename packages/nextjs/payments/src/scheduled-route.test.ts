@@ -37,6 +37,17 @@ describe("scheduledRunUrl", () => {
     );
     expect(() => scheduledRunUrl("freelancers", PATH, {})).toThrow("AUTOPAY_RUN_BASE_URL");
   });
+
+  it("strips every trailing slash from the base, and only trailing ones, in linear time", () => {
+    const url = (base: string) => scheduledRunUrl("freelancers", PATH, { AUTOPAY_RUN_BASE_URL: base });
+    expect(url("https://app.test///")).toBe(URL_);
+    expect(url("https://app.test//a//")).toBe("https://app.test//a/api/run");
+    expect(url("/")).toBe(PATH);
+    const adversarial = `https://app.test${"/".repeat(100_000)}x`;
+    const started = Date.now();
+    expect(url(adversarial)).toBe(`${adversarial}${PATH}`);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
 });
 
 describe("createScheduledRunRoute", () => {

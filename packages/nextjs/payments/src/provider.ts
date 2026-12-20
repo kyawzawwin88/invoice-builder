@@ -31,7 +31,7 @@ export interface PaymentProvider {
 export type PaymentEnv = Readonly<Record<string, string | undefined>>;
 
 /** A provider-issued token: a prefix and a short identifier. A card number never matches. */
-export const SETUP_TOKEN = /^tok_[A-Za-z0-9_]{1,64}$/;
+export const SETUP_TOKEN = /^tok_\w{1,64}$/;
 
 /** A token the local provider answers with a declined charge, so the failure path can be driven. */
 export const DECLINE_TOKEN = "tok_decline";
@@ -90,5 +90,6 @@ export function createPaymentProvider(env: PaymentEnv = process.env): PaymentPro
     throw new Error("Unsupported payment provider: check the PAYMENT_PROVIDER environment variable");
   }
   const holder = globalThis as unknown as Holder;
-  return (holder[LOCAL] ??= createLocalPaymentProvider());
+  holder[LOCAL] ??= createLocalPaymentProvider();
+  return holder[LOCAL];
 }

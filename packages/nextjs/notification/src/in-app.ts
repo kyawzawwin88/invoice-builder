@@ -26,7 +26,7 @@ export function createInAppNotifications(db: Db, now: () => Date = () => new Dat
 
   return {
     async ensureIndexes(): Promise<void> {
-      await notices.createIndex({ ownerId: 1, dedupeKey: 1 }, { unique: true });
+      await notices.createIndexes([{ key: { ownerId: 1, dedupeKey: 1 }, unique: true }]);
     },
 
     /** Idempotent: a repeat of the same `dedupeKey` for the owner changes nothing. */

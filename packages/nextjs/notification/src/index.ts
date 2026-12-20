@@ -59,6 +59,15 @@ export function createResendNotifier(
 const DEFAULT_MAILPIT_URL = "http://localhost:8025";
 const DEFAULT_MAILPIT_FROM = "invoices@invoice-builder.test";
 
+/** Strips trailing slashes in one linear pass; a `/\/+$/` regex backtracks quadratically on a long run of slashes. */
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 /**
  * Local development adapter: Mailpit's HTTP send API, so mail is caught locally and never
  * delivered. Needs no SMTP client.
@@ -70,7 +79,7 @@ export function createMailpitNotifier(
 ): Notifier {
   return {
     async send(message) {
-      const response = await fetchImpl(`${baseUrl.replace(/\/+$/, "")}/api/v1/send`, {
+      const response = await fetchImpl(`${trimTrailingSlashes(baseUrl)}/api/v1/send`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -138,7 +147,8 @@ function requireValidSender(from: string): string {
 export function createNotifier(env: NotificationEnv = process.env): Notifier {
   if (env.NOTIFICATION_TRANSPORT === "recording") {
     const holder = globalThis as unknown as Holder;
-    return (holder[RECORDER] ??= createRecordingNotifier());
+    holder[RECORDER] ??= createRecordingNotifier();
+    return holder[RECORDER];
   }
   if (env.NOTIFICATION_TRANSPORT === "mailpit") {
     const from = env.NOTIFICATION_FROM ? requireValidSender(env.NOTIFICATION_FROM) : undefined;
