@@ -39,6 +39,13 @@ describe("ImportForm", () => {
     expect((action.mock.calls[0] as unknown as [unknown, FormData])[1].get("step")).toBe("upload");
   });
 
+  it("offers the sample CSV as a download named customers-sample.csv", () => {
+    setup(vi.fn(async () => undefined as unknown as ImportState));
+    const link = screen.getByRole("link", { name: "Download sample CSV" });
+    expect(link.getAttribute("download")).toBe("customers-sample.csv");
+    expect(link.getAttribute("href")).toContain("data:text/csv");
+  });
+
   it("maps columns and starts the import with the mapping and the file text", async () => {
     const action = vi.fn(async (state: ImportState) => (state === undefined ? map : { step: "upload", error: "x" } as const));
     setup(action);

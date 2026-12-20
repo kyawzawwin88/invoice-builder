@@ -88,12 +88,10 @@ describe("workspace customer list page toggles and links", () => {
     );
   });
 
-  it("links to the sync page from the customer list", async () => {
+  it("does not offer the external sync from the customer list", async () => {
     mocks.listSummaries.mockResolvedValue([]);
     mocks.lastInvoiceDates.mockResolvedValue(new Map());
     render((await pages.CustomersPage({ searchParams: Promise.resolve({}) })) as ReactNode);
-    expect(screen.getByRole("link", { name: "Sync with Xero, QuickBooks or HubSpot" }).getAttribute("href")).toBe(
-      "/customers/sync",
-    );
+    expect(screen.queryByRole("link", { name: /Sync with/ })).toBeNull();
   });
 });

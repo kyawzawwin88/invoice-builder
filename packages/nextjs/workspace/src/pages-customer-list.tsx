@@ -29,7 +29,6 @@ export function createCustomerListPage({
             <>
               <ToolbarLink render={<Link href="/customers/new" />}>New customer</ToolbarLink>
               <ToolbarLink render={<Link href="/customers/import" />}>Import customers from CSV</ToolbarLink>
-              <ToolbarLink render={<Link href="/customers/sync" />}>Sync with Xero, QuickBooks or HubSpot</ToolbarLink>
               <ExportCustomers start={actions.startCustomerExport} status={actions.csvJobStatus} query={query} />
             </>
           }
