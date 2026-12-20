@@ -143,8 +143,18 @@ body {
   flex-direction: column;
 }
 
+.ib-brand-section {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--lq-rim-lo);
+}
+
 .ib-brand {
-  font-weight: 700;
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ib-primary);
 }
 
 .ib-nav-list {

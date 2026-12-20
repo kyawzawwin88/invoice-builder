@@ -33,7 +33,9 @@ export function AppShell({
         <aside className="ib-nav" aria-label="Invoice Builder">
           <GlassSurface className="ib-nav-glass" contentClassName="ib-nav-inner">
             <div className="ib-nav-top">
-              <span className="ib-brand">Invoice Builder</span>
+              <div className="ib-brand-section">
+                <h2 className="ib-brand">Invoice Builder</h2>
+              </div>
               {hideAppNav ? null : selectApp ? (
                 <AppSwitcher appId={appId} action={selectApp} />
               ) : (

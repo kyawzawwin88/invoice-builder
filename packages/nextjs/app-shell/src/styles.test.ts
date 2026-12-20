@@ -217,3 +217,17 @@ describe("dashboard metric card styles", () => {
     expect(css).toContain(".ib-metric-card:focus-visible");
   });
 });
+
+describe("nav brand heading styles", () => {
+  const rule = /\.ib-brand \{([^}]*)\}/.exec(css)?.[1] ?? "";
+
+  it("is bold, larger than nav links and uses the accent token", () => {
+    expect(Number(/font-weight: (\d+)/.exec(rule)?.[1])).toBeGreaterThanOrEqual(700);
+    expect(rule).toContain("font-size: 1.5rem");
+    expect(rule).toContain("color: var(--ib-primary)");
+  });
+
+  it("sits in a brand section separated by a divider", () => {
+    expect(/\.ib-brand-section \{([^}]*)\}/.exec(css)?.[1]).toContain("border-bottom");
+  });
+});

@@ -75,6 +75,14 @@ describe("AppShell admin layout (issue #78)", () => {
     expect(within(landmark).getByText("Invoice Builder", { selector: ".ib-brand" })).toBeTruthy();
   });
 
+  it("shows the brand as a heading in its own section ahead of the app navigation", () => {
+    render(<AppShell appId="freelancers">content</AppShell>);
+    const section = navTop().querySelector(".ib-brand-section") as HTMLElement;
+    const heading = within(section).getByRole("heading", { name: "Invoice Builder" });
+    expect(heading.classList.contains("ib-brand")).toBe(true);
+    expect(section.nextElementSibling?.matches("nav")).toBe(true);
+  });
+
   it("keeps the theme toggle inside a labelled landmark, with or without the app nav", () => {
     for (const hideAppNav of [false, true]) {
       const { unmount } = render(
