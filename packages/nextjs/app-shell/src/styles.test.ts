@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), "src", path), "utf8");
@@ -90,22 +90,17 @@ describe("admin-panel shell nav surface (issue #78)", () => {
     expect(rule(".ib-nav-inner")).toContain("backdrop-filter: blur(24px) saturate(1.4)");
   });
 
-  it("paints the whole nav solid white in light mode and keeps the glass fill in dark mode", () => {
-    expect(css).toContain("--ib-nav-surface: #ffffff");
-    expect(css).toMatch(/\.dark \{[^}]*--ib-nav-surface: var\(--ib-surface\)/);
+  it("paints the nav column, its glass wrapper and inner content with the translucent surface token", () => {
+    expect(css).toContain("--ib-nav-surface: var(--ib-surface)");
+    expect(css).not.toContain("--ib-nav-surface: #ffffff");
     for (const selector of [".ib-nav", ".ib-nav-glass", ".ib-nav-inner"]) {
       expect(rule(selector)).toContain("background: var(--ib-nav-surface)");
     }
   });
 
-  it("removes the glass layers and rounded corners from the nav in light mode only", () => {
-    const light = ":root:not([data-theme='dark']):not(.dark) .ib-nav-glass";
-    expect(rule(light)).toContain("border-radius: 0");
-    const layers = rule(
-      `${light} > :is(.liqui-glass__backdrop, .liqui-glass__tint, .liqui-glass__specular, .liqui-glass__shine)`,
-    );
-    expect(layers).toContain("display: none");
-    expect(css).not.toMatch(/(^|\n)(\[data-theme='dark'\]|\.dark)[^{]*\.liqui-glass__/);
+  it("keeps the glass layers and rounded corners of the nav in both themes so the image shows through", () => {
+    expect(css).not.toContain(".ib-nav-glass > :is(");
+    expect(css).not.toMatch(/\.ib-nav-glass \{[^}]*border-radius: 0/);
   });
 });
 
@@ -238,7 +233,8 @@ describe("theme modes (issue #86)", () => {
       expect(canvas).toMatch(/^#([0-9a-f]{2})\1[0-9a-f]{2}$/);
       expect(Math.abs(parseInt(canvas.slice(1, 3), 16) - parseInt(canvas.slice(5, 7), 16))).toBeLessThanOrEqual(4);
     }
-    expect(rule("body")).toContain("background: var(--ib-canvas)");
+    expect(rule("body")).toContain("background: transparent");
+    expect(rule("html")).toContain("background-color: var(--ib-canvas)");
     expect(css).not.toContain("gradient");
   });
 
@@ -299,5 +295,86 @@ describe("typography", () => {
   it("makes native controls inherit the body font and drop the old unbundled font", () => {
     expect(css).toContain("button, input, select, textarea { font-family: inherit; }");
     expect(css).not.toMatch(/DM\s?Sans/i);
+  });
+});
+
+describe("app shell background image (issue #118)", () => {
+  const dark = "html:is([data-theme='dark'], .dark)";
+
+  it("makes the body transparent and paints the image on the root instead", () => {
+    expect(rule("body")).toContain("background: transparent");
+    expect(rule("body")).not.toContain("url(");
+  });
+
+  it("shows bg-light.jpg by default and bg-dark.jpg in the dark theme, covering the viewport", () => {
+    const light = rule("html");
+    expect(light).toContain('background-image: url("../assets/bg-light.jpg")');
+    expect(rule(dark)).toContain('background-image: url("../assets/bg-dark.jpg")');
+    expect(light).toContain("background-size: cover");
+    expect(light).toContain("background-repeat: no-repeat");
+    expect(light).toContain("background-attachment: fixed");
+    expect(css).not.toContain("bg-dark.jpg\") repeat");
+  });
+
+  it("keeps a solid canvas under the image as the loading fallback", () => {
+    expect(rule("html")).toContain("background-color: var(--ib-canvas)");
+  });
+
+  it("references image files that ship with the package", () => {
+    for (const file of ["bg-light.jpg", "bg-dark.jpg"]) {
+      expect(statSync(resolve(process.cwd(), "src/assets", file)).size).toBeGreaterThan(0);
+    }
+  });
+
+  it("drops the image and the translucency for users who prefer reduced transparency", () => {
+    const reduced = /@media \(prefers-reduced-transparency: reduce\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? "";
+    expect(reduced).toContain("--ib-surface: #ffffff");
+    expect(reduced).toContain("background-image: none");
+  });
+});
+
+describe("glassmorphism surfaces (issue #118)", () => {
+  const alpha = (value: string) => Number(/rgba\([^)]*,\s*([\d.]+)\)/.exec(value)?.[1]);
+  const tokens = (source: string) => /--lq-tint: (rgba\([^)]*\))/.exec(source)?.[1] ?? "";
+
+  it("fills light glass from a translucent tint", () => {
+    expect(alpha(tokens(css))).toBeLessThan(1);
+    expect(css).toContain("--ib-surface: var(--lq-tint)");
+  });
+
+  it("fills dark glass with a translucent surface", () => {
+    const dark = /\.dark \{[^}]*--ib-surface: (rgba\([^)]*\))/.exec(css)?.[1] ?? "";
+    expect(alpha(dark)).toBeGreaterThan(0);
+    expect(alpha(dark)).toBeLessThan(1);
+  });
+
+  it.each([
+    ".ib-nav-inner",
+    ".ib-table",
+    ".ib-empty",
+    ".ib-list-table",
+    ".ib-action-toolbar",
+    ".ib-metric-card",
+    ".ib-app-tile",
+  ])("blurs the backdrop behind %s and fills it with the surface token", (selector) => {
+    const own = new RegExp(`(?:^|\\n)${selector.replace(/\./g, "\\.")} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    expect(own).toMatch(/background: var\(--ib-(surface|nav-surface)\)/);
+    expect(own).toContain("backdrop-filter: blur(24px) saturate(1.4)");
+  });
+
+  it("fills form inputs and the search field with the translucent surface", () => {
+    expect(rule(".ib-search input[type=\"search\"]")).toContain("background: var(--ib-surface)");
+    expect(css).toMatch(/:is\(input, select, textarea\) \{[^}]*background: var\(--ib-surface\)/);
+  });
+
+  it("keeps primary text at AA contrast on the worst-case dark glass over the dark image", () => {
+    // Brightest dark-image pixel (about #f7f7f7) under the 0.78 dark surface, against 0.85 white text.
+    const mixed = Math.round(0.22 * 247 + 0.78 * 16);
+    const text = Math.round(0.85 * 255 + 0.15 * mixed);
+    const lum = (v: number) => {
+      const x = v / 255;
+      return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    };
+    expect((lum(text) + 0.05) / (lum(mixed) + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 });
