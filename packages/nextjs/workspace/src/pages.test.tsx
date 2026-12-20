@@ -68,7 +68,7 @@ describe("workspace dashboard", () => {
 describe("workspace header", () => {
   it("shows the app dropdown on authenticated pages", async () => {
     render((await pages.NewCustomerPage()) as ReactNode);
-    expect((screen.getByRole("combobox", { name: "Switch app" }) as HTMLInputElement).value).toBe("Freelancers");
+    expect(screen.getByRole("combobox", { name: "Switch app" }).textContent).toContain("Freelancers");
   });
 });
 
