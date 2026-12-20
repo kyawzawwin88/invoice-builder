@@ -357,7 +357,11 @@ describe("glassmorphism surfaces (issue #118)", () => {
     ".ib-metric-card",
     ".ib-app-tile",
   ])("blurs the backdrop behind %s and fills it with the surface token", (selector) => {
-    const own = new RegExp(`(?:^|\\n)${selector.replace(/\./g, "\\.")} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    const padded = `\n${css}`;
+    const marker = `\n${selector} {`;
+    const start = padded.indexOf(marker);
+    const end = start === -1 ? -1 : padded.indexOf("}", start + marker.length);
+    const own = end === -1 ? "" : padded.slice(start + marker.length, end);
     expect(own).toMatch(/background: var\(--ib-(surface|nav-surface)\)/);
     expect(own).toContain("backdrop-filter: blur(24px) saturate(1.4)");
   });
