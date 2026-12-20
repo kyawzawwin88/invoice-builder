@@ -1,3 +1,4 @@
+import { DefaultAvatar } from "./default-avatar";
 import { GlassButton } from "./glass-button";
 
 export type NavSection = "customers" | "invoices";
@@ -14,7 +15,7 @@ const ITEMS: ReadonlyArray<{ section: NavSection; label: string; href: string }>
   { section: "invoices", label: "Invoice", href: "/invoices/new" },
 ];
 
-/** Left navigation for authenticated pages: Customer, Invoice, and Logout. */
+/** Left navigation for authenticated pages: Customer and Invoice at the top, Logout (with the default avatar) pinned at the bottom. */
 export function SideNav({ current, signOut }: Readonly<SideNavProps>) {
   return (
     <nav className="ib-sidenav" aria-label="Workspace">
@@ -26,12 +27,13 @@ export function SideNav({ current, signOut }: Readonly<SideNavProps>) {
             </GlassButton>
           </li>
         ))}
-        <li>
-          <form action={signOut}>
-            <GlassButton type="submit">Logout</GlassButton>
-          </form>
-        </li>
       </ul>
+      <form className="ib-sidenav-logout" action={signOut}>
+        <GlassButton type="submit">
+          <DefaultAvatar />
+          Logout
+        </GlassButton>
+      </form>
     </nav>
   );
 }
