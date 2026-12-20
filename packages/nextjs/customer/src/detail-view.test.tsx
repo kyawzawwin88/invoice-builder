@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { CustomerDetail } from "./detail-view";
 import { EMPTY_VALUES } from "./validation";
 
@@ -30,9 +30,7 @@ describe("CustomerDetail", () => {
 
   it("shows the saved details, an Edit link and its children", () => {
     render(
-      <CustomerDetail {...base}>
-        <p>child</p>
-      </CustomerDetail>,
+      <CustomerDetail {...base} tabs={[{ id: "extra", label: "Extra", content: <p>child</p> }]} />,
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Acme Ltd");
     expect(screen.getByRole("link", { name: "Edit" }).getAttribute("href")).toBe("/customers/abc/edit");
@@ -42,6 +40,31 @@ describe("CustomerDetail", () => {
     expect(screen.getByText("GBP")).toBeTruthy();
     expect(screen.getByText("30 days")).toBeTruthy();
     expect(screen.getByText("child")).toBeTruthy();
+  });
+
+  it("groups the saved details and the given tabs in a tab set, Details first", () => {
+    render(
+      <CustomerDetail
+        {...base}
+        tabs={[
+          { id: "a", label: "Alpha", content: <p>alpha</p> },
+          { id: "b", label: "Beta", content: <p>beta</p> },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("tablist", { name: "Customer sections" })).toBeTruthy();
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Details", "Alpha", "Beta"]);
+    expect(screen.getByRole("tab", { name: "Details" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByText("ap@acme.test")).toBeTruthy();
+    expect(screen.getByText("alpha").closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("selects the default tab and moves between tabs with the arrow keys", () => {
+    render(<CustomerDetail {...base} defaultTab="b" tabs={[{ id: "b", label: "Beta", content: <p>beta</p> }]} />);
+    const beta = screen.getByRole("tab", { name: "Beta" });
+    expect(beta.getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(beta, { key: "ArrowLeft" });
+    expect(screen.getByRole("tab", { name: "Details" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("shows the saved tax rate, language and reminder schedule", () => {

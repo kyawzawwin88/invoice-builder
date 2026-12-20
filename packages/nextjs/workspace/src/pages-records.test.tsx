@@ -21,6 +21,17 @@ describe("customer page records", () => {
     expect(mocks.customerRecords).toHaveBeenCalledWith(kinds);
     expect(sections.create).toHaveBeenCalledWith(kinds, "record-service-getter", { saveAction: "save", removeAction: "remove" });
     expect(screen.getByText("records of abc")).toBeTruthy();
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Details",
+      "Contacts",
+      "Records",
+      "Invoices",
+      "Recurring Invoice",
+      "Notes",
+      "Tags",
+      "Payment behaviour",
+      "Portal",
+    ]);
   });
 
   it("shows nothing for an app that tracks no records", async () => {

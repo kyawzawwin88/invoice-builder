@@ -111,9 +111,49 @@ describe("workspace customer detail page", () => {
     expect(mocks.getNotesAndTags).toHaveBeenCalledWith("u1", "abc");
     expect(mocks.listSummaries).toHaveBeenCalledWith("u1");
     expect(screen.getAllByText("Net 45").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "VIP" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "VIP", hidden: true })).toBeTruthy();
     expect(Array.from(container.querySelectorAll("#new-tag-tag-list option")).map((o) => o.getAttribute("value"))).toEqual(["Late"]);
-    expect(screen.getAllByRole("alert")).toHaveLength(2);
+    expect(screen.getAllByRole("alert", { hidden: true })).toHaveLength(2);
+    expect(screen.getByRole("tab", { name: "Notes" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it.each([
+    [{}, "Details"],
+    [{ limit: "reached" }, "Details"],
+    [{ delete: "refused" }, "Details"],
+    [{ contacts: "refused" }, "Contacts"],
+    [{ tags: "conflict" }, "Tags"],
+  ])("opens the %j alert on the %s tab", async (query, tab) => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
+    mocks.listForCustomer.mockResolvedValue([]);
+    render((await pages.CustomerDetailPage({ params: Promise.resolve({ id: "abc" }), searchParams: Promise.resolve(query) })) as ReactNode);
+    expect(screen.getByRole("tab", { name: tab }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("groups the sections in tabs, with the empty recurring state and no records tab", async () => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
+    mocks.listForCustomer.mockResolvedValue([]);
+    render((await pages.CustomerDetailPage({ params: Promise.resolve({ id: "abc" }), searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Details",
+      "Contacts",
+      "Invoices",
+      "Recurring Invoice",
+      "Notes",
+      "Tags",
+      "Payment behaviour",
+      "Portal",
+    ]);
+    expect(screen.getByText("No recurring invoices for this customer yet.")).toBeTruthy();
+  });
+
+  it("shows the app's recurring invoice section in the Recurring Invoice tab", async () => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
+    mocks.listForCustomer.mockResolvedValue([]);
+    const appPages = createTestPages("freelancers", undefined, undefined, (id) => <p>recurring of {id}</p>);
+    render((await appPages.CustomerDetailPage({ params: Promise.resolve({ id: "ABC" }), searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(screen.getByText("recurring of abc", { exact: false })).toBeTruthy();
+    expect(screen.queryByText("No recurring invoices for this customer yet.")).toBeNull();
   });
 
   it("responds 404 when the customer has no notes record", async () => {
