@@ -12,6 +12,7 @@ export {
 export { SideNav, type NavSection, type SideNavProps } from "./side-nav";
 export { GlassSurface } from "./glass-surface";
 export { AppSelection, AppSwitcher, type AppPickerProps } from "./app-picker";
+export { MetricCard, type MetricCardProps } from "./metric-card";
 export { ListTable, type ListTableProps } from "./list-table";
 export {
   THEME_COOKIE,
