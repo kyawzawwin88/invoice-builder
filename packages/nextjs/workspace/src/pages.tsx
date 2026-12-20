@@ -193,6 +193,7 @@ export function createWorkspacePages({ appId, actions, signOut, autopay, custome
         <CustomerDetail
           id={id}
           customer={detail.values}
+          taxIdCheck={detail.taxIdCheck}
           archived={detail.archived}
           limitReached={query.limit === "reached"}
           deleteRefused={query.delete === "refused"}
@@ -238,7 +239,7 @@ export function createWorkspacePages({ appId, actions, signOut, autopay, custome
   async function EditCustomerPage({ params }: Readonly<{ params: IdParams }>) {
     const user = await auth.requireSession();
     const { id } = await params;
-    const customer = await (await getCustomerService()).get(user.userId, id);
+    const customer = await (await getCustomerService()).getDetail(user.userId, id);
     if (!customer) {
       notFound();
     }
@@ -247,7 +248,8 @@ export function createWorkspacePages({ appId, actions, signOut, autopay, custome
         <h1>Edit customer</h1>
         <CustomerForm
           action={actions.updateCustomer.bind(null, id)}
-          initial={customer}
+          initial={customer.values}
+          taxIdCheck={customer.taxIdCheck}
           submitLabel="Save customer"
         />
       </AppShell>

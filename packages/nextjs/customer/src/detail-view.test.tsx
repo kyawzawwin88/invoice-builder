@@ -16,7 +16,8 @@ const customer = {
 };
 
 const noop = async () => {};
-const base = { id: "abc", customer, archived: false, archiveAction: noop, unarchiveAction: noop };
+const notChecked = { status: "not_checked", checkedAt: null } as const;
+const base = { id: "abc", customer, taxIdCheck: notChecked, archived: false, archiveAction: noop, unarchiveAction: noop };
 
 describe("CustomerDetail", () => {
   it("shows an upgrade prompt after an unarchive was refused by the plan limit", () => {
@@ -67,9 +68,21 @@ describe("CustomerDetail", () => {
     expect(screen.queryByText("Default reminder schedule")).toBeNull();
   });
 
+  it("shows the tax ID validation status and when it was last checked", () => {
+    render(
+      <CustomerDetail
+        {...base}
+        taxIdCheck={{ status: "invalid", checkedAt: new Date("2026-02-03T04:05:06Z") }}
+      />,
+    );
+    expect(screen.getByText("Tax ID validation")).toBeTruthy();
+    expect(screen.getByText("Invalid, last checked 2026-02-03 04:05 UTC")).toBeTruthy();
+  });
+
   it("omits the tax ID when none is saved", () => {
     render(<CustomerDetail {...base} customer={{ ...customer, taxId: "" }} />);
     expect(screen.queryByText("Tax ID")).toBeNull();
+    expect(screen.queryByText("Tax ID validation")).toBeNull();
   });
 
   it("shows Active with an Archive control and no delete when none is offered", () => {

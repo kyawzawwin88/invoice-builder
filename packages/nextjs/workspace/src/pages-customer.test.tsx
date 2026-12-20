@@ -57,7 +57,7 @@ describe("workspace customer pages", () => {
   });
 
   it("shows payment behaviour and the late-payer flag on the customer page", async () => {
-    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.listForCustomer.mockResolvedValue([]);
     mocks.paymentInsights.mockResolvedValue({
       enough: true,
@@ -74,7 +74,7 @@ describe("workspace customer pages", () => {
   });
 
   it("shows not enough data on the customer page without enough paid invoices", async () => {
-    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.listForCustomer.mockResolvedValue([]);
     render((await pages.CustomerDetailPage({ params: Promise.resolve({ id: "ABC" }), searchParams: Promise.resolve({}) })) as ReactNode);
     expect(screen.getByText(/Not enough data/)).toBeTruthy();
@@ -89,7 +89,7 @@ describe("workspace customer pages", () => {
   });
 
   it("shows the customer's details and invoices, scoped to the signed-in user", async () => {
-    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.listForCustomer.mockResolvedValue([
       { id: "i1", status: "draft", createdAt: new Date("2026-03-01T00:00:00Z"), amount: 0 },
     ]);
@@ -105,7 +105,7 @@ describe("workspace customer pages", () => {
   });
 
   it("shows the customer's statement panel, scoped to the signed-in user, with its bound actions", async () => {
-    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.listForCustomer.mockResolvedValue([]);
     mocks.statementPanel.mockResolvedValue({ statement: { status: "generated" }, recipient: "ap@acme.test" });
     render((await pages.CustomerDetailPage({ params: Promise.resolve({ id: "ABC" }), searchParams: Promise.resolve({}) })) as ReactNode);
@@ -116,7 +116,7 @@ describe("workspace customer pages", () => {
   });
 
   it("lists the customer's contacts and flags a refused contact removal", async () => {
-    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.listForCustomer.mockResolvedValue([]);
     mocks.getContacts.mockResolvedValue({
       name: "Acme",
@@ -135,7 +135,7 @@ describe("workspace customer pages", () => {
   });
 
   it("shows notes and tags with tag suggestions from the owner's customers, and flags conflicts", async () => {
-    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.listForCustomer.mockResolvedValue([]);
     mocks.getNotesAndTags.mockResolvedValue({
       notes: [{ id: "n1", text: "Net 45", createdAt: new Date("2026-03-01T00:00:00Z"), updatedAt: new Date("2026-03-01T00:00:00Z") }],
@@ -172,26 +172,26 @@ describe("workspace customer pages", () => {
   });
 
   it("responds 404 when the customer has no notes record", async () => {
-    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.getNotesAndTags.mockResolvedValue(null);
     await expect(pages.CustomerDetailPage({ params: Promise.resolve({ id: "abc" }), searchParams: Promise.resolve({}) })).rejects.toThrow("NOT_FOUND");
   });
 
   it("responds 404 when the customer has no contacts record", async () => {
-    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.getContacts.mockResolvedValue(null);
     await expect(pages.CustomerDetailPage({ params: Promise.resolve({ id: "abc" }), searchParams: Promise.resolve({}) })).rejects.toThrow("NOT_FOUND");
   });
 
   it("offers delete only for a customer with no invoices", async () => {
-    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.listForCustomer.mockResolvedValue([]);
     render((await pages.CustomerDetailPage({ params: Promise.resolve({ id: "abc" }), searchParams: Promise.resolve({}) })) as ReactNode);
     expect(screen.getByRole("button", { name: "Delete customer" })).toBeTruthy();
   });
 
   it("shows an archived customer with its invoices and the refused-delete notice", async () => {
-    mocks.getDetail.mockResolvedValue({ values: acme, archived: true });
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: true, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.listForCustomer.mockResolvedValue([
       { id: "i1", status: "draft", createdAt: new Date("2026-03-01T00:00:00Z"), amount: 0 },
     ]);
@@ -276,14 +276,18 @@ describe("workspace customer pages", () => {
   });
 
   it("renders the edit form with the saved customer", async () => {
-    mocks.get.mockResolvedValue({ name: "Acme" });
+    mocks.getDetail.mockResolvedValue({
+      values: { name: "Acme" },
+      archived: false,
+      taxIdCheck: { status: "not_checked", checkedAt: null },
+    });
     render((await pages.EditCustomerPage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);
-    expect(mocks.get).toHaveBeenCalledWith("u1", "abc");
+    expect(mocks.getDetail).toHaveBeenCalledWith("u1", "abc");
     expect(screen.getByText("form update:abc Acme Save customer")).toBeTruthy();
   });
 
   it("responds 404 when the customer is missing or not owned", async () => {
-    mocks.get.mockResolvedValue(null);
+    mocks.getDetail.mockResolvedValue(null);
     await expect(pages.EditCustomerPage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow("NOT_FOUND");
   });
 

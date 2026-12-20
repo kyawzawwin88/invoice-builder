@@ -1,3 +1,4 @@
+import type { TaxIdCheck } from "./tax-id-status";
 export const CURRENCIES = [
   "AUD", "CAD", "CHF", "CNY", "DKK", "EUR", "GBP", "HKD", "IDR", "INR", "JPY", "MMK",
   "MYR", "NOK", "NZD", "PHP", "SEK", "SGD", "THB", "USD",
@@ -55,6 +56,8 @@ export interface CustomerDetails {
     country: string;
   };
   taxId: string;
+  /** Outcome of the last tax ID check. Missing (customers saved earlier) means not checked. */
+  taxIdCheck?: TaxIdCheck | null;
   defaultCurrency: string;
   defaultPaymentTerms: number;
   /** Percentage from 0 to 100. Null or missing (customers saved earlier) means no default. */

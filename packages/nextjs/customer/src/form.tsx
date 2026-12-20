@@ -4,6 +4,7 @@ import { useActionState, useEffect } from "react";
 import type { CustomerFormState } from "./actions";
 import { limitMessage } from "./plan";
 import type { CustomerOption } from "./service";
+import { TaxIdCheckText, type TaxIdCheck } from "./tax-id-status";
 import {
   CURRENCIES,
   LABELS,
@@ -18,6 +19,8 @@ import {
 interface CustomerFormProps {
   action: (state: CustomerFormState, formData: FormData) => Promise<CustomerFormState>;
   initial: FieldValues;
+  /** The saved tax ID check, shown beside the tax ID on the edit page; absent when adding. */
+  taxIdCheck?: TaxIdCheck;
   submitLabel: string;
   /** Called once for each customer the action reports as created in place. */
   onCreated?: (customer: CustomerOption) => void;
@@ -39,6 +42,7 @@ const TEXT_FIELDS: { name: FieldName; type?: string; autoComplete?: string }[] =
 export function CustomerForm({
   action,
   initial,
+  taxIdCheck,
   submitLabel,
   onCreated,
 }: Readonly<CustomerFormProps>) {
@@ -96,6 +100,11 @@ export function CustomerForm({
             />
             {error(name)}
             {warning(name)}
+            {name === "taxId" && taxIdCheck ? (
+              <p>
+                <TaxIdCheckText check={taxIdCheck} />
+              </p>
+            ) : null}
           </div>
         ))}
         <div>

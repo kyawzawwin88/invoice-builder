@@ -5,6 +5,7 @@ import { parseTokenKey } from "./sync-crypto";
 import { createProviderAdapters } from "./sync-providers";
 import { createSyncService, type SyncService } from "./sync-service";
 import { createSyncStore } from "./sync-store";
+import { createTaxIdChecker } from "./tax-id";
 
 export type CustomerEnv = Readonly<Record<string, string | undefined>>;
 
@@ -28,7 +29,7 @@ async function connect(appId: string, env: CustomerEnv): Promise<Runtime> {
   const client = await new MongoClient(env.MONGODB_URI).connect();
   const db = client.db(customerDbName(appId, env));
   const store = createCustomerStore(db);
-  const service = createCustomerService(store);
+  const service = createCustomerService(store, undefined, undefined, createTaxIdChecker());
   const syncStore = createSyncStore(db);
   await syncStore.ensureIndexes();
   const sync = createSyncService({
