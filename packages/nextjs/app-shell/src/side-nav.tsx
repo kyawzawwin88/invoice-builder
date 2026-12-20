@@ -1,3 +1,5 @@
+import { GlassButton } from "./glass-button";
+
 export type NavSection = "customers" | "invoices";
 
 export interface SideNavProps {
@@ -19,20 +21,14 @@ export function SideNav({ current, signOut }: Readonly<SideNavProps>) {
       <ul className="ib-sidenav-list">
         {ITEMS.map((item) => (
           <li key={item.section}>
-            <a
-              className="ib-sidenav-link"
-              href={item.href}
-              aria-current={item.section === current ? "page" : undefined}
-            >
+            <GlassButton href={item.href} current={item.section === current}>
               {item.label}
-            </a>
+            </GlassButton>
           </li>
         ))}
         <li>
           <form action={signOut}>
-            <button className="ib-sidenav-link" type="submit">
-              Logout
-            </button>
+            <GlassButton type="submit">Logout</GlassButton>
           </form>
         </li>
       </ul>

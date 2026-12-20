@@ -664,38 +664,47 @@ a:focus-visible {
   margin: 0;
 }
 
-.ib-sidenav-link {
+/* Nav items are glass Buttons (GlassButton): a glass surface around a real link or button. */
+.ib-glass-button {
+  display: block;
+  width: 100%;
+}
+
+.ib-glass-button__content {
+  display: block;
+  width: 100%;
+}
+
+.ib-glass-button__control {
   box-sizing: border-box;
+  display: flex;
+  align-items: center;
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
-  color: var(--ib-primary);
+  color: var(--lq-text);
   font: inherit;
   font-size: 16px;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  display: flex;
-  align-items: center;
 }
 
-.ib-sidenav-link:hover {
-  color: var(--ib-primary-hover);
-  text-decoration: underline;
+.ib-glass-button__control:hover {
+  background: var(--lq-highlight);
 }
 
-.ib-sidenav-link[aria-current="page"] {
-  background: var(--ib-accent);
-  color: var(--ib-text);
+.ib-glass-button[data-current="true"] .ib-glass-button__control {
+  background: var(--lq-highlight);
   font-weight: 700;
 }
 
-.ib-sidenav-link:focus-visible {
-  outline: 3px solid var(--ib-primary);
-  outline-offset: 2px;
+.ib-glass-button__control:focus-visible {
+  outline: 3px solid var(--lq-accent);
+  outline-offset: -3px;
 }
 
 /* Below the md breakpoint the nav stacks above main as a static, auto-height full-width block. */

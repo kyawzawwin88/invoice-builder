@@ -37,8 +37,8 @@ const rule = (selector: string, source = css) =>
 
 describe("side navigation styles", () => {
   it.each([
-    ["current item", '.ib-sidenav-link[aria-current="page"]'],
-    ["visible focus", ".ib-sidenav-link:focus-visible"],
+    ["current item", '.ib-glass-button[data-current="true"] .ib-glass-button__control'],
+    ["visible focus", ".ib-glass-button__control:focus-visible"],
     ["stacked small screens", "grid-template-columns: minmax(0, 1fr)"],
   ])("covers %s", (_name, selector) => {
     expect(css).toContain(selector);
