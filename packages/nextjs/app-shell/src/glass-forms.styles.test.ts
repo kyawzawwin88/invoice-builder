@@ -1,10 +1,10 @@
 import { css, rule } from "./styles-test-helpers";
 
 describe("liquid glass form styles (issue #120)", () => {
-  it("makes the form a 12 px glass container with a rim border", () => {
+  it("makes the form a 22 px glass container with a rim border", () => {
     const form = rule(".ib-main form:not(.ib-search)");
     expect(form).toContain("border: 1px solid var(--ib-control-border)");
-    expect(form).toContain("border-radius: 12px");
+    expect(form).toContain("border-radius: var(--ib-radius-panel)");
   });
 
   it("styles the field control with glass tokens, a 44 px height and an accent focus ring", () => {
@@ -25,8 +25,11 @@ describe("liquid glass form styles (issue #120)", () => {
     expect(rule(".ib-main form textarea.ib-glass-field__control")).toContain("resize: vertical");
   });
 
-  it("styles form buttons as glass buttons with highlight fill", () => {
-    expect(rule(".ib-main form .ib-glass-button__control")).toContain("var(--lq-highlight)");
+  it("styles form buttons as accent pill buttons with a light top edge", () => {
+    const button = rule(".ib-main form .ib-glass-button__control");
+    expect(button).toContain("background: var(--ib-primary)");
+    expect(button).toContain("border-radius: 999px");
+    expect(button).toContain("box-shadow: var(--ib-primary-edge)");
     expect(rule(".ib-main form .ib-glass-button__control:disabled")).toContain("opacity: 0.6");
   });
 

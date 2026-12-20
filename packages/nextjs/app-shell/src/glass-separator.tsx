@@ -7,6 +7,7 @@ import { GlassSurface } from "./glass-surface";
 export function GlassSeparator() {
   return (
     <GlassSurface
+      tone="clear"
       className="ib-glass-separator"
       radius={1}
       refraction={45}

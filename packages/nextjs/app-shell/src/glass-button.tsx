@@ -23,6 +23,7 @@ export type GlassButtonProps = (
 export function GlassButton({ current, ...props }: Readonly<GlassButtonProps>) {
   return (
     <GlassSurface
+      tone="clear"
       className="ib-glass-button"
       contentClassName="ib-glass-button__content"
       radius={10}

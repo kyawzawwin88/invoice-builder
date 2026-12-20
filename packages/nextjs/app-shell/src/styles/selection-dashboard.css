@@ -24,10 +24,10 @@
   min-height: 160px;
   padding: 24px;
   border: 1px solid var(--ib-border);
-  border-radius: 12px;
+  border-radius: var(--ib-radius-panel);
   background: var(--ib-surface);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
+  backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
   color: var(--ib-text);
   font: inherit;
   text-align: left;
@@ -82,10 +82,10 @@
   padding: 24px;
   color: var(--ib-text);
   background: var(--ib-surface);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
+  backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
   border: 1px solid var(--ib-control-border);
-  border-radius: 12px;
+  border-radius: var(--ib-radius-panel);
 }
 
 .ib-metric-card:hover {

@@ -3,20 +3,21 @@
    border token, about 3:1 against the canvas. */
 .ib-body {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: calc(240px + var(--ib-nav-inset)) minmax(0, 1fr);
   min-height: 100vh;
   min-height: 100dvh;
 }
 
 .ib-nav {
   position: sticky;
-  top: 0;
+  top: var(--ib-nav-inset);
   align-self: start;
-  height: 100vh;
-  height: 100dvh;
+  box-sizing: border-box;
+  height: calc(100vh - 2 * var(--ib-nav-inset));
+  height: calc(100dvh - 2 * var(--ib-nav-inset));
+  margin: var(--ib-nav-inset) 0 var(--ib-nav-inset) var(--ib-nav-inset);
   overflow-y: auto;
-  background: var(--ib-nav-surface);
-  border-right: 1px solid var(--ib-control-border);
+  border-radius: var(--ib-radius-nav);
 }
 
 .ib-nav-glass {
@@ -32,8 +33,9 @@
   min-height: 100%;
   padding: 16px;
   background: var(--ib-nav-surface);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--ib-blur-clear)) saturate(1.4);
+  backdrop-filter: blur(var(--ib-blur-clear)) saturate(1.4);
+  border-radius: var(--ib-radius-nav);
 }
 
 .ib-nav-top {
@@ -105,8 +107,8 @@ a:focus-visible {
   top: 8px;
   padding: 8px 12px;
   background: var(--ib-surface);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
+  backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
   border-radius: 8px;
 }
 
@@ -131,10 +133,10 @@ a:focus-visible {
 .ib-list-table {
   overflow: hidden;
   background: var(--ib-surface);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
+  backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
   border: 1px solid var(--ib-control-border);
-  border-radius: 12px;
+  border-radius: var(--ib-radius-panel);
 }
 
 .ib-list-table__head,
@@ -165,8 +167,8 @@ a:focus-visible {
   gap: 4px;
   padding: 4px;
   background: var(--ib-surface);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
+  backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
   border: 1px solid var(--ib-control-border);
   border-radius: 10px;
 }
