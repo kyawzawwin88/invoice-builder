@@ -21,3 +21,8 @@ export function ActionToolbar({ label, children }: Readonly<ActionToolbarProps>)
 export function ToolbarLink(props: Readonly<ComponentProps<typeof Toolbar.Link>>) {
   return <Toolbar.Link className="ib-action-toolbar__link" {...props} />;
 }
+
+/** One action button inside an `ActionToolbar`, for an action that runs here instead of opening a page. */
+export function ToolbarButton(props: Readonly<ComponentProps<typeof Toolbar.Button>>) {
+  return <Toolbar.Button className="ib-action-toolbar__link" {...props} />;
+}

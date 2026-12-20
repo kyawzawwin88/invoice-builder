@@ -14,7 +14,7 @@ export { GlassSurface } from "./glass-surface";
 export { AppSelection, type AppPickerProps } from "./app-picker";
 export { AppSwitcher, type AppSwitcherProps } from "./app-switcher";
 export { MetricCard, type MetricCardProps } from "./metric-card";
-export { ActionToolbar, ToolbarLink, type ActionToolbarProps } from "./action-toolbar";
+export { ActionToolbar, ToolbarButton, ToolbarLink, type ActionToolbarProps } from "./action-toolbar";
 export { ListTable, type ListTableProps } from "./list-table";
 export {
   THEME_COOKIE,

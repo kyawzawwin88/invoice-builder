@@ -3,7 +3,6 @@ import { PortalLinksPanel } from "@invoice-builder/nextjs-client-portal/views";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
 import {
   buildCustomerList,
-  exportHref,
   parseListQuery,
   visibleCustomers,
   workspaceTags,
@@ -16,6 +15,7 @@ import {
   CustomerForm,
   CustomerList,
   EMPTY_VALUES as EMPTY_CUSTOMER,
+  ExportCustomers,
   ImportForm,
   SyncPanel,
 } from "@invoice-builder/nextjs-customer/views";
@@ -58,9 +58,7 @@ export function createCustomerPages({
               <ToolbarLink render={<Link href="/customers/new" />}>New customer</ToolbarLink>
               <ToolbarLink render={<Link href="/customers/import" />}>Import customers from CSV</ToolbarLink>
               <ToolbarLink render={<Link href="/customers/sync" />}>Sync with Xero, QuickBooks or HubSpot</ToolbarLink>
-              <ToolbarLink href={exportHref(query)} download>
-                Export customers to CSV
-              </ToolbarLink>
+              <ExportCustomers start={actions.startCustomerExport} status={actions.csvJobStatus} query={query} />
             </>
           }
           rows={buildCustomerList(customers, lastInvoices, query, latePayers)}
@@ -78,7 +76,7 @@ export function createCustomerPages({
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
         <h1>Import customers</h1>
-        <ImportForm action={actions.importCustomers} />
+        <ImportForm action={actions.importCustomers} status={actions.csvJobStatus} />
       </AppShell>
     );
   }

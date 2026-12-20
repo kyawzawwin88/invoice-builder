@@ -1,5 +1,4 @@
 import {
-  mapRows,
   MAX_IMPORT_CHARS,
   MAX_IMPORT_ROWS,
   readImportFile,
@@ -55,21 +54,6 @@ describe("readMapping", () => {
 
   it("refuses two columns for one field", () => {
     expect(readMapping(form({ "map-0": "name", "map-1": "name" }), 2)).toBeNull();
-  });
-});
-
-describe("mapRows", () => {
-  it("fills mapped fields, defaults the rest, and tolerates short rows", () => {
-    const [full, short] = mapRows(
-      [["Acme", "a@acme.test", "EUR"], ["Beta"]],
-      ["name", "billingEmail", "defaultCurrency", ""],
-    );
-    expect(full).toMatchObject({ name: "Acme", billingEmail: "a@acme.test", defaultCurrency: "EUR" });
-    expect(short).toMatchObject({ name: "Beta", billingEmail: "", defaultCurrency: "USD" });
-  });
-
-  it("uses the default currency for a blank cell", () => {
-    expect(mapRows([["Acme", " "]], ["name", "defaultCurrency"])[0].defaultCurrency).toBe("USD");
   });
 });
 

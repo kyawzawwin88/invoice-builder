@@ -56,6 +56,7 @@ export function createWorkspaceServices(appId: string) {
     getPortalService: portal.getPortalService,
     getPaymentsService: payments.getPaymentsService,
     getCustomerService: customers.getCustomerService,
+    getCsvJobService: customers.getCsvJobService,
     getSyncService: customers.getSyncService,
     getInvoiceService: invoices.getInvoiceService,
     /** The records of the given kinds, kept only on customers the owner has. */

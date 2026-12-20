@@ -3,6 +3,7 @@ export { CustomerDetail } from "./detail-view";
 export { CustomerForm } from "./form";
 export { NotesSection } from "./notes-view";
 export { TagsSection } from "./tags-view";
+export { ExportCustomers } from "./export-customers";
 export { ImportForm } from "./import-form";
 export { CustomerList } from "./list-view";
 export { EMPTY_VALUES } from "./validation";

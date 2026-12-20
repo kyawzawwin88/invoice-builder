@@ -25,11 +25,11 @@ const row = (name: string, billingEmail: string) => ({ ...input, name, billingEm
 const owner = () => `owner-${++n}`;
 
 describe("customer service CSV import", () => {
-  it("previews valid, invalid, and duplicate rows and saves nothing", async () => {
+  it("classifies valid, invalid, and duplicate rows and saves only the valid ones", async () => {
     const service = createCustomerService(createCustomerStore(db));
     const ownerId = owner();
     await service.create(ownerId, row("Existing", "e@x.test"));
-    const rows = await service.previewImport(ownerId, [
+    const { rows } = await service.importCustomers(ownerId, [
       row("Fresh", "f@x.test"),
       row("", "bad"),
       row("EXISTING", "other@x.test"),
@@ -44,7 +44,7 @@ describe("customer service CSV import", () => {
     expect(rows[1].reasons).toEqual(["Name is required", "Enter a valid email address"]);
     expect(rows[2].reasons[0]).toContain('A customer named "Existing" already exists');
     expect(rows[3].reasons[0]).toContain("billing email f@x.test already exists");
-    expect(await service.listSummaries(ownerId)).toHaveLength(1);
+    expect(await service.listSummaries(ownerId)).toHaveLength(2);
   });
 
   it("imports the valid rows and skips repeats inside the file", async () => {

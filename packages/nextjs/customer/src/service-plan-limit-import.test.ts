@@ -18,14 +18,6 @@ describe("active customer limit on CSV import", () => {
     expect(await service.listSummaries(ownerId)).toHaveLength(3);
   });
 
-  it("previews the same limit", async () => {
-    const { ownerId, service, add } = await workspace("tiny");
-    await add("Existing");
-    const preview = await service.previewImport(ownerId, rows("A", "B"));
-    expect(preview.map((r) => r.status)).toEqual(["valid", "limit"]);
-    expect(await service.listSummaries(ownerId)).toHaveLength(1);
-  });
-
   it("imports nothing when the workspace is already full", async () => {
     const { ownerId, service, add } = await workspace("tiny");
     await add("One");

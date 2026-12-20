@@ -1,6 +1,5 @@
 import {
   buildCustomerList,
-  exportHref,
   filterByTag,
   formatAmount,
   formatDate,
@@ -208,13 +207,5 @@ describe("tag filter", () => {
 
   it("keeps the tag in list links", () => {
     expect(listHref({ ...base, tag: "VIP" })).toBe("/customers?sort=name&dir=asc&tag=VIP");
-  });
-});
-
-describe("exportHref", () => {
-  it("carries the search, sort, archived state and tag to the export route", () => {
-    expect(exportHref({ q: "acme", sort: "name", dir: "desc", archived: true, tag: "vip" })).toBe(
-      "/customers/export?q=acme&sort=name&dir=desc&archived=1&tag=vip",
-    );
   });
 });
