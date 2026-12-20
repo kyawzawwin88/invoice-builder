@@ -743,28 +743,54 @@ button.ib-action-toolbar__link:disabled {
   }
 }
 
-.ib-switcher-input {
+.ib-switcher-trigger-glass,
+.ib-switcher-trigger-content {
+  display: block;
   width: 100%;
-  box-sizing: border-box;
-  padding: 8px 12px;
-  border: 1px solid var(--ib-control-border);
-  border-radius: 8px;
-  background: var(--ib-surface);
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
 }
 
-.ib-switcher-input:focus-visible,
-.ib-switcher-item[data-highlighted],
-button.ib-nav-link:focus-visible {
-  outline: 3px solid var(--ib-primary);
-  outline-offset: 2px;
+.ib-switcher-trigger {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--lq-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ib-switcher-trigger:hover,
+.ib-switcher-trigger[data-popup-open] {
+  background: var(--lq-highlight);
+}
+
+.ib-switcher-trigger:focus-visible,
+.ib-switcher-item:focus-visible {
+  outline: 3px solid var(--lq-accent);
+  outline-offset: -3px;
+}
+
+.ib-switcher-value[data-placeholder] {
+  font-weight: 400;
 }
 
 .ib-switcher-positioner {
   z-index: 10;
   width: var(--anchor-width);
+}
+
+.ib-switcher-popup {
+  outline: 0;
 }
 
 .ib-switcher-glass {
@@ -781,20 +807,33 @@ button.ib-nav-link:focus-visible {
 
 .ib-switcher-item {
   cursor: pointer;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
   padding: 8px 12px;
   border-radius: 8px;
+  color: var(--lq-text);
+  font-size: 14px;
+  outline: 0;
+}
+
+.ib-switcher-item[data-highlighted] {
+  background: var(--lq-highlight);
+}
+
+.ib-switcher-item[data-highlighted]:focus-visible {
+  outline: 3px solid var(--lq-accent);
+  outline-offset: -3px;
 }
 
 .ib-switcher-item[data-selected] {
   font-weight: 700;
 }
 
-.ib-switcher-empty {
-  padding: 8px 12px;
-}
-
-.ib-switcher-empty:empty {
-  display: none;
+button.ib-nav-link:focus-visible {
+  outline: 3px solid var(--ib-primary);
+  outline-offset: 2px;
 }
 
 button.ib-nav-link {

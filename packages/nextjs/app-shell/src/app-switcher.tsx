@@ -1,11 +1,11 @@
 "use client";
 
-import { Combobox } from "@base-ui/react/combobox";
+import { Select } from "@base-ui/react/select";
 import { startTransition } from "react";
 import { APP_LIST, type AppId } from "./catalog";
 import { GlassSurface } from "./glass-surface";
 
-type AppEntry = (typeof APP_LIST)[number];
+const ITEMS = APP_LIST.map((app) => ({ value: app.id, label: app.name }));
 
 export interface AppSwitcherProps {
   appId?: AppId;
@@ -13,42 +13,44 @@ export interface AppSwitcherProps {
   action: (formData: FormData) => Promise<void>;
 }
 
-/** Left-nav app picker: a filterable glass Combobox that submits the choice to the server action. */
+/** Left-nav app picker: a liquid glass Select (glass trigger and popup) that submits the choice to the server action. */
 export function AppSwitcher({ appId, action }: Readonly<AppSwitcherProps>) {
-  const current = APP_LIST.find((app) => app.id === appId) ?? null;
-
-  function select(app: AppEntry | null) {
-    if (!app || app.id === appId) return;
+  function select(next: AppId | null) {
+    if (!next || next === appId) return;
     const formData = new FormData();
-    formData.set("appId", app.id);
+    formData.set("appId", next);
     startTransition(() => action(formData));
   }
 
   return (
-    <Combobox.Root
-      items={APP_LIST}
-      value={current}
+    <Select.Root
+      items={ITEMS}
+      value={appId ?? null}
       onValueChange={select}
-      itemToStringLabel={(app: AppEntry) => app.name}
-      isItemEqualToValue={(a: AppEntry, b: AppEntry) => a.id === b.id}
     >
-      <Combobox.Input className="ib-switcher-input" placeholder="Choose app" aria-label="Switch app" />
-      <Combobox.Portal>
-        <Combobox.Positioner sideOffset={4} className="ib-switcher-positioner">
-          <Combobox.Popup className="ib-switcher-popup">
+      <GlassSurface className="ib-switcher-trigger-glass" contentClassName="ib-switcher-trigger-content" radius={10}>
+        <Select.Trigger className="ib-switcher-trigger" aria-label="Switch app">
+          <Select.Value className="ib-switcher-value" placeholder="Choose app" />
+          <Select.Icon className="ib-switcher-icon" aria-hidden="true">
+            ▾
+          </Select.Icon>
+        </Select.Trigger>
+      </GlassSurface>
+      <Select.Portal>
+        <Select.Positioner sideOffset={4} alignItemWithTrigger={false} className="ib-switcher-positioner">
+          <Select.Popup className="ib-switcher-popup">
             <GlassSurface className="ib-switcher-glass">
-              <Combobox.Empty className="ib-switcher-empty">No matching apps</Combobox.Empty>
-              <Combobox.List className="ib-switcher-list" aria-label="Invoice Builder apps">
-                {(app: AppEntry) => (
-                  <Combobox.Item key={app.id} value={app} className="ib-switcher-item">
-                    {app.name}
-                  </Combobox.Item>
-                )}
-              </Combobox.List>
+              <Select.List className="ib-switcher-list" aria-label="Invoice Builder apps">
+                {ITEMS.map((item) => (
+                  <Select.Item key={item.value} value={item.value} className="ib-switcher-item">
+                    <Select.ItemText>{item.label}</Select.ItemText>
+                  </Select.Item>
+                ))}
+              </Select.List>
             </GlassSurface>
-          </Combobox.Popup>
-        </Combobox.Positioner>
-      </Combobox.Portal>
-    </Combobox.Root>
+          </Select.Popup>
+        </Select.Positioner>
+      </Select.Portal>
+    </Select.Root>
   );
 }

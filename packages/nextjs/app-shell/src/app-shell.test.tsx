@@ -46,7 +46,7 @@ describe("AppShell", () => {
       </AppShell>,
     );
     expect(screen.queryByRole("navigation", { name: "Invoice Builder apps" })).toBeNull();
-    expect((screen.getByRole("combobox", { name: "Switch app" }) as HTMLInputElement).value).toBe("Freelancers");
+    expect(screen.getByRole("combobox", { name: "Switch app" }).textContent).toContain("Freelancers");
   });
 
   it("omits all header app navigation when hideAppNav is set", () => {
