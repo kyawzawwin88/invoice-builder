@@ -28,6 +28,31 @@ describe("workspace dashboard", () => {
     expect(screen.getByRole("link", { name: "New invoice" }).getAttribute("href")).toBe("/invoices/new");
   });
 
+  it("places New customer and New invoice as glass Buttons inside their own metric cards", async () => {
+    const { container } = render((await pages.DashboardPage()) as ReactNode);
+    const cards = container.querySelectorAll<HTMLElement>(".ib-metric-card");
+    expect(cards).toHaveLength(2);
+    const [customers, invoices] = Array.from(cards);
+
+    const newCustomer = within(customers).getByRole("link", { name: "New customer" });
+    expect(newCustomer.getAttribute("href")).toBe("/customers/new");
+    expect(newCustomer.closest(".ib-glass-button")).not.toBeNull();
+    expect(within(customers).queryByRole("link", { name: "New invoice" })).toBeNull();
+
+    const newInvoice = within(invoices).getByRole("link", { name: "New invoice" });
+    expect(newInvoice.getAttribute("href")).toBe("/invoices/new");
+    expect(newInvoice.closest(".ib-glass-button")).not.toBeNull();
+    expect(within(invoices).queryByRole("link", { name: "New customer" })).toBeNull();
+  });
+
+  it("has no standalone quick-action row and no nested interactive elements", async () => {
+    const { container } = render((await pages.DashboardPage()) as ReactNode);
+    expect(container.querySelector(".ib-quick-actions")).toBeNull();
+    for (const control of container.querySelectorAll(".ib-metric-card a, .ib-metric-card button")) {
+      expect(control.querySelector("a, button")).toBeNull();
+    }
+  });
+
   it("greets the signed-in user and links to the workspace", async () => {
     render((await pages.DashboardPage()) as ReactNode);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("dashboard");
