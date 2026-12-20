@@ -12,8 +12,10 @@ export type HeaderReader = Pick<Headers, "get">;
 export type SyncNotice = "connected" | "disconnected" | "mapping-saved" | "synced";
 
 /** Where an action sends the user next. Only known codes travel in the URL, never free text. */
-export const syncPageUrl = (provider: ProviderId, outcome: { notice: SyncNotice } | { problem: SyncProblem }) =>
-  `/customers/sync?provider=${provider}&${"notice" in outcome ? `notice=${outcome.notice}` : `problem=${outcome.problem}`}`;
+export function syncPageUrl(provider: ProviderId, outcome: { notice: SyncNotice } | { problem: SyncProblem }): string {
+  const result = "notice" in outcome ? `notice=${outcome.notice}` : `problem=${outcome.problem}`;
+  return `/customers/sync?provider=${provider}&${result}`;
+}
 
 /** The app's public address as the browser sees it, also behind a proxy. */
 export function callbackUri(headers: HeaderReader, provider: ProviderId): string {

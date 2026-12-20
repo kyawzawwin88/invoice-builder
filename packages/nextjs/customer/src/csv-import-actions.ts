@@ -28,7 +28,7 @@ export function createCsvImportActions(getCsvJobs: GetCsvJobService) {
     if (step === "upload" && (!(upload instanceof File) || upload.size === 0)) {
       return { step: "upload", error: "Choose a CSV file to import." };
     }
-    const csv = upload instanceof File && step === "upload" ? await upload.text() : String(posted ?? "");
+    const csv = upload instanceof File && step === "upload" ? await upload.text() : typeof posted === "string" ? posted : "";
     const parsed = readImportHeaders(csv);
     if (!parsed.ok) {
       return { step: "upload", error: parsed.error };

@@ -8,6 +8,11 @@ import type { ConnectionDoc, RunDoc } from "./sync-store";
 
 export type { ProviderView, SyncDeps, SyncProblem, SyncResult, SyncService } from "./sync-service-types";
 
+/** A run with failed records is partial when some records still went through. */
+function runStatusWithFailures(done: number): RunDoc["status"] {
+  return done > 0 ? "partial" : "failed";
+}
+
 const LEASE_MS = 5 * 60_000;
 const STATE_MS = 10 * 60_000;
 
@@ -50,10 +55,11 @@ export function createSyncService(deps: SyncDeps): SyncService {
       ];
       const failed = errors.length;
       const done = fetched.records.length - result.errors.length;
+      const status = failed === 0 ? "succeeded" : runStatusWithFailures(done);
       return {
         ...base,
         finishedAt: now(),
-        status: failed === 0 ? "succeeded" : done > 0 ? "partial" : "failed",
+        status,
         counts: { ...result.counts, failed },
         conflicts: result.conflicts,
         errors,

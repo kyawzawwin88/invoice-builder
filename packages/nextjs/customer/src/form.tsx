@@ -78,9 +78,9 @@ export function CustomerForm({
 
   function warning(name: FieldName) {
     return warnings[name] ? (
-      <p id={`${name}-warning`} role="status" className="ib-warning">
+      <output id={`${name}-warning`} className="ib-warning">
         {warnings[name]}
-      </p>
+      </output>
     ) : null;
   }
 

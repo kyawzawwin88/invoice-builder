@@ -2,6 +2,15 @@ export type PortalEnv = Readonly<Record<string, string | undefined>>;
 
 export const LOGIN_PATH = "/portal/login";
 
+/** Strips trailing slashes in one linear pass (a `/\/+$/` regex backtracks quadratically). */
+export function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 /**
  * The URL emailed to the customer. The base comes from configuration, never from the request:
  * the request host is not trusted for a link that grants access. The app's own override wins,
@@ -13,5 +22,5 @@ export function linkUrl(appId: string, token: string, env: PortalEnv): string {
   if (!base) {
     throw new Error("Missing required environment variable PORTAL_BASE_URL");
   }
-  return `${base.replace(/\/+$/, "")}${LOGIN_PATH}/${encodeURIComponent(token)}`;
+  return `${trimTrailingSlashes(base)}${LOGIN_PATH}/${encodeURIComponent(token)}`;
 }

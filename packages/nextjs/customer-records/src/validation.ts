@@ -1,4 +1,4 @@
-import type { RecordKind, RecordValues } from "./definition";
+import type { FieldDef, RecordKind, RecordValues } from "./definition";
 
 const AMOUNT = /^\d{1,9}(\.\d{1,2})?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -20,6 +20,35 @@ function isDate(value: string): boolean {
   return DATE.test(value) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
 }
 
+/** The problem with one non-empty value, judged by the field's type. Null when it is fine. */
+function typeError(field: FieldDef, value: string, references: Readonly<Record<string, readonly string[]>>): string | null {
+  switch (field.type) {
+    case "text":
+      return value.length > MAX_TEXT ? `${field.label} must be at most ${MAX_TEXT} characters` : null;
+    case "date":
+      return isDate(value) ? null : `${field.label} must be a date`;
+    case "amount":
+      return AMOUNT.test(value) ? null : `${field.label} must be an amount such as 42.00`;
+    case "select":
+      return field.options.includes(value) ? null : `Choose a ${field.label.toLowerCase()} from the list`;
+    case "reference":
+      return references[field.refKind]?.includes(value) ? null : `Choose one of this customer's ${field.label.toLowerCase()}s`;
+  }
+}
+
+/** The first problem with one field's value, or null. */
+function fieldError(field: FieldDef, values: RecordValues, references: Readonly<Record<string, readonly string[]>>): string | null {
+  const value = values[field.name];
+  if (value === "") {
+    return field.required ? `${field.label} is required` : null;
+  }
+  const problem = typeError(field, value, references);
+  if (problem) {
+    return problem;
+  }
+  return field.notBefore && value < values[field.notBefore] ? `${field.label} must not be before the start date` : null;
+}
+
 /**
  * Checks values against the definition and returns the first problem. `references` holds, per
  * record kind, the ids of this customer's records that a `reference` field may point to.
@@ -30,30 +59,9 @@ export function validateValues(
   references: Readonly<Record<string, readonly string[]>>,
 ): Validated {
   for (const field of kind.fields) {
-    const value = values[field.name];
-    if (value === "") {
-      if (field.required) {
-        return { ok: false, error: `${field.label} is required` };
-      }
-      continue;
-    }
-    if (field.type === "text" && value.length > MAX_TEXT) {
-      return { ok: false, error: `${field.label} must be at most ${MAX_TEXT} characters` };
-    }
-    if (field.type === "date" && !isDate(value)) {
-      return { ok: false, error: `${field.label} must be a date` };
-    }
-    if (field.type === "amount" && !AMOUNT.test(value)) {
-      return { ok: false, error: `${field.label} must be an amount such as 42.00` };
-    }
-    if (field.type === "select" && !field.options.includes(value)) {
-      return { ok: false, error: `Choose a ${field.label.toLowerCase()} from the list` };
-    }
-    if (field.type === "reference" && !references[field.refKind]?.includes(value)) {
-      return { ok: false, error: `Choose one of this customer's ${field.label.toLowerCase()}s` };
-    }
-    if (field.notBefore && value < values[field.notBefore]) {
-      return { ok: false, error: `${field.label} must not be before the start date` };
+    const error = fieldError(field, values, references);
+    if (error) {
+      return { ok: false, error };
     }
   }
   return { ok: true, values };
