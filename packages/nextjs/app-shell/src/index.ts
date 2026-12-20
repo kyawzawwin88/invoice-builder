@@ -15,6 +15,7 @@ export { SideNav, type NavSection, type SideNavProps } from "./side-nav";
 export { GlassSurface } from "./glass-surface";
 export { GlassTabs, type GlassTabItem, type GlassTabsProps } from "./glass-tabs";
 export { GlassButton, type GlassButtonProps } from "./glass-button";
+export { GlassToolbar, type GlassToolbarProps } from "./glass-toolbar";
 export { GlassDrawer, type GlassDrawerProps } from "./glass-drawer";
 export { GlassInput, GlassSelect, GlassTextarea } from "./glass-field";
 export { AppSelection, type AppPickerProps } from "./app-picker";

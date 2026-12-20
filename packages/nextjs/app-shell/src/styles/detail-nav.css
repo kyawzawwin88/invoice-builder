@@ -8,8 +8,6 @@
   margin: 0 0 24px;
   padding: 16px;
   background: var(--ib-surface);
-  -webkit-backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
-  backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
   border: 1px solid var(--ib-border);
   border-radius: 8px;
 }

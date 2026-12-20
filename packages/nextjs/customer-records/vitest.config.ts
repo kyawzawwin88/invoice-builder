@@ -5,6 +5,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     server: { deps: { inline: ["@liqui-design/glass"] } },
+    setupFiles: ["@invoice-builder/nextjs-app-shell/vitest-setup"],
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],

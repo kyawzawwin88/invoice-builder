@@ -107,8 +107,6 @@ a:focus-visible {
   top: 8px;
   padding: 8px 12px;
   background: var(--ib-surface);
-  -webkit-backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
-  backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
   border-radius: 8px;
 }
 
@@ -149,8 +147,6 @@ a:focus-visible {
 .ib-list-table {
   overflow: hidden;
   background: var(--lq-surface);
-  -webkit-backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
-  backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
   border: 1px solid var(--ib-control-border);
   border-radius: var(--ib-radius-panel);
 }
@@ -183,8 +179,6 @@ a:focus-visible {
   gap: 4px;
   padding: 4px;
   background: var(--ib-surface);
-  -webkit-backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
-  backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
   border: 1px solid var(--ib-control-border);
   border-radius: 10px;
 }

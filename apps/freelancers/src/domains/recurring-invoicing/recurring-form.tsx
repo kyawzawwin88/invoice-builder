@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { ScheduleFormState } from "./schedule-form";
+import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 
 interface RecurringInvoiceFormProps {
   action: (state: ScheduleFormState, formData: FormData) => Promise<ScheduleFormState>;
@@ -48,9 +49,9 @@ export function RecurringInvoiceForm({ action }: Readonly<RecurringInvoiceFormPr
         />
         <label htmlFor="recurring-first-due">First due date</label>
         <input id="recurring-first-due" name="firstDue" type="date" defaultValue={values?.firstDue ?? ""} />
-        <button type="submit" disabled={pending}>
+        <GlassButton type="submit" disabled={pending}>
           Save recurring invoice
-        </button>
+        </GlassButton>
       </form>
     </section>
   );

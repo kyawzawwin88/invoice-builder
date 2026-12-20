@@ -61,18 +61,18 @@ describe("glassmorphism surfaces (issue #118)", () => {
     ".ib-action-toolbar",
     ".ib-metric-card",
     ".ib-app-tile",
-  ])("blurs the backdrop behind %s and fills it with the surface token", (selector) => {
+  ])("fills %s with the surface token and drops the dense backdrop blur", (selector) => {
     const padded = `\n${css}`;
     const marker = `\n${selector} {`;
     const start = padded.indexOf(marker);
     const end = start === -1 ? -1 : padded.indexOf("}", start + marker.length);
     const own = end === -1 ? "" : padded.slice(start + marker.length, end);
     expect(own).toMatch(/background: var\(--(ib-surface|ib-nav-surface|lq-surface)\)/);
-    expect(own).toContain(
-      selector === ".ib-nav-inner"
-        ? "backdrop-filter: blur(var(--ib-blur-clear)) saturate(1.4)"
-        : "backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4)",
-    );
+    if (selector === ".ib-nav-inner") {
+      expect(own).toContain("backdrop-filter: blur(var(--ib-blur-clear)) saturate(1.4)");
+    } else {
+      expect(own).not.toContain("backdrop-filter");
+    }
   });
 
   it("fills form inputs and the search field with the translucent surface", () => {

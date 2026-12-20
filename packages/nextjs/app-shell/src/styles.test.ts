@@ -164,9 +164,8 @@ describe("liquid glass tokens (issues #71, #86)", () => {
     expect(css).not.toContain("color: #ffffff");
   });
 
-  it("frosts surfaces with a 30 px dense backdrop blur and 3 px clear blur", () => {
-    expect(css).toContain("backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4)");
-    expect(css).toContain("--ib-blur-dense: 30px");
+  it("keeps only the 3 px clear backdrop blur and drops the dense one (issue #148)", () => {
+    expect(css).not.toContain("--ib-blur-dense");
     expect(css).toContain("--ib-blur-clear: 3px");
   });
 });
