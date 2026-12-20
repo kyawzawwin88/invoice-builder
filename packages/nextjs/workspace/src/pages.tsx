@@ -3,6 +3,7 @@ import { createAuth } from "@invoice-builder/nextjs-auth";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
 import {
   buildCustomerList,
+  exportHref,
   parseListQuery,
   visibleCustomers,
   workspaceTags,
@@ -81,7 +82,10 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
         <h1>Customers</h1>
         <p>
           <Link href="/customers/new">New customer</Link> ·{" "}
-          <Link href="/customers/import">Import customers from CSV</Link>
+          <Link href="/customers/import">Import customers from CSV</Link> ·{" "}
+          <a href={exportHref(query)} download>
+            Export customers to CSV
+          </a>
         </p>
         <CustomerList
           rows={buildCustomerList(customers, lastInvoices, query)}

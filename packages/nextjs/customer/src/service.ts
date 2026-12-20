@@ -298,6 +298,9 @@ export function createCustomerService(
         currency: doc.defaultCurrency,
         archived: Boolean(doc.archivedAt),
         tags: doc.tags ?? [],
+        taxId: doc.taxId,
+        address: toOption(doc._id.toHexString(), doc).billingAddress,
+        createdAt: doc.createdAt,
       }));
     },
 
