@@ -55,6 +55,18 @@ describe("SideNav", () => {
     expect(selected("Customer")).toBeNull();
   });
 
+  it("pins Logout after the nav list with a decorative default avatar, name unchanged", () => {
+    const { container } = render(<SideNav signOut={vi.fn()} />);
+    const nav = screen.getByRole("navigation", { name: "Workspace" });
+    const form = nav.querySelector("form.ib-sidenav-logout");
+    expect(nav.lastElementChild).toBe(form);
+    expect(nav.querySelector("ul")?.contains(form)).toBe(false);
+    const logout = screen.getByRole("button", { name: "Logout" });
+    const avatar = logout.querySelector("svg.ib-avatar");
+    expect(avatar?.getAttribute("aria-hidden")).toBe("true");
+    expect(container.querySelectorAll("img")).toHaveLength(0);
+  });
+
   it("submits the sign-out action from Logout", () => {
     render(<SideNav signOut={vi.fn()} />);
     const button = screen.getByRole("button", { name: "Logout" });

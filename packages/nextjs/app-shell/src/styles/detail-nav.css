@@ -66,6 +66,10 @@
 
 /* Side navigation items sit inside the nav column below its top section. */
 .ib-sidenav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
   padding: 0;
 }
 
@@ -77,8 +81,15 @@
   list-style: none;
 }
 
-.ib-sidenav-list form {
-  margin: 0;
+/* Logout is pinned to the bottom of the full-height nav column; the stacked nav keeps it last. */
+.ib-sidenav-logout {
+  margin: auto 0 0;
+}
+
+.ib-avatar {
+  flex: none;
+  margin-right: 8px;
+  color: var(--lq-text);
 }
 
 /* Nav items are glass Buttons (GlassButton): a glass surface around a real link or button. */

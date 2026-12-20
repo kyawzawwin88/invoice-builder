@@ -47,6 +47,17 @@ describe("side navigation styles", () => {
   });
 });
 
+describe("logout placement (issue #117)", () => {
+  it("pins Logout to the bottom of the nav column", () => {
+    expect(rule(".ib-sidenav-logout")).toContain("margin: auto 0 0");
+    expect(rule(".ib-sidenav")).toContain("flex: 1");
+  });
+
+  it("colours the avatar with a token only", () => {
+    expect(rule(".ib-avatar")).toContain("var(--lq-text)");
+  });
+});
+
 describe("admin-panel shell layout (issue #78)", () => {
   it("makes the body a nav column plus a fluid main column", () => {
     expect(rule(".ib-body")).toContain("grid-template-columns: 240px minmax(0, 1fr)");
