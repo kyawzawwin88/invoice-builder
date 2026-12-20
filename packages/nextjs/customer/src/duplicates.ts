@@ -27,3 +27,16 @@ export function duplicateWarnings(
   }
   return warnings;
 }
+
+/**
+ * The customer a record most likely is: the first of `docs` with the same name or billing email,
+ * ignoring case, active before archived. Undefined when there is none. `docs` must be the owner's.
+ */
+export function findDuplicate(
+  docs: readonly CustomerDoc[],
+  details: Pick<CustomerDetails, "name" | "billingEmail">,
+): CustomerDoc | undefined {
+  return [...docs]
+    .sort((a, b) => Number(Boolean(a.archivedAt)) - Number(Boolean(b.archivedAt)))
+    .find((doc) => same(doc.name, details.name) || same(doc.billingEmail, details.billingEmail));
+}

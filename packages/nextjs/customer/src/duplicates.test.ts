@@ -1,5 +1,5 @@
 import { ObjectId } from "mongodb";
-import { duplicateWarnings } from "./duplicates";
+import { duplicateWarnings, findDuplicate } from "./duplicates";
 import type { CustomerDoc } from "./store";
 import { EMPTY_VALUES } from "./validation";
 
@@ -64,5 +64,29 @@ describe("duplicateWarnings", () => {
     expect(duplicateWarnings([self], probe, id)).toEqual({});
     expect(duplicateWarnings([self], probe, id.toUpperCase())).toEqual({});
     expect(Object.keys(duplicateWarnings([self], probe, "0".repeat(24)))).toHaveLength(2);
+  });
+});
+
+describe("findDuplicate", () => {
+  it("is undefined when nothing matches", () => {
+    expect(findDuplicate([doc("Other", "o@x.test")], probe)).toBeUndefined();
+    expect(findDuplicate([], probe)).toBeUndefined();
+  });
+
+  it("matches by name or billing email, ignoring case", () => {
+    const byName = doc("ACME", "x@x.test");
+    const byEmail = doc("Other", "BILLING@acme.test");
+    expect(findDuplicate([byName], probe)).toBe(byName);
+    expect(findDuplicate([byEmail], probe)).toBe(byEmail);
+  });
+
+  it("prefers an active customer over an archived one, and does not change the input order", () => {
+    const archived = doc("Acme", "billing@acme.test", true);
+    const active = doc("Acme", "other@acme.test");
+    const docs = [archived, active];
+    expect(findDuplicate(docs, probe)).toBe(active);
+    expect(findDuplicate([active, archived], probe)).toBe(active);
+    expect(docs).toEqual([archived, active]);
+    expect(findDuplicate([archived], probe)).toBe(archived);
   });
 });

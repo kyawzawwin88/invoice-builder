@@ -1,11 +1,16 @@
 const mocks = vi.hoisted(() => ({
   callback: vi.fn(),
+  syncCallback: vi.fn(),
   pdf: vi.fn(),
   requireSession: vi.fn(),
   listSummaries: vi.fn(),
   lastInvoiceDates: vi.fn(),
 }));
 
+vi.mock("@invoice-builder/nextjs-customer", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  createSyncCallbackRoute: mocks.syncCallback.mockImplementation(() => ({ GET: "sync-get" })),
+}));
 vi.mock("@invoice-builder/nextjs-statement", () => ({
   createStatementCallbackRoute: mocks.callback.mockImplementation(() => ({ POST: "post" })),
   createStatementPdfRoute: mocks.pdf.mockImplementation(() => ({ GET: "get" })),
@@ -16,6 +21,7 @@ vi.mock("@invoice-builder/nextjs-auth", () => ({
 vi.mock("./services", () => ({
   createWorkspaceServices: () => ({
     getStatementService: "statement-service-getter",
+    getSyncService: "sync-service-getter",
     getCustomerService: async () => ({ listSummaries: mocks.listSummaries }),
     getInvoiceService: async () => ({ lastInvoiceDates: mocks.lastInvoiceDates }),
   }),
@@ -29,6 +35,11 @@ describe("createWorkspaceRoutes", () => {
     expect(routes).toMatchObject({ statementCallback: { POST: "post" }, statementPdf: { GET: "get" } });
     expect(mocks.callback).toHaveBeenCalledWith("freelancers", "statement-service-getter");
     expect(mocks.pdf).toHaveBeenCalledWith("statement-service-getter");
+  });
+
+  it("builds the OAuth return route for the sync service, with the route auth", () => {
+    expect(createWorkspaceRoutes("freelancers").syncCallback).toEqual({ GET: "sync-get" });
+    expect(mocks.syncCallback).toHaveBeenCalledWith("sync-service-getter", expect.objectContaining({ requireSession: mocks.requireSession }));
   });
 });
 

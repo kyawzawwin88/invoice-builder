@@ -6,6 +6,16 @@ export {
   type ImportState,
   type TextFormState,
 } from "./actions";
+export {
+  callbackUri,
+  createSyncActions,
+  createSyncCallbackRoute,
+  syncPageUrl,
+  type GetSyncService,
+  type SyncActions,
+  type SyncNotice,
+} from "./sync-actions";
+export type { ProviderView, SyncProblem, SyncService } from "./sync-service";
 export { customersCsv, exportFilename } from "./export";
 export { buildCustomerList, exportHref, parseListQuery, visibleCustomers } from "./list";
 export { workspaceTags, type Note } from "./notes-tags";

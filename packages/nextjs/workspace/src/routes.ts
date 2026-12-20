@@ -5,6 +5,7 @@ import {
   exportFilename,
   parseListQuery,
 } from "@invoice-builder/nextjs-customer";
+import { createSyncCallbackRoute } from "@invoice-builder/nextjs-customer";
 import { createStatementCallbackRoute, createStatementPdfRoute } from "@invoice-builder/nextjs-statement";
 import { createWorkspaceServices } from "./services";
 
@@ -13,8 +14,10 @@ import { createWorkspaceServices } from "./services";
  * per route file, the same way it re-exports pages.
  */
 export function createWorkspaceRoutes(appId: string, auth = createAuth(), now = () => new Date()) {
-  const { getCustomerService, getInvoiceService, getStatementService } = createWorkspaceServices(appId);
+  const { getCustomerService, getInvoiceService, getStatementService, getSyncService } = createWorkspaceServices(appId);
   return {
+    /** The OAuth return of a Xero, QuickBooks Online or HubSpot connection. */
+    syncCallback: createSyncCallbackRoute(getSyncService, auth),
     statementCallback: createStatementCallbackRoute(appId, getStatementService),
     statementPdf: createStatementPdfRoute(getStatementService),
     /** The customer list as CSV: the user's own customers, with the list's search, filters and sort. */

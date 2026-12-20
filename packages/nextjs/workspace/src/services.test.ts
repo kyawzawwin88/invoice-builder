@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@invoice-builder/nextjs-customer", () => ({
   createCustomerRuntime: mocks.customerRuntime.mockImplementation(() => ({
+    getSyncService: async () => "sync-service",
     getCustomerService: async () => ({
       get: mocks.get,
       getDetail: mocks.getDetail,
@@ -41,6 +42,7 @@ describe("createWorkspaceServices", () => {
     await expect(services.getStatementService()).resolves.toBe("statement-service");
     expect(mocks.statementRuntime).toHaveBeenCalledWith("small-business", expect.any(Function));
     await expect(services.getCustomerService()).resolves.toHaveProperty("get");
+    await expect(services.getSyncService()).resolves.toBe("sync-service");
   });
 
   it("creates the notifier lazily so apps without email settings still start", () => {

@@ -17,6 +17,7 @@ import {
   CustomerList,
   EMPTY_VALUES as EMPTY_CUSTOMER,
   ImportForm,
+  SyncPanel,
 } from "@invoice-builder/nextjs-customer/views";
 import {
   CustomerInvoices,
@@ -48,7 +49,7 @@ export interface WorkspacePagesOptions {
 export function createWorkspacePages({ appId, actions, signOut }: WorkspacePagesOptions) {
   const auth = createAuth();
   const app = getApp(appId);
-  const { getCustomerService, getInvoiceService, getStatementService } = createWorkspaceServices(appId);
+  const { getCustomerService, getInvoiceService, getStatementService, getSyncService } = createWorkspaceServices(appId);
   // Authenticated pages only: login and register render AppShell without the side navigation.
   const sideNav = (current?: NavSection) => <SideNav current={current} signOut={signOut} />;
 
@@ -85,6 +86,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
         <p>
           <Link href="/customers/new">New customer</Link> ·{" "}
           <Link href="/customers/import">Import customers from CSV</Link> ·{" "}
+          <Link href="/customers/sync">Sync with Xero, QuickBooks or HubSpot</Link> ·{" "}
           <a href={exportHref(query)} download>
             Export customers to CSV
           </a>
@@ -106,6 +108,29 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
         <h1>Import customers</h1>
         <ImportForm action={actions.importCustomers} />
+      </AppShell>
+    );
+  }
+
+  async function SyncCustomersPage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
+    const user = await auth.requireSession();
+    const { provider, notice, problem } = await searchParams;
+    const text = (value: string | string[] | undefined) => (typeof value === "string" ? value : undefined);
+    return (
+      <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
+        <h1>Sync customers</h1>
+        <SyncPanel
+          providers={await (await getSyncService()).overview(user.userId)}
+          actions={{
+            connect: actions.connectProvider,
+            disconnect: actions.disconnectProvider,
+            saveMapping: actions.saveSyncMapping,
+            sync: actions.syncProvider,
+          }}
+          provider={text(provider)}
+          notice={text(notice)}
+          problem={text(problem)}
+        />
       </AppShell>
     );
   }
@@ -264,6 +289,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
     DashboardPage,
     CustomersPage,
     ImportCustomersPage,
+    SyncCustomersPage,
     NewCustomerPage,
     CustomerDetailPage,
     EditCustomerPage,

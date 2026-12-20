@@ -1,12 +1,17 @@
 import { MongoClient } from "mongodb";
 import { createCustomerService, type CustomerService } from "./service";
 import { createCustomerStore } from "./store";
+import { parseTokenKey } from "./sync-crypto";
+import { createProviderAdapters } from "./sync-providers";
+import { createSyncService, type SyncService } from "./sync-service";
+import { createSyncStore } from "./sync-store";
 
 export type CustomerEnv = Readonly<Record<string, string | undefined>>;
 
 interface Runtime {
   client: MongoClient;
   service: CustomerService;
+  sync: SyncService;
 }
 
 type Holder = Record<symbol, Promise<Runtime> | undefined>;
@@ -21,8 +26,19 @@ async function connect(appId: string, env: CustomerEnv): Promise<Runtime> {
     throw new Error("Missing required environment variable MONGODB_URI");
   }
   const client = await new MongoClient(env.MONGODB_URI).connect();
-  const store = createCustomerStore(client.db(customerDbName(appId, env)));
-  return { client, service: createCustomerService(store) };
+  const db = client.db(customerDbName(appId, env));
+  const store = createCustomerStore(db);
+  const service = createCustomerService(store);
+  const syncStore = createSyncStore(db);
+  await syncStore.ensureIndexes();
+  const sync = createSyncService({
+    adapters: createProviderAdapters(env),
+    key: parseTokenKey(env.CUSTOMER_SYNC_TOKEN_KEY),
+    customers: service,
+    customerStore: store,
+    store: syncStore,
+  });
+  return { client, service, sync };
 }
 
 /** The customer runtime of one app; the app id is injected, never hard-coded here. */
@@ -30,16 +46,25 @@ export function createCustomerRuntime(appId: string) {
   const RUNTIME = Symbol.for(`invoice-builder.${appId}.customer.runtime`);
   const holder = globalThis as unknown as Holder;
 
+  async function runtime(env: CustomerEnv): Promise<Runtime> {
+    const pending = (holder[RUNTIME] ??= connect(appId, env));
+    try {
+      return await pending;
+    } catch (error) {
+      delete holder[RUNTIME];
+      throw error;
+    }
+  }
+
   return {
     /** One MongoDB connection per server process, created on first use. */
     async getCustomerService(env: CustomerEnv = process.env): Promise<CustomerService> {
-      const pending = (holder[RUNTIME] ??= connect(appId, env));
-      try {
-        return (await pending).service;
-      } catch (error) {
-        delete holder[RUNTIME];
-        throw error;
-      }
+      return (await runtime(env)).service;
+    },
+
+    /** The provider sync of the same app, on the same connection. */
+    async getSyncService(env: CustomerEnv = process.env): Promise<SyncService> {
+      return (await runtime(env)).sync;
     },
 
     async closeCustomerRuntime(): Promise<void> {

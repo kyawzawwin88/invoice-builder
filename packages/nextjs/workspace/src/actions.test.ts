@@ -8,13 +8,17 @@ const mocks = vi.hoisted(() => ({
   getContacts: vi.fn(),
   send: vi.fn(),
   statementActions: vi.fn(),
+  syncActions: vi.fn(),
+  headers: vi.fn(),
 }));
+vi.mock("next/headers", () => ({ headers: mocks.headers }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
   createAuth: () => ({ requireSession: mocks.requireSession }),
 }));
 vi.mock("@invoice-builder/nextjs-customer", () => ({
   createCustomerActions: mocks.customerActions.mockImplementation(() => ({ createCustomer: "c" })),
+  createSyncActions: mocks.syncActions.mockImplementation(() => ({ syncProvider: "s" })),
   recipientFieldName: (id: string) => `recipient-${id}`,
   resolveRecipients: (billing: string, contacts: { id: string; email: string; recipient: string }[], chosen: Map<string, string>) => {
     if (contacts.length === 0) {
@@ -39,6 +43,7 @@ vi.mock("./services", () => ({
     }),
     getNotifier: async () => ({ send: mocks.send }),
     getStatementService: "statement-service-getter",
+    getSyncService: "sync-service-getter",
   }),
 }));
 vi.mock("next/navigation", () => ({
@@ -56,6 +61,7 @@ const { deleteCustomer, sendInvoiceEmail, ...rest } = createWorkspaceActions("fr
 const customerCalls = mocks.customerActions.mock.calls.length;
 const invoiceCalls = mocks.invoiceActions.mock.calls.length;
 const statementCall = mocks.statementActions.mock.calls[0];
+const syncCall = mocks.syncActions.mock.calls[0];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -64,7 +70,8 @@ beforeEach(() => {
 
 describe("createWorkspaceActions", () => {
   it("combines the customer and invoice actions", () => {
-    expect(rest).toEqual({ createCustomer: "c", createInvoice: "i", generateStatement: "g" });
+    expect(rest).toEqual({ createCustomer: "c", syncProvider: "s", createInvoice: "i", generateStatement: "g" });
+    expect(syncCall?.slice(0, 2)).toEqual(["sync-service-getter", mocks.headers]);
     expect([customerCalls, invoiceCalls]).toEqual([1, 1]);
     expect(statementCall?.[0]).toBe("statement-service-getter");
   });

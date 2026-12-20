@@ -251,6 +251,30 @@ describe("workspace customer pages", () => {
     expect(screen.getByLabelText("CSV file")).toBeTruthy();
   });
 
+  it("links to the sync page from the customer list", async () => {
+    mocks.listSummaries.mockResolvedValue([]);
+    mocks.lastInvoiceDates.mockResolvedValue(new Map());
+    render((await pages.CustomersPage({ searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(screen.getByRole("link", { name: "Sync with Xero, QuickBooks or HubSpot" }).getAttribute("href")).toBe(
+      "/customers/sync",
+    );
+  });
+
+  it("renders the sync page for the signed-in user's providers and the outcome in the URL", async () => {
+    mocks.syncOverview.mockResolvedValue([
+      { id: "xero", label: "Xero", fields: {}, configured: true, connected: false, mapping: {}, run: null },
+    ]);
+    render(
+      (await pages.SyncCustomersPage({
+        searchParams: Promise.resolve({ provider: "xero", notice: "disconnected", problem: ["x", "y"] }),
+      })) as ReactNode,
+    );
+    expect(mocks.syncOverview).toHaveBeenCalledWith("u1");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Sync customers");
+    expect(screen.getByRole("button", { name: "Connect Xero" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Xero disconnected");
+  });
+
   it("renders the edit form with the saved customer", async () => {
     mocks.get.mockResolvedValue({ name: "Acme" });
     render((await pages.EditCustomerPage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);
@@ -267,6 +291,8 @@ describe("workspace customer pages", () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(pages.NewCustomerPage()).rejects.toThrow("REDIRECT:/login");
     await expect(pages.ImportCustomersPage()).rejects.toThrow("REDIRECT:/login");
+    await expect(pages.SyncCustomersPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("REDIRECT:/login");
+    expect(mocks.syncOverview).not.toHaveBeenCalled();
     await expect(pages.CustomersPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("REDIRECT:/login");
     expect(mocks.listSummaries).not.toHaveBeenCalled();
     await expect(pages.EditCustomerPage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow(

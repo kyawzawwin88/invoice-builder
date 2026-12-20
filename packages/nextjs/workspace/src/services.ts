@@ -40,6 +40,7 @@ export function createWorkspaceServices(appId: string) {
   return {
     getStatementService: statements.getStatementService,
     getCustomerService: customers.getCustomerService,
+    getSyncService: customers.getSyncService,
     getInvoiceService: invoices.getInvoiceService,
     /** Resolved on first send, so an app without email settings still runs everything else. */
     getNotifier: () => createNotifier(),

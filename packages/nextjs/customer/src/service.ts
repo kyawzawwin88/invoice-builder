@@ -9,7 +9,7 @@ import { validateCustomer, type CustomerDetails, type FieldValues } from "./vali
 
 export type * from "./service-types";
 
-function toValues(doc: CustomerDetails): FieldValues {
+export function toValues(doc: CustomerDetails): FieldValues {
   const { billingAddress: a } = doc;
   return {
     name: doc.name,
