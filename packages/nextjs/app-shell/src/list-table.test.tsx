@@ -1,10 +1,11 @@
 import { render, screen } from "@testing-library/react";
+import { ToolbarLink } from "./action-toolbar";
 import { ListTable } from "./list-table";
 
 describe("ListTable", () => {
   it("renders the title, actions, toolbar and body inside one labelled container", () => {
     render(
-      <ListTable title="Things" actions={<a href="/new">New</a>} toolbar={<input aria-label="Find" />}>
+      <ListTable title="Things" actions={<ToolbarLink href="/new">New</ToolbarLink>} toolbar={<input aria-label="Find" />}>
         <table>
           <tbody>
             <tr>
@@ -24,6 +25,16 @@ describe("ListTable", () => {
     ]) {
       expect(box.contains(el)).toBe(true);
     }
+  });
+
+  it("renders the actions inside a named toolbar in the header", () => {
+    render(
+      <ListTable title="Things" actions={<ToolbarLink href="/new">New</ToolbarLink>}>
+        body
+      </ListTable>,
+    );
+    const bar = screen.getByRole("toolbar", { name: "Things actions" });
+    expect(bar.contains(screen.getByRole("link", { name: "New" }))).toBe(true);
   });
 
   it("omits the actions and toolbar areas when none are given", () => {

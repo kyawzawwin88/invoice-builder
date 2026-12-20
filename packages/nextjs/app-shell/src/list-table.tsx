@@ -1,8 +1,9 @@
 import { useId, type ReactNode } from "react";
+import { ActionToolbar } from "./action-toolbar";
 
 export interface ListTableProps {
   title: string;
-  /** Action links or buttons shown beside the title. */
+  /** `ToolbarLink` items shown beside the title inside the shared glass action toolbar. */
   actions?: ReactNode;
   /** Search and filter controls shown above the data. */
   toolbar?: ReactNode;
@@ -17,7 +18,11 @@ export function ListTable({ title, actions, toolbar, children }: Readonly<ListTa
     <section className="ib-list-table" aria-labelledby={titleId}>
       <div className="ib-list-table__head">
         <h1 id={titleId}>{title}</h1>
-        {actions ? <div className="ib-list-table__actions">{actions}</div> : null}
+        {actions ? (
+          <div className="ib-list-table__actions">
+            <ActionToolbar label={`${title} actions`}>{actions}</ActionToolbar>
+          </div>
+        ) : null}
       </div>
       {toolbar ? <div className="ib-list-table__toolbar">{toolbar}</div> : null}
       <div className="ib-list-table__body">{children}</div>
