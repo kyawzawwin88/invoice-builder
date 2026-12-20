@@ -17,6 +17,11 @@ describe("callbackUrl", () => {
     expect(callbackUrl("freelancers", env)).toBe("http://shared.test/api/webhooks/customer-csv");
   });
 
+  it("drops every trailing slash and keeps the ones inside the URL", () => {
+    const env = { CUSTOMER_CSV_CALLBACK_BASE_URL: "http://shared.test//base///" };
+    expect(callbackUrl("freelancers", env)).toBe("http://shared.test//base/api/webhooks/customer-csv");
+  });
+
   it("requires some base URL", () => {
     expect(() => callbackUrl("freelancers", {})).toThrow("CUSTOMER_CSV_CALLBACK_BASE_URL");
   });
