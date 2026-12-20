@@ -127,7 +127,6 @@ describe("active customer limit on create", () => {
 
   it("rolls back and rejects when a concurrent write passed the limit", async () => {
     const { ownerId, service, store, sneak } = await workspace("tiny");
-    const insert = store.insert;
     let injected = false;
     const racing = createCustomerService(
       {
@@ -138,16 +137,14 @@ describe("active customer limit on create", () => {
             await sneak("Sneaky");
             await sneak("Other");
           }
-          return insert(doc);
+          return store.insert(doc);
         },
       },
       undefined,
       plans,
     );
-    const result = await racing.create(ownerId, person("Racer"));
-    expect(result).toMatchObject({ ok: false, limitReached: { limit: 2 } });
-    const names = (await service.listSummaries(ownerId)).map((c) => c.name);
-    expect(names).not.toContain("Racer");
+    expect(await racing.create(ownerId, person("Racer"))).toMatchObject({ ok: false, limitReached: { limit: 2 } });
+    expect((await service.listSummaries(ownerId)).map((c) => c.name)).not.toContain("Racer");
   });
 });
 
@@ -270,8 +267,7 @@ describe("active customer limit on CSV import", () => {
     const { ownerId, service, add } = await workspace("tiny");
     await add("One");
     await add("Two");
-    const result = await service.importCustomers(ownerId, rows("A"));
-    expect(result).toMatchObject({ created: 0, rows: [{ status: "limit" }] });
+    expect(await service.importCustomers(ownerId, rows("A"))).toMatchObject({ created: 0, rows: [{ status: "limit" }] });
   });
 
   it("imports everything on an unlimited plan", async () => {
