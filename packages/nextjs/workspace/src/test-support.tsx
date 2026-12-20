@@ -167,11 +167,13 @@ export const createTestPages = (
   appId: Parameters<typeof createWorkspacePages>[0]["appId"],
   autopay?: Parameters<typeof createWorkspacePages>[0]["autopay"],
   records?: Parameters<typeof createWorkspacePages>[0]["records"],
+  customerSections?: Parameters<typeof createWorkspacePages>[0]["customerSections"],
 ) =>
   createWorkspacePages({
     appId,
     autopay,
     records,
+    customerSections,
     signOut: vi.fn(),
     actions: {
       createCustomer: "create-customer",
