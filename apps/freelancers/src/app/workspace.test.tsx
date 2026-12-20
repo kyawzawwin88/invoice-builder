@@ -15,9 +15,11 @@ import { GET as customersCsvGet } from "./customers/export/route";
 
 const mocks = vi.hoisted(() => ({
   createWorkspaceActions: vi.fn(),
+  createAutopayActions: vi.fn(),
   createWorkspacePages: vi.fn(),
   createWorkspaceRoutes: vi.fn(),
   actions: {} as Record<string, ReturnType<typeof vi.fn>>,
+  autopay: {} as Record<string, ReturnType<typeof vi.fn>>,
   pages: {} as Record<string, string>,
 }));
 
@@ -29,6 +31,10 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
     mocks.pages[name] = `page:${name}`;
   }
   mocks.createWorkspaceActions.mockReturnValue(mocks.actions);
+  for (const name of ['enableAutopay', 'disableAutopay']) {
+    mocks.autopay[name] = vi.fn(async (...args: unknown[]) => `${name}:${args.join(",")}`);
+  }
+  mocks.createAutopayActions.mockReturnValue(mocks.autopay);
   mocks.createWorkspacePages.mockReturnValue(mocks.pages);
   mocks.createWorkspaceRoutes.mockReturnValue({
     statementCallback: { POST: "post:statement-callback" },
@@ -38,6 +44,7 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
   });
   return {
     createWorkspaceActions: mocks.createWorkspaceActions,
+    createAutopayActions: mocks.createAutopayActions,
     createWorkspacePages: mocks.createWorkspacePages,
     createWorkspaceRoutes: mocks.createWorkspaceRoutes,
   };
@@ -49,6 +56,7 @@ import { app } from "../domains/recurring-invoicing/entry";
 const actionsCall = mocks.createWorkspaceActions.mock.calls[0];
 const pagesCall = mocks.createWorkspacePages.mock.calls[0];
 const routesCall = mocks.createWorkspaceRoutes.mock.calls[0];
+const autopayCall = mocks.createAutopayActions.mock.calls[0];
 
 describe("freelancers workspace wiring", () => {
   it("builds the shared workspace pages and actions for this app's id", () => {
@@ -57,7 +65,9 @@ describe("freelancers workspace wiring", () => {
       appId: app.id,
       actions: appActions,
       signOut: "sign-out",
+      autopay: { enableAutopay: appActions.enableAutopay, disableAutopay: appActions.disableAutopay },
     }]);
+    expect(autopayCall).toEqual([app.id]);
   });
 
   it("serves each route with the matching shared page", () => {
@@ -66,7 +76,7 @@ describe("freelancers workspace wiring", () => {
   });
 
   it("delegates every server action to the shared workspace actions", async () => {
-    for (const name of ['createCustomer', 'importCustomers', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement'] as const) {
+    for (const name of ['createCustomer', 'importCustomers', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'enableAutopay', 'disableAutopay'] as const) {
       await expect((appActions[name] as (...args: unknown[]) => Promise<string>)("a", "b")).resolves.toBe(`${name}:a,b`);
     }
   });

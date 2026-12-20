@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   latePayerIds: vi.fn(),
   getInvoice: vi.fn(),
   statementPanel: vi.fn(),
+  autopayStatus: vi.fn(),
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
@@ -42,7 +43,23 @@ vi.mock("./services", () => ({
     }),
     getStatementService: async () => ({ panel: mocks.statementPanel }),
     getSyncService: async () => ({ overview: mocks.syncOverview }),
+    getPaymentsService: async () => ({ status: mocks.autopayStatus }),
   }),
+}));
+vi.mock("@invoice-builder/nextjs-payments/views", () => ({
+  AutopaySection: ({
+    status,
+    enableAction,
+    disableAction,
+  }: {
+    status: { enabled: boolean };
+    enableAction: unknown;
+    disableAction: unknown;
+  }) => (
+    <p>
+      autopay {String(status.enabled)} {String(enableAction)} {String(disableAction)}
+    </p>
+  ),
 }));
 vi.mock("@invoice-builder/nextjs-statement/views", () => ({
   StatementPanel: ({
@@ -112,9 +129,13 @@ import { createWorkspacePages } from "./pages";
 const bind = (prefix: string) => ({ bind: (_this: null, id: string) => `${prefix}:${id}` });
 
 /** Workspace pages of one app, wired to the mocked session, services and actions above. */
-export const createTestPages = (appId: Parameters<typeof createWorkspacePages>[0]["appId"]) =>
+export const createTestPages = (
+  appId: Parameters<typeof createWorkspacePages>[0]["appId"],
+  autopay?: Parameters<typeof createWorkspacePages>[0]["autopay"],
+) =>
   createWorkspacePages({
     appId,
+    autopay,
     signOut: vi.fn(),
     actions: {
       createCustomer: "create-customer",

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   statementActions: vi.fn(),
   syncActions: vi.fn(),
   headers: vi.fn(),
+  paymentsActions: vi.fn(),
 }));
 vi.mock("next/headers", () => ({ headers: mocks.headers }));
 
@@ -34,6 +35,9 @@ vi.mock("@invoice-builder/nextjs-invoice", () => ({
 vi.mock("@invoice-builder/nextjs-statement", () => ({
   createStatementActions: mocks.statementActions.mockImplementation(() => ({ generateStatement: "g" })),
 }));
+vi.mock("@invoice-builder/nextjs-payments", () => ({
+  createPaymentsActions: mocks.paymentsActions.mockImplementation(() => ({ enableAutopay: "e", disableAutopay: "d" })),
+}));
 vi.mock("./services", () => ({
   createWorkspaceServices: () => ({
     getCustomerService: async () => ({ remove: mocks.remove, getContacts: mocks.getContacts }),
@@ -44,6 +48,7 @@ vi.mock("./services", () => ({
     getNotifier: async () => ({ send: mocks.send }),
     getStatementService: "statement-service-getter",
     getSyncService: "sync-service-getter",
+    getPaymentsService: "payments-service-getter",
   }),
 }));
 vi.mock("next/navigation", () => ({
@@ -55,7 +60,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import { createWorkspaceActions } from "./actions";
+import { createAutopayActions, createWorkspaceActions } from "./actions";
 
 const { deleteCustomer, sendInvoiceEmail, ...rest } = createWorkspaceActions("freelancers");
 const customerCalls = mocks.customerActions.mock.calls.length;
@@ -177,5 +182,12 @@ describe("sendInvoiceEmail", () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(sendInvoiceEmail("inv1", undefined, form())).rejects.toThrow("REDIRECT:/login");
     expect(mocks.getInvoice).not.toHaveBeenCalled();
+  });
+});
+
+describe("createAutopayActions", () => {
+  it("builds the payments actions over this app's payments service", () => {
+    expect(createAutopayActions("freelancers")).toEqual({ enableAutopay: "e", disableAutopay: "d" });
+    expect(mocks.paymentsActions).toHaveBeenCalledWith("payments-service-getter");
   });
 });

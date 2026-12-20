@@ -1,5 +1,6 @@
 import { createCustomerRuntime } from "@invoice-builder/nextjs-customer";
 import { createNotifier } from "@invoice-builder/nextjs-notification";
+import { createPaymentsRuntime } from "@invoice-builder/nextjs-payments";
 import { createInvoiceRuntime, type OwnsCustomer } from "@invoice-builder/nextjs-invoice";
 import { createStatementRuntime, type LoadSubject } from "@invoice-builder/nextjs-statement";
 
@@ -36,9 +37,11 @@ export function createWorkspaceServices(appId: string) {
       recipient: primary?.email || contactData.billingEmail || null,
     };
   };
+  const payments = createPaymentsRuntime(appId, ownsCustomer);
   const statements = createStatementRuntime(appId, loadStatementSubject);
   return {
     getStatementService: statements.getStatementService,
+    getPaymentsService: payments.getPaymentsService,
     getCustomerService: customers.getCustomerService,
     getSyncService: customers.getSyncService,
     getInvoiceService: invoices.getInvoiceService,

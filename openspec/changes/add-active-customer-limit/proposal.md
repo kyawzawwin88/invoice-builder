@@ -24,7 +24,7 @@ None.
 
 - `packages/nextjs/customer`: new `plan.ts`; service, store, actions, create form, detail view and import view change.
 - `packages/nextjs/workspace`: detail page passes the limit notice to the detail view.
-- MongoDB: optional `workspaces` collection (`{ ownerId, plan }`) and transient `customer_workspace_locks` collection (`{ _id: ownerId, token, until }`) per app database. A missing document means the default plan, so no migration is needed.
+- MongoDB: optional `workspaces` collection (`{ ownerId, plan }`) and `customer_active_counts` collection (`{ _id: ownerId, active }`) per app database. A missing plan document means the default plan and a missing counter is built from the existing customers on first use, so no migration is needed.
 - No cross-app import, QStash event, or network payload changes.
 
 ## Assumptions
@@ -33,4 +33,4 @@ None.
 - A2: Default plans in `plan.ts`: `free` (default) 25 active customers, `pro` 250, `unlimited` no limit.
 - A3: There is no upgrade page, billing or plan purchase flow; the prompt is text only. Plans are changed in data only.
 - A4: Unarchiving an already active customer succeeds and is not counted.
-- A5: Create, CSV import and unarchive take a per-workspace lock in the store (one `customer_workspace_locks` document per owner, acquired by inserting it, so it works on a standalone MongoDB without transactions), then count, decide and write inside it. Concurrent writes at the edge are serialized: exactly the remaining capacity succeeds, and no write is made then undone. A holder that crashes loses the lock after a 10 s lease; a request that cannot get the lock within 5 s fails with an error. Plan ids are looked up as own properties, so a stored id such as `constructor` reads as the default plan.
+- A5: Admission is one atomic conditional update on a per-workspace counter (see `design.md`), not a lock: create, CSV import and unarchive take the slots they need before writing, and a request that stalls or crashes cannot let another one pass the limit. Plan ids are looked up as own properties, so a stored id such as `constructor` reads as the default plan.

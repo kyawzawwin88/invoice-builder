@@ -1,3 +1,3 @@
-export { createWorkspaceActions, type WorkspaceActions } from "./actions";
+export { createAutopayActions, createWorkspaceActions, type AutopayActions, type WorkspaceActions } from "./actions";
 export { createWorkspacePages, type WorkspacePagesOptions } from "./pages";
 export { createWorkspaceRoutes } from "./routes";

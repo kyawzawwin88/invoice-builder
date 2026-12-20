@@ -1,9 +1,10 @@
 "use server";
 
-import { createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
+import { createAutopayActions, createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
 import { app } from "../domains/recurring-invoicing/entry";
 
 const actions = createWorkspaceActions(app.id);
+const autopay = createAutopayActions(app.id);
 
 export async function createCustomer(...args: Parameters<typeof actions.createCustomer>) {
   return actions.createCustomer(...args);
@@ -95,4 +96,12 @@ export async function retryStatement(...args: Parameters<typeof actions.retrySta
 
 export async function sendStatement(...args: Parameters<typeof actions.sendStatement>) {
   return actions.sendStatement(...args);
+}
+
+export async function enableAutopay(...args: Parameters<typeof autopay.enableAutopay>) {
+  return autopay.enableAutopay(...args);
+}
+
+export async function disableAutopay(...args: Parameters<typeof autopay.disableAutopay>) {
+  return autopay.disableAutopay(...args);
 }
