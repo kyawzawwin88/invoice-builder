@@ -1,10 +1,11 @@
+import { RootDocument } from "@invoice-builder/nextjs-app-shell/root-document";
 import RootLayout, { metadata } from "./layout";
 
+vi.mock("next/font/google", () => ({ Montserrat: () => ({ variable: "montserrat-variable" }) }));
+
 describe("subcontractors entry", () => {
-  it("sets the document title and language", () => {
+  it("sets the document title and uses the shared root document", () => {
     expect(metadata.title).toBe("Subcontractors | Invoice Builder");
-    const html = RootLayout({ children: null });
-    expect(html.type).toBe("html");
-    expect(html.props.lang).toBe("en");
+    expect(RootLayout({ children: null }).type).toBe(RootDocument);
   });
 });

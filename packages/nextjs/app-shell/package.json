@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./root-document": "./src/root-document.tsx",
     "./styles.css": "./src/styles.css",
     "./vitest-setup": "./vitest.setup.ts"
   },
@@ -14,9 +15,11 @@
     "test": "vitest run --coverage"
   },
   "peerDependencies": {
+    "next": "^16",
     "react": "^19"
   },
   "devDependencies": {
+    "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

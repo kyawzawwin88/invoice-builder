@@ -39,7 +39,7 @@ Build surfaces with the `GlassSurface` component from the app shell (a wrapper o
 
 ## Typography and spacing
 
-Use DM Sans for headings, body text, and controls, with the system sans-serif stack as a fallback. Start with 16 px body text, 14 px labels, and 28–32 px page titles. Use tabular numerals and right-align monetary columns. Show currency codes where symbols could be ambiguous, such as `USD 1,250.00` and `SGD 1,250.00`.
+Use Montserrat for headings, body text, and controls, with the system sans-serif stack as a fallback. Start with 16 px body text, 14 px labels, and 28–32 px page titles. Use tabular numerals and right-align monetary columns. Show currency codes where symbols could be ambiguous, such as `USD 1,250.00` and `SGD 1,250.00`.
 
 Use a 4 px spacing base, with 8 px between related controls, 16 px within compact sections, and 24–32 px between sections. Use 8 px corners on inputs and buttons and 12 px on cards. Use `--lq-shadow` for floating glass surfaces and keep inline content flat.
 

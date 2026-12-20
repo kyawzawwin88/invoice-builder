@@ -241,3 +241,16 @@ describe("nav brand heading styles", () => {
     expect(/\.ib-brand-section \{([^}]*)\}/.exec(css)?.[1]).toContain("border-bottom");
   });
 });
+
+describe("typography", () => {
+  it("sets Montserrat first, then the system sans-serif stack, on the body", () => {
+    expect(rule("body")).toContain(
+      'font-family: var(--font-montserrat), Montserrat, system-ui, -apple-system, "Segoe UI", sans-serif;',
+    );
+  });
+
+  it("makes native controls inherit the body font and drop the old unbundled font", () => {
+    expect(css).toContain("button, input, select, textarea { font-family: inherit; }");
+    expect(css).not.toMatch(/DM\s?Sans/i);
+  });
+});
