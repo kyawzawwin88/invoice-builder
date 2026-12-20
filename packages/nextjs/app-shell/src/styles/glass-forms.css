@@ -1,0 +1,81 @@
+/* Liquid glass forms (DESIGN.md, Forms): the form is a frosted glass container; each control is a
+   native element inside a `LiquiGlass` field surface (GlassInput, GlassSelect, GlassTextarea) and
+   each button is a GlassButton. Colour comes from --lq-* / --ib-* tokens only. */
+.ib-main form:not(.ib-search) {
+  border: 1px solid var(--ib-control-border);
+  border-radius: 12px;
+}
+
+/* The field surface and the glass layers inside it are not form field rows. */
+:where(.ib-main form:not(.ib-search) :is(p, div):is(.ib-glass-field, .ib-glass-field *, .ib-glass-button, .ib-glass-button *)) {
+  display: block;
+  gap: 0;
+}
+
+.ib-main form .ib-glass-field {
+  display: block;
+  width: 100%;
+}
+
+.ib-main form .ib-glass-field__content {
+  display: block;
+  width: 100%;
+}
+
+.ib-main form .ib-glass-field:has(.ib-glass-field__control[aria-invalid="true"]) {
+  outline: 2px solid var(--ib-danger);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+.ib-main form .ib-glass-field__control {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--lq-text);
+  font: inherit;
+}
+
+.ib-main form textarea.ib-glass-field__control {
+  min-height: 96px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.ib-main form .ib-glass-field__control:hover {
+  background: var(--lq-highlight);
+}
+
+.ib-main form .ib-glass-field__control:focus-visible {
+  outline: 3px solid var(--lq-accent);
+  outline-offset: -3px;
+}
+
+/* Form buttons are glass Buttons: centred label, accent focus ring, 44 px tall. */
+.ib-main form .ib-glass-button {
+  width: auto;
+  justify-self: start;
+}
+
+.ib-main form .ib-glass-button__control {
+  justify-content: center;
+  padding: 0 20px;
+  background: var(--lq-highlight);
+  font-weight: 700;
+}
+
+.ib-main form .ib-glass-button__control:hover:not(:disabled) {
+  background: var(--lq-tint-deep);
+}
+
+.ib-main form .ib-glass-button__control:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
