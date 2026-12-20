@@ -18,6 +18,32 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
+function AppNavigation({
+  appId,
+  selectApp,
+  hideAppNav,
+}: Readonly<Pick<AppShellProps, "appId" | "selectApp" | "hideAppNav">>) {
+  if (hideAppNav) return null;
+  if (selectApp) return <AppSwitcher appId={appId} action={selectApp} />;
+  return (
+    <nav aria-label="Invoice Builder apps">
+      <ul className="ib-nav-list">
+        {APP_LIST.map((app) => (
+          <li key={app.id}>
+            <a
+              className="ib-nav-link"
+              href={app.url}
+              aria-current={app.id === appId ? "page" : undefined}
+            >
+              {app.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 export function AppShell({
   appId,
   sideNav,
@@ -38,25 +64,7 @@ export function AppShell({
               <div className="ib-brand-section">
                 <h2 className="ib-brand">Invoice Builder</h2>
               </div>
-              {hideAppNav ? null : selectApp ? (
-                <AppSwitcher appId={appId} action={selectApp} />
-              ) : (
-                <nav aria-label="Invoice Builder apps">
-                  <ul className="ib-nav-list">
-                    {APP_LIST.map((app) => (
-                      <li key={app.id}>
-                        <a
-                          className="ib-nav-link"
-                          href={app.url}
-                          aria-current={app.id === appId ? "page" : undefined}
-                        >
-                          {app.name}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </nav>
-              )}
+              <AppNavigation appId={appId} selectApp={selectApp} hideAppNav={hideAppNav} />
               <GlassSeparator />
               <ThemeToggle />
             </div>

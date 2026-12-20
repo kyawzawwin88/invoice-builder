@@ -114,9 +114,7 @@ export function createWorkspaceActions(appId: string) {
       return { error: resolved.error };
     }
     try {
-      await (
-        await getNotifier()
-      ).send({
+      await getNotifier().send({
         ...resolved.recipients,
         subject: `Invoice for ${customer.name}`,
         text: invoiceEmailText(customer.name, invoice),

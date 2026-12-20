@@ -23,8 +23,8 @@ const contrast = (a: Rgba, b: Rgba) => {
 
 const token = (name: string, source: string) =>
   new RegExp(`${name}: ([^;]+);`).exec(source)?.[1]?.trim() ?? "";
-const lightTokens = `${/:root \{ color-scheme: light;([^}]*)\}/.exec(css)?.[1]}${/\n:root \{\n([^}]*)\}/.exec(css)?.[1]}`;
-const darkTokens = `${/\.dark \{ color-scheme: dark;([^}]*)\}/.exec(css)?.[1]}${/\n\.dark \{\n([^}]*)\}/.exec(css)?.[1]}`;
+const lightTokens = /\n:root \{\n([^}]*)\}/.exec(css)?.[1] ?? "";
+const darkTokens = /\n\.dark \{\n([^}]*)\}/.exec(css)?.[1] ?? "";
 
 describe("liquid glass theme tokens (issue #124)", () => {
   it.each([

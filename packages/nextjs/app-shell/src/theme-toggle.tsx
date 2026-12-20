@@ -33,7 +33,7 @@ export function ThemeToggle() {
   const preference = useSyncExternalStore(subscribe, readStored, readServer);
 
   useEffect(() => {
-    const query = window.matchMedia(DARK_QUERY);
+    const query = globalThis.matchMedia(DARK_QUERY);
     const apply = () =>
       applyTheme(document.documentElement, resolveTheme(readStored(), query.matches));
     apply();

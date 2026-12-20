@@ -5,7 +5,7 @@ type GlassLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
   href: string;
 };
 type GlassActionProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  href?: undefined;
+  href?: never;
 };
 
 export type GlassButtonProps = (
@@ -20,7 +20,7 @@ export type GlassButtonProps = (
  * copy-in registry component), so the button is that surface, with the Button optics
  * (refraction 45, bezel 11), around a real `<a>` (when `href` is given) or `<button>`.
  */
-export function GlassButton({ current, ...props }: Readonly<GlassButtonProps>) {
+export function GlassButton({ current, children, ...props }: Readonly<GlassButtonProps>) {
   return (
     <GlassSurface
       tone="clear"
@@ -32,13 +32,17 @@ export function GlassButton({ current, ...props }: Readonly<GlassButtonProps>) {
       data-current={current ? "true" : undefined}
     >
       {props.href === undefined ? (
-        <button type="button" {...props} className="ib-glass-button__control" />
+        <button type="button" {...props} className="ib-glass-button__control">
+          {children}
+        </button>
       ) : (
         <a
           {...props}
           className="ib-glass-button__control"
           aria-current={current ? "page" : undefined}
-        />
+        >
+          {children}
+        </a>
       )}
     </GlassSurface>
   );

@@ -1,12 +1,20 @@
 /* Tokens from DESIGN.md. Montserrat is loaded by RootDocument via next/font; the system stack is the fallback.
    Apps must not redefine any --lq-* or --ib-* token. */
-:root { color-scheme: light; --lq-text: rgba(20, 20, 26, 0.92); --lq-text-dim: rgba(20, 20, 26, 0.7); --lq-tint: rgba(255, 255, 255, 0.42); --lq-tint-deep: rgba(20, 20, 26, 0.06); --lq-rim-hi: rgba(20, 20, 26, 0.48); --lq-rim-lo: rgba(20, 20, 26, 0.14); --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1); --lq-highlight: rgba(20, 20, 26, 0.08); --lq-accent: #8a5a00; }
-[data-theme='dark'], .dark { color-scheme: dark; --lq-text: rgba(255, 255, 255, 0.92); --lq-text-dim: rgba(255, 255, 255, 0.68); --lq-tint: rgba(22, 32, 33, 0.46); --lq-tint-deep: rgba(8, 8, 11, 0.5); --lq-rim-hi: rgba(255, 255, 255, 0.42); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.18); --lq-accent: #e5c07b; }
 
 /* App aliases onto the liquid glass tokens (DESIGN.md). Clear glass (--lq-tint, low blur, refracting)
    is for the nav, menus and toggle; dense glass (--ib-panel, 30 px blur, 22 px radius, no refraction)
    is for tables, forms and metric cards. The canvas only shows under the #118 background images. */
 :root {
+  color-scheme: light;
+  --lq-text: rgba(20, 20, 26, 0.92);
+  --lq-text-dim: rgba(20, 20, 26, 0.7);
+  --lq-tint: rgba(255, 255, 255, 0.42);
+  --lq-tint-deep: rgba(20, 20, 26, 0.06);
+  --lq-rim-hi: rgba(20, 20, 26, 0.48);
+  --lq-rim-lo: rgba(20, 20, 26, 0.14);
+  --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1);
+  --lq-highlight: rgba(20, 20, 26, 0.08);
+  --lq-accent: #8a5a00;
   --ib-canvas: #dfe6e4;
   --ib-panel: rgba(255, 255, 255, 0.76);
   --ib-input-fill: rgba(255, 255, 255, 0.82);
@@ -31,6 +39,16 @@
 
 [data-theme='dark'],
 .dark {
+  color-scheme: dark;
+  --lq-text: rgba(255, 255, 255, 0.92);
+  --lq-text-dim: rgba(255, 255, 255, 0.68);
+  --lq-tint: rgba(22, 32, 33, 0.46);
+  --lq-tint-deep: rgba(8, 8, 11, 0.5);
+  --lq-rim-hi: rgba(255, 255, 255, 0.42);
+  --lq-rim-lo: rgba(255, 255, 255, 0.08);
+  --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45);
+  --lq-highlight: rgba(255, 255, 255, 0.18);
+  --lq-accent: #e5c07b;
   --ib-canvas: #0b1011;
   --ib-panel: rgba(20, 27, 28, 0.78);
   --ib-input-fill: rgba(8, 12, 13, 0.6);
