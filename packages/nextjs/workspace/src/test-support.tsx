@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
   requireSelectedApp: vi.fn(),
@@ -113,14 +115,19 @@ vi.mock("@invoice-builder/nextjs-customer/views", async (importOriginal) => ({
     action,
     initial,
     submitLabel,
+    sections,
   }: {
     action: unknown;
     initial: { name: string };
     submitLabel: string;
+    sections?: Record<"recurring" | "notes" | "tags" | "payment", ReactNode>;
   }) => (
-    <p>
-      form {String(action)} {initial.name} {submitLabel}
-    </p>
+    <>
+      <p>
+        form {String(action)} {initial.name} {submitLabel}
+      </p>
+      {sections ? Object.entries(sections).map(([name, node]) => <div key={name} data-section={name}>{node}</div>) : null}
+    </>
   ),
 }));
 vi.mock("./invoice-editor", () => ({

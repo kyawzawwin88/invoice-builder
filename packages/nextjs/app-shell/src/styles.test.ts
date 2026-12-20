@@ -3,8 +3,8 @@ import { css, rule } from "./styles-test-helpers";
 describe("shared form styles", () => {
   it.each([
     ["styled fields", ":is(input, select, textarea)"],
-    ["styled labels", "form:not(.ib-search)) label"],
-    ["styled primary button", "form:not(.ib-search)) button"],
+    ["styled labels", "form:not(.ib-search), .ib-form-fields)) label"],
+    ["styled primary button", "form:not(.ib-search), .ib-form-fields)) button"],
     ["visible field focus", ":is(input, select, textarea):focus-visible"],
     ["visible button focus", "button:focus-visible"],
     ["error text", '[role="alert"]'],

@@ -188,19 +188,19 @@
   backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
 }
 
-:where(.ib-main form:not(.ib-search)) p,
-:where(.ib-main form:not(.ib-search)) div {
+:where(.ib-main :is(form:not(.ib-search), .ib-form-fields)) p,
+:where(.ib-main :is(form:not(.ib-search), .ib-form-fields)) div {
   display: grid;
   gap: 6px;
   margin: 0;
 }
 
-:where(.ib-main form:not(.ib-search)) label {
+:where(.ib-main :is(form:not(.ib-search), .ib-form-fields)) label {
   font-weight: 700;
   color: var(--ib-text);
 }
 
-:where(.ib-main form:not(.ib-search)) :is(input, select, textarea) {
+:where(.ib-main :is(form:not(.ib-search), .ib-form-fields)) :is(input, select, textarea) {
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;
@@ -214,17 +214,17 @@
   font: inherit;
 }
 
-:where(.ib-main form:not(.ib-search)) :is(input, select, textarea):focus-visible,
-:where(.ib-main form:not(.ib-search)) button:focus-visible {
+:where(.ib-main :is(form:not(.ib-search), .ib-form-fields)) :is(input, select, textarea):focus-visible,
+:where(.ib-main :is(form:not(.ib-search), .ib-form-fields)) button:focus-visible {
   outline: 3px solid var(--ib-primary);
   outline-offset: 2px;
 }
 
-:where(.ib-main form:not(.ib-search)) :is(input, select)[aria-invalid="true"] {
+:where(.ib-main :is(form:not(.ib-search), .ib-form-fields)) :is(input, select)[aria-invalid="true"] {
   border-color: var(--ib-danger);
 }
 
-.ib-main form:not(.ib-search) .ib-warning {
+.ib-main :is(form:not(.ib-search), .ib-form-fields) .ib-warning {
   margin: 4px 0 0;
   padding: 8px 12px;
   border-radius: 8px;
@@ -233,17 +233,17 @@
   font-weight: 700;
 }
 
-.ib-main form:not(.ib-search) [role="alert"] {
+.ib-main :is(form:not(.ib-search), .ib-form-fields) [role="alert"] {
   color: var(--ib-danger);
   font-weight: 700;
 }
 
-:where(.ib-main form:not(.ib-search)) output {
+:where(.ib-main :is(form:not(.ib-search), .ib-form-fields)) output {
   color: var(--ib-text);
   font-weight: 700;
 }
 
-:where(.ib-main form:not(.ib-search)) button {
+:where(.ib-main :is(form:not(.ib-search), .ib-form-fields)) button {
   justify-self: start;
   min-height: 44px;
   padding: 0 20px;
@@ -257,11 +257,11 @@
   cursor: pointer;
 }
 
-:where(.ib-main form:not(.ib-search)) button:hover:not(:disabled) {
+:where(.ib-main :is(form:not(.ib-search), .ib-form-fields)) button:hover:not(:disabled) {
   background: var(--ib-primary-hover);
 }
 
-:where(.ib-main form:not(.ib-search)) button:disabled {
+:where(.ib-main :is(form:not(.ib-search), .ib-form-fields)) button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
