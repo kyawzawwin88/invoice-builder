@@ -43,6 +43,7 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
   };
 });
 vi.mock("../domains/identity/actions", () => ({ signOut: "sign-out" }));
+vi.mock("../domains/customer/sections", () => ({ customerSections: "customer-sections" }));
 
 import { app } from "../domains/milestone-billing/entry";
 
@@ -57,6 +58,7 @@ describe("b2b-services workspace wiring", () => {
       appId: app.id,
       actions: appActions,
       signOut: "sign-out",
+      customerSections: "customer-sections",
     }]);
   });
 
