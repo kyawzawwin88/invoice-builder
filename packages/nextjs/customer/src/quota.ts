@@ -32,15 +32,17 @@ export function createQuota(store: CustomerStore, plans: Plans) {
 
   /**
    * Takes `slots` and runs `work`, returning its value; null, with nothing written, when the plan
-   * has no room. Slots `work` did not use go back, also when it throws. After a throw,
-   * `usedAfterFailure` says how many of them were stored anyway (none by default).
+   * has no room. Slots `work` did not use go back, also when it throws. After a throw, a write may
+   * still have committed with its acknowledgment lost, so `usedAfterFailure` reads how many slots
+   * were used anyway. When that read fails too, every slot is kept: the counter
+   * may then refuse a request that would have fit, but never admits past the limit.
    */
   async function hold<T>(
     ownerId: string,
     quota: Quota,
     slots: number,
     work: () => Promise<Outcome<T>>,
-    usedAfterFailure: () => Promise<number> = async () => 0,
+    usedAfterFailure: () => Promise<number>,
   ): Promise<T | null> {
     if (!(await store.reserveActive(ownerId, slots, quota.limit))) {
       return null;
