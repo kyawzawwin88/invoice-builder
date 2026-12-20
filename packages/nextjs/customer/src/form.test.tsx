@@ -19,6 +19,22 @@ describe("CustomerForm", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("shows the saved tax ID check beside the tax ID only when one is given", () => {
+    const { rerender } = render(
+      <CustomerForm action={async () => undefined} initial={initial} submitLabel="Save" />,
+    );
+    expect(screen.queryByText(/last checked/)).toBeNull();
+    rerender(
+      <CustomerForm
+        action={async () => undefined}
+        initial={initial}
+        taxIdCheck={{ status: "unverified", checkedAt: new Date("2026-02-03T04:05:06Z") }}
+        submitLabel="Save"
+      />,
+    );
+    expect(screen.getByText(/Unverified .*last checked 2026-02-03 04:05 UTC/)).toBeTruthy();
+  });
+
   it("offers the tax rate, language and reminder schedule defaults, unset by default", () => {
     const { rerender } = render(
       <CustomerForm action={async () => undefined} initial={initial} submitLabel="Save" />,

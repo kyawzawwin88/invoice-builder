@@ -5,7 +5,7 @@ import { createTestPages, mocks } from "./test-support";
 const params = { params: Promise.resolve({ id: "ABC" }), searchParams: Promise.resolve({}) };
 
 beforeEach(() => {
-  mocks.getDetail.mockResolvedValue({ values: { name: "Acme", defaultCurrency: "USD" }, archived: false });
+  mocks.getDetail.mockResolvedValue({ values: { name: "Acme", defaultCurrency: "USD" }, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
   mocks.listForCustomer.mockResolvedValue([]);
   mocks.autopayStatus.mockResolvedValue({ hasMethod: true, enabled: true, notices: [] });
 });

@@ -1,5 +1,6 @@
 import type { Contact, ContactErrors, ContactValues } from "./contacts";
 import type { ImportRow } from "./import";
+import type { TaxIdCheck } from "./tax-id-status";
 import type { CustomerSummary } from "./list";
 import type { Note } from "./notes-tags";
 import type { CustomerLimit } from "./plan";
@@ -24,6 +25,7 @@ export interface CustomerOption {
 export interface CustomerDetail {
   values: FieldValues;
   archived: boolean;
+  taxIdCheck: TaxIdCheck;
 }
 
 /** `hasInvoices` is supplied by the route layer so the customer domain never reads invoices. */

@@ -7,9 +7,15 @@ import { createContactMethods } from "./service-contacts";
 import { createNotesTagsMethods } from "./service-notes-tags";
 import type { CreateResult, CustomerOption, CustomerService, LimitReachedResult } from "./service-types";
 import type { CustomerStore } from "./store";
+import { skipTaxIdChecks, type TaxIdChecker } from "./tax-id";
+import { NOT_CHECKED, type TaxIdCheck } from "./tax-id-status";
 import { validateCustomer, type CustomerDetails, type FieldValues } from "./validation";
 
 export type * from "./service-types";
+
+function savedCheck(doc: CustomerDetails): TaxIdCheck {
+  return doc.taxIdCheck ?? NOT_CHECKED;
+}
 
 export function toValues(doc: CustomerDetails): FieldValues {
   const { billingAddress: a } = doc;
@@ -56,6 +62,7 @@ export function createCustomerService(
   store: CustomerStore,
   now: () => Date = () => new Date(),
   plans: Plans = PLANS,
+  checkTaxId: TaxIdChecker = skipTaxIdChecks,
 ): CustomerService {
   const quota = createQuota(store, plans);
   const refusal = (limitReached: Quota): LimitReachedResult => ({ ok: false, limitReached });
@@ -69,6 +76,8 @@ export function createCustomerService(
       if (!checked.ok) {
         return checked;
       }
+      // Checked before taking a quota slot, so a slow service never holds one.
+      const taxIdCheck = await checkTaxId(checked.value.billingAddress.country, checked.value.taxId);
       const plan = await quota.forOwner(ownerId);
       const _id = new ObjectId();
       const result = await quota.hold<CreateResult>(
@@ -83,7 +92,7 @@ export function createCustomerService(
             return { value: { ok: false, warnings }, used: 0 };
           }
           const at = now();
-          const id = await store.insert({ ...checked.value, _id, ownerId, createdAt: at, updatedAt: at });
+          const id = await store.insert({ ...checked.value, taxIdCheck, _id, ownerId, createdAt: at, updatedAt: at });
           return { value: { ok: true, id, customer: toOption(id, checked.value) }, used: 1 };
         },
         () => store.countStored([_id]),
@@ -155,7 +164,7 @@ export function createCustomerService(
 
     async getDetail(ownerId, id) {
       const doc = await store.findOwned(id, ownerId);
-      return doc ? { values: toValues(doc), archived: Boolean(doc.archivedAt) } : null;
+      return doc ? { values: toValues(doc), archived: Boolean(doc.archivedAt), taxIdCheck: savedCheck(doc) } : null;
     },
 
     async update(ownerId, id, raw, confirmed = false) {
@@ -172,7 +181,16 @@ export function createCustomerService(
           }
         }
       }
-      const found = await store.updateOwned(id, ownerId, checked.value, now());
+      const saved = await store.findOwned(id, ownerId);
+      const { country } = checked.value.billingAddress;
+      const previous = saved ? savedCheck(saved) : NOT_CHECKED;
+      // A check that could not run is retried on the next save.
+      const reuse =
+        saved?.taxId === checked.value.taxId &&
+        saved.billingAddress.country === country &&
+        previous.status !== "unverified";
+      const taxIdCheck = reuse ? previous : await checkTaxId(country, checked.value.taxId);
+      const found = await store.updateOwned(id, ownerId, { ...checked.value, taxIdCheck }, now());
       return found ? { ok: true } : { ok: false, notFound: true };
     },
 

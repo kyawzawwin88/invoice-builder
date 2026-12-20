@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
+import { TaxIdCheckText, type TaxIdCheck } from "./tax-id-status";
 import { LANGUAGE_LABELS, REMINDER_LABELS, type FieldValues } from "./validation";
 
 interface CustomerDetailProps {
   id: string;
   customer: FieldValues;
+  taxIdCheck: TaxIdCheck;
   archived: boolean;
   /** Set when an unarchive was refused because the plan's active customer limit was reached. */
   limitReached?: boolean;
@@ -25,6 +27,7 @@ const REMINDER_NAMES: Record<string, string> = REMINDER_LABELS;
 export function CustomerDetail({
   id,
   customer,
+  taxIdCheck,
   archived,
   limitReached,
   deleteRefused,
@@ -94,6 +97,14 @@ export function CustomerDetail({
           <div>
             <dt>Tax ID</dt>
             <dd>{customer.taxId}</dd>
+          </div>
+        ) : null}
+        {customer.taxId ? (
+          <div>
+            <dt>Tax ID validation</dt>
+            <dd>
+              <TaxIdCheckText check={taxIdCheck} />
+            </dd>
           </div>
         ) : null}
         <div>
