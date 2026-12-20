@@ -1,6 +1,6 @@
 import { AppShell, ToolbarLink } from "@invoice-builder/nextjs-app-shell";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
-import { buildCustomerList, parseListQuery, visibleCustomers } from "@invoice-builder/nextjs-customer";
+import { buildCustomerList, countLatePayers, parseListQuery, visibleCustomers } from "@invoice-builder/nextjs-customer";
 import { CustomerList, ExportCustomers } from "@invoice-builder/nextjs-customer/views";
 import Link from "next/link";
 import type { PageContext, SearchParams } from "./page-context";
@@ -27,7 +27,7 @@ export function createCustomerListPage({
         <CustomerList
           actions={
             <>
-              <ToolbarLink render={<Link href="/customers/new" />}>New customer</ToolbarLink>
+              <ToolbarLink primary render={<Link href="/customers/new" />}>New customer</ToolbarLink>
               <ToolbarLink render={<Link href="/customers/import" />}>Import customers from CSV</ToolbarLink>
               <ExportCustomers start={actions.startCustomerExport} status={actions.csvJobStatus} query={query} />
             </>
@@ -35,6 +35,7 @@ export function createCustomerListPage({
           rows={buildCustomerList(customers, lastInvoices, query, latePayers)}
           total={visibleCustomers(customers, query).length}
           archivedCount={customers.filter((customer) => customer.archived).length}
+          lateCount={countLatePayers(customers, query, latePayers)}
           query={query}
         />
       </AppShell>

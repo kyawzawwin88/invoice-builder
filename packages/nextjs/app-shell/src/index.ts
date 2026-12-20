@@ -21,7 +21,7 @@ export { GlassInput, GlassSelect, GlassTextarea } from "./glass-field";
 export { AppSelection, type AppPickerProps } from "./app-picker";
 export { AppSwitcher, type AppSwitcherProps } from "./app-switcher";
 export { MetricCard, type MetricCardProps } from "./metric-card";
-export { ActionToolbar, ToolbarButton, ToolbarLink, type ActionToolbarProps } from "./action-toolbar";
+export { ActionToolbar, ToolbarButton, ToolbarLink, type ActionToolbarProps, type ToolbarLinkProps } from "./action-toolbar";
 export { ListTable, type ListTableProps } from "./list-table";
 export { SortableHeader, type SortableHeaderProps } from "./sortable-header";
 export {

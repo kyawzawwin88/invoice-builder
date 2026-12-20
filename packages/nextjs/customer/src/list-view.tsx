@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { GlassButton, ListTable, SortableHeader } from "@invoice-builder/nextjs-app-shell";
+import { ListTable, SortableHeader } from "@invoice-builder/nextjs-app-shell";
 import {
+  clearFilters,
   formatAmount,
   formatDate,
   listHref,
@@ -9,6 +10,7 @@ import {
   type ListQuery,
   type SortKey,
 } from "./list";
+import { ListFilters, ListSummary, SearchForm } from "./list-filters";
 
 interface CustomerListProps {
   rows: readonly CustomerRow[];
@@ -16,48 +18,28 @@ interface CustomerListProps {
   total: number;
   /** How many archived customers exist, shown or not. */
   archivedCount: number;
+  /** How many of `total` are late payers, whatever the search. */
+  lateCount?: number;
   query: ListQuery;
   /** Action links shown beside the title, composed by the route. */
   actions?: ReactNode;
 }
 
-function SortHeader({ query, sortKey, label }: Readonly<{ query: ListQuery; sortKey: SortKey; label: string }>) {
+interface SortHeaderProps {
+  query: ListQuery;
+  sortKey: SortKey;
+  label: string;
+  numeric?: boolean;
+}
+
+function SortHeader({ query, sortKey, label, numeric }: Readonly<SortHeaderProps>) {
   return (
     <SortableHeader
       label={label}
+      numeric={numeric}
       href={sortHref(query, sortKey)}
       direction={query.sort === sortKey ? query.dir : undefined}
     />
-  );
-}
-
-function ArchivedToggle({ query }: Readonly<{ query: ListQuery }>) {
-  return (
-    <p>
-      <a href={listHref({ ...query, archived: !query.archived })}>
-        {query.archived ? "Hide archived" : "Show archived"}
-      </a>
-    </p>
-  );
-}
-
-function SearchForm({ query }: Readonly<{ query: ListQuery }>) {
-  return (
-    <form action="/customers" method="get" role="search" className="ib-search">
-      <label htmlFor="q">Search customers</label>
-      <input
-        id="q"
-        name="q"
-        type="search"
-        defaultValue={query.q}
-        placeholder="Search name, email or tag"
-        autoComplete="off"
-      />
-      <input type="hidden" name="sort" value={query.sort} />
-      <input type="hidden" name="dir" value={query.dir} />
-      {query.archived ? <input type="hidden" name="archived" value="1" /> : null}
-      <GlassButton type="submit">Search</GlassButton>
-    </form>
   );
 }
 
@@ -68,10 +50,11 @@ function NoMatches({ query }: Readonly<{ query: ListQuery }>) {
       <p>
         Nothing matches
         {query.q ? ` “${query.q}”` : ""}
-        {query.tag ? ` with the tag “${query.tag}”` : ""}. Check the spelling or try a shorter term.
+        {query.tag ? ` with the tag “${query.tag}”` : ""}
+        {query.late ? " among late payers" : ""}. Check the spelling or try a shorter term.
       </p>
       <p>
-        <a href={listHref({ ...query, q: "", tag: "" })}>Clear search</a>
+        <a href={listHref(clearFilters(query))}>Clear search</a>
       </p>
     </section>
   );
@@ -81,17 +64,21 @@ function CustomerRowView({ row, query }: Readonly<{ row: CustomerRow; query: Lis
   return (
     <tr>
       <th scope="row" data-label="Name">
-        <a href={`/customers/${row.id}`}>{row.name}</a>
-        {row.archived ? <span className="ib-badge ib-badge--neutral">Archived</span> : null}
-        {row.latePayer ? <span className="ib-badge ib-badge--critical">Late payer</span> : null}
-        {(row.tags ?? []).map((tag) => (
-          <a key={tag} href={listHref({ ...query, tag })} className="ib-badge ib-badge--neutral">
-            {tag}
-          </a>
-        ))}
+        <div className="ib-name-cell">
+          <a href={`/customers/${row.id}`}>{row.name}</a>
+          {row.archived ? <span className="ib-badge ib-badge--neutral">Archived</span> : null}
+          {row.latePayer ? <span className="ib-badge ib-badge--critical">Late payer</span> : null}
+          {(row.tags ?? []).map((tag) => (
+            <a key={tag} href={listHref({ ...query, tag })} className="ib-tag">
+              {tag}
+            </a>
+          ))}
+        </div>
       </th>
-      <td data-label="Email">{row.billingEmail}</td>
-      <td data-label="Outstanding">{formatAmount(row.outstanding, row.currency)}</td>
+      <td data-label="Email">
+        {row.billingEmail ? <a href={`mailto:${row.billingEmail}`}>{row.billingEmail}</a> : "No email"}
+      </td>
+      <td data-label="Outstanding" className="ib-num">{formatAmount(row.outstanding, row.currency)}</td>
       <td data-label="Last invoice">{row.lastInvoiceAt ? formatDate(row.lastInvoiceAt) : "No invoices"}</td>
     </tr>
   );
@@ -107,7 +94,7 @@ function CustomerTable({ rows, total, query }: Readonly<{ rows: readonly Custome
         <tr>
           <SortHeader query={query} sortKey="name" label="Name" />
           <th scope="col">Email</th>
-          <SortHeader query={query} sortKey="outstanding" label="Outstanding" />
+          <SortHeader query={query} sortKey="outstanding" label="Outstanding" numeric />
           <SortHeader query={query} sortKey="lastInvoice" label="Last invoice" />
         </tr>
       </thead>
@@ -121,8 +108,8 @@ function CustomerTable({ rows, total, query }: Readonly<{ rows: readonly Custome
 }
 
 /** Presentational customer list: it renders what the route composed and holds no rules. */
-export function CustomerList({ rows, total, archivedCount, query, actions }: Readonly<CustomerListProps>) {
-  const toggle = archivedCount > 0 || query.archived ? <ArchivedToggle query={query} /> : null;
+export function CustomerList({ rows, total, archivedCount, lateCount = 0, query, actions }: Readonly<CustomerListProps>) {
+  const filters = <ListFilters query={query} total={total} lateCount={lateCount} archivedCount={archivedCount} />;
   if (total === 0) {
     return (
       <ListTable title="Customers" actions={actions}>
@@ -132,7 +119,7 @@ export function CustomerList({ rows, total, archivedCount, query, actions }: Rea
           <p>
             <a href="/customers/new">Add your first customer</a>
           </p>
-          {toggle}
+          {filters}
         </section>
       </ListTable>
     );
@@ -144,11 +131,18 @@ export function CustomerList({ rows, total, archivedCount, query, actions }: Rea
       toolbar={
         <>
           <SearchForm query={query} />
-          {toggle}
+          {filters}
         </>
       }
     >
-      {rows.length === 0 ? <NoMatches query={query} /> : <CustomerTable rows={rows} total={total} query={query} />}
+      {rows.length === 0 ? (
+        <NoMatches query={query} />
+      ) : (
+        <>
+          <ListSummary query={query} shown={rows.length} total={total} />
+          <CustomerTable rows={rows} total={total} query={query} />
+        </>
+      )}
     </ListTable>
   );
 }

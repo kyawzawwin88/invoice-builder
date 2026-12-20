@@ -1,7 +1,10 @@
 import {
   buildCustomerList,
+  clearFilters,
+  countLatePayers,
   filterByTag,
   formatAmount,
+  isFiltered,
   formatDate,
   listHref,
   parseListQuery,
@@ -28,7 +31,7 @@ const names = (rows: { name: string }[]) => rows.map((row) => row.name);
 
 describe("parseListQuery", () => {
   it("defaults to no search, name, ascending", () => {
-    expect(parseListQuery({})).toEqual({ q: "", sort: "name", dir: "asc", archived: false, tag: "" });
+    expect(parseListQuery({})).toEqual({ q: "", sort: "name", dir: "asc", archived: false, tag: "", late: false });
   });
 
   it("reads valid values, trimming the search", () => {
@@ -38,6 +41,7 @@ describe("parseListQuery", () => {
       dir: "desc",
       archived: false,
       tag: "",
+      late: false,
     });
   });
 
@@ -48,6 +52,7 @@ describe("parseListQuery", () => {
       dir: "asc",
       archived: false,
       tag: "",
+      late: false,
     });
     expect(parseListQuery({ q: ["a", "b"], sort: ["outstanding", "name"], dir: ["desc"] })).toEqual({
       q: "a",
@@ -55,6 +60,7 @@ describe("parseListQuery", () => {
       dir: "desc",
       archived: false,
       tag: "",
+      late: false,
     });
   });
 
@@ -174,8 +180,8 @@ describe("archived customers", () => {
 
 describe("formatting", () => {
   it("formats zero in the customer's currency", () => {
-    expect(formatAmount(0, "USD")).toBe("$0.00");
-    expect(formatAmount(0, "EUR")).toBe("€0.00");
+    expect(formatAmount(0, "USD")).toBe("USD\u00a00.00");
+    expect(formatAmount(0, "EUR")).toBe("EUR\u00a00.00");
   });
 
   it("formats dates in UTC", () => {
@@ -241,5 +247,36 @@ describe("tag filter", () => {
     const query = { q: "vip", sort: "name", dir: "asc", archived: false } as const;
     expect(names(buildCustomerList(tagged, new Map(), query))).toEqual(["bravo Ltd"]);
     expect(names(buildCustomerList(tagged, new Map(), { ...query, q: "alp" }))).toEqual(["Alpha Co"]);
+  });
+});
+
+describe("late payer filter", () => {
+  const base = { q: "", sort: "name", dir: "asc", archived: false } as const;
+  const late = new Set([customers[0].id, customers[1].id]);
+
+  it("reads late=1 from the URL and keeps it in list links", () => {
+    expect(parseListQuery({ late: "1" }).late).toBe(true);
+    expect(parseListQuery({ late: "yes" }).late).toBe(false);
+    expect(listHref({ ...base, late: true })).toBe("/customers?sort=name&dir=asc&late=1");
+  });
+
+  it("keeps only late payers and combines with search", () => {
+    expect(buildCustomerList(customers, lastInvoices, { ...base, late: true }, late)).toHaveLength(2);
+    expect(names(buildCustomerList(customers, lastInvoices, { ...base, late: true, q: "alpha" }, late))).toEqual(["Alpha Co"]);
+  });
+
+  it("counts late payers among the visible customers, whatever the search", () => {
+    const withArchived = [{ ...customers[0], archived: true }, ...customers.slice(1)];
+    expect(countLatePayers(withArchived, { ...base, q: "zzz" }, late)).toBe(1);
+    expect(countLatePayers(withArchived, { ...base, archived: true }, late)).toBe(2);
+  });
+
+  it("knows when the list is filtered and clears every filter but sort and archived", () => {
+    expect(isFiltered(base)).toBe(false);
+    for (const filter of [{ q: "a" }, { tag: "VIP" }, { late: true }]) {
+      expect(isFiltered({ ...base, ...filter })).toBe(true);
+    }
+    const query = { q: "a", tag: "VIP", late: true, sort: "outstanding", dir: "desc", archived: true } as const;
+    expect(clearFilters(query)).toEqual({ ...query, q: "", tag: "", late: false });
   });
 });

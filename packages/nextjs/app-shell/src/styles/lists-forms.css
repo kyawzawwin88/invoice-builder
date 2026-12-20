@@ -23,34 +23,6 @@
   font-weight: 700;
 }
 
-.ib-search input[type="search"] {
-  flex: 1 1 240px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--ib-control-border);
-  border-radius: 8px;
-  background: var(--ib-input-fill);
-  color: var(--ib-text);
-  font: inherit;
-}
-
-.ib-search button {
-  min-height: 44px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 999px;
-  box-shadow: var(--ib-primary-edge);
-  background: var(--ib-primary);
-  color: var(--ib-on-primary);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.ib-search button:hover {
-  background: var(--ib-primary-hover);
-}
-
 .ib-th-sort {
   display: flex;
   align-items: center;
