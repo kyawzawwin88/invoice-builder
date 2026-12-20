@@ -13,25 +13,21 @@ describe("theme modes (issue #86)", () => {
     return (hi! + 0.05) / (lo! + 0.05);
   };
 
-  it("uses one neutral canvas per theme and no gradient backdrop", () => {
-    const light = /--ib-canvas: (#[0-9a-f]{6});/.exec(css)?.[1] ?? "";
-    const dark = /\.dark \{[^}]*--ib-canvas: (#[0-9a-f]{6});/.exec(css)?.[1] ?? "";
-    for (const canvas of [light, dark]) {
-      expect(canvas).toMatch(/^#([0-9a-f]{2})\1[0-9a-f]{2}$/);
-      expect(Math.abs(parseInt(canvas.slice(1, 3), 16) - parseInt(canvas.slice(5, 7), 16))).toBeLessThanOrEqual(4);
-    }
+  it("uses one canvas per theme under the images and no gradient backdrop", () => {
+    expect(/--ib-canvas: (#[0-9a-f]{6});/.exec(css)?.[1]).toBe("#dfe6e4");
+    expect(/\.dark \{[^}]*--ib-canvas: (#[0-9a-f]{6});/.exec(css)?.[1]).toBe("#0b1011");
     expect(rule("body")).toContain("background: transparent");
     expect(rule("html")).toContain("background-color: var(--ib-canvas)");
     expect(css).not.toContain("gradient");
   });
 
   it.each([
-    ["light link", "#8a5a00", "#f4f4f5", 4.5],
+    ["light link", "#8a5a00", "#dfe6e4", 4.5],
     ["light button", "#ffffff", "#8a5a00", 4.5],
-    ["dark link", "#e5c07b", "#111113", 4.5],
+    ["dark link", "#e5c07b", "#0b1011", 4.5],
     ["dark button", "#14141a", "#e5c07b", 4.5],
-    ["light danger", "#b3261e", "#f4f4f5", 4.5],
-    ["dark danger", "#ff8f86", "#111113", 4.5],
+    ["light danger", "#b3261e", "#dfe6e4", 4.5],
+    ["dark danger", "#ff8f86", "#0b1011", 4.5],
   ])("keeps AA contrast for %s", (_name, fg, bg, min) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(min);
   });
@@ -44,11 +40,11 @@ describe("theme modes (issue #86)", () => {
 });
 
 describe("dashboard metric card styles", () => {
-  it("draws a 12 px glass box from the theme tokens with a visible focus ring on its metric link", () => {
+  it("draws a 22 px dense glass box from the theme tokens with a visible focus ring on its metric link", () => {
     const rule = /\.ib-metric-card \{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(rule).toContain("var(--ib-surface)");
     expect(rule).toContain("var(--ib-control-border)");
-    expect(rule).toContain("border-radius: 12px");
+    expect(rule).toContain("border-radius: var(--ib-radius-panel)");
     expect(css).toContain(".ib-metric-card__link:focus-visible");
   });
 });

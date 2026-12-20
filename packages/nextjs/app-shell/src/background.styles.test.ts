@@ -33,7 +33,7 @@ describe("app shell background image (issue #118)", () => {
 
   it("drops the image and the translucency for users who prefer reduced transparency", () => {
     const reduced = /@media \(prefers-reduced-transparency: reduce\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? "";
-    expect(reduced).toContain("--ib-surface: #ffffff");
+    expect(reduced).toContain("--ib-panel: #ffffff");
     expect(reduced).toContain("background-image: none");
   });
 });
@@ -44,11 +44,11 @@ describe("glassmorphism surfaces (issue #118)", () => {
 
   it("fills light glass from a translucent tint", () => {
     expect(alpha(tokens(css))).toBeLessThan(1);
-    expect(css).toContain("--ib-surface: var(--lq-tint)");
+    expect(css).toContain("--ib-surface: var(--ib-panel)");
   });
 
   it("fills dark glass with a translucent surface", () => {
-    const dark = /\.dark \{[^}]*--ib-surface: (rgba\([^)]*\))/.exec(css)?.[1] ?? "";
+    const dark = /\.dark \{[^}]*--ib-panel: (rgba\([^)]*\))/.exec(css)?.[1] ?? "";
     expect(alpha(dark)).toBeGreaterThan(0);
     expect(alpha(dark)).toBeLessThan(1);
   });
@@ -68,12 +68,16 @@ describe("glassmorphism surfaces (issue #118)", () => {
     const end = start === -1 ? -1 : padded.indexOf("}", start + marker.length);
     const own = end === -1 ? "" : padded.slice(start + marker.length, end);
     expect(own).toMatch(/background: var\(--ib-(surface|nav-surface)\)/);
-    expect(own).toContain("backdrop-filter: blur(24px) saturate(1.4)");
+    expect(own).toContain(
+      selector === ".ib-nav-inner"
+        ? "backdrop-filter: blur(var(--ib-blur-clear)) saturate(1.4)"
+        : "backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4)",
+    );
   });
 
   it("fills form inputs and the search field with the translucent surface", () => {
-    expect(rule(".ib-search input[type=\"search\"]")).toContain("background: var(--ib-surface)");
-    expect(css).toMatch(/:is\(input, select, textarea\) \{[^}]*background: var\(--ib-surface\)/);
+    expect(rule(".ib-search input[type=\"search\"]")).toContain("background: var(--ib-input-fill)");
+    expect(css).toMatch(/:is\(input, select, textarea\) \{[^}]*background: var\(--ib-input-fill\)/);
   });
 
   it("keeps primary text at AA contrast on the worst-case dark glass over the dark image", () => {

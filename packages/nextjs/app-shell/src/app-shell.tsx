@@ -59,7 +59,7 @@ export function AppShell({
       </a>
       <div className="ib-body">
         <aside className="ib-nav" aria-label="Invoice Builder">
-          <GlassSurface className="ib-nav-glass" contentClassName="ib-nav-inner">
+          <GlassSurface tone="clear" radius={32} className="ib-nav-glass" contentClassName="ib-nav-inner">
             <div className="ib-nav-top">
               <div className="ib-brand-section">
                 <h2 className="ib-brand">Invoice Builder</h2>

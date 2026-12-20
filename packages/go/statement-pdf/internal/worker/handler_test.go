@@ -16,6 +16,8 @@ import (
 	"github.com/kyawzawwin88/invoice-builder/packages/go/statement-pdf/internal/statement"
 )
 
+const statusFormat = "status = %d"
+
 const workerURL = "https://worker.test/statements/pdf"
 
 var now = time.Unix(1_700_000_000, 0)
@@ -68,7 +70,7 @@ func TestPublishesGeneratedPDFToCallback(t *testing.T) {
 	pub := &recorder{}
 	res := serve(handler(pub), http.MethodPost, goodBody, token("next", []byte(goodBody)))
 	if res.Code != http.StatusAccepted {
-		t.Fatalf("status = %d", res.Code)
+		t.Fatalf(statusFormat, res.Code)
 	}
 	var out result
 	if err := json.Unmarshal(pub.body, &out); err != nil {
@@ -98,7 +100,7 @@ func TestAsksQStashToRetryWhenResultCannotBeQueued(t *testing.T) {
 	pub := &recorder{err: errors.New("down")}
 	res := serve(handler(pub), http.MethodPost, goodBody, token("current", []byte(goodBody)))
 	if res.Code != http.StatusBadGateway {
-		t.Fatalf("status = %d", res.Code)
+		t.Fatalf(statusFormat, res.Code)
 	}
 }
 
@@ -142,6 +144,6 @@ func TestRejectsBadMethodAndBadPayloads(t *testing.T) {
 func TestRejectsOversizedBody(t *testing.T) {
 	big := strings.Repeat("x", maxBody+1)
 	if res := serve(handler(&recorder{}), http.MethodPost, big, token("current", []byte(big))); res.Code != http.StatusBadRequest {
-		t.Fatalf("status = %d", res.Code)
+		t.Fatalf(statusFormat, res.Code)
 	}
 }

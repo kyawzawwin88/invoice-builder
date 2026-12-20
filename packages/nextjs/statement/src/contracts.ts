@@ -23,13 +23,13 @@ export const requestedEventSchema = z.object({
   customerName: z.string().min(1).max(200),
   currency: z.string().min(1).max(10),
   generatedAt: z.string().min(1).max(40),
-  balance: z.number().finite().nonnegative(),
+  balance: z.number().nonnegative(),
   invoices: z.array(
     z.object({
       id,
       createdAt: z.string().min(1).max(40),
       status: z.enum(["due-soon", "overdue"]),
-      amount: z.number().finite().nonnegative(),
+      amount: z.number().nonnegative(),
     }),
   ),
 });

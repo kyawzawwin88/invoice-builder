@@ -72,7 +72,8 @@ function createRealAdapter(id: ProviderId, env: ProviderEnv, fetcher: Fetcher, n
     const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded" };
     const body = new URLSearchParams(form);
     if (spec.basicAuth) {
-      headers.Authorization = `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`;
+      const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+      headers.Authorization = `Basic ${credentials}`;
     } else {
       body.set("client_id", clientId);
       body.set("client_secret", clientSecret);

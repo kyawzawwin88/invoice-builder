@@ -1,47 +1,59 @@
-/* Tokens from DESIGN.md. Montserrat is loaded by RootDocument via next/font; the system stack is the fallback. */
+/* Tokens from DESIGN.md. Montserrat is loaded by RootDocument via next/font; the system stack is the fallback.
+   Apps must not redefine any --lq-* or --ib-* token. */
 
-/* App aliases onto the liquid glass tokens (DESIGN.md). Each theme sets its own neutral canvas, text,
-   and action colors; glass surfaces sit over the canvas and keep WCAG AA contrast. */
+/* App aliases onto the liquid glass tokens (DESIGN.md). Clear glass (--lq-tint, low blur, refracting)
+   is for the nav, menus and toggle; dense glass (--ib-panel, 30 px blur, 22 px radius, no refraction)
+   is for tables, forms and metric cards. The canvas only shows under the #118 background images. */
 :root {
   color-scheme: light;
   --lq-text: rgba(20, 20, 26, 0.92);
-  --lq-text-dim: rgba(20, 20, 26, 0.68);
-  --lq-tint: rgba(255, 255, 255, 0.72);
+  --lq-text-dim: rgba(20, 20, 26, 0.7);
+  --lq-tint: rgba(255, 255, 255, 0.42);
   --lq-tint-deep: rgba(20, 20, 26, 0.06);
-  --lq-rim-hi: rgba(20, 20, 26, 0.5);
+  --lq-rim-hi: rgba(20, 20, 26, 0.48);
   --lq-rim-lo: rgba(20, 20, 26, 0.14);
   --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1);
   --lq-highlight: rgba(20, 20, 26, 0.08);
   --lq-accent: #8a5a00;
-  --ib-canvas: #f4f4f5;
-  --ib-surface: var(--lq-tint);
-  --ib-nav-surface: var(--ib-surface);
+  --ib-canvas: #dfe6e4;
+  --ib-panel: rgba(255, 255, 255, 0.76);
+  --ib-input-fill: rgba(255, 255, 255, 0.82);
+  --ib-surface: var(--ib-panel);
+  --ib-nav-surface: var(--lq-tint);
   --ib-text: var(--lq-text);
   --ib-muted: var(--lq-text-dim);
   --ib-border: var(--lq-rim-lo);
   --ib-control-border: var(--lq-rim-hi);
   --ib-primary: var(--lq-accent);
   --ib-primary-hover: #6f4800;
+  --ib-primary-edge: inset 0 1px 0 rgba(255, 255, 255, 0.55);
   --ib-accent: var(--lq-highlight);
   --ib-on-primary: #ffffff;
   --ib-danger: #b3261e;
+  --ib-blur-clear: 3px;
+  --ib-blur-dense: 30px;
+  --ib-radius-panel: 22px;
+  --ib-radius-nav: 32px;
+  --ib-nav-inset: 16px;
 }
 
 [data-theme='dark'],
 .dark {
   color-scheme: dark;
-  --lq-text: rgba(255, 255, 255, 0.85);
-  --lq-text-dim: rgba(255, 255, 255, 0.55);
-  --lq-tint: rgba(16, 16, 20, 0.7);
+  --lq-text: rgba(255, 255, 255, 0.92);
+  --lq-text-dim: rgba(255, 255, 255, 0.68);
+  --lq-tint: rgba(22, 32, 33, 0.46);
   --lq-tint-deep: rgba(8, 8, 11, 0.5);
-  --lq-rim-hi: rgba(255, 255, 255, 0.4);
+  --lq-rim-hi: rgba(255, 255, 255, 0.42);
   --lq-rim-lo: rgba(255, 255, 255, 0.08);
   --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45);
   --lq-highlight: rgba(255, 255, 255, 0.18);
   --lq-accent: #e5c07b;
-  --ib-canvas: #111113;
-  --ib-surface: rgba(16, 16, 20, 0.78);
+  --ib-canvas: #0b1011;
+  --ib-panel: rgba(20, 27, 28, 0.78);
+  --ib-input-fill: rgba(8, 12, 13, 0.6);
   --ib-primary-hover: color-mix(in srgb, var(--lq-accent), #ffffff 25%);
+  --ib-primary-edge: inset 0 1px 0 rgba(255, 255, 255, 0.4);
   --ib-on-primary: #14141a;
   --ib-danger: #ff8f86;
 }
@@ -62,11 +74,27 @@ html:is([data-theme='dark'], .dark) {
   background-image: url("../assets/bg-dark.jpg");
 }
 
+/* Browsers without backdrop-filter (no blur, no refraction) get denser tints so text stays readable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --lq-tint: rgba(255, 255, 255, 0.82); --ib-panel: rgba(255, 255, 255, 0.94); --ib-input-fill: #ffffff; }
+  html:is([data-theme='dark'], .dark) { --lq-tint: rgba(22, 32, 33, 0.86); --ib-panel: rgba(20, 27, 28, 0.95); --ib-input-fill: rgba(8, 12, 13, 0.9); }
+}
+
 /* Glass surfaces become opaque and the image is dropped for users who ask for less transparency. */
 @media (prefers-reduced-transparency: reduce) {
-  :root { --ib-surface: #ffffff; }
-  html:is([data-theme='dark'], .dark) { --ib-surface: #16161a; }
+  :root { --lq-tint: #ffffff; --ib-panel: #ffffff; --ib-input-fill: #ffffff; }
+  html:is([data-theme='dark'], .dark) { --lq-tint: #141b1c; --ib-panel: #141b1c; --ib-input-fill: #0b1011; }
   html, html:is([data-theme='dark'], .dark) { background-image: none; }
+}
+
+/* Reduced motion: stop sliding and fading animations and transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 body {

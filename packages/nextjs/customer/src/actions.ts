@@ -46,6 +46,22 @@ function failure(
     : { warnings: result.warnings, values };
 }
 
+/** Shared by notes and tags: stay on the page with the result, or leave it when the customer is gone. */
+function textState(result: TextResult, value: string, clear: boolean): TextFormState {
+  if (result.ok) {
+    return { value: clear ? "" : value, saved: true };
+  }
+  return "notFound" in result ? notFound() : { error: result.error, value };
+}
+
+/** Where a removal goes: back to the page, or back with a notice when the customer changed meanwhile. */
+function afterRemoval(result: TextResult, customerId: string, notice: "notes" | "tags"): never {
+  if (result.ok) {
+    return redirect(`/customers/${customerId}`);
+  }
+  return "notFound" in result ? notFound() : redirect(`/customers/${customerId}?${notice}=conflict`);
+}
+
 /** Gets the app's customer service; the actions never know which app they serve. */
 export type GetCustomerService = () => Promise<CustomerService>;
 
@@ -129,10 +145,11 @@ export function createCustomerActions(getService: GetCustomerService, getCsvJobs
   ): Promise<ContactFormState> {
     const user = await auth.requireSession();
     const values = readContactFields(formData);
-    const contactId = formData.get("contactId");
+    const posted = formData.get("contactId");
+    const contactId = typeof posted === "string" && posted !== "" ? posted : null;
     const result = await (
       await getService()
-    ).saveContact(user.userId, customerId, contactId ? String(contactId) : null, values);
+    ).saveContact(user.userId, customerId, contactId, values);
     if (result.ok) {
       return { values: contactId ? values : readContactFields(new FormData()), saved: true };
     }
@@ -149,22 +166,6 @@ export function createCustomerActions(getService: GetCustomerService, getCsvJobs
       return redirect(`/customers/${customerId}`);
     }
     return "notFound" in result ? notFound() : redirect(`/customers/${customerId}?contacts=refused`);
-  }
-
-  /** Shared by notes and tags: stay on the page with the result, or leave it when the customer is gone. */
-  function textState(result: TextResult, value: string, clear: boolean): TextFormState {
-    if (result.ok) {
-      return { value: clear ? "" : value, saved: true };
-    }
-    return "notFound" in result ? notFound() : { error: result.error, value };
-  }
-
-  /** Where a removal goes: back to the page, or back with a notice when the customer changed meanwhile. */
-  function afterRemoval(result: TextResult, customerId: string, notice: "notes" | "tags"): never {
-    if (result.ok) {
-      return redirect(`/customers/${customerId}`);
-    }
-    return "notFound" in result ? notFound() : redirect(`/customers/${customerId}?${notice}=conflict`);
   }
 
   /** Adds a note, or edits the one in the `noteId` field. */

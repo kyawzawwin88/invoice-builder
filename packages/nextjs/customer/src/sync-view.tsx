@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { SyncNotice } from "./sync-actions";
 import { SYNC_FIELDS } from "./sync-mapping";
 import type { ProviderView, SyncProblem } from "./sync-service";
@@ -109,6 +110,23 @@ function Run({ run }: Readonly<{ run: RunDoc }>) {
   );
 }
 
+/** What a provider offers before it is connected: a connect button, or why there is none. */
+function Disconnected({ view, action, hidden }: Readonly<{ view: ProviderView; action: SyncPanelActions["connect"]; hidden: ReactNode }>) {
+  if (!view.configured) {
+    return (
+      <p>
+        {view.label} is not set up for this app. Ask the person who runs this app to add its client credentials, then come back.
+      </p>
+    );
+  }
+  return (
+    <form action={action}>
+      {hidden}
+      <button type="submit">Connect {view.label}</button>
+    </form>
+  );
+}
+
 function Provider({ view, actions }: Readonly<{ view: ProviderView; actions: SyncPanelActions }>) {
   const { id, label } = view;
   const hidden = <input type="hidden" name="provider" value={id} />;
@@ -156,15 +174,8 @@ function Provider({ view, actions }: Readonly<{ view: ProviderView; actions: Syn
             <button type="submit">Disconnect {label}</button>
           </form>
         </>
-      ) : view.configured ? (
-        <form action={actions.connect}>
-          {hidden}
-          <button type="submit">Connect {label}</button>
-        </form>
       ) : (
-        <p>
-          {label} is not set up for this app. Ask the person who runs this app to add its client credentials, then come back.
-        </p>
+        <Disconnected view={view} action={actions.connect} hidden={hidden} />
       )}
     </section>
   );

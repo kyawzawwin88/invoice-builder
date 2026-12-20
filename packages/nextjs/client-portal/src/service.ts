@@ -72,8 +72,12 @@ export function toMinorUnits(amount: number, currency: string): number {
 }
 
 export function createPortalService({ store, loadSubject, notifier, linkUrl, payInvoice, markPaid, now = () => new Date() }: PortalDeps) {
-  const stateOf = (link: LinkDoc): LinkState =>
-    link.revokedAt ? "revoked" : link.expiresAt.getTime() <= now().getTime() ? "expired" : "active";
+  const stateOf = (link: LinkDoc): LinkState => {
+    if (link.revokedAt) {
+      return "revoked";
+    }
+    return link.expiresAt.getTime() <= now().getTime() ? "expired" : "active";
+  };
 
   return {
     /** Creates a link for one of the owner's customers and emails it to the customer. */
@@ -187,7 +191,7 @@ export function createPortalService({ store, loadSubject, notifier, linkUrl, pay
       if (!OPEN_STATUSES.includes(invoice.status)) {
         return { ok: false, error: "This invoice is not open for payment" };
       }
-      if (!(invoice.amount > 0)) {
+      if (invoice.amount <= 0) {
         return { ok: false, error: "This invoice has no amount to pay yet" };
       }
       const result = await payInvoice(ownerId, {

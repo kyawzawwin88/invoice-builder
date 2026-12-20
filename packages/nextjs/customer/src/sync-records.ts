@@ -4,11 +4,147 @@ import { toValues } from "./service";
 import { mapRecord, SYNC_FIELDS, type ExternalRecord, type Mapping, type SyncValues } from "./sync-mapping";
 import type { ProviderAdapter } from "./sync-providers";
 import type { SyncDeps } from "./sync-service-types";
-import type { Conflict, RecordError } from "./sync-store";
+import type { Conflict, LinkDoc, RecordError } from "./sync-store";
 import type { CustomerDoc } from "./store";
 import { EMPTY_VALUES, validateCustomer, type FieldValues } from "./validation";
 
 const joined = (errors: Record<string, string>): string => Object.values(errors).join("; ");
+
+type Counts = { created: number; updated: number; linked: number; unchanged: number; conflicts: number; failed: number };
+
+/** What one run shares between records. */
+interface RunState extends Pick<SyncDeps, "customers" | "store"> {
+  ownerId: string;
+  provider: ProviderAdapter["id"];
+  adapter: ProviderAdapter;
+  now: () => Date;
+  docs: CustomerDoc[];
+  byId: Map<string, CustomerDoc>;
+  links: Map<string, LinkDoc>;
+  claimed: Set<string>;
+  counts: Counts;
+  conflicts: Conflict[];
+  errors: RecordError[];
+}
+
+/** Three-way merge of one field: the provider value, the local value, and the value at the last sync. */
+function mergeField(base: string, local: string, remote: string): { next: string; apply: boolean; conflict: boolean } {
+  if (remote === base) {
+    return { next: base, apply: false, conflict: false };
+  }
+  if (local === base) {
+    return { next: remote, apply: true, conflict: false };
+  }
+  if (local === remote) {
+    return { next: remote, apply: false, conflict: false };
+  }
+  return { next: base, apply: false, conflict: true };
+}
+
+/** Compares a linked record with its customer, field by field. */
+function mergeLinked(record: ExternalRecord, link: LinkDoc, local: FieldValues, wanted: SyncValues) {
+  const next: SyncValues = { ...link.values };
+  const apply: Partial<FieldValues> = {};
+  const found: Conflict[] = [];
+  for (const field of SYNC_FIELDS) {
+    const remote = wanted[field];
+    if (remote === undefined) {
+      continue;
+    }
+    const merged = mergeField(link.values[field] ?? local[field], local[field], remote);
+    next[field] = merged.next;
+    if (merged.apply) {
+      apply[field] = remote;
+    }
+    if (merged.conflict) {
+      found.push({
+        externalId: record.id,
+        customerId: link.customerId,
+        customerName: local.name,
+        field,
+        local: local[field],
+        provider: remote,
+      });
+    }
+  }
+  return { next, apply, found };
+}
+
+/** Writes the provider's changes to a linked customer. Returns a failure message, or null. */
+async function applyChanges(state: RunState, link: LinkDoc, local: FieldValues, apply: Partial<FieldValues>) {
+  const values = { ...local, ...apply };
+  const checked = validateCustomer(values);
+  if (!checked.ok) {
+    return joined(checked.errors);
+  }
+  if (!(await state.customers.update(state.ownerId, link.customerId, values, true)).ok) {
+    return "The customer could not be updated.";
+  }
+  state.counts.updated += 1;
+  return null;
+}
+
+/** Syncs a record that already has a link to a customer. */
+async function syncLinked(state: RunState, record: ExternalRecord, link: LinkDoc, doc: CustomerDoc, wanted: SyncValues) {
+  const local = toValues(doc);
+  const { next, apply, found } = mergeLinked(record, link, local, wanted);
+  if (Object.keys(apply).length > 0) {
+    const failure = await applyChanges(state, link, local, apply);
+    if (failure !== null) {
+      return failure;
+    }
+  } else if (found.length === 0) {
+    state.counts.unchanged += 1;
+  }
+  state.counts.conflicts += found.length;
+  state.conflicts.push(...found);
+  if (SYNC_FIELDS.some((field) => next[field] !== link.values[field])) {
+    await state.store.saveLink({ ...link, values: next, syncedAt: state.now() });
+  }
+  return null;
+}
+
+/** Creates a customer from a record that matches nobody. Returns a failure message, or null. */
+async function createFromRecord(state: RunState, record: ExternalRecord, wanted: SyncValues, details: { name: string; billingEmail: string }) {
+  const { ownerId, provider } = state;
+  const warnings = duplicateWarnings(state.docs, details);
+  if (Object.keys(warnings).length > 0) {
+    return `${joined(warnings)}. It was already synced from another ${state.adapter.label} record.`;
+  }
+  const values = { ...EMPTY_VALUES, ...wanted };
+  const checked = validateCustomer(values);
+  if (!checked.ok) {
+    return joined(checked.errors);
+  }
+  const created = await state.customers.create(ownerId, values, true);
+  if (!created.ok) {
+    return "limitReached" in created ? "The active customer limit for your plan was reached." : "The customer could not be created.";
+  }
+  const at = state.now();
+  state.docs.push({ ...checked.value, _id: new ObjectId(created.id), ownerId, createdAt: at, updatedAt: at });
+  state.claimed.add(created.id);
+  await state.store.saveLink({ ownerId, provider, externalId: record.id, customerId: created.id, values: wanted, syncedAt: at });
+  state.counts.created += 1;
+  return null;
+}
+
+/** Links a record to an existing customer with the same identity, or creates one. Returns a failure message, or null. */
+async function syncUnlinked(state: RunState, record: ExternalRecord, wanted: SyncValues) {
+  const details = { name: wanted.name ?? "", billingEmail: wanted.billingEmail ?? "" };
+  const match = findDuplicate(
+    state.docs.filter((candidate) => !state.claimed.has(candidate._id.toHexString())),
+    details,
+  );
+  if (!match) {
+    return createFromRecord(state, record, wanted, details);
+  }
+  const customerId = match._id.toHexString();
+  state.claimed.add(customerId);
+  const { ownerId, provider } = state;
+  await state.store.saveLink({ ownerId, provider, externalId: record.id, customerId, values: wanted, syncedAt: state.now() });
+  state.counts.linked += 1;
+  return null;
+}
 
 /** The part of a sync that writes customers, links and conflicts. */
 export function createRecordImporter({
@@ -26,106 +162,33 @@ export function createRecordImporter({
   ) {
     const provider = adapter.id;
     const docs: CustomerDoc[] = await customerStore.listOwned(ownerId);
-    const byId = new Map(docs.map((doc) => [doc._id.toHexString(), doc]));
     const links = new Map((await store.listLinks(ownerId, provider)).map((link) => [link.externalId, link]));
-    const claimed = new Set([...links.values()].map((link) => link.customerId));
-    const counts = { created: 0, updated: 0, linked: 0, unchanged: 0, conflicts: 0, failed: 0 };
-    const conflicts: Conflict[] = [];
-    const errors: RecordError[] = [];
+    const state: RunState = {
+      customers,
+      store,
+      now,
+      ownerId,
+      provider,
+      adapter,
+      docs,
+      byId: new Map(docs.map((doc) => [doc._id.toHexString(), doc])),
+      links,
+      claimed: new Set([...links.values()].map((link) => link.customerId)),
+      counts: { created: 0, updated: 0, linked: 0, unchanged: 0, conflicts: 0, failed: 0 },
+      conflicts: [],
+      errors: [],
+    };
 
     for (const record of records) {
       const wanted = mapRecord(record, mapping);
-      const at = now();
-      const fail = (message: string) => errors.push({ externalId: record.id, name: wanted.name || record.id, message });
-      const link = links.get(record.id);
-      const doc = link ? byId.get(link.customerId) : undefined;
-
-      if (link && doc) {
-        const local = toValues(doc);
-        const next: SyncValues = { ...link.values };
-        const apply: Partial<FieldValues> = {};
-        const found: Conflict[] = [];
-        for (const field of SYNC_FIELDS) {
-          const remote = wanted[field];
-          if (remote === undefined) {
-            continue;
-          }
-          const base = link.values[field] ?? local[field];
-          if (remote === base) {
-            next[field] = base;
-          } else if (local[field] === base) {
-            apply[field] = next[field] = remote;
-          } else if (local[field] === remote) {
-            next[field] = remote;
-          } else {
-            next[field] = base;
-            found.push({
-              externalId: record.id,
-              customerId: link.customerId,
-              customerName: local.name,
-              field,
-              local: local[field],
-              provider: remote,
-            });
-          }
-        }
-        if (Object.keys(apply).length > 0) {
-          const values = { ...local, ...apply };
-          const checked = validateCustomer(values);
-          if (!checked.ok) {
-            fail(joined(checked.errors));
-            continue;
-          }
-          if (!(await customers.update(ownerId, link.customerId, values, true)).ok) {
-            fail("The customer could not be updated.");
-            continue;
-          }
-          counts.updated += 1;
-        } else if (found.length === 0) {
-          counts.unchanged += 1;
-        }
-        counts.conflicts += found.length;
-        conflicts.push(...found);
-        if (SYNC_FIELDS.some((field) => next[field] !== link.values[field])) {
-          await store.saveLink({ ...link, values: next, syncedAt: at });
-        }
-        continue;
+      const link = state.links.get(record.id);
+      const doc = link ? state.byId.get(link.customerId) : undefined;
+      const failure = link && doc ? await syncLinked(state, record, link, doc, wanted) : await syncUnlinked(state, record, wanted);
+      if (failure !== null) {
+        state.errors.push({ externalId: record.id, name: wanted.name || record.id, message: failure });
       }
-
-      const details = { name: wanted.name ?? "", billingEmail: wanted.billingEmail ?? "" };
-      const match = findDuplicate(
-        docs.filter((candidate) => !claimed.has(candidate._id.toHexString())),
-        details,
-      );
-      if (match) {
-        const customerId = match._id.toHexString();
-        claimed.add(customerId);
-        await store.saveLink({ ownerId, provider, externalId: record.id, customerId, values: wanted, syncedAt: at });
-        counts.linked += 1;
-        continue;
-      }
-      const warnings = duplicateWarnings(docs, details);
-      if (Object.keys(warnings).length > 0) {
-        fail(`${joined(warnings)}. It was already synced from another ${adapter.label} record.`);
-        continue;
-      }
-      const values = { ...EMPTY_VALUES, ...wanted };
-      const checked = validateCustomer(values);
-      if (!checked.ok) {
-        fail(joined(checked.errors));
-        continue;
-      }
-      const created = await customers.create(ownerId, values, true);
-      if (!created.ok) {
-        fail("limitReached" in created ? "The active customer limit for your plan was reached." : "The customer could not be created.");
-        continue;
-      }
-      docs.push({ ...checked.value, _id: new ObjectId(created.id), ownerId, createdAt: at, updatedAt: at });
-      claimed.add(created.id);
-      await store.saveLink({ ownerId, provider, externalId: record.id, customerId: created.id, values: wanted, syncedAt: at });
-      counts.created += 1;
     }
-    counts.failed = errors.length;
-    return { counts, conflicts, errors };
+    state.counts.failed = state.errors.length;
+    return { counts: state.counts, conflicts: state.conflicts, errors: state.errors };
   };
 }

@@ -30,7 +30,7 @@ export function PortalLinksPanel({ links, sendAction, revokeAction }: Readonly<P
           {pending ? "Sending…" : "Send portal link"}
         </button>
       </form>
-      {state && "sent" in state ? <p role="status">Link emailed to {state.sent}.</p> : null}
+      {state && "sent" in state ? <output>Link emailed to {state.sent}.</output> : null}
       {state && "error" in state ? <p role="alert">{state.error}</p> : null}
       {links.length === 0 ? null : (
         <table className="ib-table">
@@ -76,7 +76,7 @@ export function PortalLinksPanel({ links, sendAction, revokeAction }: Readonly<P
 function PayForm({ invoiceId, payAction }: Readonly<{ invoiceId: string; payAction: PayAction }>) {
   const [state, formAction, pending] = useActionState(payAction.bind(null, invoiceId), undefined);
   if (state && "paid" in state) {
-    return <p role="status">Paid. Thank you.</p>;
+    return <output>Paid. Thank you.</output>;
   }
   return (
     <form action={formAction}>

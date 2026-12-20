@@ -4,12 +4,11 @@ import {
   acme,
   cityOf,
   connect,
-  customers,
   harness,
   listed,
   now,
   setupSyncDatabase,
-  store,
+  shared,
   synced,
 } from "./sync-service-test-support";
 
@@ -23,8 +22,8 @@ describe("sync: conflict rule", () => {
     await synced(h);
     const [row] = await listed(h);
     const edit = async (over: Record<string, string>) => {
-      const current = (await customers.get(h.owner, row.id)) as Parameters<typeof customers.update>[2];
-      return customers.update(h.owner, row.id, { ...current, ...over }, true);
+      const current = (await shared.customers.get(h.owner, row.id)) as Parameters<typeof shared.customers.update>[2];
+      return shared.customers.update(h.owner, row.id, { ...current, ...over }, true);
     };
     return { h, id: row.id, edit };
   }
@@ -61,7 +60,7 @@ describe("sync: conflict rule", () => {
     h.records[0] = acme({ city: "Provider City", currency: "USD" });
     const run = await synced(h);
     expect(run.counts).toMatchObject({ updated: 1, conflicts: 1 });
-    expect((await customers.get(h.owner, (await listed(h))[0].id))?.defaultCurrency).toBe("USD");
+    expect((await shared.customers.get(h.owner, (await listed(h))[0].id))?.defaultCurrency).toBe("USD");
   });
 
   it("keeps a local edit when the provider value did not change", async () => {
@@ -74,10 +73,10 @@ describe("sync: conflict rule", () => {
 
   it("treats a field the link never recorded as in agreement with the customer", async () => {
     const { h, id } = await linked();
-    await store.saveLink({ ownerId: h.owner, provider: "xero", externalId: "x1", customerId: id, values: { name: "Acme" }, syncedAt: now() });
+    await shared.store.saveLink({ ownerId: h.owner, provider: "xero", externalId: "x1", customerId: id, values: { name: "Acme" }, syncedAt: now() });
     const run = await synced(h);
     expect(run.counts).toMatchObject({ unchanged: 1, conflicts: 0 });
-    expect((await store.listLinks(h.owner, "xero"))[0].values.city).toBe("Town");
+    expect((await shared.store.listLinks(h.owner, "xero"))[0].values.city).toBe("Town");
   });
 
   it("skips a field the mapping no longer fills", async () => {
@@ -97,7 +96,7 @@ describe("sync: conflict rule", () => {
   });
 
   it("records a failure when the customer cannot be updated", async () => {
-    const failing = { ...customers, update: async () => ({ notFound: true }) } as unknown as CustomerService;
+    const failing = { ...shared.customers, update: async () => ({ notFound: true }) } as unknown as CustomerService;
     const h = harness({}, { customers: failing });
     await connect(h);
     h.records.push(acme());
