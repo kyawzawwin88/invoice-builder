@@ -159,6 +159,7 @@ export function CustomerList({ rows, total, archivedCount, query, tags = [] }: R
                 <th scope="row" data-label="Name">
                   <a href={`/customers/${row.id}`}>{row.name}</a>
                   {row.archived ? <span className="ib-badge ib-badge--neutral">Archived</span> : null}
+                  {row.latePayer ? <span className="ib-badge ib-badge--critical">Late payer</span> : null}
                   {(row.tags ?? []).map((tag) => (
                     <a
                       key={tag}

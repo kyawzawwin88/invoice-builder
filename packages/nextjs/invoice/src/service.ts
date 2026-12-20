@@ -1,5 +1,11 @@
-import type { InvoiceRow } from "./status";
-import type { InvoiceStore } from "./store";
+import {
+  paymentInsightsOf,
+  type OpenSample,
+  type PaidSample,
+  type PaymentInsights,
+} from "./payment-insights";
+import type { InvoiceRow, InvoiceStatus } from "./status";
+import type { InvoiceStore, PaymentRecord } from "./store";
 import { validateInvoice, type FieldErrors, type FieldValues } from "./validation";
 
 export type CreateResult = { ok: true; id: string } | { ok: false; errors: FieldErrors };
@@ -23,8 +29,32 @@ export interface InvoiceService {
   /** The owner's invoices for one customer, newest first. */
   listForCustomer(ownerId: string, customerId: string): Promise<InvoiceRow[]>;
   hasInvoicesForCustomer(ownerId: string, customerId: string): Promise<boolean>;
+  /** Payment behaviour of one customer, from the owner's own issued invoices only. */
+  paymentInsights(ownerId: string, customerId: string): Promise<PaymentInsights>;
+  /** Ids of the owner's customers flagged as late payers, from one query. */
+  latePayerIds(ownerId: string): Promise<Set<string>>;
+  /** Changes the status, stamping the paid date on the change into paid and clearing it on any other status; false when not found. */
+  setStatus(ownerId: string, id: string, status: InvoiceStatus): Promise<boolean>;
   get(ownerId: string, id: string): Promise<FieldValues | null>;
   update(ownerId: string, id: string, raw: FieldValues): Promise<UpdateResult>;
+}
+
+interface Samples {
+  paid: PaidSample[];
+  open: OpenSample[];
+}
+
+/** Paid invoices need all three dates and open ones a due date; the rest are left out, never guessed. */
+function samplesOf(records: readonly PaymentRecord[]): Samples {
+  const samples: Samples = { paid: [], open: [] };
+  for (const { status, issuedAt, dueDate, paidAt } of records) {
+    if (status === "paid" && issuedAt && dueDate && paidAt) {
+      samples.paid.push({ issuedAt, dueDate, paidAt });
+    } else if (status !== "paid" && dueDate) {
+      samples.open.push({ dueDate });
+    }
+  }
+  return samples;
 }
 
 export function createInvoiceService(
@@ -68,6 +98,28 @@ export function createInvoiceService(
     },
 
     hasInvoicesForCustomer: (ownerId, customerId) => store.existsForCustomer(ownerId, customerId),
+
+    async paymentInsights(ownerId, customerId) {
+      const { paid, open } = samplesOf(await store.paymentRecords(ownerId, customerId));
+      return paymentInsightsOf(paid, open, now());
+    },
+
+    async latePayerIds(ownerId) {
+      const byCustomer = Map.groupBy(await store.paymentRecords(ownerId), (record) => record.customerId);
+      const at = now();
+      const late = new Set<string>();
+      for (const [customerId, records] of byCustomer) {
+        const { paid, open } = samplesOf(records);
+        if (paymentInsightsOf(paid, open, at).latePayer) {
+          late.add(customerId);
+        }
+      }
+      return late;
+    },
+
+    async setStatus(ownerId, id, status) {
+      return store.setStatusOwned(id, ownerId, status, now());
+    },
 
     async get(ownerId, id) {
       const doc = await store.findOwned(id, ownerId);

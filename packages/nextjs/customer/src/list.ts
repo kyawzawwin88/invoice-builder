@@ -33,6 +33,8 @@ export interface CustomerRow extends CustomerSummary {
   outstanding: number;
   /** Creation date of the customer's most recent invoice, or null when it has none. */
   lastInvoiceAt: Date | null;
+  /** Flagged by the invoice domain's payment rule; the route layer supplies the ids. */
+  latePayer: boolean;
 }
 
 type Param = string | string[] | undefined;
@@ -56,11 +58,14 @@ export function parseListQuery(params: Readonly<Record<string, Param>>): ListQue
 export function toRows(
   customers: readonly CustomerSummary[],
   lastInvoices: ReadonlyMap<string, Date>,
+  latePayers: ReadonlySet<string> = new Set(),
 ): CustomerRow[] {
   return customers.map((customer) => ({
     ...customer,
     outstanding: 0,
     lastInvoiceAt: lastInvoices.get(customer.id) ?? null,
+    // Invoices store the lowercase hex id; customer ids may arrive in either case.
+    latePayer: latePayers.has(customer.id.toLowerCase()),
   }));
 }
 
@@ -111,9 +116,10 @@ export function buildCustomerList(
   customers: readonly CustomerSummary[],
   lastInvoices: ReadonlyMap<string, Date>,
   query: ListQuery,
+  latePayers: ReadonlySet<string> = new Set(),
 ): CustomerRow[] {
   const visible = visibleCustomers(customers, query);
-  const searched = searchRows(toRows(filterByTag(visible, query.tag), lastInvoices), query.q);
+  const searched = searchRows(toRows(filterByTag(visible, query.tag), lastInvoices, latePayers), query.q);
   return sortRows(searched, query.sort, query.dir);
 }
 
