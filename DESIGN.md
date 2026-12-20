@@ -35,6 +35,7 @@ Use a 4 px spacing base, with 8 px between related controls, 16 px within compac
 
 ## App shell and invoice workspace
 
+- Use an admin-panel layout: a full-height, sticky left nav column holds the brand and app switcher at its top, then the workspace items (Customer, Invoice, Logout). There is no top header bar. Main fills the remaining width and height. Separate them with a 1 px `--lq-rim-hi` edge. Below 768 px the nav stacks above main as a static block.
 - Keep the app switcher in the same place across all six apps. Show the active app in the shell and make its selected state clear to screen readers. Switching changes the invoice workspace to the destination app.
 - Give invoice lists a clear title and a primary action such as **New invoice**. Keep status, customer, due date, currency, and amount easy to scan. On smaller screens, preserve those fields in the summary or a clearly labeled details view.
 - Group invoice editing into customer details, dates, line items, and totals. On wide screens, place the preview or totals beside the form. On smaller screens, stack sections in reading order and keep totals near the final actions.

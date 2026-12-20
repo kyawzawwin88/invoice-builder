@@ -29,24 +29,52 @@ body {
   line-height: 1.5;
 }
 
-.ib-header {
-  padding: 12px 16px;
+/* Admin-panel shell (DESIGN.md): the nav is a full-height sticky left column of the body; the
+   former top header lives in its top section. Main fills the rest. The nav edge uses the control
+   border token, about 3:1 against the canvas. */
+.ib-body {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
-.ib-header-glass {
-  width: 100%;
+.ib-nav {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  border-right: 1px solid var(--ib-control-border);
 }
 
-.ib-header-inner {
+.ib-nav-glass {
+  min-height: 100%;
+}
+
+.ib-nav-inner {
+  box-sizing: border-box;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 24px;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 100%;
+  padding: 16px;
   background: var(--ib-surface);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   backdrop-filter: blur(24px) saturate(1.4);
-  border-bottom: 1px solid var(--ib-border);
+}
+
+.ib-nav-top {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ib-nav-top .ib-nav-list,
+.ib-nav-top .ib-switcher-list {
+  position: static;
+  flex-direction: column;
 }
 
 .ib-brand {
@@ -103,8 +131,9 @@ a:focus-visible {
 }
 
 .ib-main {
-  max-width: 960px;
-  margin: 0 auto;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
   padding: 32px 24px;
 }
 
@@ -431,30 +460,9 @@ a:focus-visible {
   color: #9b2637;
 }
 
-/* Side navigation (DESIGN.md app shell): a left column on wide screens, stacked above the
-   content on small screens. Items keep the header link look; the current item is accented. */
-.ib-body--with-nav {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  align-items: start;
-  gap: 24px;
-  padding: 0 24px;
-}
-
-/* Beside the nav, main fills the whole content track: no reading-width cap, no auto margins. */
-.ib-body--with-nav > .ib-main {
-  max-width: none;
-  margin: 0;
-}
-
+/* Side navigation items sit inside the nav column below its top section. */
 .ib-sidenav {
-  margin-top: 24px;
-  padding: 16px;
-  background: var(--ib-surface);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
-  border: 1px solid var(--ib-border);
-  border-radius: 12px;
+  padding: 0;
 }
 
 .ib-sidenav-list {
@@ -503,11 +511,22 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-@media (max-width: 640px) {
-  .ib-body--with-nav {
+/* Below the md breakpoint the nav stacks above main as a static, auto-height full-width block. */
+@media (max-width: 767px) {
+  .ib-body {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    padding: 0 16px;
+  }
+
+  .ib-nav {
+    position: static;
+    height: auto;
+    overflow-y: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--ib-control-border);
+  }
+
+  .ib-main {
+    min-height: 0;
   }
 }
 

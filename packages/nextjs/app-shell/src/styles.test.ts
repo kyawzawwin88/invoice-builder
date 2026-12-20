@@ -32,9 +32,11 @@ describe("customer detail styles", () => {
   });
 });
 
+const rule = (selector: string, source = css) =>
+  new RegExp(`${selector.replace(/[.>]/g, "\\$&")} \\{([^}]*)\\}`).exec(source)?.[1] ?? "";
+
 describe("side navigation styles", () => {
   it.each([
-    ["wide layout column", ".ib-body--with-nav {"],
     ["current item", '.ib-sidenav-link[aria-current="page"]'],
     ["visible focus", ".ib-sidenav-link:focus-visible"],
     ["stacked small screens", "grid-template-columns: minmax(0, 1fr)"],
@@ -43,21 +45,48 @@ describe("side navigation styles", () => {
   });
 });
 
-describe("main content width", () => {
-  const rule = (selector: string) =>
-    new RegExp(`${selector.replace(/[.>]/g, "\\$&")} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+describe("admin-panel shell layout (issue #78)", () => {
+  const small = /@media \(max-width: 767px\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? "";
 
-  it("keeps the centered reading cap without side nav", () => {
-    const base = rule(".ib-main");
-    expect(base).toContain("max-width: 960px");
-    expect(base).toContain("margin: 0 auto");
+  it("makes the body a nav column plus a fluid main column", () => {
+    expect(rule(".ib-body")).toContain("grid-template-columns: 240px minmax(0, 1fr)");
   });
 
-  it("fills the content track beside the side nav", () => {
-    const withNav = rule(".ib-body--with-nav > .ib-main");
-    expect(withNav).toContain("max-width: none");
-    expect(withNav).toContain("margin: 0;");
-    expect(withNav).not.toContain("auto");
+  it("fixes the nav to the full viewport height so main never renders under it", () => {
+    const nav = rule(".ib-nav");
+    expect(nav).toContain("position: sticky");
+    expect(nav).toContain("top: 0");
+    expect(nav).toContain("height: 100vh");
+    expect(nav).toContain("height: 100dvh");
+    expect(nav).toContain("overflow-y: auto");
+  });
+
+  it("lets main fill the remaining width and full height with no shell max-width", () => {
+    const main = rule(".ib-main");
+    expect(main).toContain("min-height: 100dvh");
+    expect(main).not.toContain("max-width");
+    expect(main).not.toContain("margin");
+  });
+
+  it("draws the nav edge with the control border token", () => {
+    expect(rule(".ib-nav")).toContain("border-right: 1px solid var(--ib-control-border)");
+    expect(css).toContain("--ib-control-border: var(--lq-rim-hi)");
+  });
+
+  it("keeps the glass surface in the nav", () => {
+    expect(rule(".ib-nav-inner")).toContain("backdrop-filter: blur(24px) saturate(1.4)");
+  });
+
+  it("stacks the nav above main as a static auto-height block below 768px", () => {
+    expect(small).toContain("grid-template-columns: minmax(0, 1fr)");
+    const nav = rule(".ib-nav", small);
+    expect(nav).toContain("position: static");
+    expect(nav).toContain("height: auto");
+    expect(nav).toContain("border-bottom: 1px solid var(--ib-control-border)");
+  });
+
+  it("removes the old header styles", () => {
+    expect(css).not.toContain(".ib-header");
   });
 });
 
