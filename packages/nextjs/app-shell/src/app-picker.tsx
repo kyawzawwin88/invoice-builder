@@ -6,33 +6,6 @@ export interface AppPickerProps {
   action: (formData: FormData) => Promise<void>;
 }
 
-/** Header dropdown: a native disclosure, so it is keyboard accessible without client JS. */
-export function AppSwitcher({ appId, action }: Readonly<AppPickerProps>) {
-  const current = APP_LIST.find((app) => app.id === appId);
-  return (
-    <details className="ib-switcher">
-      <summary className="ib-switcher-summary">{current?.name ?? "Choose app"}</summary>
-      <form action={action} aria-label="Invoice Builder apps">
-        <ul className="ib-nav-list ib-switcher-list">
-          {APP_LIST.map((app) => (
-            <li key={app.id}>
-              <button
-                type="submit"
-                name="appId"
-                value={app.id}
-                className="ib-nav-link"
-                aria-current={app.id === appId ? "page" : undefined}
-              >
-                {app.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </form>
-    </details>
-  );
-}
-
 /** Full-page choice shown to a signed-in user who has not selected an app yet. */
 export function AppSelection({ action }: Readonly<AppPickerProps>) {
   return (
