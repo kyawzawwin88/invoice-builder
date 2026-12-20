@@ -1,3 +1,69 @@
+/* Customer detail (DESIGN.md): details, totals and status badges. Each badge pairs its visible
+   label with a Success, Warning or Critical tone; drafts have no DESIGN.md color and stay neutral. */
+.ib-details,
+.ib-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 0 0 24px;
+  padding: 16px;
+  background: var(--ib-surface);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid var(--ib-border);
+  border-radius: 8px;
+}
+
+.ib-details dt,
+.ib-totals dt {
+  color: var(--ib-muted);
+  font-size: 14px;
+}
+
+.ib-details dd,
+.ib-totals dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ib-totals dd {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.ib-address {
+  white-space: pre-line;
+}
+
+.ib-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ib-badge--neutral {
+  background: var(--ib-canvas);
+  color: var(--ib-muted);
+}
+
+.ib-badge--success {
+  background: #e9f6ef;
+  color: #176244;
+}
+
+.ib-badge--warning {
+  background: #fff4db;
+  color: #80510c;
+}
+
+.ib-badge--critical {
+  background: #fcecef;
+  color: #9b2637;
+}
+
 /* Side navigation items sit inside the nav column below its top section. */
 .ib-sidenav {
   padding: 0;
@@ -75,67 +141,4 @@
   .ib-main {
     min-height: 0;
   }
-}
-
-.ib-switcher-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 12px;
-  border: 1px solid var(--ib-control-border);
-  border-radius: 8px;
-  background: var(--ib-surface);
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-}
-
-.ib-switcher-input:focus-visible,
-.ib-switcher-item[data-highlighted],
-button.ib-nav-link:focus-visible {
-  outline: 3px solid var(--ib-primary);
-  outline-offset: 2px;
-}
-
-.ib-switcher-positioner {
-  z-index: 10;
-  width: var(--anchor-width);
-}
-
-.ib-switcher-glass {
-  padding: 8px;
-  border: 1px solid var(--ib-border);
-  box-shadow: var(--lq-shadow);
-}
-
-.ib-switcher-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ib-switcher-item {
-  cursor: pointer;
-  padding: 8px 12px;
-  border-radius: 8px;
-}
-
-.ib-switcher-item[data-selected] {
-  font-weight: 700;
-}
-
-.ib-switcher-empty {
-  padding: 8px 12px;
-}
-
-.ib-switcher-empty:empty {
-  display: none;
-}
-
-button.ib-nav-link {
-  border: 0;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-  width: 100%;
-  text-align: left;
 }

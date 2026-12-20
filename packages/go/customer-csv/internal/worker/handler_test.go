@@ -95,7 +95,6 @@ func TestPublishesFileErrorsAsFailures(t *testing.T) {
 		"open quote":       strings.Replace(importBody, `Ada,ada@x.test`, `\"Ada,ada@x.test`, 1),
 		"mapping mismatch": strings.Replace(importBody, `["name","billingEmail"]`, `["name"]`, 1),
 		"repeated field":   strings.Replace(importBody, `["name","billingEmail"]`, `["name","name"]`, 1),
-		"unknown field":    strings.Replace(importBody, `"billingEmail"]`, `"nope"]`, 1),
 	} {
 		pub := &recorder{}
 		code, out := post(t, pub, body)
@@ -121,11 +120,11 @@ func TestPublishesGeneratedExport(t *testing.T) {
 }
 
 func TestFailsAnExportWhoseAnswerExceedsTheQueueLimit(t *testing.T) {
-	// Quotes cost two bytes in JSON and in CSV alike, and base64 adds a third: 800 KB in, over 1 MB out.
+	// Quotes cost two bytes in JSON and in CSV alike, and base64 adds a third: about 900 KB in, over 1 MB out.
 	name := strings.Repeat(`\"`, 400)
 	var customers []string
 	for i := 0; i < 1000; i++ {
-		customers = append(customers, `{"name":"`+name+`","tags":[]}`)
+		customers = append(customers, `{"name":"`+name+`","billingEmail":"","address":"","taxId":"","currency":"","tags":[],"archived":false,"created":""}`)
 	}
 	body := `{"event":"customer.csv.export.requested","jobId":"j3","ownerId":"u1","callbackUrl":"` + callback + `","customers":[` + strings.Join(customers, ",") + `]}`
 	if len(body) > maxBody {
@@ -184,13 +183,27 @@ func TestRejectsBadMethodAndBadPayloads(t *testing.T) {
 		t.Fatalf("GET status = %d", res.Code)
 	}
 	for name, body := range map[string]string{
-		"not json":      "nope",
-		"wrong event":   strings.Replace(importBody, "import.requested", "import.other", 1),
-		"no jobId":      strings.Replace(importBody, `"jobId":"j1"`, `"jobId":""`, 1),
-		"no ownerId":    strings.Replace(importBody, `"ownerId":"u1"`, `"ownerId":""`, 1),
-		"file callback": strings.Replace(importBody, "https://app.test", "file://app.test", 1),
-		"no host":       strings.Replace(importBody, callback, "https:///x", 1),
-		"bad url":       strings.Replace(importBody, "https://app.test", "http://[::1", 1),
+		"not json":                 "nope",
+		"wrong event":              strings.Replace(importBody, "import.requested", "import.other", 1),
+		"no jobId":                 strings.Replace(importBody, `"jobId":"j1"`, `"jobId":""`, 1),
+		"no ownerId":               strings.Replace(importBody, `"ownerId":"u1"`, `"ownerId":""`, 1),
+		"file callback":            strings.Replace(importBody, "https://app.test", "file://app.test", 1),
+		"no host":                  strings.Replace(importBody, callback, "https:///x", 1),
+		"bad url":                  strings.Replace(importBody, "https://app.test", "http://[::1", 1),
+		"unknown field":            strings.Replace(importBody, `"billingEmail"]`, `"nope"]`, 1),
+		"extra key":                strings.Replace(importBody, `"jobId":"j1"`, `"jobId":"j1","extra":1`, 1),
+		"no file":                  strings.Replace(importBody, `"csv":"Name,Mail\nAda,ada@x.test\n,\n"`, `"csv":""`, 1),
+		"no mapping":               strings.Replace(importBody, `["name","billingEmail"]`, `[]`, 1),
+		"big mapping":              strings.Replace(importBody, `["name","billingEmail"]`, `[`+strings.Repeat(`"",`, maxMapping)+`""]`, 1),
+		"import with customers":    strings.Replace(importBody, `"mapping"`, `"customers":[],"mapping"`, 1),
+		"long jobId":               strings.Replace(importBody, `"jobId":"j1"`, `"jobId":"`+strings.Repeat("j", maxID+1)+`"`, 1),
+		"export without customers": strings.Replace(exportBody, `"customers"`, `"customers":null,"x"`, 1),
+		"export with file":         strings.Replace(exportBody, `"customers"`, `"csv":"a","customers"`, 1),
+		"export with mapping":      strings.Replace(exportBody, `"customers"`, `"mapping":["name"],"customers"`, 1),
+		"long currency":            strings.Replace(exportBody, `"USD"`, `"`+strings.Repeat("U", maxCurrency+1)+`"`, 1),
+		"long created":             strings.Replace(exportBody, `"2026-01-02"`, `"`+strings.Repeat("2", maxCreated+1)+`"`, 1),
+		"many tags":                strings.Replace(exportBody, `["vip"]`, `[`+strings.Repeat(`"a",`, maxTags)+`"a"]`, 1),
+		"long tag":                 strings.Replace(exportBody, `["vip"]`, `["`+strings.Repeat("t", maxTagLength+1)+`"]`, 1),
 	} {
 		pub := &recorder{}
 		res := serve(handler(pub), http.MethodPost, body, token("current", []byte(body)))
@@ -204,5 +217,48 @@ func TestRejectsOversizedBody(t *testing.T) {
 	big := strings.Repeat("x", maxBody+1)
 	if res := serve(handler(&recorder{}), http.MethodPost, big, token("current", []byte(big))); res.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d", res.Code)
+	}
+}
+
+func TestRejectsAnIncompleteOrMistypedExportRow(t *testing.T) {
+	row := `{"name":"Ada","billingEmail":"a@x.test","address":"1 Main St","taxId":"","currency":"USD","tags":["vip"],"archived":false,"created":"2026-01-02"}`
+	for name, customer := range map[string]string{
+		"empty row":   `{}`,
+		"null row":    `null`,
+		"null name":   strings.Replace(row, `"name":"Ada"`, `"name":null`, 1),
+		"no tags":     strings.Replace(row, `"tags":["vip"],`, ``, 1),
+		"null tags":   strings.Replace(row, `["vip"]`, `null`, 1),
+		"null tag":    strings.Replace(row, `["vip"]`, `[null]`, 1),
+		"no archived": strings.Replace(row, `"archived":false,`, ``, 1),
+		"number name": strings.Replace(row, `"name":"Ada"`, `"name":1`, 1),
+		"string flag": strings.Replace(row, `false`, `"false"`, 1),
+		"no created":  strings.Replace(row, `,"created":"2026-01-02"`, ``, 1),
+		"unknown key": strings.Replace(row, `"name"`, `"extra":1,"name"`, 1),
+		"second bad":  row + `,{}`,
+	} {
+		body := strings.Replace(exportBody, row, customer, 1)
+		if _, ok := decode([]byte(body)); ok {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if _, ok := decode([]byte(exportBody)); !ok {
+		t.Fatal("complete row rejected")
+	}
+}
+
+func TestRejectsTrailingJSON(t *testing.T) {
+	for name, body := range map[string]string{"object": importBody + ` {}`, "garbage": exportBody + ` x`, "second event": exportBody + exportBody} {
+		if _, ok := decode([]byte(body)); ok {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if _, ok := decode([]byte(importBody + "\n  ")); !ok {
+		t.Error("trailing whitespace must pass")
+	}
+}
+
+func TestRequestCeilingMatchesTheProducer(t *testing.T) {
+	if maxBody != 1_000_000 || maxResult != 1_000_000 {
+		t.Fatalf("maxBody=%d maxResult=%d", maxBody, maxResult)
 	}
 }

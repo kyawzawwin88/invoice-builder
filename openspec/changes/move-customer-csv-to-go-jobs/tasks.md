@@ -19,8 +19,14 @@
 - [x] 3.3 `ToolbarButton` in the app shell
 - [x] 3.4 `.env.example` and README
 
-## 4. Proof
+## 4. Contract and size fixes (follow-up)
 
-- [x] 4.1 Go unit tests at 100% of testable statements; `go vet`; `gofmt`
-- [x] 4.2 Unit tests for every event schema, the job service and store, the route, the polling hook, and both screens
-- [x] 4.3 lint, typecheck, 100% coverage, architecture checks, `openspec validate --all`
+- [x] 4.1 Header-only import in Next.js (`readImportHeaders`); the worker owns row count and quote checks
+- [x] 4.2 Go validates every request payload; callback route answers 413 over 1 MB; strict base64
+- [x] 4.3 Functions and files back within the size limits (`csv-job-service`, `csv-import-actions`, `csv-job-view`, `csv-job.css`)
+
+## 5. Proof
+
+- [x] 5.1 Go unit tests at 100% of testable statements; `go vet`; `gofmt`
+- [x] 5.2 Unit tests for every event schema, the job service and store, the route, the polling hook, and both screens
+- [x] 5.3 lint, typecheck, 100% coverage, architecture checks, `openspec validate --all`

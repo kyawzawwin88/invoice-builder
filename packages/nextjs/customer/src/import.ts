@@ -1,9 +1,8 @@
 import { csvField, parseCsv } from "./csv";
 import { FIELD_NAMES, type FieldName } from "./validation";
 
-export const MAX_IMPORT_ROWS = 1000;
-/** Half of the 1 MB default server action body: the text is sent again with each step. */
-export const MAX_IMPORT_CHARS = 500_000;
+/** Half of the 1 MB default server action body, in UTF-8 bytes: the text is sent again with each step. */
+export const MAX_IMPORT_BYTES = 500_000;
 
 /** For each CSV column, the customer field it fills, or "" to ignore it. */
 export type Mapping = readonly (FieldName | "")[];
@@ -19,25 +18,24 @@ export interface ImportRow {
   reasons: string[];
 }
 
-export type ImportFile =
-  | { ok: true; headers: string[]; rows: string[][] }
-  | { ok: false; error: string };
+export type ImportHeaders = { ok: true; headers: string[] } | { ok: false; error: string };
 
-export function readImportFile(text: string): ImportFile {
-  if (text.length > MAX_IMPORT_CHARS) {
-    return { ok: false, error: `The file is larger than ${MAX_IMPORT_CHARS / 1000} KB. Split it into smaller files.` };
+/**
+ * The header row only, for column mapping. The full parse and the row count belong to the Go
+ * worker, which reports an unreadable file or too many rows as a failed job.
+ */
+export function readImportHeaders(text: string): ImportHeaders {
+  if (Buffer.byteLength(text) > MAX_IMPORT_BYTES) {
+    return { ok: false, error: `The file is larger than ${MAX_IMPORT_BYTES / 1000} KB. Split it into smaller files.` };
   }
-  const table = parseCsv(text);
+  const table = parseCsv(text, 1);
   if (!table) {
     return { ok: false, error: "The file has a quoted value that is never closed. Check the quotes and try again." };
   }
-  if (table.length < 2) {
+  if (table.length === 0) {
     return { ok: false, error: "The file needs a header row and at least one customer row." };
   }
-  if (table.length - 1 > MAX_IMPORT_ROWS) {
-    return { ok: false, error: `The file has more than ${MAX_IMPORT_ROWS} customer rows. Split it into smaller files.` };
-  }
-  return { ok: true, headers: table[0].map((header) => header.trim()), rows: table.slice(1) };
+  return { ok: true, headers: table[0].map((header) => header.trim()) };
 }
 
 const normalise = (text: string) => text.toLowerCase().replaceAll(/[^a-z0-9]/g, "");

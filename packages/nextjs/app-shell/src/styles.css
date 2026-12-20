@@ -1,10 +1,7 @@
-/* Entry point: the order of these imports is the cascade order. Each part stays under 300 lines. */
-@import "./styles/tokens.css";
-@import "./styles/shell.css";
-@import "./styles/list-table.css";
-@import "./styles/customer-list.css";
-@import "./styles/forms.css";
-@import "./styles/customer-detail.css";
-@import "./styles/navigation.css";
-@import "./styles/app-selection.css";
-@import "./styles/metric-cards.css";
+/* Ordered partial stylesheets; cascade order is the import order. */
+@import "./styles/tokens-theme.css";
+@import "./styles/shell-layout.css";
+@import "./styles/lists-forms.css";
+@import "./styles/detail-nav.css";
+@import "./styles/app-switcher.css";
+@import "./styles/selection-dashboard.css";

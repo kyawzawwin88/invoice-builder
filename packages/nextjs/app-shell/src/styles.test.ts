@@ -1,11 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-// styles.css only @imports its parts in cascade order; the tests read the parts as one sheet.
-const entry = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
-const css = [...entry.matchAll(/@import "(.+?)";/g)]
-  .map(([, part]) => readFileSync(resolve(process.cwd(), "src", part!), "utf8"))
-  .join("\n");
+const read = (path: string) => readFileSync(resolve(process.cwd(), "src", path), "utf8");
+// styles.css is an ordered list of partial imports; inline them to test the effective cascade.
+const css = read("styles.css").replace(/@import "\.\/([^"]+)";/g, (_, part: string) => read(part));
 
 describe("shared form styles", () => {
   it.each([
@@ -74,7 +72,9 @@ describe("admin-panel shell layout (issue #78)", () => {
     expect(rule(".ib-nav")).toContain("border-right: 1px solid var(--ib-control-border)");
     expect(css).toContain("--ib-control-border: var(--lq-rim-hi)");
   });
+});
 
+describe("admin-panel shell nav surface (issue #78)", () => {
   it("keeps the glass surface in the nav", () => {
     expect(rule(".ib-nav-inner")).toContain("backdrop-filter: blur(24px) saturate(1.4)");
   });
@@ -96,7 +96,6 @@ describe("admin-panel shell layout (issue #78)", () => {
     expect(layers).toContain("display: none");
     expect(css).not.toMatch(/(^|\n)(\[data-theme='dark'\]|\.dark)[^{]*\.liqui-glass__/);
   });
-
 });
 
 describe("admin-panel shell on small screens (issue #78)", () => {
