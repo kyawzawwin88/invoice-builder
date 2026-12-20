@@ -1,0 +1,51 @@
+/* Breadcrumb (DESIGN.md): a translucent glass strip above the page content. Ancestors are links
+   separated by a decorative slash; the last item is the current page. */
+.ib-breadcrumbs {
+  margin: 0 0 16px;
+  padding: 4px 12px;
+  background: var(--ib-surface);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid var(--ib-border);
+  border-radius: 8px;
+}
+
+.ib-breadcrumbs__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.ib-breadcrumbs__item + .ib-breadcrumbs__item::before {
+  content: "/";
+  padding: 0 8px;
+  color: var(--ib-muted);
+}
+
+.ib-breadcrumbs__item [aria-current="page"] {
+  color: var(--ib-text);
+  font-weight: 700;
+}
+
+.ib-breadcrumbs__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  border-radius: 4px;
+  color: var(--ib-primary);
+  text-decoration: underline;
+}
+
+.ib-breadcrumbs__link:hover {
+  background: var(--lq-highlight);
+}
+
+.ib-breadcrumbs__link:focus-visible {
+  outline: 3px solid var(--lq-accent);
+  outline-offset: 0;
+}
