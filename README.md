@@ -72,6 +72,6 @@ Each customer row opens `/customers/[id]`, which shows the saved details with an
 
 ## Out of scope
 
-These are follow-up issues and have no dependencies in this repository yet: QStash, the Go worker and PDF generation, roles and per-app authorization rules beyond a valid session, invoices and invoice data, and selected-invoice migrations. DM Sans is named in the CSS but not bundled; the system sans-serif stack is the fallback.
+These are follow-up issues and have no dependencies in this repository yet: QStash, the Go worker and PDF generation, roles and per-app authorization rules beyond a valid session, invoices and invoice data, and selected-invoice migrations. Montserrat is loaded once through `next/font/google` by the shared app shell; the system sans-serif stack is the fallback.
 
 Design decisions are recorded in `openspec/changes/add-project-foundation/design.md`.
