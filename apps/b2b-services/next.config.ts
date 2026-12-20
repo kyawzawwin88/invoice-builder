@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
     "@invoice-builder/nextjs-app-shell",
     "@invoice-builder/nextjs-auth",
     "@invoice-builder/nextjs-customer",
+    "@invoice-builder/nextjs-customer-records",
     "@invoice-builder/nextjs-invoice",
     "@invoice-builder/nextjs-notification",
     "@invoice-builder/nextjs-statement",
