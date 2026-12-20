@@ -103,3 +103,9 @@ Use the same visual system across apps. Let navigation labels, relevant fields, 
 - Group long edit forms with the shared `GlassTabs` from `@invoice-builder/nextjs-app-shell`: a clear glass tab list (`GlassSurface`) over panels. It follows the WAI-ARIA tabs pattern (`tablist`, `tab`, `tabpanel`, `aria-selected`, `aria-controls`, `aria-labelledby`), keeps one tab in the tab order, and moves with Left, Right, Home and End.
 - The selected tab uses the `--lq-highlight` fill and bold text, every tab is at least 44 px tall and shows a 3 px `--lq-accent` focus ring.
 - Keep inactive panels mounted and hidden so one form still submits their fields. The edit customer page keeps its identity fields above five tabs: Invoice, Recurring Invoice, Notes, Tags, Payment behaviour. After a rejected save, open the first tab that holds a field error.
+
+## Drawer
+
+- Open secondary forms that belong to the current page, such as adding a customer from the invoice form, in the shared `GlassDrawer` from `@invoice-builder/nextjs-app-shell`: a dense glass panel (`GlassSurface`) that slides in from the inline-end edge over a scrim, with a `--lq-shadow` and a `--ib-control-border` rim. Render it beside, not inside, a form.
+- It is a modal dialog: `role="dialog"`, `aria-modal="true"` and `aria-labelledby` pointing to its visible title, plus a visible Close button. Focus moves into it when it opens and stays inside it; Escape, Close and a click on the scrim close it, and focus returns to the control that opened it.
+- Use `--lq-*`/`--ib-*` tokens only. Run the slide animation only when `prefers-reduced-motion` is not `reduce`.

@@ -1,0 +1,81 @@
+/* Liquid glass Drawer (DESIGN.md, Drawer): a dense glass panel that slides in from the inline-end
+   edge over a scrim. Colour comes from --lq-* / --ib-* tokens only. */
+.ib-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
+.ib-drawer__backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--lq-text) 35%, transparent);
+}
+
+.ib-drawer__panel {
+  position: absolute;
+  inset-block: var(--ib-nav-inset);
+  inset-inline-end: var(--ib-nav-inset);
+  width: min(480px, calc(100% - 2 * var(--ib-nav-inset)));
+  border: 1px solid var(--ib-control-border);
+  border-radius: var(--ib-radius-panel);
+  box-shadow: var(--lq-shadow);
+}
+
+.ib-drawer__panel-content {
+  display: block;
+  height: 100%;
+}
+
+.ib-drawer__dialog {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+  padding: 24px;
+  color: var(--lq-text);
+}
+
+.ib-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ib-border);
+}
+
+.ib-drawer__title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.ib-drawer__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ib-drawer__panel {
+    animation: ib-drawer-in 200ms ease-out;
+  }
+
+  .ib-drawer__backdrop {
+    animation: ib-drawer-fade 200ms ease-out;
+  }
+}
+
+@keyframes ib-drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes ib-drawer-fade {
+  from {
+    opacity: 0;
+  }
+}

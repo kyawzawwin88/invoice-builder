@@ -2,6 +2,7 @@
 
 import {
   GlassButton,
+  GlassDrawer,
   GlassInput,
   GlassSelect,
   GlassTextarea,
@@ -57,6 +58,8 @@ export function InvoiceEditor({
       reminderSchedule: customer.reminderSchedule,
     });
   }, []);
+
+  const closeDrawer = useCallback(() => setAdding(false), []);
 
   const added = useCallback(
     (customer: CustomerOption) => {
@@ -213,14 +216,13 @@ export function InvoiceEditor({
       </form>
       <section aria-labelledby="add-customer-heading">
         <h2 id="add-customer-heading">New customer</h2>
-        {adding ? (
-          renderAddCustomer(added)
-        ) : (
-          <GlassButton type="button" onClick={() => setAdding(true)}>
-            Add new customer
-          </GlassButton>
-        )}
+        <GlassButton type="button" onClick={() => setAdding(true)}>
+          Add new customer
+        </GlassButton>
       </section>
+      <GlassDrawer open={adding} onClose={closeDrawer} title="New customer">
+        {renderAddCustomer(added)}
+      </GlassDrawer>
     </>
   );
 }
