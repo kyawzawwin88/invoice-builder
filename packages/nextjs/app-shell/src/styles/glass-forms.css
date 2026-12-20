@@ -2,8 +2,18 @@
    native element inside a `LiquiGlass` field surface (GlassInput, GlassSelect, GlassTextarea) and
    each button is a GlassButton. Colour comes from --lq-* / --ib-* tokens only. */
 .ib-main form:not(.ib-search) {
-  border: 1px solid var(--ib-control-border);
+  border: 1px solid var(--lq-rim-lo);
   border-radius: var(--ib-radius-panel);
+  box-shadow: var(--lq-edge);
+}
+
+/* A form that only holds an action button is not a panel. */
+.ib-main .ib-detail-actions form {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 /* The field surface and the glass layers inside it are not form field rows. */
@@ -16,8 +26,12 @@
   display: block;
   width: 100%;
   border: 1px solid var(--ib-control-border);
-  border-radius: 8px;
   background: var(--ib-input-fill);
+}
+
+/* The field border is the outline; the library's fallback shine would draw a second one inside it. */
+.ib-glass-field > .liqui-glass__shine {
+  display: none;
 }
 
 .ib-main :is(form, .ib-form-fields) .ib-glass-field__content {
@@ -28,7 +42,6 @@
 .ib-main :is(form, .ib-form-fields) .ib-glass-field:has(.ib-glass-field__control[aria-invalid="true"]) {
   outline: 2px solid var(--ib-danger);
   outline-offset: -2px;
-  border-radius: 8px;
 }
 
 .ib-main :is(form, .ib-form-fields) .ib-glass-field__control {
@@ -38,12 +51,17 @@
   min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: inherit;
   background: transparent;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   color: var(--lq-text);
   font: inherit;
+}
+
+/* Browsers draw the select arrow against the border, so a clear border keeps it off the edge. */
+.ib-main :is(form, .ib-form-fields) select.ib-glass-field__control {
+  border-inline-end: 12px solid transparent;
 }
 
 .ib-main :is(form, .ib-form-fields) textarea.ib-glass-field__control {
@@ -80,6 +98,11 @@
   box-shadow: var(--ib-primary-edge);
   color: var(--ib-on-primary);
   font-weight: 700;
+}
+
+/* A filled button covers its glass, so the glass layers behind the pill are not drawn. */
+.ib-main :is(form:not(.ib-search), .ib-form-fields) .ib-glass-button:not(.ib-detail-actions *) > span {
+  display: none;
 }
 
 .ib-main :is(form, .ib-form-fields) .ib-glass-button__control:hover:not(:disabled) {

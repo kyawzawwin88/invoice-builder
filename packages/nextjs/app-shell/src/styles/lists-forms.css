@@ -68,7 +68,7 @@
   padding: 24px;
   background: var(--ib-surface);
   border: 1px solid var(--ib-border);
-  border-radius: 8px;
+  border-radius: var(--ib-radius-panel);
 }
 
 .ib-empty h2 {

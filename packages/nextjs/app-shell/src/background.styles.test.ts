@@ -54,7 +54,6 @@ describe("glassmorphism surfaces (issue #118)", () => {
   });
 
   it.each([
-    ".ib-nav-inner",
     ".ib-table",
     ".ib-empty",
     ".ib-list-table",
@@ -67,12 +66,8 @@ describe("glassmorphism surfaces (issue #118)", () => {
     const start = padded.indexOf(marker);
     const end = start === -1 ? -1 : padded.indexOf("}", start + marker.length);
     const own = end === -1 ? "" : padded.slice(start + marker.length, end);
-    expect(own).toMatch(/background: var\(--(ib-surface|ib-nav-surface|lq-surface)\)/);
-    if (selector === ".ib-nav-inner") {
-      expect(own).toContain("backdrop-filter: blur(var(--ib-blur-clear)) saturate(1.4)");
-    } else {
-      expect(own).not.toContain("backdrop-filter");
-    }
+    expect(own).toMatch(/background: var\(--(ib-surface|lq-surface)\)/);
+    expect(own).not.toContain("backdrop-filter");
   });
 
   it("fills form inputs and the search field with the translucent surface", () => {

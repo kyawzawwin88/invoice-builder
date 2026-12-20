@@ -53,7 +53,7 @@ export function GlassTabs({ label, items, defaultTab }: Readonly<GlassTabsProps>
 
   return (
     <div className="ib-tabs">
-      <GlassSurface tone="clear" className="ib-tabs__surface" contentClassName="ib-tabs__surface-content">
+      <GlassSurface tone="clear" radius={26} className="ib-tabs__surface" contentClassName="ib-tabs__surface-content">
         <div role="tablist" aria-label={label} className="ib-tabs__list">
           {items.map((item, index) => (
             <button

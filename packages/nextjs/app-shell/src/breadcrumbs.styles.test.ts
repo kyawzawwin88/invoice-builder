@@ -3,7 +3,8 @@ import { css, rule } from "./styles-test-helpers";
 describe("breadcrumb styles", () => {
   it("lays the trail out inside the glass toolbar without its own blur or --ib-* tokens", () => {
     expect(rule(".ib-glass-toolbar")).toContain("margin: 0 0 16px");
-    expect(rule(".ib-glass-toolbar__content")).toContain("padding: 4px 12px");
+    expect(rule(".ib-glass-toolbar")).toContain("width: fit-content");
+    expect(rule(".ib-glass-toolbar__content")).toContain("padding: 0 12px");
     expect(rule(".ib-breadcrumbs__link")).toContain("var(--lq-accent)");
     expect(css).not.toMatch(/\.ib-breadcrumbs[^{]*\{[^}]*(backdrop-filter|--ib-)/);
   });

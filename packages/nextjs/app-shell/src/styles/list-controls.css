@@ -10,15 +10,15 @@
   width: auto;
 }
 
-/* Searching is secondary here: the one filled button is the list's primary action. */
-.ib-main .ib-list-table .ib-search .ib-glass-button__control {
-  border-radius: 10px;
+/* Searching, archiving and deleting are secondary: they stay unfilled glass. */
+
+.ib-main :is(.ib-list-table .ib-search, .ib-detail-actions form) .ib-glass-button__control {
   background: transparent;
   box-shadow: none;
   color: var(--lq-text);
 }
 
-.ib-main .ib-list-table .ib-search .ib-glass-button__control:hover:not(:disabled) {
+.ib-main :is(.ib-list-table .ib-search, .ib-detail-actions form) .ib-glass-button__control:hover:not(:disabled) {
   background: var(--lq-highlight);
 }
 
@@ -64,7 +64,7 @@
 .ib-list-table .ib-table .ib-name-cell .ib-tag {
   padding: 2px 10px;
   border-radius: 999px;
-  background: var(--lq-tint-deep);
+  background: var(--lq-highlight);
   color: var(--lq-text-dim);
   font-weight: 500;
   text-decoration: none;

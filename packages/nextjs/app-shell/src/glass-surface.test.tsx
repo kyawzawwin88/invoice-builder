@@ -16,6 +16,13 @@ describe("GlassSurface", () => {
     expect(clear).not.toBe(dense);
   });
 
+  it("lights every surface from the top left", () => {
+    const { container } = render(<GlassSurface className="l">a</GlassSurface>);
+    const surface = container.querySelector<HTMLElement>(".liqui-glass.l");
+    expect(Number(surface?.style.getPropertyValue("--lq-light-x"))).toBeLessThan(0);
+    expect(Number(surface?.style.getPropertyValue("--lq-light-y"))).toBeLessThan(0);
+  });
+
   it("lets explicit props override the tone", () => {
     const { container } = render(
       <GlassSurface tone="clear" radius={32} className="n">

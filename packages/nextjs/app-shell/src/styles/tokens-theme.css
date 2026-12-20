@@ -9,11 +9,14 @@
   --lq-text: rgba(20, 20, 26, 0.92);
   --lq-text-dim: rgba(20, 20, 26, 0.7);
   --lq-tint: rgba(255, 255, 255, 0.42);
-  --lq-tint-deep: rgba(20, 20, 26, 0.06);
+  --lq-tint-deep: rgba(255, 255, 255, 0.18);
   --lq-rim-hi: rgba(20, 20, 26, 0.48);
   --lq-rim-lo: rgba(20, 20, 26, 0.14);
   --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1);
   --lq-highlight: rgba(20, 20, 26, 0.08);
+  --lq-selected: rgba(138, 90, 0, 0.16);
+  --lq-selected-nav: rgba(255, 255, 255, 0.62);
+  --lq-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --ib-scrim: rgba(20, 20, 26, 0.4);
   --lq-accent: #8a5a00;
   --ib-canvas: #dfe6e4;
@@ -21,7 +24,6 @@
   --ib-panel: var(--lq-surface);
   --ib-input-fill: rgba(255, 255, 255, 0.82);
   --ib-surface: var(--ib-panel);
-  --ib-nav-surface: var(--lq-tint);
   --ib-text: var(--lq-text);
   --ib-muted: var(--lq-text-dim);
   --ib-border: var(--lq-rim-lo);
@@ -32,7 +34,6 @@
   --ib-accent: var(--lq-highlight);
   --ib-on-primary: #ffffff;
   --ib-danger: #b3261e;
-  --ib-blur-clear: 3px;
   --ib-radius-panel: 22px;
   --ib-radius-nav: 32px;
   --ib-nav-inset: 16px;
@@ -44,11 +45,14 @@
   --lq-text: rgba(255, 255, 255, 0.92);
   --lq-text-dim: rgba(255, 255, 255, 0.68);
   --lq-tint: rgba(22, 32, 33, 0.46);
-  --lq-tint-deep: rgba(8, 8, 11, 0.5);
+  --lq-tint-deep: rgba(255, 255, 255, 0.06);
   --lq-rim-hi: rgba(255, 255, 255, 0.42);
   --lq-rim-lo: rgba(255, 255, 255, 0.08);
   --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45);
-  --lq-highlight: rgba(255, 255, 255, 0.18);
+  --lq-highlight: rgba(255, 255, 255, 0.12);
+  --lq-selected: rgba(229, 192, 123, 0.24);
+  --lq-selected-nav: rgba(229, 192, 123, 0.24);
+  --lq-edge: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   --ib-scrim: rgba(0, 0, 0, 0.6);
   --lq-accent: #e5c07b;
   --ib-canvas: #0b1011;
@@ -142,7 +146,7 @@ button, input, select, textarea { font-family: inherit; }
   box-sizing: border-box;
   min-height: 44px;
   padding: 12px 4px;
-  border-radius: 10px;
+  border-radius: 999px;
   text-align: center;
   font-size: 14px;
   color: var(--lq-text);
@@ -153,7 +157,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .ib-toggle-group__item input:checked + span {
-  background: var(--lq-highlight);
+  background: var(--lq-selected-nav);
   font-weight: 700;
 }
 
@@ -166,5 +170,10 @@ button, input, select, textarea { font-family: inherit; }
 .ib-glass-separator {
   display: block;
   width: 100%;
-  height: 2px;
+  height: 1px;
+  background: var(--lq-rim-lo);
+}
+
+.ib-glass-separator > * {
+  display: none;
 }

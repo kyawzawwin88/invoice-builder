@@ -12,9 +12,9 @@
   gap: 8px;
   width: 100%;
   min-height: 44px;
-  padding: 8px 12px;
+  padding: 8px 16px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   background: transparent;
   color: var(--lq-text);
   font: inherit;
@@ -48,15 +48,14 @@
   outline: 0;
 }
 
+/* Padding goes on the list: the glass sizes its optics without its own padding, which leaves a seam. */
 .ib-switcher-glass {
-  padding: 8px;
-  border: 1px solid var(--lq-rim-lo);
   box-shadow: var(--lq-shadow);
 }
 
 .ib-switcher-list {
   margin: 0;
-  padding: 0;
+  padding: 8px;
   list-style: none;
 }
 
@@ -67,7 +66,7 @@
   display: flex;
   align-items: center;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   color: var(--lq-text);
   font-size: 14px;
   outline: 0;
@@ -83,6 +82,7 @@
 }
 
 .ib-switcher-item[data-selected] {
+  background: var(--lq-selected);
   font-weight: 700;
 }
 

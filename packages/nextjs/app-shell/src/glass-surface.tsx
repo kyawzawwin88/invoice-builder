@@ -13,6 +13,13 @@ export type GlassSurfaceProps = LiquiGlassProps & {
   tone?: GlassTone;
 };
 
+/**
+ * One soft light from the top left for every surface. The library's own default shades the side
+ * edges at 0.8, which draws near-black brackets on small controls, so the shade stays faint here
+ * and an even hairline carries the outline.
+ */
+const LIGHTING = { lightAngle: -30, edgeShade: 0.1, hairline: 0.2 } satisfies LiquiGlassProps;
+
 const TONES: Record<GlassTone, LiquiGlassProps> = {
   clear: { material: "auto", blur: 3, radius: 16 },
   dense: { material: "frost", blur: 30, radius: 22 },
@@ -20,5 +27,5 @@ const TONES: Record<GlassTone, LiquiGlassProps> = {
 
 /** Liquid glass surface from liqui-design with a per-surface clear or dense material. */
 export function GlassSurface({ tone = "dense", ...props }: Readonly<GlassSurfaceProps>) {
-  return <LiquiGlass {...TONES[tone]} {...props} />;
+  return <LiquiGlass {...LIGHTING} {...TONES[tone]} {...props} />;
 }

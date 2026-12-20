@@ -43,7 +43,7 @@ describe("dashboard metric card styles", () => {
   it("draws a 22 px dense glass box from the theme tokens with a visible focus ring on its metric link", () => {
     const rule = /\.ib-metric-card \{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(rule).toContain("var(--ib-surface)");
-    expect(rule).toContain("var(--ib-control-border)");
+    expect(rule).toContain("var(--lq-rim-lo)");
     expect(rule).toContain("border-radius: var(--ib-radius-panel)");
     expect(css).toContain(".ib-metric-card__link:focus-visible");
   });
@@ -58,8 +58,10 @@ describe("nav brand heading styles", () => {
     expect(rule).toContain("color: var(--ib-primary)");
   });
 
-  it("sits in a brand section separated by a divider", () => {
-    expect(/\.ib-brand-section \{([^}]*)\}/.exec(css)?.[1]).toContain("border-bottom");
+  it("stays on one line and leaves the divider to the glass separator", () => {
+    const section = /\.ib-brand-section \{([^}]*)\}/.exec(css)?.[1];
+    expect(section).toContain("white-space: nowrap");
+    expect(section).not.toContain("border");
   });
 });
 

@@ -28,7 +28,7 @@ export function AppSwitcher({ appId, action }: Readonly<AppSwitcherProps>) {
       value={appId ?? null}
       onValueChange={select}
     >
-      <GlassSurface tone="clear" className="ib-switcher-trigger-glass" contentClassName="ib-switcher-trigger-content" radius={10}>
+      <GlassSurface tone="clear" className="ib-switcher-trigger-glass" contentClassName="ib-switcher-trigger-content" radius={22}>
         <Select.Trigger className="ib-switcher-trigger" aria-label="Switch app">
           <Select.Value className="ib-switcher-value" placeholder="Choose app" />
           <Select.Icon className="ib-switcher-icon" aria-hidden="true">
