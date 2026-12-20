@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { ObjectId, type Db } from "mongodb";
+import { createActiveCounter } from "./active-counter";
 import type { Contact } from "./contacts";
 import type { Note } from "./notes-tags";
 import type { CustomerDetails } from "./validation";
@@ -23,25 +23,13 @@ type NewCustomerDoc = Omit<CustomerDoc, "_id">;
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 
-const DUPLICATE_KEY = 11000;
-
-/** How a workspace lock behaves; tests shorten it. */
-export interface LockOptions {
-  /** A lock whose holder died is taken over after this long. Must outlast any one locked section. */
-  leaseMs: number;
-  /** How long to wait for a busy lock before giving up with an error. */
-  waitMs: number;
-  /** Pause between attempts on a busy lock. */
-  retryMs: number;
-}
-
-const DEFAULT_LOCK: LockOptions = { leaseMs: 10_000, waitMs: 5_000, retryMs: 10 };
-
 /** Every read and write is scoped to the owner, so another user's customer looks missing. */
-export function createCustomerStore(db: Db, lock: LockOptions = DEFAULT_LOCK) {
+export function createCustomerStore(db: Db) {
   const customers = db.collection<NewCustomerDoc>("customers");
-  const locks = db.collection<{ _id: string; token: string; until: Date }>("customer_workspace_locks");
   const workspaces = db.collection<{ ownerId: string; plan: string }>("workspaces");
+  const active = createActiveCounter(db, (ownerId) =>
+    customers.countDocuments({ ownerId, archivedAt: { $exists: false } }),
+  );
 
   async function setGuarded(
     id: string,
@@ -57,48 +45,7 @@ export function createCustomerStore(db: Db, lock: LockOptions = DEFAULT_LOCK) {
     return result.matchedCount === 1;
   }
 
-  /** True when this caller now holds the owner's lock: it was free, or its lease had run out. */
-  async function tryLock(ownerId: string, token: string): Promise<boolean> {
-    const until = new Date(Date.now() + lock.leaseMs);
-    try {
-      await locks.insertOne({ _id: ownerId, token, until });
-      return true;
-    } catch (error) {
-      if ((error as { code?: number }).code !== DUPLICATE_KEY) {
-        throw error;
-      }
-    }
-    const taken = await locks.updateOne(
-      { _id: ownerId, until: { $lt: new Date() } },
-      { $set: { token, until } },
-    );
-    return taken.matchedCount === 1;
-  }
-
   return {
-    /**
-     * Runs `section` as the only locked section for this workspace at a time, so a capacity
-     * decision and the write that uses it cannot interleave with another request's. The lock is
-     * one document keyed by owner (`_id` is unique, so inserting it is the atomic acquire); it
-     * works on a standalone MongoDB, which has no transactions. It is released when `section`
-     * settles, and a crashed holder's lock expires after `leaseMs`.
-     */
-    async withWorkspaceLock<T>(ownerId: string, section: () => Promise<T>): Promise<T> {
-      const token = randomUUID();
-      const deadline = Date.now() + lock.waitMs;
-      while (!(await tryLock(ownerId, token))) {
-        if (Date.now() >= deadline) {
-          throw new Error("Timed out waiting for the workspace lock");
-        }
-        await new Promise((resolve) => setTimeout(resolve, lock.retryMs));
-      }
-      try {
-        return await section();
-      } finally {
-        await locks.deleteOne({ _id: ownerId, token });
-      }
-    },
-
     async insert(doc: NewCustomerDoc): Promise<string> {
       const { insertedId } = await customers.insertOne(doc);
       return insertedId.toHexString();
@@ -108,9 +55,21 @@ export function createCustomerStore(db: Db, lock: LockOptions = DEFAULT_LOCK) {
       await customers.insertMany(docs);
     },
 
-    /** Customers that are not archived: the ones a plan limit counts. */
-    countActive(ownerId: string): Promise<number> {
-      return customers.countDocuments({ ownerId, archivedAt: { $exists: false } });
+    /**
+     * Active (non-archived) customers, which a plan limit counts. Read from the workspace's
+     * counter, which is built from the customers on first use.
+     */
+    countActive: active.count,
+
+    /** Takes `slots` active slots when that stays within `limit`; false, with nothing taken, when not. */
+    reserveActive: active.reserve,
+
+    /** Gives back slots taken by `reserveActive` and not used. */
+    releaseActive: active.release,
+
+    /** How many of these customers are stored: tells a failed bulk insert how much it wrote. */
+    countStored(ids: ObjectId[]): Promise<number> {
+      return customers.countDocuments({ _id: { $in: ids } });
     },
 
     /** The workspace's plan id; undefined when none was stored, which reads as the default plan. */
@@ -185,29 +144,48 @@ export function createCustomerStore(db: Db, lock: LockOptions = DEFAULT_LOCK) {
       return setGuarded(id, ownerId, { tags }, seenUpdatedAt, updatedAt);
     },
 
-    /** Archives with a timestamp, or unarchives with `null`; false when the owner has no such customer. */
-    async setArchivedOwned(
-      id: string,
-      ownerId: string,
-      archivedAt: Date | null,
-      updatedAt: Date,
-    ): Promise<boolean> {
+    /** Archives, freeing an active slot only when this call changed it; false when the owner has no such customer. */
+    async archiveOwned(id: string, ownerId: string, at: Date): Promise<boolean> {
       if (!OBJECT_ID.test(id)) {
         return false;
       }
-      const update = archivedAt
-        ? { $set: { archivedAt, updatedAt } }
-        : { $set: { updatedAt }, $unset: { archivedAt: "" as const } };
-      const result = await customers.updateOne({ _id: new ObjectId(id), ownerId }, update);
-      return result.matchedCount === 1;
+      const _id = new ObjectId(id);
+      const archived = await customers.updateOne(
+        { _id, ownerId, archivedAt: { $exists: false } },
+        { $set: { archivedAt: at, updatedAt: at } },
+      );
+      if (archived.modifiedCount === 1) {
+        await active.release(ownerId, 1);
+        return true;
+      }
+      return (await customers.countDocuments({ _id, ownerId })) === 1;
     },
 
+    /**
+     * Unarchives only a customer that is archived, and says whether it did. It does not take a
+     * slot: the caller holds one through `reserveActive` first.
+     */
+    async unarchiveOwned(id: string, ownerId: string, updatedAt: Date): Promise<boolean> {
+      if (!OBJECT_ID.test(id)) {
+        return false;
+      }
+      const result = await customers.updateOne(
+        { _id: new ObjectId(id), ownerId, archivedAt: { $exists: true } },
+        { $set: { updatedAt }, $unset: { archivedAt: "" } },
+      );
+      return result.modifiedCount === 1;
+    },
+
+    /** Deletes, freeing an active slot when the customer was active. */
     async deleteOwned(id: string, ownerId: string): Promise<boolean> {
       if (!OBJECT_ID.test(id)) {
         return false;
       }
-      const result = await customers.deleteOne({ _id: new ObjectId(id), ownerId });
-      return result.deletedCount === 1;
+      const deleted = await customers.findOneAndDelete({ _id: new ObjectId(id), ownerId });
+      if (deleted && !deleted.archivedAt) {
+        await active.release(ownerId, 1);
+      }
+      return deleted !== null;
     },
   };
 }

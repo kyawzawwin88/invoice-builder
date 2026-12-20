@@ -1,9 +1,10 @@
 import { duplicateWarnings } from "./duplicates";
-import { DEFAULT_PLAN, PLANS, type Plans } from "./plan";
+import { PLANS, type Plans } from "./plan";
 import { classify } from "./import-classify";
+import { createQuota, type Quota } from "./quota";
 import { createContactMethods } from "./service-contacts";
 import { createNotesTagsMethods } from "./service-notes-tags";
-import type { CustomerOption, CustomerService, LimitReachedResult } from "./service-types";
+import type { CreateResult, CustomerOption, CustomerService, LimitReachedResult } from "./service-types";
 import type { CustomerStore } from "./store";
 import { validateCustomer, type CustomerDetails, type FieldValues } from "./validation";
 
@@ -45,36 +46,17 @@ function toOption(id: string, details: CustomerDetails): CustomerOption {
   };
 }
 
-/** A workspace's plan and its active customer limit; Infinity when the plan is unlimited. */
-interface Quota {
-  plan: string;
-  planLabel: string;
-  limit: number;
-}
-
 /**
  * `plans` maps each plan id to its active customer limit; a workspace with no stored plan, or
- * an unknown one, uses `DEFAULT_PLAN`. A write that adds an active customer counts, decides and
- * writes inside the store's per-workspace lock, so overlapping requests cannot pass the limit.
+ * an unknown one, uses `DEFAULT_PLAN`. A write that adds an active customer first takes a slot
+ * from the store's per-workspace counter (see `createQuota`), so it cannot pass the limit.
  */
 export function createCustomerService(
   store: CustomerStore,
   now: () => Date = () => new Date(),
   plans: Plans = PLANS,
 ): CustomerService {
-  /** The owner's plan and its limit. */
-  async function quotaFor(ownerId: string): Promise<Quota> {
-    const stored = await store.findPlan(ownerId);
-    const plan = stored !== undefined && Object.hasOwn(plans, stored) ? stored : DEFAULT_PLAN;
-    const { label, activeCustomerLimit } = plans[plan];
-    return { plan, planLabel: label, limit: activeCustomerLimit ?? Infinity };
-  }
-
-  /** Active customers the plan still allows (Infinity when unlimited), never below 0. */
-  async function capacityOf(ownerId: string, quota: Quota): Promise<number> {
-    return Math.max(0, quota.limit - (await store.countActive(ownerId)));
-  }
-
+  const quota = createQuota(store, plans);
   const refusal = (limitReached: Quota): LimitReachedResult => ({ ok: false, limitReached });
 
   return {
@@ -86,37 +68,48 @@ export function createCustomerService(
       if (!checked.ok) {
         return checked;
       }
-      return store.withWorkspaceLock(ownerId, async () => {
-        const quota = await quotaFor(ownerId);
-        if ((await capacityOf(ownerId, quota)) === 0) {
-          return refusal(quota);
-        }
+      const plan = await quota.forOwner(ownerId);
+      const result = await quota.hold<CreateResult>(ownerId, plan, 1, async () => {
         const warnings = confirmed
           ? {}
           : duplicateWarnings(await store.listOwned(ownerId), checked.value);
         if (Object.keys(warnings).length > 0) {
-          return { ok: false, warnings };
+          return { value: { ok: false, warnings }, used: 0 };
         }
         const at = now();
         const id = await store.insert({ ...checked.value, ownerId, createdAt: at, updatedAt: at });
-        return { ok: true, id, customer: toOption(id, checked.value) };
+        return { value: { ok: true, id, customer: toOption(id, checked.value) }, used: 1 };
       });
+      return result ?? refusal(plan);
     },
 
     async previewImport(ownerId, rows) {
-      const capacity = await capacityOf(ownerId, await quotaFor(ownerId));
+      const capacity = await quota.remaining(ownerId, await quota.forOwner(ownerId));
       return (await classify(store, ownerId, rows, now(), capacity)).items;
     },
 
-    importCustomers(ownerId, rows) {
-      return store.withWorkspaceLock(ownerId, async () => {
-        const quota = await quotaFor(ownerId);
-        const { items, accepted } = await classify(store, ownerId, rows, now(), await capacityOf(ownerId, quota));
-        if (accepted.length > 0) {
-          await store.insertMany(accepted);
+    async importCustomers(ownerId, rows) {
+      const plan = await quota.forOwner(ownerId);
+      for (;;) {
+        const { items, accepted } = await classify(store, ownerId, rows, now(), await quota.remaining(ownerId, plan));
+        if (accepted.length === 0) {
+          return { created: 0, rows: items };
         }
-        return { created: accepted.length, rows: items };
-      });
+        const done = await quota.hold(
+          ownerId,
+          plan,
+          accepted.length,
+          async () => {
+            await store.insertMany(accepted);
+            return { value: { created: accepted.length, rows: items }, used: accepted.length };
+          },
+          () => store.countStored(accepted.map((doc) => doc._id)),
+        );
+        // Null: another request took slots after the capacity was read; classify again against what is left.
+        if (done) {
+          return done;
+        }
+      }
     },
 
     async list(ownerId, keepId) {
@@ -176,26 +169,23 @@ export function createCustomerService(
     },
 
     archive(ownerId, id) {
-      const at = now();
-      return store.setArchivedOwned(id, ownerId, at, at);
+      return store.archiveOwned(id, ownerId, now());
     },
 
-    unarchive(ownerId, id) {
-      return store.withWorkspaceLock(ownerId, async () => {
-        const doc = await store.findOwned(id, ownerId);
-        if (!doc) {
-          return { ok: false, notFound: true };
-        }
-        if (!doc.archivedAt) {
-          return { ok: true };
-        }
-        const quota = await quotaFor(ownerId);
-        if ((await capacityOf(ownerId, quota)) === 0) {
-          return refusal(quota);
-        }
-        await store.setArchivedOwned(id, ownerId, null, now());
+    async unarchive(ownerId, id) {
+      const doc = await store.findOwned(id, ownerId);
+      if (!doc) {
+        return { ok: false, notFound: true };
+      }
+      if (!doc.archivedAt) {
         return { ok: true };
+      }
+      const plan = await quota.forOwner(ownerId);
+      const result = await quota.hold<{ ok: true }>(ownerId, plan, 1, async () => {
+        const changed = await store.unarchiveOwned(id, ownerId, now());
+        return { value: { ok: true }, used: changed ? 1 : 0 };
       });
+      return result ?? refusal(plan);
     },
 
     async remove(ownerId, id, hasInvoices) {
