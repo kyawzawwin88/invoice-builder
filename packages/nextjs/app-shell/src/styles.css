@@ -3,6 +3,7 @@
 @import "./styles/shell-layout.css";
 @import "./styles/lists-forms.css";
 @import "./styles/detail-nav.css";
+@import "./styles/breadcrumbs.css";
 @import "./styles/app-switcher.css";
 @import "./styles/selection-dashboard.css";
 @import "./styles/glass-forms.css";

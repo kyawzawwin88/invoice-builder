@@ -9,6 +9,8 @@ export {
   type AppEnv,
   type AppId,
 } from "./catalog";
+export { Breadcrumbs } from "./breadcrumbs";
+export { buildBreadcrumbs, type Crumb } from "./breadcrumb-trail";
 export { SideNav, type NavSection, type SideNavProps } from "./side-nav";
 export { GlassSurface } from "./glass-surface";
 export { GlassButton, type GlassButtonProps } from "./glass-button";
