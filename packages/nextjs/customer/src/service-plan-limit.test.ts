@@ -47,7 +47,13 @@ async function workspace(plan?: string, config: Plans = plans) {
   };
   /** A write that skips the service's limit check, as a concurrent request would. */
   const sneak = (name: string) =>
-    db.collection("customers").insertOne({ ...person(name), ownerId, createdAt: new Date(), updatedAt: new Date() });
+    db.collection("customers").insertOne({
+      ...person(name),
+      billingAddress: { line1: "1 Main St", line2: "", city: "", region: "", postalCode: "", country: "SG" },
+      ownerId,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
   return { ownerId, service, store, add, sneak };
 }
 

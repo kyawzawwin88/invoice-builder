@@ -26,6 +26,11 @@ export interface CustomerSummary {
   archived?: boolean;
   /** Internal labels; shown on the list and used to filter it, never on invoices. */
   tags?: string[];
+  /** Carried for the CSV export; the list screen does not show them. */
+  taxId?: string;
+  /** Billing address, one line per part. */
+  address?: string;
+  createdAt?: Date;
 }
 
 export interface CustomerRow extends CustomerSummary {
@@ -140,4 +145,9 @@ export function listHref(query: ListQuery): string {
     params.set("tag", query.tag);
   }
   return `/customers?${params.toString()}`;
+}
+
+/** The export URL for a query: the same search, filters and sort as the list on screen. */
+export function exportHref(query: ListQuery): string {
+  return listHref(query).replace("/customers?", "/customers/export?");
 }

@@ -6,7 +6,8 @@ export {
   type ImportState,
   type TextFormState,
 } from "./actions";
-export { buildCustomerList, parseListQuery, visibleCustomers } from "./list";
+export { customersCsv, exportFilename } from "./export";
+export { buildCustomerList, exportHref, parseListQuery, visibleCustomers } from "./list";
 export { workspaceTags, type Note } from "./notes-tags";
 export { createCustomerRuntime, customerDbName, type CustomerRuntime } from "./runtime";
 export {

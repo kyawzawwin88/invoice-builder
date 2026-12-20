@@ -9,6 +9,7 @@ import Route5 from "./invoices/new/page";
 import Route6 from "./invoices/[id]/edit/page";
 import { POST as statementCallbackPost } from "./api/webhooks/statements/route";
 import { GET as statementPdfGet } from "./customers/[id]/statement/pdf/route";
+import { GET as customersCsvGet } from "./customers/export/route";
 
 const mocks = vi.hoisted(() => ({
   createWorkspaceActions: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
   mocks.createWorkspaceRoutes.mockReturnValue({
     statementCallback: { POST: "post:statement-callback" },
     statementPdf: { GET: "get:statement-pdf" },
+    customersCsv: { GET: "get:customers-csv" },
   });
   return {
     createWorkspaceActions: mocks.createWorkspaceActions,
@@ -70,5 +72,6 @@ describe("subcontractors workspace wiring", () => {
     expect(routesCall).toEqual([app.id]);
     expect(statementCallbackPost).toBe("post:statement-callback");
     expect(statementPdfGet).toBe("get:statement-pdf");
+    expect(customersCsvGet).toBe("get:customers-csv");
   });
 });
