@@ -54,6 +54,14 @@ function ActionForm({ action, label, busy }: Readonly<{ action: Action; label: s
  * The customer's statement of open invoices: generate, download, email, and retry what failed.
  * Status is announced through a live region, and the page refreshes itself while work is in flight.
  */
+/** The email button for a statement that is ready, or a note when the customer has nowhere to send it. */
+function EmailAction({ action, recipient, sent }: Readonly<{ action: Action; recipient: string | null; sent: boolean }>) {
+  if (!recipient) {
+    return <p role="note">Add a contact or an email address to this customer to email the statement.</p>;
+  }
+  return <ActionForm action={action} label={sent ? `Send again to ${recipient}` : `Email to ${recipient}`} busy="Sending…" />;
+}
+
 export function StatementPanel({ data, generateAction, retryAction, sendAction, downloadHref }: Readonly<StatementPanelProps>) {
   const router = useRouter();
   const { statement, recipient } = data;
@@ -132,15 +140,7 @@ export function StatementPanel({ data, generateAction, retryAction, sendAction, 
       {statement.hasPdf && !inFlight ? <p><a href={downloadHref}>Download PDF</a></p> : null}
       {failed ? <ActionForm action={retryAction} label="Retry" busy="Retrying…" /> : null}
       {statement.status === "generated" || statement.status === "sent" ? (
-        recipient ? (
-          <ActionForm
-            action={sendAction}
-            label={statement.status === "sent" ? `Send again to ${recipient}` : `Email to ${recipient}`}
-            busy="Sending…"
-          />
-        ) : (
-          <p role="note">Add a contact or an email address to this customer to email the statement.</p>
-        )
+        <EmailAction action={sendAction} recipient={recipient} sent={statement.status === "sent"} />
       ) : null}
       {!inFlight && !failed ? (
         <ActionForm action={generateAction} label="Generate new statement" busy="Requesting…" />

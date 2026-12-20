@@ -68,10 +68,10 @@ export function createSyncStore(db: Db) {
   return {
     /** The unique indexes: one connection per owner and provider, one link per provider record. */
     async ensureIndexes(): Promise<void> {
-      await connections.createIndex({ ownerId: 1, provider: 1 }, { unique: true });
-      await links.createIndex({ ownerId: 1, provider: 1, externalId: 1 }, { unique: true });
+      await connections.createIndex({ ownerId: 1, provider: 1 }, { unique: true }, undefined);
+      await links.createIndex({ ownerId: 1, provider: 1, externalId: 1 }, { unique: true }, undefined);
       await runs.createIndex({ ownerId: 1, provider: 1, startedAt: -1 });
-      await states.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+      await states.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }, undefined);
     },
 
     findConnection(ownerId: string, provider: ProviderId): Promise<ConnectionDoc | null> {

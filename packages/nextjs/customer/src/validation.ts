@@ -142,14 +142,11 @@ export type Validation =
   | { ok: true; value: CustomerDetails }
   | { ok: false; errors: FieldErrors };
 
-/** Trims every value and applies the customer rules; the single place those rules live. */
-export function validateCustomer(raw: FieldValues): Validation {
-  const v = {} as FieldValues;
-  for (const name of FIELD_NAMES) {
-    v[name] = raw[name].trim();
-  }
-  const errors: FieldErrors = {};
+const isChoice = (choices: readonly string[], value: string): boolean => choices.includes(value);
 
+/** Required, length and email rules for the text fields. */
+function textErrors(v: FieldValues): FieldErrors {
+  const errors: FieldErrors = {};
   for (const name of REQUIRED) {
     if (!v[name]) {
       errors[name] = `${LABELS[name]} is required`;
@@ -163,16 +160,26 @@ export function validateCustomer(raw: FieldValues): Validation {
   if (!errors.billingEmail && !isEmail(v.billingEmail)) {
     errors.billingEmail = "Enter a valid email address";
   }
-  if (!(CURRENCIES as readonly string[]).includes(v.defaultCurrency)) {
+  return errors;
+}
+
+/** Rules for the payment terms, as a number of days when they pass. */
+function termsError(v: FieldValues, terms: number): string | undefined {
+  if (!/^\d*$/.test(v.defaultPaymentTerms) || !Number.isInteger(terms) || terms > MAX_PAYMENT_TERMS) {
+    return `Enter a whole number of days from 0 to ${MAX_PAYMENT_TERMS}`;
+  }
+  return undefined;
+}
+
+/** Rules for the currency, terms, tax rate, language and reminder defaults. */
+function defaultErrors(v: FieldValues, terms: number): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!isChoice(CURRENCIES, v.defaultCurrency)) {
     errors.defaultCurrency = "Choose a currency from the list";
   }
-  const terms = v.defaultPaymentTerms === "" ? DEFAULT_PAYMENT_TERMS : Number(v.defaultPaymentTerms);
-  if (
-    !/^\d*$/.test(v.defaultPaymentTerms) ||
-    !Number.isInteger(terms) ||
-    terms > MAX_PAYMENT_TERMS
-  ) {
-    errors.defaultPaymentTerms = `Enter a whole number of days from 0 to ${MAX_PAYMENT_TERMS}`;
+  const termsMessage = termsError(v, terms);
+  if (termsMessage) {
+    errors.defaultPaymentTerms = termsMessage;
   }
   if (
     v.defaultTaxRate !== "" &&
@@ -180,15 +187,23 @@ export function validateCustomer(raw: FieldValues): Validation {
   ) {
     errors.defaultTaxRate = `Enter a percentage from 0 to ${MAX_TAX_RATE} with at most 2 decimals`;
   }
-  if (v.defaultLanguage !== "" && !(LANGUAGES as readonly string[]).includes(v.defaultLanguage)) {
+  if (v.defaultLanguage !== "" && !isChoice(LANGUAGES, v.defaultLanguage)) {
     errors.defaultLanguage = "Choose a language from the list";
   }
-  if (
-    v.defaultReminderSchedule !== "" &&
-    !(REMINDER_SCHEDULES as readonly string[]).includes(v.defaultReminderSchedule)
-  ) {
+  if (v.defaultReminderSchedule !== "" && !isChoice(REMINDER_SCHEDULES, v.defaultReminderSchedule)) {
     errors.defaultReminderSchedule = "Choose a reminder schedule from the list";
   }
+  return errors;
+}
+
+/** Trims every value and applies the customer rules; the single place those rules live. */
+export function validateCustomer(raw: FieldValues): Validation {
+  const v = {} as FieldValues;
+  for (const name of FIELD_NAMES) {
+    v[name] = raw[name].trim();
+  }
+  const terms = v.defaultPaymentTerms === "" ? DEFAULT_PAYMENT_TERMS : Number(v.defaultPaymentTerms);
+  const errors: FieldErrors = { ...textErrors(v), ...defaultErrors(v, terms) };
 
   if (Object.keys(errors).length > 0) {
     return { ok: false, errors };

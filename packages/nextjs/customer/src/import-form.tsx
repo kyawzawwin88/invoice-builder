@@ -26,7 +26,7 @@ function ImportJob({ jobId, status }: Readonly<{ jobId: string; status: CsvJobSt
   if (view?.status === "finished") {
     return <ImportResult created={view.created ?? 0} skipped={view.skipped ?? []} />;
   }
-  return <p role="status">Importing customers. This page updates when the import is done.</p>;
+  return <output>Importing customers. This page updates when the import is done.</output>;
 }
 
 /** Upload, column mapping, and result of a customer CSV import, one step per screen. */
@@ -39,16 +39,17 @@ export function ImportForm({ action, status }: Readonly<ImportFormProps>) {
 
   if (state?.step === "map") {
     const { csv, headers, mapping, error } = state;
+    const columns = headers.map((header, position) => ({ header, position, id: `map-${position}` }));
     return (
       <form action={formAction} noValidate>
         <input type="hidden" name="csv" value={csv} />
         <h2>Map columns</h2>
         <p>Choose the customer field for each column of your file. Name, billing email, address line 1, and country are required.</p>
         {error ? <p role="alert">{error}</p> : null}
-        {headers.map((header, index) => (
-          <div key={index}>
-            <label htmlFor={`map-${index}`}>{header || `Column ${index + 1}`}</label>
-            <select id={`map-${index}`} name={`map-${index}`} defaultValue={mapping[index]}>
+        {columns.map(({ id, header, position }) => (
+          <div key={id}>
+            <label htmlFor={id}>{header || `Column ${position + 1}`}</label>
+            <select id={id} name={id} defaultValue={mapping[position]}>
               <option value="">Ignore this column</option>
               {FIELD_NAMES.map((name) => (
                 <option key={name} value={name}>

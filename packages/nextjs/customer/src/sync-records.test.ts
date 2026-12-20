@@ -7,8 +7,6 @@ import {
   BASE,
   cityOf,
   connect,
-  customers,
-  db,
   harness,
   listed,
   MAPPING,
@@ -16,7 +14,7 @@ import {
   now,
   rec,
   setupSyncDatabase,
-  store,
+  shared,
   synced,
 } from "./sync-service-test-support";
 import { customerInput } from "./test-support";
@@ -34,7 +32,7 @@ describe("sync: idempotency", () => {
     expect(again.counts).toMatchObject({ created: 0, updated: 0, unchanged: 2, conflicts: 0, failed: 0 });
     expect(again.status).toBe("succeeded");
     expect(await listed(h)).toEqual(before);
-    expect(await db.collection("customer_sync_links").countDocuments({ ownerId: h.owner })).toBe(2);
+    expect(await shared.db.collection("customer_sync_links").countDocuments({ ownerId: h.owner })).toBe(2);
   });
 
   it("applies provider changes to a customer nobody edited here", async () => {
@@ -50,8 +48,8 @@ describe("sync: idempotency", () => {
   it("links a record to an existing customer by name or billing email instead of creating one", async () => {
     const h = harness();
     await connect(h);
-    await customers.create(h.owner, { ...customerInput, name: "Acme", billingEmail: "old@acme.test" });
-    await customers.create(h.owner, { ...customerInput, name: "Other", billingEmail: "billing@birch.test" });
+    await shared.customers.create(h.owner, { ...customerInput, name: "Acme", billingEmail: "old@acme.test" });
+    await shared.customers.create(h.owner, { ...customerInput, name: "Other", billingEmail: "billing@birch.test" });
     h.records.push(acme(), rec("x2", { ...BASE, name: "Birch Ltd", email: "BILLING@birch.test" }));
     expect((await synced(h)).counts).toMatchObject({ created: 0, linked: 2, failed: 0 });
     expect(await listed(h)).toHaveLength(2);
@@ -61,12 +59,12 @@ describe("sync: idempotency", () => {
   it("links to an archived customer when no active one matches, preferring the active one", async () => {
     const h = harness();
     await connect(h);
-    const archived = await customers.create(h.owner, { ...customerInput, name: "Acme", billingEmail: "a@acme.test" });
-    await customers.archive(h.owner, (archived as { id: string }).id);
-    await customers.create(h.owner, { ...customerInput, name: "Acme Two", billingEmail: "billing@acme.test" }, true);
+    const archived = await shared.customers.create(h.owner, { ...customerInput, name: "Acme", billingEmail: "a@acme.test" });
+    await shared.customers.archive(h.owner, (archived as { id: string }).id);
+    await shared.customers.create(h.owner, { ...customerInput, name: "Acme Two", billingEmail: "billing@acme.test" }, true);
     h.records.push(acme());
     await synced(h);
-    const link = (await store.listLinks(h.owner, "xero"))[0];
+    const link = (await shared.store.listLinks(h.owner, "xero"))[0];
     expect(link.customerId).not.toBe((archived as { id: string }).id);
   });
 
@@ -86,7 +84,7 @@ describe("sync: idempotency", () => {
     await connect(h);
     h.records.push(acme());
     await synced(h);
-    await customers.remove(h.owner, (await listed(h))[0].id, async () => false);
+    await shared.customers.remove(h.owner, (await listed(h))[0].id, async () => false);
     expect((await synced(h)).counts).toMatchObject({ created: 1 });
     expect(await listed(h)).toHaveLength(1);
   });
@@ -102,7 +100,7 @@ describe("sync: idempotency", () => {
     await synced(b);
     expect(await listed(a)).toHaveLength(1);
     expect(await listed(b)).toHaveLength(1);
-    expect(await db.collection("customer_sync_links").countDocuments({ externalId: "x1" })).toBeGreaterThanOrEqual(2);
+    expect(await shared.db.collection("customer_sync_links").countDocuments({ externalId: "x1" })).toBeGreaterThanOrEqual(2);
   });
 
   it("refuses an overlapping sync of the same provider and releases the lease afterwards", async () => {
@@ -112,7 +110,7 @@ describe("sync: idempotency", () => {
     await connect(h);
     const first = h.service.sync(h.owner, "xero");
     await vi.waitFor(async () =>
-      expect(await db.collection("customer_sync_locks").countDocuments({ _id: `${h.owner}:xero` as never })).toBe(1),
+      expect(await shared.db.collection("customer_sync_locks").countDocuments({ _id: `${h.owner}:xero` as never })).toBe(1),
     );
     expect(await h.service.sync(h.owner, "xero")).toEqual({ ok: false, problem: "busy" });
     release();
@@ -124,7 +122,7 @@ describe("sync: idempotency", () => {
     const h = harness();
     expect(await h.service.sync(h.owner, "xero")).toEqual({ ok: false, problem: "not-connected" });
     const nokey = harness({}, { key: null });
-    await store.saveConnection({ ownerId: nokey.owner, provider: "xero", tokens: "x", accountId: "a", mapping: MAPPING, connectedAt: now() });
+    await shared.store.saveConnection({ ownerId: nokey.owner, provider: "xero", tokens: "x", accountId: "a", mapping: MAPPING, connectedAt: now() });
     expect(await nokey.service.sync(nokey.owner, "xero")).toEqual({ ok: false, problem: "not-configured" });
   });
 });
@@ -166,7 +164,7 @@ describe("sync: failures", () => {
     await connect(h);
     const limit = PLANS.free.activeCustomerLimit as number;
     for (let i = 0; i < limit; i += 1) {
-      await customers.create(h.owner, { ...customerInput, name: `Existing ${i}`, billingEmail: `e${i}@x.test` });
+      await shared.customers.create(h.owner, { ...customerInput, name: `Existing ${i}`, billingEmail: `e${i}@x.test` });
     }
     h.records.push(acme());
     const run = await synced(h);
@@ -175,7 +173,7 @@ describe("sync: failures", () => {
   });
 
   it("reports a create that failed for another reason", async () => {
-    const failing = { ...customers, create: async () => ({ ok: false, errors: {} }) } as unknown as CustomerService;
+    const failing = { ...shared.customers, create: async () => ({ ok: false, errors: {} }) } as unknown as CustomerService;
     const h = harness({}, { customers: failing });
     await connect(h);
     h.records.push(acme());
@@ -185,7 +183,7 @@ describe("sync: failures", () => {
   it("with no name mapped, records fail validation instead of crashing", async () => {
     const h = harness();
     await connect(h);
-    await store.setMapping(h.owner, "xero", {});
+    await shared.store.setMapping(h.owner, "xero", {});
     h.records.push(acme());
     expect((await synced(h)).status).toBe("failed");
   });

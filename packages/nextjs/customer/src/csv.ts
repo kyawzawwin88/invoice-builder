@@ -22,29 +22,37 @@ export function parseCsv(text: string, maxRows = Infinity): string[][] | null {
     row = [];
   };
 
-  for (let i = 0; i < input.length && rows.length < maxRows; i++) {
-    const char = input[i];
-    if (quoted) {
-      if (char !== '"') {
-        field += char;
-      } else if (input[i + 1] === '"') {
-        field += '"';
-        i++;
-      } else {
-        quoted = false;
-      }
-    } else if (char === '"' && field === "") {
+  /** Reads one character inside quotes. Returns how many characters it used. */
+  const readQuoted = (char: string, next: string | undefined): number => {
+    if (char !== '"') {
+      field += char;
+      return 1;
+    }
+    if (next === '"') {
+      field += '"';
+      return 2;
+    }
+    quoted = false;
+    return 1;
+  };
+  /** Reads one character outside quotes. Returns how many characters it used. */
+  const readPlain = (char: string, next: string | undefined): number => {
+    if (char === '"' && field === "") {
       quoted = true;
     } else if (char === ",") {
       endField();
     } else if (char === "\n" || char === "\r") {
-      if (char === "\r" && input[i + 1] === "\n") {
-        i++;
-      }
       endRow();
+      return char === "\r" && next === "\n" ? 2 : 1;
     } else {
       field += char;
     }
+    return 1;
+  };
+
+  let i = 0;
+  while (i < input.length && rows.length < maxRows) {
+    i += (quoted ? readQuoted : readPlain)(input[i], input[i + 1]);
   }
   if (quoted) {
     return null;

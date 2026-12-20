@@ -1,4 +1,4 @@
-import { callbackUrl, createQstashPublisher, requireEnv } from "./config";
+import { callbackUrl, createQstashPublisher, requireEnv, trimTrailingSlashes } from "./config";
 
 describe("requireEnv", () => {
   it("names only the missing variable", () => {
@@ -53,5 +53,21 @@ describe("createQstashPublisher", () => {
   it.each(["QSTASH_URL", "QSTASH_TOKEN"])("names %s when it is missing", async (name) => {
     const publish = createQstashPublisher({ ...env, [name]: undefined }, vi.fn());
     await expect(publish("https://w.test", "{}")).rejects.toThrow(name);
+  });
+});
+
+describe("trimTrailingSlashes", () => {
+  it.each(["", "/", "////", "a", "a/", "a//", "a/b", "a/b///", "//a//b//", "http://x.test///", "/a", "a /"])(
+    "strips the same trailing slashes as /\\/+$/ for %j",
+    (value) => {
+      expect(trimTrailingSlashes(value)).toBe(value.replace(/\/+$/, ""));
+    },
+  );
+
+  it("stays fast on a long run of slashes followed by another character", () => {
+    const value = `${"/".repeat(200_000)}x`;
+    const started = Date.now();
+    expect(trimTrailingSlashes(value)).toBe(value);
+    expect(Date.now() - started).toBeLessThan(500);
   });
 });

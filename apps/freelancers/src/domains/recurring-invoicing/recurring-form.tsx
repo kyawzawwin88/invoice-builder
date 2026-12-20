@@ -18,7 +18,7 @@ export function RecurringInvoiceForm({ action }: Readonly<RecurringInvoiceFormPr
     <section aria-labelledby="recurring">
       <h2 id="recurring">Recurring invoice</h2>
       <p>Charged automatically each period when autopay is on for this customer.</p>
-      {state?.saved ? <p role="status">Recurring invoice saved.</p> : null}
+      {state?.saved ? <output>Recurring invoice saved.</output> : null}
       {state?.error ? (
         <p id="recurring-error" role="alert">
           {state.error}

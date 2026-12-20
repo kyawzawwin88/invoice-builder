@@ -43,10 +43,10 @@ export function createPortalStore(db: Db) {
   return {
     async ensureIndexes(): Promise<void> {
       await Promise.all([
-        links.createIndex({ tokenHash: 1 }, { unique: true }),
+        links.createIndex({ tokenHash: 1 }, { unique: true }, undefined),
         links.createIndex({ ownerId: 1, customerId: 1, createdAt: -1 }),
-        sessions.createIndex({ tokenHash: 1 }, { unique: true }),
-        sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+        sessions.createIndex({ tokenHash: 1 }, { unique: true }, undefined),
+        sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }, undefined),
       ]);
     },
 

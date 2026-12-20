@@ -30,7 +30,7 @@ export interface ExternalRecord {
 }
 
 /** An empty provider value here means "no value": the customer keeps its default. */
-const DEFAULTED: readonly SyncField[] = ["defaultCurrency", "defaultPaymentTerms"];
+const DEFAULTED: ReadonlySet<SyncField> = new Set(["defaultCurrency", "defaultPaymentTerms"]);
 
 /** The values a record gives to each mapped customer field, trimmed. */
 export function mapRecord(record: ExternalRecord, mapping: Mapping): SyncValues {
@@ -41,7 +41,7 @@ export function mapRecord(record: ExternalRecord, mapping: Mapping): SyncValues 
       continue;
     }
     const text = (record.fields[key] ?? "").trim();
-    if (text === "" && DEFAULTED.includes(field)) {
+    if (text === "" && DEFAULTED.has(field)) {
       continue;
     }
     values[field] = field === "defaultCurrency" ? text.toUpperCase() : text;

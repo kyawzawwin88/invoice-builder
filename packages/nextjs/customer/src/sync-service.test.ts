@@ -7,8 +7,6 @@ import {
   acme,
   advanceClock,
   connect,
-  customers,
-  db,
   harness,
   key,
   listed,
@@ -16,7 +14,7 @@ import {
   newOwner,
   now,
   setupSyncDatabase,
-  store,
+  shared,
   synced,
 } from "./sync-service-test-support";
 
@@ -26,7 +24,7 @@ describe("connect and disconnect", () => {
   it("connects, stores the tokens sealed and never exposes them", async () => {
     const h = harness();
     expect(await connect(h)).toEqual({ ok: true });
-    const stored = await store.findConnection(h.owner, "xero");
+    const stored = await shared.store.findConnection(h.owner, "xero");
     expect(stored?.tokens).not.toContain("fake-access");
     expect(JSON.parse(open(stored?.tokens as string, key))).toMatchObject({ accessToken: "fake-access" });
     const [xero] = await h.service.overview(h.owner);
@@ -65,7 +63,7 @@ describe("connect and disconnect", () => {
     advanceClock(11 * 60_000);
     const old = new URL((stale as { url: string }).url).searchParams.get("state") as string;
     expect(await h.service.completeConnect(h.owner, "xero", { code: "c", state: old }, "u")).toEqual(invalid);
-    expect(await store.findConnection("someone-else", "xero")).toBeNull();
+    expect(await shared.store.findConnection("someone-else", "xero")).toBeNull();
   });
 
   it("saves nothing when the user denies access or the provider fails", async () => {
@@ -81,7 +79,7 @@ describe("connect and disconnect", () => {
       ok: false,
       problem: "connect-failed",
     });
-    expect(await store.findConnection(h.owner, "xero")).toBeNull();
+    expect(await shared.store.findConnection(h.owner, "xero")).toBeNull();
   });
 
   it("disconnect deletes the connection but keeps the customers", async () => {
@@ -90,7 +88,7 @@ describe("connect and disconnect", () => {
     h.records.push(acme());
     await synced(h);
     await h.service.disconnect(h.owner, "xero");
-    expect(await store.findConnection(h.owner, "xero")).toBeNull();
+    expect(await shared.store.findConnection(h.owner, "xero")).toBeNull();
     expect(await listed(h)).toHaveLength(1);
     expect(await h.service.sync(h.owner, "xero")).toEqual({ ok: false, problem: "not-connected" });
   });
@@ -129,7 +127,7 @@ describe("sync: tokens", () => {
     await connect(h);
     await synced(h);
     expect(fetchCustomers).toHaveBeenCalledWith(refreshed);
-    const stored = (await store.findConnection(h.owner, "xero"))?.tokens as string;
+    const stored = (await shared.store.findConnection(h.owner, "xero"))?.tokens as string;
     expect(stored).not.toContain("NEW");
     expect(JSON.parse(open(stored, key)).accessToken).toBe("NEW");
     await synced(h);
@@ -138,7 +136,7 @@ describe("sync: tokens", () => {
 
   it("fails the run, with a plain message, when the saved tokens cannot be read", async () => {
     const h = harness();
-    await store.saveConnection({ ownerId: h.owner, provider: "xero", tokens: "garbage", accountId: "a", mapping: MAPPING, connectedAt: now() });
+    await shared.store.saveConnection({ ownerId: h.owner, provider: "xero", tokens: "garbage", accountId: "a", mapping: MAPPING, connectedAt: now() });
     const run = await synced(h);
     expect(run.status).toBe("failed");
     expect(run.message).toBe("The saved Xero connection could not be read. Disconnect and connect again.");
@@ -150,15 +148,15 @@ describe("clock", () => {
     const service = createSyncService({
       adapters: { xero: createFakeAdapter("xero"), quickbooks: createFakeAdapter("quickbooks"), hubspot: createFakeAdapter("hubspot") },
       key,
-      customers,
-      customerStore: createCustomerStore(db),
-      store,
+      customers: shared.customers,
+      customerStore: createCustomerStore(shared.db),
+      store: shared.store,
     });
     const owner = newOwner();
     const begun = await service.beginConnect(owner, "xero", "https://app/cb");
     const state = new URL((begun as { url: string }).url).searchParams.get("state") as string;
     expect(await service.completeConnect(owner, "xero", { code: "fake", state }, "https://app/cb")).toEqual({ ok: true });
     expect((await service.sync(owner, "xero")).ok).toBe(true);
-    expect((await store.latestRun(owner, "xero"))?.finishedAt.getTime()).toBeGreaterThan(Date.now() - 60_000);
+    expect((await shared.store.latestRun(owner, "xero"))?.finishedAt.getTime()).toBeGreaterThan(Date.now() - 60_000);
   });
 });

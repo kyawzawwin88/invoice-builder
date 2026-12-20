@@ -73,11 +73,8 @@ export function createStatementService({ store, loadSubject, publish, workerUrl,
   function present(doc: StatementDoc): StatementView {
     const stale = now().getTime() - doc.updatedAt.getTime() >= STALE_AFTER_MS;
     const timedOut = stale && (doc.status === "requested" || doc.status === "sending");
-    const stage: FailureStage | undefined = timedOut
-      ? doc.status === "requested"
-        ? "generation"
-        : "sending"
-      : doc.failureStage;
+    const timedOutStage: FailureStage = doc.status === "requested" ? "generation" : "sending";
+    const stage: FailureStage | undefined = timedOut ? timedOutStage : doc.failureStage;
     return {
       id: doc._id.toHexString(),
       status: timedOut ? "failed" : doc.status,
@@ -191,7 +188,7 @@ export function createStatementService({ store, loadSubject, publish, workerUrl,
     async retry(ownerId: string, customerId: string): Promise<StatementResult> {
       const latest = await store.latest(ownerId, customerId);
       const view = latest ? present(latest) : null;
-      if (!view || view.status !== "failed") {
+      if (view?.status !== "failed") {
         return { ok: false, error: "There is nothing to retry" };
       }
       if (view.failureStage === "sending") {

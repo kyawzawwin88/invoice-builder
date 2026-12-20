@@ -12,9 +12,8 @@ import { startMongo } from "./test-support";
 
 let server: MongoMemoryServer;
 let client: MongoClient;
-export let db: Db;
-export let customers: CustomerService;
-export let store: SyncStore;
+/** Filled by `setupSyncDatabase` before each test file runs. */
+export const shared = {} as { db: Db; customers: CustomerService; store: SyncStore };
 export const key = randomBytes(32);
 let clock = Date.now();
 export const now = () => new Date(clock);
@@ -62,9 +61,9 @@ export function harness(over: Partial<ProviderAdapter> = {}, deps: { key?: Buffe
   const service = createSyncService({
     adapters: { xero: adapter, ...others },
     key: deps.key === undefined ? key : deps.key,
-    customers: deps.customers ?? customers,
-    customerStore: createCustomerStore(db),
-    store,
+    customers: deps.customers ?? shared.customers,
+    customerStore: createCustomerStore(shared.db),
+    store: shared.store,
     now,
   });
   return { service, records, adapter, owner: newOwner(), provider };
@@ -83,18 +82,18 @@ export async function synced(h: Harness) {
   return (result as { run: RunDoc }).run;
 }
 
-export const listed = (h: Harness) => customers.listSummaries(h.owner);
-export const cityOf = async (h: Harness) => ((await customers.get(h.owner, (await listed(h))[0].id)) as { city: string }).city;
+export const listed = (h: Harness) => shared.customers.listSummaries(h.owner);
+export const cityOf = async (h: Harness) => ((await shared.customers.get(h.owner, (await listed(h))[0].id)) as { city: string }).city;
 
-/** Starts MongoDB for the test file and fills `db`, `customers` and `store`. */
+/** Starts MongoDB for the test file and fills `shared.db`, `shared.customers` and `shared.store`. */
 export function setupSyncDatabase(dbName: string) {
   beforeAll(async () => {
     server = await startMongo();
     client = await new MongoClient(server.getUri()).connect();
-    db = client.db(dbName);
-    customers = createCustomerService(createCustomerStore(db));
-    store = createSyncStore(db);
-    await store.ensureIndexes();
+    shared.db = client.db(dbName);
+    shared.customers = createCustomerService(createCustomerStore(shared.db));
+    shared.store = createSyncStore(shared.db);
+    await shared.store.ensureIndexes();
   });
 
   afterAll(async () => {
