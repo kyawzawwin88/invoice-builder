@@ -1,0 +1,107 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { PortalLinkInvalid, PortalLinksPanel, PortalPage } from "./views";
+
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
+const link = (id: string, state: "active" | "expired" | "revoked") => ({
+  id,
+  sentTo: `${id}@acme.test`,
+  createdAt: day("2026-03-01"),
+  expiresAt: day("2026-03-08"),
+  state,
+});
+
+describe("PortalLinksPanel", () => {
+  it("sends a link and says where it went", async () => {
+    const sendAction = vi.fn(async () => ({ sent: "ap@acme.test" }));
+    render(<PortalLinksPanel links={[]} sendAction={sendAction} revokeAction={async () => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Send portal link" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("ap@acme.test"));
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("shows why nothing was sent", async () => {
+    render(<PortalLinksPanel links={[]} sendAction={async () => ({ error: "Add an email" })} revokeAction={async () => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Send portal link" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Add an email"));
+  });
+
+  it("lists links and offers revoke on active ones only", async () => {
+    const revokeAction = vi.fn(async () => {});
+    render(
+      <PortalLinksPanel
+        links={[link("a", "active"), link("e", "expired"), link("r", "revoked")]}
+        sendAction={async () => undefined}
+        revokeAction={revokeAction}
+      />,
+    );
+    expect(screen.getAllByRole("button", { name: "Revoke" })).toHaveLength(1);
+    expect(screen.getByText("Expired")).toBeTruthy();
+    expect(screen.getByText("Revoked")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+    await waitFor(() => expect(revokeAction).toHaveBeenCalledWith("a", expect.any(FormData)));
+  });
+});
+
+const overview = {
+  customerName: "Acme",
+  currency: "USD",
+  invoices: [
+    { id: "i1", status: "due-soon" as const, amount: 25, createdAt: day("2026-02-01") },
+    { id: "i2", status: "paid" as const, amount: 10, createdAt: day("2026-01-01") },
+  ],
+  statement: { invoices: [{ id: "i1", createdAt: "2026-02-01", status: "due-soon" as const, amount: 25 }], balance: 25 },
+};
+
+describe("PortalPage", () => {
+  it("shows the statement and invoices, with a pay form only on open invoices", () => {
+    render(<PortalPage overview={overview} payAction={async () => undefined} signOutAction={async () => {}} />);
+    expect(screen.getByRole("heading", { name: "Acme" })).toBeTruthy();
+    expect(screen.getByText("$25.00", { selector: "dd" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Pay invoice" })).toHaveLength(1);
+    expect(screen.getByText("Paid")).toBeTruthy();
+  });
+
+  it("pays an invoice with the token the customer enters, and confirms", async () => {
+    const payAction = vi.fn(async () => ({ paid: true as const }));
+    render(<PortalPage overview={overview} payAction={payAction} signOutAction={async () => {}} />);
+    fireEvent.change(screen.getByLabelText("Payment method token from the payment provider"), { target: { value: "tok_visa" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pay invoice" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Paid. Thank you."));
+    expect(payAction).toHaveBeenCalledWith("i1", undefined, expect.any(FormData));
+  });
+
+  it("shows a declined payment and lets the customer retry", async () => {
+    render(
+      <PortalPage
+        overview={overview}
+        payAction={async () => ({ error: "The payment was declined." })}
+        signOutAction={async () => {}}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Payment method token from the payment provider"), { target: { value: "tok_x" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pay invoice" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("declined"));
+    expect(screen.getByRole("button", { name: "Pay invoice" })).toBeTruthy();
+  });
+
+  it("says so when there are no invoices, and signs out", async () => {
+    const signOutAction = vi.fn(async () => {});
+    render(
+      <PortalPage
+        overview={{ ...overview, invoices: [], statement: { invoices: [], balance: 0 } }}
+        payAction={async () => undefined}
+        signOutAction={signOutAction}
+      />,
+    );
+    expect(screen.getByText("No invoices yet")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(signOutAction).toHaveBeenCalled());
+  });
+});
+
+describe("PortalLinkInvalid", () => {
+  it("reveals nothing about the customer", () => {
+    render(<PortalLinkInvalid />);
+    expect(screen.getByRole("heading").textContent).toBe("This link is no longer valid");
+  });
+});

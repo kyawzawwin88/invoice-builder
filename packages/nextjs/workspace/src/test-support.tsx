@@ -14,6 +14,9 @@ const mocks = vi.hoisted(() => ({
   latePayerIds: vi.fn(),
   getInvoice: vi.fn(),
   statementPanel: vi.fn(),
+  portalLinks: vi.fn(),
+  portalOverview: vi.fn(),
+  portalSession: vi.fn(),
   autopayStatus: vi.fn(),
 }));
 
@@ -42,9 +45,24 @@ vi.mock("./services", () => ({
       latePayerIds: mocks.latePayerIds,
     }),
     getStatementService: async () => ({ panel: mocks.statementPanel }),
+    getPortalService: async () => ({ listLinks: mocks.portalLinks, overview: mocks.portalOverview }),
     getSyncService: async () => ({ overview: mocks.syncOverview }),
     getPaymentsService: async () => ({ status: mocks.autopayStatus }),
   }),
+}));
+vi.mock("@invoice-builder/nextjs-client-portal", () => ({ currentPortalSession: mocks.portalSession }));
+vi.mock("@invoice-builder/nextjs-client-portal/views", () => ({
+  PortalLinksPanel: ({ links, sendAction, revokeAction }: { links: unknown[]; sendAction: unknown; revokeAction: unknown }) => (
+    <p>
+      portal links {links.length} {String(sendAction)} {String(revokeAction)}
+    </p>
+  ),
+  PortalPage: ({ overview, payAction, signOutAction }: { overview: { customerName: string }; payAction: unknown; signOutAction: unknown }) => (
+    <p>
+      portal {overview.customerName} {String(payAction)} {String(signOutAction)}
+    </p>
+  ),
+  PortalLinkInvalid: () => <p>portal invalid</p>,
 }));
 vi.mock("@invoice-builder/nextjs-payments/views", () => ({
   AutopaySection: ({
@@ -163,6 +181,10 @@ export const createTestPages = (
       generateStatement: bind("generate"),
       retryStatement: bind("retry"),
       sendStatement: bind("email"),
+      sendPortalLink: bind("portal-send"),
+      revokePortalLink: bind("portal-revoke"),
+      payPortalInvoice: "portal-pay",
+      signOutOfPortal: "portal-sign-out",
     } as never,
   });
 
@@ -171,6 +193,7 @@ const customers = [{ name: "Acme" }, { name: "Beta" }];
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.statementPanel.mockResolvedValue({ statement: null, recipient: null });
+  mocks.portalLinks.mockResolvedValue([]);
   mocks.requireSession.mockResolvedValue({ userId: "u1", email: "ada@example.com" });
   mocks.requireSelectedApp.mockResolvedValue({
     userId: "u1",

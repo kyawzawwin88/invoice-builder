@@ -115,6 +115,23 @@ describe("workspace customer pages", () => {
     ).toBeTruthy();
   });
 
+  it("shows the client portal panel with the customer's own links and bound actions", async () => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.listForCustomer.mockResolvedValue([]);
+    mocks.portalLinks.mockResolvedValue([{ id: "l1" }, { id: "l2" }]);
+    render((await pages.CustomerDetailPage({ params: Promise.resolve({ id: "ABC" }), searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(mocks.portalLinks).toHaveBeenCalledWith("u1", "abc");
+    expect(screen.getByText("portal links 2 portal-send:abc portal-revoke:abc")).toBeTruthy();
+  });
+
+  it("shows the client portal panel without links when the portal does not know the customer", async () => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.listForCustomer.mockResolvedValue([]);
+    mocks.portalLinks.mockResolvedValue(null);
+    render((await pages.CustomerDetailPage({ params: Promise.resolve({ id: "ABC" }), searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(screen.getByText(/^portal links 0 /)).toBeTruthy();
+  });
+
   it("lists the customer's contacts and flags a refused contact removal", async () => {
     mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
     mocks.listForCustomer.mockResolvedValue([]);

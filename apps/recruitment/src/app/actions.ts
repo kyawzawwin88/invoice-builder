@@ -96,3 +96,19 @@ export async function retryStatement(...args: Parameters<typeof actions.retrySta
 export async function sendStatement(...args: Parameters<typeof actions.sendStatement>) {
   return actions.sendStatement(...args);
 }
+
+export async function sendPortalLink(...args: Parameters<typeof actions.sendPortalLink>) {
+  return actions.sendPortalLink(...args);
+}
+
+export async function revokePortalLink(...args: Parameters<typeof actions.revokePortalLink>) {
+  return actions.revokePortalLink(...args);
+}
+
+export async function payPortalInvoice(...args: Parameters<typeof actions.payPortalInvoice>) {
+  return actions.payPortalInvoice(...args);
+}
+
+export async function signOutOfPortal(...args: Parameters<typeof actions.signOutOfPortal>) {
+  return actions.signOutOfPortal(...args);
+}

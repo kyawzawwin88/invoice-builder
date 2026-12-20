@@ -124,3 +124,19 @@ export async function createRecurringInvoice(customerId: string, _state: Schedul
   const added = await createRecurringService().addSchedule(user.userId, parsed.input);
   return added.ok ? { saved: true, values } : { error: added.error, values };
 }
+
+export async function sendPortalLink(...args: Parameters<typeof actions.sendPortalLink>) {
+  return actions.sendPortalLink(...args);
+}
+
+export async function revokePortalLink(...args: Parameters<typeof actions.revokePortalLink>) {
+  return actions.revokePortalLink(...args);
+}
+
+export async function payPortalInvoice(...args: Parameters<typeof actions.payPortalInvoice>) {
+  return actions.payPortalInvoice(...args);
+}
+
+export async function signOutOfPortal(...args: Parameters<typeof actions.signOutOfPortal>) {
+  return actions.signOutOfPortal(...args);
+}

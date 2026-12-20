@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { AppShell, SideNav, getApp, type AppId, type NavSection } from "@invoice-builder/nextjs-app-shell";
 import { createAuth } from "@invoice-builder/nextjs-auth";
+import { currentPortalSession } from "@invoice-builder/nextjs-client-portal";
+import { PortalLinkInvalid, PortalLinksPanel, PortalPage as PortalView } from "@invoice-builder/nextjs-client-portal/views";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
 import {
   buildCustomerList,
@@ -55,7 +57,7 @@ export interface WorkspacePagesOptions {
 export function createWorkspacePages({ appId, actions, signOut, autopay, customerSections }: WorkspacePagesOptions) {
   const auth = createAuth();
   const app = getApp(appId);
-  const { getCustomerService, getInvoiceService, getPaymentsService, getStatementService, getSyncService } =
+  const { getCustomerService, getInvoiceService, getPaymentsService, getPortalService, getStatementService, getSyncService } =
     createWorkspaceServices(appId);
   // Authenticated pages only: login and register render AppShell without the side navigation.
   const sideNav = (current?: NavSection) => <SideNav current={current} signOut={signOut} />;
@@ -180,6 +182,7 @@ export function createWorkspacePages({ appId, actions, signOut, autopay, custome
       invoiceService.paymentInsights(user.userId, id.toLowerCase()),
     ]);
     const statementPanel = await (await getStatementService()).panel(user.userId, id.toLowerCase());
+    const portalLinks = (await (await getPortalService()).listLinks(user.userId, id.toLowerCase())) ?? [];
     const autopaySection = autopay ? (
       <AutopaySection
         status={await (await getPaymentsService()).status(user.userId, id.toLowerCase())}
@@ -229,6 +232,11 @@ export function createWorkspacePages({ appId, actions, signOut, autopay, custome
             retryAction={actions.retryStatement.bind(null, id)}
             sendAction={actions.sendStatement.bind(null, id)}
             downloadHref={`/customers/${id}/statement/pdf`}
+          />
+          <PortalLinksPanel
+            links={portalLinks}
+            sendAction={actions.sendPortalLink.bind(null, id.toLowerCase())}
+            revokeAction={actions.revokePortalLink.bind(null, id.toLowerCase())}
           />
         </CustomerDetail>
       </AppShell>
@@ -302,7 +310,19 @@ export function createWorkspacePages({ appId, actions, signOut, autopay, custome
     );
   }
 
+  /** The client portal: no workspace session, only the portal visitor's own session. */
+  async function PortalPage() {
+    const session = await currentPortalSession(getPortalService);
+    const overview = session ? await (await getPortalService()).overview(session) : null;
+    if (!overview) {
+      return <PortalLinkInvalid />;
+    }
+    return <PortalView overview={overview} payAction={actions.payPortalInvoice} signOutAction={actions.signOutOfPortal} />;
+  }
+
   return {
+    PortalPage,
+    PortalLinkInvalidPage: PortalLinkInvalid,
     DashboardPage,
     CustomersPage,
     ImportCustomersPage,

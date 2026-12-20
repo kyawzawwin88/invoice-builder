@@ -1,0 +1,6 @@
+- [x] 1.1 Payments: `payInvoice` sharing the charge claim/settle code
+- [x] 1.2 Auth: login gate lets `/portal` through
+- [x] 1.3 Client portal package: token, store, service, session cookie, actions, login route, portal page, workspace panel
+- [x] 1.4 Workspace: composition, customer page panel, portal pages/routes/actions
+- [x] 1.5 Six apps: portal page, login route, server actions
+- [x] 2.1 Unit tests at 100% coverage, lint, typecheck, architecture checks

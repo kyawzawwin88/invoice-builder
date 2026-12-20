@@ -4,6 +4,9 @@ const mocks = vi.hoisted(() => ({
   invoiceRuntime: vi.fn(),
   statementRuntime: vi.fn(),
   paymentsRuntime: vi.fn(),
+  portalRuntime: vi.fn(),
+  payInvoice: vi.fn(),
+  setStatus: vi.fn(),
   getDetail: vi.fn(),
   getContacts: vi.fn(),
   listForCustomer: vi.fn(),
@@ -21,7 +24,7 @@ vi.mock("@invoice-builder/nextjs-customer", () => ({
 }));
 vi.mock("@invoice-builder/nextjs-invoice", () => ({
   createInvoiceRuntime: mocks.invoiceRuntime.mockImplementation(() => ({
-    getInvoiceService: async () => ({ listForCustomer: mocks.listForCustomer }),
+    getInvoiceService: async () => ({ listForCustomer: mocks.listForCustomer, setStatus: mocks.setStatus }),
   })),
 }));
 
@@ -32,8 +35,11 @@ vi.mock("@invoice-builder/nextjs-statement", () => ({
 }));
 vi.mock("@invoice-builder/nextjs-payments", () => ({
   createPaymentsRuntime: mocks.paymentsRuntime.mockImplementation(() => ({
-    getPaymentsService: async () => "payments-service",
+    getPaymentsService: async () => ({ payInvoice: mocks.payInvoice }),
   })),
+}));
+vi.mock("@invoice-builder/nextjs-client-portal", () => ({
+  createPortalRuntime: mocks.portalRuntime.mockImplementation(() => ({ getPortalService: async () => "portal-service" })),
 }));
 vi.mock("@invoice-builder/nextjs-notification", () => ({ createNotifier: () => "notifier" }));
 
@@ -53,7 +59,7 @@ describe("createWorkspaceServices", () => {
 
   it("gives payments the same customer ownership check as invoices", async () => {
     const services = createWorkspaceServices("freelancers");
-    await expect(services.getPaymentsService()).resolves.toBe("payments-service");
+    await expect(services.getPaymentsService()).resolves.toHaveProperty("payInvoice");
     const [appId, ownsCustomer] = mocks.paymentsRuntime.mock.calls.at(-1) ?? [];
     expect(appId).toBe("freelancers");
     mocks.get.mockResolvedValueOnce({ name: "Acme" });
@@ -72,6 +78,31 @@ describe("createWorkspaceServices", () => {
     expect(mocks.get).toHaveBeenCalledWith("u1", "c1");
     mocks.get.mockResolvedValueOnce(null);
     expect(await ownsCustomer("u1", "other")).toBe(false);
+  });
+
+  describe("client portal", () => {
+    const portPorts = () => {
+      const services = createWorkspaceServices("freelancers");
+      return { services, ports: mocks.portalRuntime.mock.calls.at(-1)?.[1] };
+    };
+
+    it("is scoped to the app and reads the same customer subject as the statement", async () => {
+      const { services, ports } = portPorts();
+      await expect(services.getPortalService()).resolves.toBe("portal-service");
+      expect(mocks.portalRuntime).toHaveBeenLastCalledWith("freelancers", expect.any(Object));
+      expect(ports.loadSubject).toBe(mocks.statementRuntime.mock.calls.at(-1)?.[1]);
+    });
+
+    it("pays through the payments service and marks the invoice paid through the invoice service", async () => {
+      const { ports } = portPorts();
+      mocks.payInvoice.mockResolvedValue({ status: "succeeded" });
+      mocks.setStatus.mockResolvedValue(true);
+      const request = { customerId: "c1", invoiceId: "i1", amountMinor: 100, currency: "USD", setupToken: "tok_a" };
+      expect(await ports.payInvoice("u1", request)).toEqual({ status: "succeeded" });
+      expect(mocks.payInvoice).toHaveBeenCalledWith("u1", request);
+      expect(await ports.markPaid("u1", "i1")).toBe(true);
+      expect(mocks.setStatus).toHaveBeenCalledWith("u1", "i1", "paid");
+    });
   });
 
   describe("statement subject", () => {
