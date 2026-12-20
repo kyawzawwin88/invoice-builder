@@ -15,27 +15,32 @@ interface FieldGroupProps {
   helpers: FieldHelpers;
 }
 
-/** The invoice defaults: currency, payment terms, tax rate and language. */
-export function InvoiceDefaultsFields({ values, helpers }: Readonly<FieldGroupProps>) {
+function CurrencyField({ values, helpers }: Readonly<FieldGroupProps>) {
+  const { describe, error } = helpers;
+  return (
+    <div>
+      <label htmlFor="defaultCurrency">{LABELS.defaultCurrency}</label>
+      <GlassSelect
+        id="defaultCurrency"
+        name="defaultCurrency"
+        defaultValue={values.defaultCurrency}
+        {...describe("defaultCurrency")}
+      >
+        {CURRENCIES.map((code) => (
+          <option key={code} value={code}>
+            {code}
+          </option>
+        ))}
+      </GlassSelect>
+      {error("defaultCurrency")}
+    </div>
+  );
+}
+
+function TermsAndTaxFields({ values, helpers }: Readonly<FieldGroupProps>) {
   const { describe, error } = helpers;
   return (
     <>
-      <div>
-        <label htmlFor="defaultCurrency">{LABELS.defaultCurrency}</label>
-        <GlassSelect
-          id="defaultCurrency"
-          name="defaultCurrency"
-          defaultValue={values.defaultCurrency}
-          {...describe("defaultCurrency")}
-        >
-          {CURRENCIES.map((code) => (
-            <option key={code} value={code}>
-              {code}
-            </option>
-          ))}
-        </GlassSelect>
-        {error("defaultCurrency")}
-      </div>
       <div>
         <label htmlFor="defaultPaymentTerms">{LABELS.defaultPaymentTerms}</label>
         <GlassInput
@@ -60,23 +65,40 @@ export function InvoiceDefaultsFields({ values, helpers }: Readonly<FieldGroupPr
         />
         {error("defaultTaxRate")}
       </div>
-      <div>
-        <label htmlFor="defaultLanguage">{LABELS.defaultLanguage}</label>
-        <GlassSelect
-          id="defaultLanguage"
-          name="defaultLanguage"
-          defaultValue={values.defaultLanguage}
-          {...describe("defaultLanguage")}
-        >
-          <option value="">No default</option>
-          {LANGUAGES.map((code) => (
-            <option key={code} value={code}>
-              {LANGUAGE_LABELS[code]}
-            </option>
-          ))}
-        </GlassSelect>
-        {error("defaultLanguage")}
-      </div>
+    </>
+  );
+}
+
+function LanguageField({ values, helpers }: Readonly<FieldGroupProps>) {
+  const { describe, error } = helpers;
+  return (
+    <div>
+      <label htmlFor="defaultLanguage">{LABELS.defaultLanguage}</label>
+      <GlassSelect
+        id="defaultLanguage"
+        name="defaultLanguage"
+        defaultValue={values.defaultLanguage}
+        {...describe("defaultLanguage")}
+      >
+        <option value="">No default</option>
+        {LANGUAGES.map((code) => (
+          <option key={code} value={code}>
+            {LANGUAGE_LABELS[code]}
+          </option>
+        ))}
+      </GlassSelect>
+      {error("defaultLanguage")}
+    </div>
+  );
+}
+
+/** The invoice defaults: currency, payment terms, tax rate and language. */
+export function InvoiceDefaultsFields(props: Readonly<FieldGroupProps>) {
+  return (
+    <>
+      <CurrencyField {...props} />
+      <TermsAndTaxFields {...props} />
+      <LanguageField {...props} />
     </>
   );
 }
