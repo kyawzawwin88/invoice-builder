@@ -42,33 +42,24 @@ button, input, select, textarea { font-family: inherit; }
 
 /* Theme control (DESIGN.md): a segmented System / Light / Dark radio group in the nav. The native
    radios stay focusable; the selected label is filled and bold, and focus draws the accent ring. */
-.ib-theme {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
+/* Theme Toggle Group: a glass surface around native radios. The inputs are visually hidden but
+   stay focusable; the selected item takes the --lq-highlight fill, focus a 3 px --lq-accent ring. */
+.ib-toggle-group,
+.ib-toggle-group__content {
+  display: block;
+  width: 100%;
 }
 
-.ib-theme-legend {
-  padding: 0;
-  margin-bottom: 4px;
-  color: var(--ib-muted);
-  font-size: 14px;
-}
-
-.ib-theme-options {
+.ib-toggle-group__items {
   display: flex;
-  border: 1px solid var(--ib-control-border);
-  border-radius: 8px;
-  overflow: hidden;
 }
 
-.ib-theme-option {
+.ib-toggle-group__item {
   position: relative;
   flex: 1 1 0;
 }
 
-.ib-theme-option input {
+.ib-toggle-group__item input {
   position: absolute;
   inset: 0;
   margin: 0;
@@ -76,23 +67,36 @@ button, input, select, textarea { font-family: inherit; }
   cursor: pointer;
 }
 
-.ib-theme-option span {
+.ib-toggle-group__item span {
   display: block;
-  padding: 8px 4px;
-  min-height: 20px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 12px 4px;
+  border-radius: 10px;
   text-align: center;
   font-size: 14px;
-  color: var(--ib-text);
+  color: var(--lq-text);
 }
 
-.ib-theme-option input:checked + span {
-  background: var(--ib-accent);
+.ib-toggle-group__item:hover span {
+  background: var(--lq-highlight);
+}
+
+.ib-toggle-group__item input:checked + span {
+  background: var(--lq-highlight);
   font-weight: 700;
 }
 
-.ib-theme-option input:focus-visible + span {
-  outline: 3px solid var(--ib-primary);
+.ib-toggle-group__item input:focus-visible + span {
+  outline: 3px solid var(--lq-accent);
   outline-offset: -3px;
+}
+
+/* Decorative glass separator between the brand/app selection block and the theme toggle. */
+.ib-glass-separator {
+  display: block;
+  width: 100%;
+  height: 2px;
 }
 
 /* Admin-panel shell (DESIGN.md): the nav is a full-height sticky left column of the body; the

@@ -27,9 +27,12 @@ beforeEach(() => {
 const radio = (name: string) => screen.getByRole("radio", { name });
 
 describe("ThemeToggle", () => {
-  it("is a labelled radio group with System, Light and Dark", () => {
-    render(<ThemeToggle />);
-    expect(screen.getByRole("group", { name: "Theme" })).toBeTruthy();
+  it("is a glass radio group named Theme, with no visible Theme label", () => {
+    const { container } = render(<ThemeToggle />);
+    expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(container.querySelector(".liqui-glass.ib-toggle-group")).toBeTruthy();
+    expect(container.querySelector("legend")).toBeNull();
+    expect(container.textContent).not.toContain("Theme");
     expect(screen.getAllByRole("radio").map((r) => (r as HTMLInputElement).value)).toEqual([
       "system",
       "light",

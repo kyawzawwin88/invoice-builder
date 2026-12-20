@@ -10,6 +10,7 @@ import {
   serializePreference,
   type ThemePreference,
 } from "./theme";
+import { GlassSurface } from "./glass-surface";
 
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -22,8 +23,10 @@ const readStored = () => readPreference(document.cookie);
 const readServer = (): ThemePreference => "system";
 
 /**
- * System / Light / Dark choice for the left nav. A native radio group, so arrow keys, focus, and
- * the selected state work without extra ARIA. The pre-paint script has already set the theme.
+ * System / Light / Dark choice for the left nav, a liquid glass Toggle Group. `@liqui-design/glass`
+ * ships only `LiquiGlass`, so the group is that surface around native radios: arrow keys, focus,
+ * and the selected state work without extra ARIA. It has no visible label, only `aria-label`.
+ * The pre-paint script has already set the theme.
  */
 export function ThemeToggle() {
   // The server and the first client render show System; the stored cookie value follows.
@@ -40,11 +43,16 @@ export function ThemeToggle() {
   }, [preference]);
 
   return (
-    <fieldset className="ib-theme">
-      <legend className="ib-theme-legend">Theme</legend>
-      <div className="ib-theme-options">
+    <GlassSurface
+      className="ib-toggle-group"
+      contentClassName="ib-toggle-group__content"
+      radius={10}
+      refraction={45}
+      bezel={11}
+    >
+      <div role="radiogroup" aria-label="Theme" className="ib-toggle-group__items">
         {THEME_OPTIONS.map((option) => (
-          <label key={option.value} className="ib-theme-option">
+          <label key={option.value} className="ib-toggle-group__item">
             <input
               type="radio"
               name="ib-theme"
@@ -59,6 +67,6 @@ export function ThemeToggle() {
           </label>
         ))}
       </div>
-    </fieldset>
+    </GlassSurface>
   );
 }
