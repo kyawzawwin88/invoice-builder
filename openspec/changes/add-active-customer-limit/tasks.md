@@ -1,0 +1,24 @@
+## 1. Plan configuration
+
+- [x] 1.1 Add the shared plan configuration (plan id, label, active customer limit) with a default plan
+- [x] 1.2 Store the workspace plan; read a missing or unknown plan as the default
+
+## 2. Enforcement (shared customer service)
+
+- [x] 2.1 Count only non-archived customers
+- [x] 2.2 Reject create, inline create and CSV import rows past the limit with a typed limit result
+- [x] 2.3 Reject unarchive past the limit
+- [x] 2.4 Re-count after the write and roll back on overshoot
+- [x] 2.5 Leave list, view, edit and archive unaffected
+
+## 3. UI
+
+- [x] 3.1 Create form shows a role="alert" upgrade prompt
+- [x] 3.2 Customer detail shows the prompt after a refused unarchive
+- [x] 3.3 CSV import marks rows over the limit
+
+## 4. Checks
+
+- [x] 4.1 Unit tests keep 100% coverage
+- [x] 4.2 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm arch`, `pnpm build` pass
+- [x] 4.3 `openspec validate add-active-customer-limit --strict` passes

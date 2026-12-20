@@ -19,6 +19,14 @@ const noop = async () => {};
 const base = { id: "abc", customer, archived: false, archiveAction: noop, unarchiveAction: noop };
 
 describe("CustomerDetail", () => {
+  it("shows an upgrade prompt after an unarchive was refused by the plan limit", () => {
+    const { rerender } = render(<CustomerDetail {...base} archived />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    rerender(<CustomerDetail {...base} archived limitReached />);
+    expect(screen.getByRole("alert").textContent).toMatch(/active customer limit.*Upgrade your plan/s);
+    expect(screen.getByRole("button", { name: "Unarchive customer" })).toBeTruthy();
+  });
+
   it("shows the saved details, an Edit link and its children", () => {
     render(
       <CustomerDetail {...base}>

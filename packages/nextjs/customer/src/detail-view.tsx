@@ -5,6 +5,8 @@ interface CustomerDetailProps {
   id: string;
   customer: FieldValues;
   archived: boolean;
+  /** Set when an unarchive was refused because the plan's active customer limit was reached. */
+  limitReached?: boolean;
   /** Set when a delete was refused because the customer has invoices. */
   deleteRefused?: boolean;
   archiveAction: () => Promise<void>;
@@ -24,6 +26,7 @@ export function CustomerDetail({
   id,
   customer,
   archived,
+  limitReached,
   deleteRefused,
   archiveAction,
   unarchiveAction,
@@ -40,6 +43,12 @@ export function CustomerDetail({
     <>
       <h1>{customer.name}</h1>
       <p>Status: {archived ? "Archived" : "Active"}</p>
+      {limitReached ? (
+        <p role="alert">
+          You have reached the active customer limit for your plan. Upgrade your plan to raise the
+          limit, then unarchive this customer.
+        </p>
+      ) : null}
       {deleteRefused ? (
         <p role="alert">
           This customer has invoices and cannot be deleted. Archive the customer instead.

@@ -43,7 +43,7 @@ describe("customer service archiving", () => {
       archivedAt: at,
       updatedAt: at,
     });
-    expect(await service.unarchive("user-a1", retired)).toBe(true);
+    expect(await service.unarchive("user-a1", retired)).toEqual({ ok: true });
     expect(await service.getDetail("user-a1", retired)).toMatchObject({ archived: false });
     expect(await db.collection("customers").findOne({ ownerId: "user-a1", name: "Retired" })).not.toHaveProperty("archivedAt");
   });
@@ -79,7 +79,7 @@ describe("customer service archiving", () => {
     };
     for (const id of [retired, "ffffffffffffffffffffffff", "nope"]) {
       expect(await service.archive("intruder", id)).toBe(false);
-      expect(await service.unarchive("intruder", id)).toBe(false);
+      expect(await service.unarchive("intruder", id)).toEqual({ ok: false, notFound: true });
       expect(await service.getDetail("intruder", id)).toBeNull();
       expect(await service.remove("intruder", id, never)).toBe("notFound");
     }

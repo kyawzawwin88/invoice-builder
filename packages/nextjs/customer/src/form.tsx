@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect } from "react";
 import type { CustomerFormState } from "./actions";
+import { limitMessage } from "./plan";
 import type { CustomerOption } from "./service";
 import {
   CURRENCIES,
@@ -172,6 +173,7 @@ export function CustomerForm({
           {error("defaultReminderSchedule")}
         </div>
       </div>
+      {state?.limitReached ? <p role="alert">{limitMessage(state.limitReached)}</p> : null}
       {state?.saved ? <output>Customer saved</output> : null}
       {created ? <output>Customer added</output> : null}
       <button type="submit" disabled={pending}>

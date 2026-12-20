@@ -76,7 +76,7 @@ describe("cross-workspace access to customers", () => {
     expect(await service.getDetail(OWNER, id)).toMatchObject({ archived: false });
 
     await service.archive(OWNER, id);
-    expect(await service.unarchive(INTRUDER, id)).toBe(false);
+    expect(await service.unarchive(INTRUDER, id)).toEqual({ ok: false, notFound: true });
     expect(await service.getDetail(OWNER, id)).toMatchObject({ archived: true });
   });
 

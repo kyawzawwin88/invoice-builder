@@ -8,7 +8,7 @@ export const MAX_IMPORT_CHARS = 500_000;
 /** For each CSV column, the customer field it fills, or "" to ignore it. */
 export type Mapping = readonly (FieldName | "")[];
 
-export type ImportStatus = "valid" | "invalid" | "duplicate";
+export type ImportStatus = "valid" | "invalid" | "duplicate" | "limit";
 
 /** One data row after checking. `row` counts like a spreadsheet: the header is row 1. */
 export interface ImportRow {
