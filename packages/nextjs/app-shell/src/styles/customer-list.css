@@ -1,0 +1,163 @@
+/* Customer list: a table on wide screens, labeled cards on narrow ones. */
+.ib-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ib-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  margin: 24px 0 16px;
+}
+
+.ib-search label {
+  flex-basis: 100%;
+  font-weight: 700;
+}
+
+.ib-search input[type="search"] {
+  flex: 1 1 240px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--ib-control-border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.ib-search button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ib-primary);
+  color: var(--ib-on-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ib-search button:hover {
+  background: var(--ib-primary-hover);
+}
+
+.ib-th-sort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+}
+
+.ib-th-sort__icon {
+  margin-inline-start: auto;
+  color: var(--ib-primary);
+}
+
+.ib-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--ib-surface);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid var(--ib-border);
+  border-radius: 8px;
+}
+
+.ib-table th,
+.ib-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ib-border);
+  text-align: left;
+  font-weight: 400;
+}
+
+.ib-table thead th {
+  color: var(--ib-muted);
+  font-weight: 700;
+}
+
+.ib-table tbody th a {
+  font-weight: 700;
+}
+
+.ib-empty {
+  margin-top: 24px;
+  padding: 24px;
+  background: var(--ib-surface);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid var(--ib-border);
+  border-radius: 8px;
+}
+
+.ib-empty h2 {
+  margin: 0 0 8px;
+}
+
+@media (max-width: 640px) {
+  /* The header row stays visible as a wrapping "Sort by" bar so every sort link keeps a visible,
+     focusable target. Headers without a sort link are clipped away, as they label nothing here. */
+  .ib-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 16px;
+    padding: 0 16px;
+  }
+
+  .ib-table thead tr::before {
+    content: "Sort by";
+    color: var(--ib-muted);
+  }
+
+  .ib-table thead th {
+    padding: 0;
+  }
+
+  .ib-table thead th:not(:has(.ib-th-sort)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ib-table thead .ib-th-sort {
+    justify-content: flex-start;
+    min-height: 44px;
+  }
+
+  .ib-table,
+  .ib-table tbody,
+  .ib-table tr,
+  .ib-table th,
+  .ib-table td {
+    display: block;
+  }
+
+  .ib-table tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--ib-border);
+  }
+
+  .ib-table th,
+  .ib-table td {
+    border: 0;
+    padding: 4px 16px;
+  }
+
+  .ib-table td::before {
+    content: attr(data-label) ": ";
+    color: var(--ib-muted);
+  }
+}

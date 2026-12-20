@@ -105,7 +105,9 @@ describe("rows", () => {
     expect(names(sortRows(rows, "name", "asc"))).toEqual(["Alpha Co", "bravo Ltd", "Charlie", "Delta"]);
     expect(names(sortRows(rows, "name", "desc"))).toEqual(["Delta", "Charlie", "bravo Ltd", "Alpha Co"]);
   });
+});
 
+describe("row sorting", () => {
   it("breaks equal names by id", () => {
     const twins = toRows(
       [

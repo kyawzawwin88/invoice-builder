@@ -10,3 +10,7 @@ A data table SHALL sort through its column headers. A sortable header SHALL be a
 #### Scenario: Inactive column
 - **WHEN** a column is not the sorted one
 - **THEN** its header has a link, no icon and no `aria-sort`
+
+#### Scenario: Narrow screen
+- **WHEN** the viewport is 640 px or narrower and rows stack as cards
+- **THEN** the header row stays visible as a wrapping "Sort by" bar, every sort link keeps a visible, focusable, touch-sized target, and only headers without a sort link are hidden

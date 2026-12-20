@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const css = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
+// styles.css only @imports its parts in cascade order; the tests read the parts as one sheet.
+const entry = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
+const css = [...entry.matchAll(/@import "(.+?)";/g)]
+  .map(([, part]) => readFileSync(resolve(process.cwd(), "src", part!), "utf8"))
+  .join("\n");
 
 describe("shared form styles", () => {
   it.each([
@@ -46,8 +50,6 @@ describe("side navigation styles", () => {
 });
 
 describe("admin-panel shell layout (issue #78)", () => {
-  const small = /@media \(max-width: 767px\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? "";
-
   it("makes the body a nav column plus a fluid main column", () => {
     expect(rule(".ib-body")).toContain("grid-template-columns: 240px minmax(0, 1fr)");
   });
@@ -94,6 +96,11 @@ describe("admin-panel shell layout (issue #78)", () => {
     expect(layers).toContain("display: none");
     expect(css).not.toMatch(/(^|\n)(\[data-theme='dark'\]|\.dark)[^{]*\.liqui-glass__/);
   });
+
+});
+
+describe("admin-panel shell on small screens (issue #78)", () => {
+  const small = /@media \(max-width: 767px\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? "";
 
   it("stacks the nav above main as a static auto-height block below 768px", () => {
     expect(small).toContain("grid-template-columns: minmax(0, 1fr)");
@@ -174,6 +181,24 @@ describe("list table styles", () => {
 
   it("scrolls wide tables inside the body instead of clipping them", () => {
     expect(rule(".ib-list-table__body")).toContain("overflow-x: auto");
+  });
+});
+
+describe("sortable header on narrow screens", () => {
+  const narrow = /@media \(max-width: 640px\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? "";
+
+  it("keeps the header row visible as a sort bar instead of clipping the whole thead", () => {
+    expect(rule(".ib-table thead", narrow)).toBe("");
+    expect(rule(".ib-table thead tr", narrow)).toContain("display: flex");
+    expect(narrow).toContain('content: "Sort by"');
+  });
+
+  it("clips only the headers that have no sort link", () => {
+    expect(rule(".ib-table thead th:not(:has(.ib-th-sort))", narrow)).toContain("clip-path: inset(50%)");
+  });
+
+  it("gives each sort link a touch-sized target", () => {
+    expect(rule(".ib-table thead .ib-th-sort", narrow)).toContain("min-height: 44px");
   });
 });
 

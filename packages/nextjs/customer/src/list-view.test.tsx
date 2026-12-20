@@ -60,7 +60,9 @@ describe("CustomerList", () => {
     expect(within(screen.getByRole("row", { name: /Alpha Co/ })).getByText("Late payer")).toBeTruthy();
     expect(within(screen.getByRole("row", { name: /Bravo/ })).queryByText("Late payer")).toBeNull();
   });
+});
 
+describe("CustomerList search and sort", () => {
   it("keeps the search term and sort in the search form", () => {
     render(<CustomerList rows={rows} total={2} archivedCount={0} query={{ q: "al", sort: "lastInvoice", dir: "desc", archived: false }} />);
     const search = screen.getByRole("searchbox", { name: "Search customers" }) as HTMLInputElement;
@@ -108,7 +110,9 @@ describe("CustomerList", () => {
     render(<CustomerList rows={rows} total={2} archivedCount={0} query={{ q: "", sort: "outstanding", dir: "asc", archived: false }} />);
     expect(screen.getByRole("columnheader", { name: /^Outstanding/ }).getAttribute("aria-sort")).toBe("ascending");
   });
+});
 
+describe("CustomerList empty states", () => {
   it("shows an empty state linking to the new-customer page", () => {
     render(<CustomerList rows={[]} total={0} archivedCount={0} query={query} />);
     expect(screen.getByRole("heading", { name: "No customers yet" })).toBeTruthy();
@@ -135,7 +139,9 @@ describe("CustomerList", () => {
     expect(screen.getByRole("link", { name: "Hide archived" }).getAttribute("href")).toBe("/customers?sort=name&dir=asc");
     expect((screen.getByRole("searchbox").closest("form")?.querySelector('input[name="archived"]') as HTMLInputElement).value).toBe("1");
   });
+});
 
+describe("CustomerList archived customers and tags", () => {
   it("links to the archived view only when archived customers exist", () => {
     const { unmount } = render(<CustomerList rows={rows} total={2} archivedCount={0} query={query} />);
     expect(screen.queryByRole("link", { name: /archived/i })).toBeNull();

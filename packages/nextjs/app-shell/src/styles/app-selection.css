@@ -1,0 +1,68 @@
+/* App selection control center (DESIGN.md): large tiles, 3 columns on wide screens. The chooser
+   lifts the narrow form cap to the 960px main content width so each tile has room for text. */
+.ib-app-selection {
+  max-width: 960px;
+}
+
+.ib-app-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ib-app-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 160px;
+  padding: 24px;
+  border: 1px solid var(--ib-border);
+  border-radius: 12px;
+  background: var(--ib-surface);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  color: var(--ib-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--lq-shadow);
+}
+
+.ib-app-tile:hover:not(:disabled) {
+  border-color: var(--ib-primary);
+  background: var(--ib-accent);
+  color: var(--ib-text);
+}
+
+.ib-app-tile:focus-visible {
+  outline: 3px solid var(--ib-primary);
+  outline-offset: 2px;
+}
+
+.ib-app-tile-name {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.ib-app-tile-desc {
+  color: var(--ib-muted);
+}
+
+@media (max-width: 1023px) {
+  .ib-app-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ib-app-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
