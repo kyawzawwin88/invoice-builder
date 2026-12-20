@@ -7,6 +7,7 @@
 :root {
   --ib-canvas: #f4f4f5;
   --ib-surface: var(--lq-tint);
+  --ib-nav-surface: #ffffff;
   --ib-text: var(--lq-text);
   --ib-muted: var(--lq-text-dim);
   --ib-border: var(--lq-rim-lo);
@@ -21,6 +22,7 @@
 [data-theme='dark'],
 .dark {
   --ib-canvas: #111113;
+  --ib-nav-surface: var(--ib-surface);
   --ib-primary-hover: color-mix(in srgb, var(--lq-accent), #ffffff 25%);
   --ib-on-primary: #14141a;
   --ib-danger: #ff8f86;
@@ -109,11 +111,13 @@ body {
   height: 100vh;
   height: 100dvh;
   overflow-y: auto;
+  background: var(--ib-nav-surface);
   border-right: 1px solid var(--ib-control-border);
 }
 
 .ib-nav-glass {
   min-height: 100%;
+  background: var(--ib-nav-surface);
 }
 
 .ib-nav-inner {
@@ -123,7 +127,7 @@ body {
   gap: 24px;
   min-height: 100%;
   padding: 16px;
-  background: var(--ib-surface);
+  background: var(--ib-nav-surface);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   backdrop-filter: blur(24px) saturate(1.4);
 }
