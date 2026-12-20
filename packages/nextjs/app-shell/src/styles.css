@@ -261,8 +261,41 @@ a:focus-visible {
 .ib-list-table__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
   margin-left: auto;
+}
+
+/* Action toolbar (DESIGN.md, list tables): glass pill of action links with roving focus. */
+.ib-action-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: var(--ib-surface);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid var(--ib-control-border);
+  border-radius: 10px;
+}
+
+.ib-action-toolbar__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--ib-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ib-action-toolbar__link:hover {
+  color: var(--ib-primary-hover);
+  background: var(--ib-accent);
+}
+
+.ib-action-toolbar__link:focus-visible {
+  outline: 3px solid var(--ib-primary);
+  outline-offset: 2px;
 }
 
 .ib-list-table .ib-search {

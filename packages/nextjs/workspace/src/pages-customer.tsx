@@ -1,4 +1,4 @@
-import { AppShell } from "@invoice-builder/nextjs-app-shell";
+import { AppShell, ToolbarLink } from "@invoice-builder/nextjs-app-shell";
 import { PortalLinksPanel } from "@invoice-builder/nextjs-client-portal/views";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
 import {
@@ -55,12 +55,12 @@ export function createCustomerPages({
         <CustomerList
           actions={
             <>
-              <Link href="/customers/new">New customer</Link>
-              <Link href="/customers/import">Import customers from CSV</Link>
-              <Link href="/customers/sync">Sync with Xero, QuickBooks or HubSpot</Link>
-              <a href={exportHref(query)} download>
+              <ToolbarLink render={<Link href="/customers/new" />}>New customer</ToolbarLink>
+              <ToolbarLink render={<Link href="/customers/import" />}>Import customers from CSV</ToolbarLink>
+              <ToolbarLink render={<Link href="/customers/sync" />}>Sync with Xero, QuickBooks or HubSpot</ToolbarLink>
+              <ToolbarLink href={exportHref(query)} download>
                 Export customers to CSV
-              </a>
+              </ToolbarLink>
             </>
           }
           rows={buildCustomerList(customers, lastInvoices, query, latePayers)}
