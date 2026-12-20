@@ -1,0 +1,32 @@
+{
+  "name": "@invoice-builder/nextjs-payments",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./views": "./src/views.ts" },
+  "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@invoice-builder/nextjs-auth": "workspace:*",
+    "@invoice-builder/nextjs-notification": "workspace:*",
+    "mongodb": "^7.8.0"
+  },
+  "peerDependencies": {
+    "next": "^16",
+    "react": "^19"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^12.1.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "7.0.48"
+    }
+  }
+}

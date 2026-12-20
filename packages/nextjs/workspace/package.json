@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage"
   },
-  "dependencies": { "@invoice-builder/nextjs-app-shell": "workspace:*", "@invoice-builder/nextjs-auth": "workspace:*", "@invoice-builder/nextjs-customer": "workspace:*", "@invoice-builder/nextjs-invoice": "workspace:*", "@invoice-builder/nextjs-notification": "workspace:*", "@invoice-builder/nextjs-statement": "workspace:*" },
+  "dependencies": { "@invoice-builder/nextjs-app-shell": "workspace:*", "@invoice-builder/nextjs-auth": "workspace:*", "@invoice-builder/nextjs-customer": "workspace:*", "@invoice-builder/nextjs-invoice": "workspace:*", "@invoice-builder/nextjs-notification": "workspace:*", "@invoice-builder/nextjs-payments": "workspace:*", "@invoice-builder/nextjs-statement": "workspace:*" },
   "peerDependencies": {
     "next": "^16",
     "react": "^19"

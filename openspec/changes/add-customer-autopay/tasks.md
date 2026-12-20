@@ -1,0 +1,5 @@
+- [x] 1.1 Notification: owner-scoped idempotent in-app notices (`./in-app`)
+- [x] 1.2 Payments: provider port, local adapter, validation, store with unique charge key, service, actions, autopay view, runtime
+- [x] 1.3 Workspace: payments service and opt-in autopay section on the customer page
+- [x] 1.4 Freelancers: schedule, due-run, route, autopay server actions
+- [x] 2.1 Unit tests at 100% coverage, lint, typecheck, architecture checks

@@ -3,6 +3,7 @@ const mocks = vi.hoisted(() => ({
   customerRuntime: vi.fn(),
   invoiceRuntime: vi.fn(),
   statementRuntime: vi.fn(),
+  paymentsRuntime: vi.fn(),
   getDetail: vi.fn(),
   getContacts: vi.fn(),
   listForCustomer: vi.fn(),
@@ -28,6 +29,11 @@ vi.mock("@invoice-builder/nextjs-statement", () => ({
     getStatementService: async () => "statement-service",
   })),
 }));
+vi.mock("@invoice-builder/nextjs-payments", () => ({
+  createPaymentsRuntime: mocks.paymentsRuntime.mockImplementation(() => ({
+    getPaymentsService: async () => "payments-service",
+  })),
+}));
 vi.mock("@invoice-builder/nextjs-notification", () => ({ createNotifier: () => "notifier" }));
 
 import { createWorkspaceServices } from "./services";
@@ -41,6 +47,15 @@ describe("createWorkspaceServices", () => {
     await expect(services.getStatementService()).resolves.toBe("statement-service");
     expect(mocks.statementRuntime).toHaveBeenCalledWith("small-business", expect.any(Function));
     await expect(services.getCustomerService()).resolves.toHaveProperty("get");
+  });
+
+  it("gives payments the same customer ownership check as invoices", async () => {
+    const services = createWorkspaceServices("freelancers");
+    await expect(services.getPaymentsService()).resolves.toBe("payments-service");
+    const [appId, ownsCustomer] = mocks.paymentsRuntime.mock.calls.at(-1) ?? [];
+    expect(appId).toBe("freelancers");
+    mocks.get.mockResolvedValueOnce({ name: "Acme" });
+    expect(await ownsCustomer("u1", "c1")).toBe(true);
   });
 
   it("creates the notifier lazily so apps without email settings still start", () => {
