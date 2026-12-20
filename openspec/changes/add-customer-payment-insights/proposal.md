@@ -23,5 +23,7 @@ Out of scope: payment collection, autopay, CSV export, customer portal, accounti
 
 ## Impact
 
+- Known dependency: invoice issuing and mark-paid do not exist yet, so app-created invoices show "Not enough data" until that separate lifecycle feature sets the dates (see design.md).
+
 - Affected specs: new capability `customer`.
 - Affected code: `packages/nextjs/invoice` (rule, store, service, insights view), `packages/nextjs/customer` (list row flag, flag badge), `packages/nextjs/workspace` (composition).

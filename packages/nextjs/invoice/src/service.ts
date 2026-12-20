@@ -45,7 +45,7 @@ interface Samples {
 }
 
 /** Paid invoices need all three dates and open ones a due date; the rest are left out, never guessed. */
-function samplesOf(records: readonly PaymentRecord[]): Samples {
+function samplesOf(records: readonly Omit<PaymentRecord, "customerId">[]): Samples {
   const samples: Samples = { paid: [], open: [] };
   for (const { status, issuedAt, dueDate, paidAt } of records) {
     if (status === "paid" && issuedAt && dueDate && paidAt) {
@@ -105,10 +105,9 @@ export function createInvoiceService(
     },
 
     async latePayerIds(ownerId) {
-      const byCustomer = Map.groupBy(await store.paymentRecords(ownerId), (record) => record.customerId);
       const at = now();
       const late = new Set<string>();
-      for (const [customerId, records] of byCustomer) {
+      for (const { customerId, records } of await store.paymentRecordsByCustomer(ownerId)) {
         const { paid, open } = samplesOf(records);
         if (paymentInsightsOf(paid, open, at).latePayer) {
           late.add(customerId);
