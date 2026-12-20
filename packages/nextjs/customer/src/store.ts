@@ -46,7 +46,8 @@ export function createCustomerStore(db: Db) {
   }
 
   return {
-    async insert(doc: NewCustomerDoc): Promise<string> {
+    /** `doc._id` is chosen by the caller, so a write whose acknowledgment was lost can be looked up. */
+    async insert(doc: CustomerDoc): Promise<string> {
       const { insertedId } = await customers.insertOne(doc);
       return insertedId.toHexString();
     },
@@ -67,9 +68,14 @@ export function createCustomerStore(db: Db) {
     /** Gives back slots taken by `reserveActive` and not used. */
     releaseActive: active.release,
 
-    /** How many of these customers are stored: tells a failed bulk insert how much it wrote. */
+    /** How many of these customers are stored: tells a failed insert how much it wrote. */
     countStored(ids: ObjectId[]): Promise<number> {
       return customers.countDocuments({ _id: { $in: ids } });
+    },
+
+    /** Whether the owner's customer exists and is not archived: tells a failed unarchive whether it landed. */
+    async isActive(id: string, ownerId: string): Promise<boolean> {
+      return (await customers.countDocuments({ _id: new ObjectId(id), ownerId, archivedAt: { $exists: false } })) === 1;
     },
 
     /** The workspace's plan id; undefined when none was stored, which reads as the default plan. */
@@ -144,12 +150,17 @@ export function createCustomerStore(db: Db) {
       return setGuarded(id, ownerId, { tags }, seenUpdatedAt, updatedAt);
     },
 
-    /** Archives, freeing an active slot only when this call changed it; false when the owner has no such customer. */
+    /**
+     * Archives, freeing an active slot only when this call changed it; false when the owner has no
+     * such customer. The counter is built first, so a request that builds it concurrently counts
+     * this customer as active and this call's release is not lost.
+     */
     async archiveOwned(id: string, ownerId: string, at: Date): Promise<boolean> {
       if (!OBJECT_ID.test(id)) {
         return false;
       }
       const _id = new ObjectId(id);
+      await active.count(ownerId);
       const archived = await customers.updateOne(
         { _id, ownerId, archivedAt: { $exists: false } },
         { $set: { archivedAt: at, updatedAt: at } },
@@ -176,11 +187,12 @@ export function createCustomerStore(db: Db) {
       return result.modifiedCount === 1;
     },
 
-    /** Deletes, freeing an active slot when the customer was active. */
+    /** Deletes, freeing an active slot when the customer was active; the counter is built first, as in `archiveOwned`. */
     async deleteOwned(id: string, ownerId: string): Promise<boolean> {
       if (!OBJECT_ID.test(id)) {
         return false;
       }
+      await active.count(ownerId);
       const deleted = await customers.findOneAndDelete({ _id: new ObjectId(id), ownerId });
       if (deleted && !deleted.archivedAt) {
         await active.release(ownerId, 1);

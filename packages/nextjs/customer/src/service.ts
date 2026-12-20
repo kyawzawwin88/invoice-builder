@@ -1,3 +1,4 @@
+import { ObjectId } from "mongodb";
 import { duplicateWarnings } from "./duplicates";
 import { PLANS, type Plans } from "./plan";
 import { classify } from "./import-classify";
@@ -69,17 +70,24 @@ export function createCustomerService(
         return checked;
       }
       const plan = await quota.forOwner(ownerId);
-      const result = await quota.hold<CreateResult>(ownerId, plan, 1, async () => {
-        const warnings = confirmed
-          ? {}
-          : duplicateWarnings(await store.listOwned(ownerId), checked.value);
-        if (Object.keys(warnings).length > 0) {
-          return { value: { ok: false, warnings }, used: 0 };
-        }
-        const at = now();
-        const id = await store.insert({ ...checked.value, ownerId, createdAt: at, updatedAt: at });
-        return { value: { ok: true, id, customer: toOption(id, checked.value) }, used: 1 };
-      });
+      const _id = new ObjectId();
+      const result = await quota.hold<CreateResult>(
+        ownerId,
+        plan,
+        1,
+        async () => {
+          const warnings = confirmed
+            ? {}
+            : duplicateWarnings(await store.listOwned(ownerId), checked.value);
+          if (Object.keys(warnings).length > 0) {
+            return { value: { ok: false, warnings }, used: 0 };
+          }
+          const at = now();
+          const id = await store.insert({ ...checked.value, _id, ownerId, createdAt: at, updatedAt: at });
+          return { value: { ok: true, id, customer: toOption(id, checked.value) }, used: 1 };
+        },
+        () => store.countStored([_id]),
+      );
       return result ?? refusal(plan);
     },
 
@@ -181,10 +189,16 @@ export function createCustomerService(
         return { ok: true };
       }
       const plan = await quota.forOwner(ownerId);
-      const result = await quota.hold<{ ok: true }>(ownerId, plan, 1, async () => {
-        const changed = await store.unarchiveOwned(id, ownerId, now());
-        return { value: { ok: true }, used: changed ? 1 : 0 };
-      });
+      const result = await quota.hold<{ ok: true }>(
+        ownerId,
+        plan,
+        1,
+        async () => {
+          const changed = await store.unarchiveOwned(id, ownerId, now());
+          return { value: { ok: true }, used: changed ? 1 : 0 };
+        },
+        async () => ((await store.isActive(id, ownerId)) ? 1 : 0),
+      );
       return result ?? refusal(plan);
     },
 
