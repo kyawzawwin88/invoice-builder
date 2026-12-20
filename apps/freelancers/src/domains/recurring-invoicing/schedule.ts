@@ -59,6 +59,11 @@ export function createScheduleStore(db: Db) {
       return insertedId.toHexString();
     },
 
+    /** Every owner with a schedule due at or before `now`; the scheduled run charges for each in turn. */
+    async dueOwners(now: Date): Promise<string[]> {
+      return (await schedules.distinct("ownerId", { nextDueAt: { $lte: now } })) as string[];
+    },
+
     /** The owner's schedules due at or before `now`, oldest first. */
     async due(ownerId: string, now: Date): Promise<Schedule[]> {
       const docs = await schedules.find({ ownerId, nextDueAt: { $lte: now } }).sort({ nextDueAt: 1 }).toArray();

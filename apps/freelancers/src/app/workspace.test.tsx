@@ -12,6 +12,8 @@ import { GET as statementPdfGet } from "./customers/[id]/statement/pdf/route";
 import { GET as customersCsvGet } from "./customers/export/route";
 
 const mocks = vi.hoisted(() => ({
+  requireSession: vi.fn(),
+  addSchedule: vi.fn(),
   createWorkspaceActions: vi.fn(),
   createAutopayActions: vi.fn(),
   createWorkspacePages: vi.fn(),
@@ -29,7 +31,7 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
     mocks.pages[name] = `page:${name}`;
   }
   mocks.createWorkspaceActions.mockReturnValue(mocks.actions);
-  for (const name of ['enableAutopay', 'disableAutopay']) {
+  for (const name of ['beginSetup', 'enableAutopay', 'disableAutopay']) {
     mocks.autopay[name] = vi.fn(async (...args: unknown[]) => `${name}:${args.join(",")}`);
   }
   mocks.createAutopayActions.mockReturnValue(mocks.autopay);
@@ -47,8 +49,13 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
   };
 });
 vi.mock("../domains/identity/actions", () => ({ signOut: "sign-out" }));
+vi.mock("@invoice-builder/nextjs-auth", () => ({ createAuth: () => ({ requireSession: mocks.requireSession }) }));
+vi.mock("../domains/recurring-invoicing/runtime", () => ({
+  createRecurringService: () => ({ addSchedule: mocks.addSchedule }),
+}));
 
 import { app } from "../domains/recurring-invoicing/entry";
+import { RecurringInvoiceForm } from "../domains/recurring-invoicing/recurring-form";
 
 const actionsCall = mocks.createWorkspaceActions.mock.calls[0];
 const pagesCall = mocks.createWorkspacePages.mock.calls[0];
@@ -62,7 +69,8 @@ describe("freelancers workspace wiring", () => {
       appId: app.id,
       actions: appActions,
       signOut: "sign-out",
-      autopay: { enableAutopay: appActions.enableAutopay, disableAutopay: appActions.disableAutopay },
+      autopay: { beginSetup: appActions.beginAutopaySetup, enableAutopay: appActions.enableAutopay, disableAutopay: appActions.disableAutopay },
+      customerSections: expect.any(Function),
     }]);
     expect(autopayCall).toEqual([app.id]);
   });
@@ -76,6 +84,48 @@ describe("freelancers workspace wiring", () => {
     for (const name of ['createCustomer', 'importCustomers', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'enableAutopay', 'disableAutopay'] as const) {
       await expect((appActions[name] as (...args: unknown[]) => Promise<string>)("a", "b")).resolves.toBe(`${name}:a,b`);
     }
+    await expect((appActions.beginAutopaySetup as (...args: unknown[]) => Promise<string>)("a")).resolves.toBe("beginSetup:a");
+  });
+
+  it("adds the recurring invoice form to the customer page, bound to the customer", () => {
+    const { customerSections } = pagesCall[0] as { customerSections: (id: string) => { type: unknown; props: { action: unknown } } };
+    const element = customerSections("c1");
+    expect(element.type).toBe(RecurringInvoiceForm);
+    expect(typeof element.props.action).toBe("function");
+  });
+
+  it("sets up a recurring invoice for the signed-in user, or says what is wrong", async () => {
+    mocks.requireSession.mockResolvedValue({ userId: "u1" });
+    const form = (fields: Record<string, string>) => {
+      const data = new FormData();
+      for (const [name, value] of Object.entries(fields)) {
+        data.set(name, value);
+      }
+      return data;
+    };
+    const good = { amount: "42.5", currency: "usd", intervalMonths: "1", firstDue: "2026-03-15" };
+
+    mocks.addSchedule.mockResolvedValueOnce({ ok: true, id: "s1" });
+    const saved = await appActions.createRecurringInvoice("c1", undefined, form(good));
+    expect(saved).toMatchObject({ saved: true });
+    expect(mocks.addSchedule).toHaveBeenCalledWith("u1", {
+      customerId: "c1",
+      amountMinor: 4250,
+      currency: "USD",
+      intervalMonths: 1,
+      nextDueAt: new Date("2026-03-15T00:00:00Z"),
+    });
+
+    mocks.addSchedule.mockResolvedValueOnce({ ok: false, error: "Choose one of your customers" });
+    expect(await appActions.createRecurringInvoice("c9", undefined, form(good))).toMatchObject({
+      error: "Choose one of your customers",
+    });
+
+    mocks.addSchedule.mockClear();
+    expect(await appActions.createRecurringInvoice("c1", undefined, form({ ...good, amount: "abc" }))).toMatchObject({
+      error: expect.stringMatching(/amount/i),
+    });
+    expect(mocks.addSchedule).not.toHaveBeenCalled();
   });
 
   it("builds the shared route handlers for this app's id and serves them from the route files", () => {

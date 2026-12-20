@@ -39,6 +39,33 @@ async function setup(provider: PaymentProvider = createLocalPaymentProvider(), o
 const invoice = { customerId: "c1", invoiceId: "i1", period: "2026-03", amountMinor: 2500, currency: "USD" };
 const consent = { setupToken: "tok_visa", consent: "on" };
 
+describe("beginSetup", () => {
+  it("returns the provider's token for a customer the owner has", async () => {
+    const { service } = await setup();
+    const result = await service.beginSetup("u1", "c1");
+    expect(result).toEqual({ ok: true, setupToken: expect.stringMatching(/^tok_local_/) });
+    expect(await service.enable("u1", "c1", { setupToken: (result as { setupToken: string }).setupToken, consent: "on" })).toEqual({ ok: true });
+  });
+
+  it("refuses a customer the owner does not have", async () => {
+    const { service } = await setup(createLocalPaymentProvider(), false);
+    expect(await service.beginSetup("u1", "c1")).toEqual({ ok: false, notFound: true });
+  });
+
+  it("reports a provider failure without echoing its message", async () => {
+    const broken: PaymentProvider = {
+      ...createLocalPaymentProvider(),
+      createSetupToken: async () => {
+        throw new Error("secret provider detail");
+      },
+    };
+    const { service } = await setup(broken);
+    const result = await service.beginSetup("u1", "c1");
+    expect(result).toEqual({ ok: false, error: "The payment provider could not start a payment method setup" });
+    expect(JSON.stringify(result)).not.toContain("secret");
+  });
+});
+
 describe("enable / disable / status", () => {
   it("fails closed without an ownership check", async () => {
     expect(await ownsNoCustomer("u", "c")).toBe(false);
@@ -71,6 +98,7 @@ describe("enable / disable / status", () => {
     expect(await stranger.service.enable("u1", "c9", consent)).toEqual({ ok: false, notFound: true });
 
     const refusing = await setup({
+      createSetupToken: async () => ({ setupToken: "tok_x" }),
       savePaymentMethod: async () => {
         throw new Error("secret provider detail");
       },
@@ -147,6 +175,8 @@ describe("charge", () => {
       ownerId: "u1",
       customerId: "c1",
       chargeKey: "i1:2026-03",
+      customerRef: "cus_stored",
+      methodRef: "pm_stored",
       amountMinor: 2500,
       currency: "USD",
       status: "pending",
@@ -157,10 +187,72 @@ describe("charge", () => {
     expect(provider.charged).toHaveLength(1);
   });
 
+  it("retries with the inputs stored on the first claim, not the current method or request", async () => {
+    const provider = createLocalPaymentProvider();
+    const { service, store } = await setup(provider);
+    await service.enable("u1", "c1", { setupToken: DECLINE_TOKEN, consent: "on" });
+    await store.beginCharge({
+      ownerId: "u1",
+      customerId: "c1",
+      chargeKey: "i1:2026-03",
+      customerRef: "cus_first",
+      methodRef: "pm_local_decline",
+      amountMinor: 900,
+      currency: "EUR",
+      status: "pending",
+      createdAt: new Date(),
+    });
+    await service.enable("u1", "c1", consent); // the customer's method is replaced meanwhile
+    const result = await service.charge("u1", invoice);
+    expect(result).toMatchObject({ status: "failed", reason: "card_declined" });
+    expect(provider.charged).toEqual([
+      { idempotencyKey: "i1:2026-03", customerRef: "cus_first", methodRef: "pm_local_decline", amountMinor: 900, currency: "EUR" },
+    ]);
+  });
+
+  it("records the claim inputs on the charge", async () => {
+    const { service, db } = await setup();
+    await service.enable("u1", "c1", consent);
+    await service.charge("u1", invoice);
+    expect(await db.collection("autopay_charges").findOne({}, { projection: { _id: 0 } })).toMatchObject({
+      customerRef: expect.stringMatching(/^cus_local_/),
+      methodRef: expect.stringMatching(/^pm_local_/),
+      amountMinor: 2500,
+      currency: "USD",
+      status: "succeeded",
+    });
+  });
+
+  it("settles after a restart between the provider's success and the database settlement, without charging twice", async () => {
+    const db = client.db(`svc_${n++}`);
+    const notices = createInAppNotifications(db);
+    const store = createPaymentsStore(db);
+    await Promise.all([store.ensureIndexes(), notices.ensureIndexes()]);
+    const build = (provider: PaymentProvider, paymentsStore: typeof store) =>
+      createPaymentsService({ store: paymentsStore, provider, notices, ownsCustomer: async () => true });
+
+    const before = createLocalPaymentProvider();
+    const crashing = { ...store, settleCharge: async () => Promise.reject(new Error("process died")) };
+    await build(before, store).enable("u1", "c1", consent);
+    await expect(build(before, crashing as never).charge("u1", invoice)).rejects.toThrow("process died");
+    expect(before.charged).toHaveLength(1);
+    expect(await db.collection("autopay_charges").countDocuments({ status: "pending" })).toBe(1);
+
+    // New process: fresh provider and service instances; nothing in memory survives.
+    const after = createLocalPaymentProvider();
+    const settled = await build(after, createPaymentsStore(db)).charge("u1", invoice);
+    const original = await before.charge(before.charged[0]);
+    expect(settled).toEqual({ status: "succeeded", chargeRef: (original as { chargeRef: string }).chargeRef, duplicate: true });
+    expect(await db.collection("autopay_charges").countDocuments({ status: "succeeded" })).toBe(1);
+    expect(await db.collection("autopay_charges").countDocuments({})).toBe(1);
+    expect(after.charged[0]).toEqual(before.charged[0]);
+  });
+
   it("leaves the charge pending when the provider call itself fails, then settles on retry", async () => {
     let calls = 0;
     const local = createLocalPaymentProvider();
     const flaky: PaymentProvider = {
+      createSetupToken: local.createSetupToken,
       savePaymentMethod: local.savePaymentMethod,
       charge: async (request) => {
         if (calls++ === 0) {

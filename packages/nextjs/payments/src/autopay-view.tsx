@@ -1,20 +1,26 @@
 "use client";
 
 import { useActionState } from "react";
-import type { AutopayFormState } from "./actions";
+import type { AutopayFormState, SetupFormState } from "./actions";
 import type { AutopayStatus } from "./service";
 import { CONSENT_TEXT } from "./validation";
 
 interface AutopaySectionProps {
   status: AutopayStatus;
+  setupAction: () => Promise<SetupFormState>;
   enableAction: (state: AutopayFormState, formData: FormData) => Promise<AutopayFormState>;
   disableAction: () => Promise<void>;
 }
 
-/** Saved payment method and autopay: a form that takes the provider's token and consent, and the off switch. */
-export function AutopaySection({ status, enableAction, disableAction }: Readonly<AutopaySectionProps>) {
+/**
+ * Saved payment method and autopay. Step 1 asks the provider for a setup token; step 2 saves it
+ * with explicit consent. Only the provider's token passes through here, never card details.
+ */
+export function AutopaySection({ status, setupAction, enableAction, disableAction }: Readonly<AutopaySectionProps>) {
+  const [setup, setupFormAction, settingUp] = useActionState(setupAction, undefined);
   const [state, formAction, pending] = useActionState(enableAction, undefined);
   const errors = state?.errors ?? {};
+  const token = setup?.setupToken ?? state?.values.setupToken ?? "";
   return (
     <section aria-labelledby="autopay">
       <h2 id="autopay">Autopay</h2>
@@ -37,6 +43,12 @@ export function AutopaySection({ status, enableAction, disableAction }: Readonly
           <button type="submit">Turn off autopay</button>
         </form>
       ) : null}
+      <form action={setupFormAction}>
+        <button type="submit" disabled={settingUp}>
+          Set up payment method
+        </button>
+        {setup?.error ? <p role="alert">{setup.error}</p> : null}
+      </form>
       <form action={formAction} noValidate>
         <label htmlFor="autopay-setupToken">Payment method token from the payment provider</label>
         <input
@@ -44,7 +56,9 @@ export function AutopaySection({ status, enableAction, disableAction }: Readonly
           name="setupToken"
           type="text"
           autoComplete="off"
-          defaultValue={state?.values.setupToken ?? ""}
+          key={token}
+          readOnly
+          defaultValue={token}
           {...(errors.setupToken ? { "aria-invalid": true, "aria-describedby": "autopay-setupToken-error" } : {})}
         />
         {errors.setupToken ? (

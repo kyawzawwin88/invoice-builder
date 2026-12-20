@@ -32,7 +32,7 @@ vi.mock("@invoice-builder/nextjs-statement", () => ({
   createStatementActions: mocks.statementActions.mockImplementation(() => ({ generateStatement: "g" })),
 }));
 vi.mock("@invoice-builder/nextjs-payments", () => ({
-  createPaymentsActions: mocks.paymentsActions.mockImplementation(() => ({ enableAutopay: "e", disableAutopay: "d" })),
+  createPaymentsActions: mocks.paymentsActions.mockImplementation(() => ({ beginSetup: "b", enableAutopay: "e", disableAutopay: "d" })),
 }));
 vi.mock("./services", () => ({
   createWorkspaceServices: () => ({
@@ -180,7 +180,7 @@ describe("sendInvoiceEmail", () => {
 
 describe("createAutopayActions", () => {
   it("builds the payments actions over this app's payments service", () => {
-    expect(createAutopayActions("freelancers")).toEqual({ enableAutopay: "e", disableAutopay: "d" });
+    expect(createAutopayActions("freelancers")).toEqual({ beginSetup: "b", enableAutopay: "e", disableAutopay: "d" });
     expect(mocks.paymentsActions).toHaveBeenCalledWith("payments-service-getter");
   });
 });

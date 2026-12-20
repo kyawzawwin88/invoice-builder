@@ -1,7 +1,10 @@
 "use server";
 
 import { createAutopayActions, createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
+import { createAuth } from "@invoice-builder/nextjs-auth";
 import { app } from "../domains/recurring-invoicing/entry";
+import { createRecurringService } from "../domains/recurring-invoicing/runtime";
+import { readScheduleForm, toScheduleInput, type ScheduleFormState } from "../domains/recurring-invoicing/schedule-form";
 
 const actions = createWorkspaceActions(app.id);
 const autopay = createAutopayActions(app.id);
@@ -82,10 +85,26 @@ export async function sendStatement(...args: Parameters<typeof actions.sendState
   return actions.sendStatement(...args);
 }
 
+export async function beginAutopaySetup(...args: Parameters<typeof autopay.beginSetup>) {
+  return autopay.beginSetup(...args);
+}
+
 export async function enableAutopay(...args: Parameters<typeof autopay.enableAutopay>) {
   return autopay.enableAutopay(...args);
 }
 
 export async function disableAutopay(...args: Parameters<typeof autopay.disableAutopay>) {
   return autopay.disableAutopay(...args);
+}
+
+/** Sets up a recurring invoice for one of the signed-in user's customers. */
+export async function createRecurringInvoice(customerId: string, _state: ScheduleFormState, formData: FormData): Promise<ScheduleFormState> {
+  const user = await createAuth().requireSession();
+  const values = readScheduleForm(formData);
+  const parsed = toScheduleInput(customerId, values);
+  if (!parsed.ok) {
+    return { error: parsed.error, values };
+  }
+  const added = await createRecurringService().addSchedule(user.userId, parsed.input);
+  return added.ok ? { saved: true, values } : { error: added.error, values };
 }

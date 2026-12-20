@@ -7,7 +7,7 @@ export interface SavedMethod {
 }
 
 export interface ChargeRequest {
-  /** The provider returns the first outcome for a key on every later call, so a retry cannot charge twice. */
+  /** The same key with the same inputs always yields the same outcome, so a retry cannot charge twice. */
   idempotencyKey: string;
   customerRef: string;
   methodRef: string;
@@ -22,6 +22,8 @@ export type ChargeOutcome = { ok: true; chargeRef: string } | { ok: false; reaso
  * fields, which yield `setupToken`; this system only ever sees that token and the references.
  */
 export interface PaymentProvider {
+  /** Starts a payment method setup for one customer and returns the single-use token the provider issues. */
+  createSetupToken(input: { customerKey: string }): Promise<{ setupToken: string }>;
   savePaymentMethod(input: { setupToken: string; customerKey: string }): Promise<SavedMethod>;
   charge(request: ChargeRequest): Promise<ChargeOutcome>;
 }
@@ -41,10 +43,15 @@ const digest = (value: string) => createHash("sha256").update(value).digest("hex
  * `tok_decline` saves a method whose charges are declined; any other `tok_*` token succeeds.
  */
 export function createLocalPaymentProvider(): PaymentProvider & { readonly charged: readonly ChargeRequest[] } {
-  const outcomes = new Map<string, ChargeOutcome>();
+  // Only a record of the distinct charges made, for tests to read. The outcome below never
+  // depends on it, so a restarted process answers a replayed key exactly as the first one did.
+  const chargedKeys = new Set<string>();
   const charged: ChargeRequest[] = [];
   return {
     charged,
+    async createSetupToken({ customerKey }) {
+      return { setupToken: `tok_local_${digest(customerKey)}` };
+    },
     async savePaymentMethod({ setupToken, customerKey }) {
       if (!SETUP_TOKEN.test(setupToken)) {
         throw new Error("The payment provider rejected the payment method");
@@ -55,17 +62,13 @@ export function createLocalPaymentProvider(): PaymentProvider & { readonly charg
       };
     },
     async charge(request) {
-      const seen = outcomes.get(request.idempotencyKey);
-      if (seen) {
-        return seen;
+      if (!chargedKeys.has(request.idempotencyKey)) {
+        chargedKeys.add(request.idempotencyKey);
+        charged.push({ ...request });
       }
-      charged.push({ ...request });
-      const outcome: ChargeOutcome =
-        request.methodRef === "pm_local_decline"
-          ? { ok: false, reason: "card_declined" }
-          : { ok: true, chargeRef: `ch_local_${digest(request.idempotencyKey)}` };
-      outcomes.set(request.idempotencyKey, outcome);
-      return outcome;
+      return request.methodRef === "pm_local_decline"
+        ? { ok: false, reason: "card_declined" }
+        : { ok: true, chargeRef: `ch_local_${digest(request.idempotencyKey)}` };
     },
   };
 }

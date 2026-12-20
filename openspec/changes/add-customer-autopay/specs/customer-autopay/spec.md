@@ -7,6 +7,10 @@ A user SHALL be able to save a payment method for one of their customers through
 - **WHEN** the user submits a provider token and ticks the consent box
 - **THEN** the provider's references and a consent record (who, when, wording) are saved and autopay is on
 
+#### Scenario: Setup in the app
+- **WHEN** the user chooses "Set up payment method" on the customer page
+- **THEN** the page obtains a setup token from the payment provider (the local adapter in development), shows it read-only, and the user saves it with the consent box
+
 #### Scenario: No consent
 - **WHEN** the user submits a token without ticking the consent box
 - **THEN** nothing is saved and the form asks for the consent
@@ -33,6 +37,14 @@ When autopay is on for a customer, a due recurring invoice for that customer SHA
 - **WHEN** a recurring invoice is due and its customer has autopay on
 - **THEN** one charge is made for the invoice amount and currency and the schedule moves to its next period
 
+#### Scenario: Scheduled without a click
+- **WHEN** a QStash schedule calls the signed autopay-run route
+- **THEN** the due schedules of every owner are charged, each owner on their own data, and a call without a valid QStash signature runs nothing
+
+#### Scenario: Schedule set up on the customer page
+- **WHEN** the user saves a recurring invoice on one of their customers' pages
+- **THEN** a schedule for that customer is created for the user, and a customer that is not theirs is refused
+
 #### Scenario: Not charged when off
 - **WHEN** a recurring invoice is due and its customer has autopay off
 - **THEN** no charge is made and the schedule stays due
@@ -51,6 +63,17 @@ Each invoice and billing period SHALL have one charge key, enforced by a unique 
 #### Scenario: Next period
 - **WHEN** the same invoice falls due in a later period
 - **THEN** it is charged once for that period
+
+### Requirement: A retry repeats the original charge
+The inputs of a charge (payment method reference, provider customer reference, amount and currency) SHALL be stored when the charge is first claimed, and every retry for the same key SHALL send exactly those stored inputs, whatever the customer's current method is. The local provider SHALL derive its outcome from the key and inputs alone, with no memory of earlier calls.
+
+#### Scenario: Method replaced between attempt and retry
+- **WHEN** a charge is left pending and the customer's payment method is replaced before the retry
+- **THEN** the retry charges the stored method with the stored amount, not the new method
+
+#### Scenario: Restart after the provider charged
+- **WHEN** the provider charged but the process stopped before the database settled it, and a new process with fresh provider and service instances retries
+- **THEN** the provider is not charged again and the attempt settles with the same charge reference
 
 ### Requirement: Failed charges notify and autopay can be turned off
 A failed charge SHALL leave an in-app notice for the user on the customer page, once per failed charge key. The user SHALL be able to turn autopay off at any time, which stops further charges and keeps the saved method and consent record.

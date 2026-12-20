@@ -23,6 +23,13 @@ export interface ChargeDoc {
   ownerId: string;
   customerId: string;
   chargeKey: string;
+  /**
+   * The inputs the provider is called with, frozen when the charge is first claimed. A retry
+   * reuses them, so the request behind one idempotency key never changes, whatever the customer's
+   * current payment method is by then.
+   */
+  customerRef: string;
+  methodRef: string;
   amountMinor: number;
   currency: string;
   status: ChargeStatus;

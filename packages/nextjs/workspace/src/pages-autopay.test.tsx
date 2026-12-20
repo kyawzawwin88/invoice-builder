@@ -13,12 +13,13 @@ beforeEach(() => {
 describe("customer page autopay", () => {
   it("shows the autopay section with the app's own actions bound to the customer", async () => {
     const pages = createTestPages("freelancers", {
+      beginSetup: { bind: (_this: null, id: string) => `setup:${id}` },
       enableAutopay: { bind: (_this: null, id: string) => `enable:${id}` },
       disableAutopay: { bind: (_this: null, id: string) => `disable:${id}` },
     } as never);
     render((await pages.CustomerDetailPage(params)) as ReactNode);
     expect(mocks.autopayStatus).toHaveBeenCalledWith("u1", "abc");
-    expect(screen.getByText("autopay true enable:abc disable:abc")).toBeTruthy();
+    expect(screen.getByText("autopay true setup:abc enable:abc disable:abc")).toBeTruthy();
   });
 
   it("shows nothing for an app that has not opted in", async () => {
