@@ -1,14 +1,14 @@
 # Invoice Builder Design Guide
 
-Invoice Builder uses a liquid glass look built with [liqui-design](https://github.com/leefanv/liqui-design) (`@liqui-design/glass`, MIT, on Base UI). Frosted, translucent surfaces float over a dark backdrop, with plain language and quiet detail that keep invoice information easy to scan. Use Invoice Builder’s own wordmark, icons, and illustrations.
+Invoice Builder uses a liquid glass look built with [liqui-design](https://github.com/leefanv/liqui-design) (`@liqui-design/glass`, MIT, on Base UI). Frosted, translucent surfaces float over a neutral backdrop in a light or a dark theme, with plain language and quiet detail that keep invoice information easy to scan. Use Invoice Builder’s own wordmark, icons, and illustrations.
 
 ## Color
 
 Define the glass tokens once, verbatim, in the shared app-shell stylesheet (`packages/nextjs/app-shell/src/styles.css`). Apps never redefine them.
 
 ```css
-:root { --lq-text: rgba(250, 250, 252, 0.95); --lq-text-dim: rgba(250, 250, 252, 0.55); --lq-tint: rgba(38, 38, 44, 0.55); --lq-tint-deep: rgba(20, 20, 24, 0.3); --lq-rim-hi: rgba(255, 255, 255, 0.34); --lq-rim-lo: rgba(255, 255, 255, 0.1); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.3); --lq-highlight: rgba(255, 255, 255, 0.16); --lq-accent: #b07d18; }
-[data-theme='dark'], .dark { --lq-text: rgba(255, 255, 255, 0.85); --lq-text-dim: rgba(255, 255, 255, 0.55); --lq-tint: rgba(16, 16, 20, 0.7); --lq-tint-deep: rgba(8, 8, 11, 0.5); --lq-rim-hi: rgba(255, 255, 255, 0.3); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.18); --lq-accent: #e5c07b; }
+:root { color-scheme: light; --lq-text: rgba(20, 20, 26, 0.92); --lq-text-dim: rgba(20, 20, 26, 0.68); --lq-tint: rgba(255, 255, 255, 0.72); --lq-tint-deep: rgba(20, 20, 26, 0.06); --lq-rim-hi: rgba(20, 20, 26, 0.5); --lq-rim-lo: rgba(20, 20, 26, 0.14); --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1); --lq-highlight: rgba(20, 20, 26, 0.08); --lq-accent: #8a5a00; }
+[data-theme='dark'], .dark { color-scheme: dark; --lq-text: rgba(255, 255, 255, 0.85); --lq-text-dim: rgba(255, 255, 255, 0.55); --lq-tint: rgba(16, 16, 20, 0.7); --lq-tint-deep: rgba(8, 8, 11, 0.5); --lq-rim-hi: rgba(255, 255, 255, 0.4); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.18); --lq-accent: #e5c07b; }
 ```
 
 | Token | Use |
@@ -23,7 +23,17 @@ Define the glass tokens once, verbatim, in the shared app-shell stylesheet (`pac
 | `--lq-highlight` | Selected navigation and hovered tiles |
 | `--lq-accent` | Primary buttons, links, and focus rings |
 
-Text is light in both themes, so glass always sits over the dark backdrop defined in the shell, which keeps text at AA contrast. Put dark text (`#14141A`) on filled accent buttons. Keep status colors self-contained: Success `#176244` on `#E9F6EF`, Warning `#80510C` on `#FFF4DB`, Critical `#9B2637` on `#FCECEF`; error text on glass uses `#FF8F86`. Pair status colors with visible labels such as **Paid**, **Overdue**, and **Draft**. Keep the accent focus ring visible across surfaces, including on filled controls.
+### Theme modes
+
+- Offer three modes: **System** (the default), **Light**, and **Dark**. System follows `prefers-color-scheme` and tracks later OS changes. Light and Dark override it.
+- The shared app shell sets the resolved theme on `<html>` as `data-theme='light'|'dark'`, plus the `dark` class for dark. `:root` holds the light tokens and `[data-theme='dark'], .dark` the dark ones. Apps never set the theme themselves.
+- Put a System / Light / Dark radio group labelled **Theme** in the left nav, under the app switcher. It is native and keyboard operable, marks the selected option, and shows the accent focus ring.
+- Persist the choice in the `ib-theme` cookie (path `/`, one year, `SameSite=Lax`). Cookies ignore ports, so apps on the same host share it. An inline script in the shell applies the theme before first paint, so the wrong theme never flashes. An unknown cookie value means System.
+- The page and main content background is one neutral canvas per theme: `#F4F4F5` in light and `#111113` in dark. Use no gradients or tinted backdrops. Glass surfaces (`--lq-tint`) sit over it.
+
+### Contrast
+
+Light text (`--lq-text`) is near-black `rgba(20, 20, 26, 0.92)` in the light theme and near-white in the dark theme, both at AA contrast on the canvas and on glass. The light accent `#8A5A00` is for links, focus rings, and filled buttons with white text (`#FFFFFF`); the dark accent `#E5C07B` takes dark text (`#14141A`). Hover on the accent is `#6F4800` in light and the accent mixed 25% toward white in dark. Error text on glass is `#B3261E` in light and `#FF8F86` in dark. Keep status colors self-contained: Success `#176244` on `#E9F6EF`, Warning `#80510C` on `#FFF4DB`, Critical `#9B2637` on `#FCECEF`. Pair status colors with visible labels such as **Paid**, **Overdue**, and **Draft**. Keep the accent focus ring visible across surfaces in both themes, including on filled controls.
 
 Build surfaces with the `GlassSurface` component from the app shell (a wrapper of liqui-design `LiquiGlass`, frosted tier) or the shared `backdrop-filter: blur(24px) saturate(1.4)` rule. Import `@liqui-design/glass` only from shared packages, never from an app.
 

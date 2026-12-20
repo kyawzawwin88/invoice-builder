@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { AppSwitcher } from "./app-picker";
 import { GlassSurface } from "./glass-surface";
 import { APP_LIST, type AppId } from "./catalog";
+import { THEME_SCRIPT } from "./theme";
+import { ThemeToggle } from "./theme-toggle";
 
 export interface AppShellProps {
   appId: AppId;
@@ -23,6 +25,7 @@ export function AppShell({
 }: Readonly<AppShellProps>) {
   return (
     <div className="ib-shell">
+      <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       <a className="ib-skip-link" href="#main">
         Skip to main content
       </a>
@@ -50,6 +53,7 @@ export function AppShell({
                   </ul>
                 </nav>
               )}
+              <ThemeToggle />
             </div>
             {sideNav}
           </GlassSurface>

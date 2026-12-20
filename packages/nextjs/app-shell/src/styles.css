@@ -1,32 +1,95 @@
 /* Tokens from DESIGN.md. DM Sans is not bundled; the system stack is the fallback. */
-:root { --lq-text: rgba(250, 250, 252, 0.95); --lq-text-dim: rgba(250, 250, 252, 0.55); --lq-tint: rgba(38, 38, 44, 0.55); --lq-tint-deep: rgba(20, 20, 24, 0.3); --lq-rim-hi: rgba(255, 255, 255, 0.34); --lq-rim-lo: rgba(255, 255, 255, 0.1); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.3); --lq-highlight: rgba(255, 255, 255, 0.16); --lq-accent: #b07d18; }
-[data-theme='dark'], .dark { --lq-text: rgba(255, 255, 255, 0.85); --lq-text-dim: rgba(255, 255, 255, 0.55); --lq-tint: rgba(16, 16, 20, 0.7); --lq-tint-deep: rgba(8, 8, 11, 0.5); --lq-rim-hi: rgba(255, 255, 255, 0.3); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.18); --lq-accent: #e5c07b; }
+:root { color-scheme: light; --lq-text: rgba(20, 20, 26, 0.92); --lq-text-dim: rgba(20, 20, 26, 0.68); --lq-tint: rgba(255, 255, 255, 0.72); --lq-tint-deep: rgba(20, 20, 26, 0.06); --lq-rim-hi: rgba(20, 20, 26, 0.5); --lq-rim-lo: rgba(20, 20, 26, 0.14); --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1); --lq-highlight: rgba(20, 20, 26, 0.08); --lq-accent: #8a5a00; }
+[data-theme='dark'], .dark { color-scheme: dark; --lq-text: rgba(255, 255, 255, 0.85); --lq-text-dim: rgba(255, 255, 255, 0.55); --lq-tint: rgba(16, 16, 20, 0.7); --lq-tint-deep: rgba(8, 8, 11, 0.5); --lq-rim-hi: rgba(255, 255, 255, 0.4); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.18); --lq-accent: #e5c07b; }
 
-/* App aliases onto the liquid glass tokens (DESIGN.md). Text stays light in both themes, so every
-   surface sits over the dark backdrop below to keep WCAG AA contrast. */
+/* App aliases onto the liquid glass tokens (DESIGN.md). Each theme sets its own neutral canvas, text,
+   and action colors; glass surfaces sit over the canvas and keep WCAG AA contrast. */
 :root {
-  --ib-canvas: #0d0d12;
+  --ib-canvas: #f4f4f5;
   --ib-surface: var(--lq-tint);
   --ib-text: var(--lq-text);
   --ib-muted: var(--lq-text-dim);
   --ib-border: var(--lq-rim-lo);
   --ib-control-border: var(--lq-rim-hi);
   --ib-primary: var(--lq-accent);
-  --ib-primary-hover: color-mix(in srgb, var(--lq-accent), #ffffff 25%);
+  --ib-primary-hover: #6f4800;
   --ib-accent: var(--lq-highlight);
+  --ib-on-primary: #ffffff;
+  --ib-danger: #b3261e;
+}
+
+[data-theme='dark'],
+.dark {
+  --ib-canvas: #111113;
+  --ib-primary-hover: color-mix(in srgb, var(--lq-accent), #ffffff 25%);
   --ib-on-primary: #14141a;
   --ib-danger: #ff8f86;
 }
 
+/* The page and main content sit on one neutral canvas color per theme and no backdrop image. */
 body {
   margin: 0;
-  background: radial-gradient(circle at 15% 10%, #2a2440 0, transparent 45%), radial-gradient(circle at 85% 85%, #123a44 0, transparent 50%), var(--ib-canvas);
-  background-attachment: fixed;
+  background: var(--ib-canvas);
   min-height: 100vh;
   color: var(--ib-text);
   font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 16px;
   line-height: 1.5;
+}
+
+/* Theme control (DESIGN.md): a segmented System / Light / Dark radio group in the nav. The native
+   radios stay focusable; the selected label is filled and bold, and focus draws the accent ring. */
+.ib-theme {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.ib-theme-legend {
+  padding: 0;
+  margin-bottom: 4px;
+  color: var(--ib-muted);
+  font-size: 14px;
+}
+
+.ib-theme-options {
+  display: flex;
+  border: 1px solid var(--ib-control-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ib-theme-option {
+  position: relative;
+  flex: 1 1 0;
+}
+
+.ib-theme-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ib-theme-option span {
+  display: block;
+  padding: 8px 4px;
+  min-height: 20px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ib-text);
+}
+
+.ib-theme-option input:checked + span {
+  background: var(--ib-accent);
+  font-weight: 700;
+}
+
+.ib-theme-option input:focus-visible + span {
+  outline: 3px solid var(--ib-primary);
+  outline-offset: -3px;
 }
 
 /* Admin-panel shell (DESIGN.md): the nav is a full-height sticky left column of the body; the
