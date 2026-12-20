@@ -14,6 +14,7 @@
     "test": "vitest run --coverage"
   },
   "dependencies": {
+    "@invoice-builder/nextjs-app-shell": "workspace:*",
     "@invoice-builder/nextjs-auth": "workspace:*",
     "@invoice-builder/nextjs-invoice": "workspace:*",
     "@invoice-builder/nextjs-notification": "workspace:*",

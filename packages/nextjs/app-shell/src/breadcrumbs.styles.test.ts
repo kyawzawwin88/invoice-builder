@@ -1,11 +1,11 @@
 import { css, rule } from "./styles-test-helpers";
 
 describe("breadcrumb styles", () => {
-  it("uses the translucent glass surface tokens", () => {
-    const strip = rule(".ib-breadcrumbs");
-    expect(strip).toContain("var(--ib-surface)");
-    expect(strip).toContain("backdrop-filter");
-    expect(strip).toContain("var(--ib-border)");
+  it("lays the trail out inside the glass toolbar without its own blur or --ib-* tokens", () => {
+    expect(rule(".ib-glass-toolbar")).toContain("margin: 0 0 16px");
+    expect(rule(".ib-glass-toolbar__content")).toContain("padding: 4px 12px");
+    expect(rule(".ib-breadcrumbs__link")).toContain("var(--lq-accent)");
+    expect(css).not.toMatch(/\.ib-breadcrumbs[^{]*\{[^}]*(backdrop-filter|--ib-)/);
   });
 
   it("gives links a visible 3px accent focus ring", () => {
@@ -20,7 +20,7 @@ describe("breadcrumb styles", () => {
 
   it("marks the current page with the text token and bold", () => {
     const current = rule('.ib-breadcrumbs__item [aria-current="page"]');
-    expect(current).toContain("var(--ib-text)");
+    expect(current).toContain("var(--lq-text)");
     expect(current).toContain("700");
   });
 

@@ -6,6 +6,7 @@ import { useCsvJob, type CsvJobStatusAction } from "./csv-job-poller";
 import { ImportResult } from "./import-result";
 import { SAMPLE_CSV_FILENAME, sampleCsvHref } from "./sample-csv";
 import { FIELD_NAMES, LABELS } from "./validation";
+import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 
 interface ImportFormProps {
   action: (state: ImportState, formData: FormData) => Promise<ImportState>;
@@ -60,9 +61,9 @@ export function ImportForm({ action, status }: Readonly<ImportFormProps>) {
           </div>
         ))}
         <p>
-          <button type="submit" name="step" value="import">
+          <GlassButton type="submit" name="step" value="import">
             Import customers
-          </button>
+          </GlassButton>
         </p>
       </form>
     );
@@ -84,7 +85,7 @@ export function ImportForm({ action, status }: Readonly<ImportFormProps>) {
       </p>
       {state?.error ? <p role="alert">{state.error}</p> : null}
       <p>
-        <button type="submit">Upload</button>
+        <GlassButton type="submit">Upload</GlassButton>
       </p>
     </form>
   );

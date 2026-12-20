@@ -4,6 +4,7 @@ import { SYNC_FIELDS } from "./sync-mapping";
 import type { ProviderView, SyncProblem } from "./sync-service";
 import type { RunDoc } from "./sync-store";
 import { LABELS } from "./validation";
+import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 
 type FormAction = (formData: FormData) => void | Promise<void>;
 
@@ -122,7 +123,7 @@ function Disconnected({ view, action, hidden }: Readonly<{ view: ProviderView; a
   return (
     <form action={action}>
       {hidden}
-      <button type="submit">Connect {view.label}</button>
+      <GlassButton type="submit">Connect {view.label}</GlassButton>
     </form>
   );
 }
@@ -140,12 +141,12 @@ function Provider({ view, actions }: Readonly<{ view: ProviderView; actions: Syn
           </p>
           <form action={actions.sync}>
             {hidden}
-            <button type="submit">Sync now</button>
+            <GlassButton type="submit">Sync now</GlassButton>
           </form>
           {view.run && view.run.status !== "succeeded" ? (
             <form action={actions.sync}>
               {hidden}
-              <button type="submit">Retry sync</button>
+              <GlassButton type="submit">Retry sync</GlassButton>
             </form>
           ) : null}
           {view.run ? <Run run={view.run} /> : <p>No sync yet.</p>}
@@ -167,11 +168,11 @@ function Provider({ view, actions }: Readonly<{ view: ProviderView; actions: Syn
                 </div>
               ))}
             </fieldset>
-            <button type="submit">Save mapping</button>
+            <GlassButton type="submit">Save mapping</GlassButton>
           </form>
           <form action={actions.disconnect}>
             {hidden}
-            <button type="submit">Disconnect {label}</button>
+            <GlassButton type="submit">Disconnect {label}</GlassButton>
           </form>
         </>
       ) : (

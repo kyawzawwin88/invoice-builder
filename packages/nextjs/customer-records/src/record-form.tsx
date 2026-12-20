@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import type { RecordFormState } from "./actions";
 import type { RecordKind, RecordValues } from "./definition";
+import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 
 export interface ReferenceOption {
   id: string;
@@ -63,9 +64,9 @@ export function RecordForm({ kind, action, initial, recordId, idPrefix, submitLa
       </div>
       {state.error ? <p role="alert">{state.error}</p> : null}
       {state.saved ? <output>Saved</output> : null}
-      <button type="submit" disabled={pending}>
+      <GlassButton type="submit" disabled={pending}>
         {submitLabel}
-      </button>
+      </GlassButton>
     </form>
   );
 }

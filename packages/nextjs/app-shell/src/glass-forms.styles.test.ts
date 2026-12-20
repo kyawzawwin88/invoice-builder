@@ -7,14 +7,21 @@ describe("liquid glass form styles (issue #120)", () => {
     expect(form).toContain("border-radius: var(--ib-radius-panel)");
   });
 
-  it("styles the field control with glass tokens, a 44 px height and an accent focus ring", () => {
+  it("styles the field control with glass tokens and a 44 px height", () => {
     const control = rule(".ib-main :is(form, .ib-form-fields) .ib-glass-field__control");
     expect(control).toContain("min-height: 44px");
     expect(control).toContain("color: var(--lq-text)");
     expect(control).toContain("background: transparent");
-    expect(rule(".ib-main :is(form, .ib-form-fields) .ib-glass-field__control:focus-visible")).toContain(
-      "3px solid var(--lq-accent)",
-    );
+  });
+
+  it("shows focus as an accent rim on the glass field, never as an outline (issue #148)", () => {
+    const control = rule(".ib-main :is(form, .ib-form-fields) .ib-glass-field__control:focus-visible");
+    expect(control).toContain("outline: none");
+    const rim = rule(".ib-main :is(form, .ib-form-fields) .ib-glass-field:focus-within");
+    expect(rim).toContain("border-color: var(--lq-accent)");
+    expect(rim).toContain("box-shadow: 0 0 0 2px var(--lq-accent)");
+    expect(css).not.toMatch(/:is\(input, select, textarea\):focus-visible[^{]*\{[^}]*outline: [23]px/);
+    expect(css).not.toMatch(/glass-field__control:focus-visible \{[^}]*outline: [23]px/);
   });
 
   it("marks an invalid field with the danger token and keeps the textarea resizable", () => {

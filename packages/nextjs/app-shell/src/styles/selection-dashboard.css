@@ -26,8 +26,6 @@
   border: 1px solid var(--ib-border);
   border-radius: var(--ib-radius-panel);
   background: var(--ib-surface);
-  -webkit-backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
-  backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
   color: var(--ib-text);
   font: inherit;
   text-align: left;
@@ -82,8 +80,6 @@
   padding: 24px;
   color: var(--ib-text);
   background: var(--ib-surface);
-  -webkit-backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
-  backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4);
   border: 1px solid var(--ib-control-border);
   border-radius: var(--ib-radius-panel);
 }

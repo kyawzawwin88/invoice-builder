@@ -417,6 +417,9 @@ importers:
 
   packages/nextjs/client-portal:
     dependencies:
+      '@invoice-builder/nextjs-app-shell':
+        specifier: workspace:*
+        version: link:../app-shell
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../auth
@@ -482,6 +485,9 @@ importers:
 
   packages/nextjs/customer-records:
     dependencies:
+      '@invoice-builder/nextjs-app-shell':
+        specifier: workspace:*
+        version: link:../app-shell
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../auth
@@ -542,6 +548,9 @@ importers:
 
   packages/nextjs/payments:
     dependencies:
+      '@invoice-builder/nextjs-app-shell':
+        specifier: workspace:*
+        version: link:../app-shell
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../auth
@@ -570,6 +579,9 @@ importers:
 
   packages/nextjs/statement:
     dependencies:
+      '@invoice-builder/nextjs-app-shell':
+        specifier: workspace:*
+        version: link:../app-shell
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../auth

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ListTable, SortableHeader } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, ListTable, SortableHeader } from "@invoice-builder/nextjs-app-shell";
 import {
   formatAmount,
   formatDate,
@@ -56,7 +56,7 @@ function SearchForm({ query }: Readonly<{ query: ListQuery }>) {
       <input type="hidden" name="sort" value={query.sort} />
       <input type="hidden" name="dir" value={query.dir} />
       {query.archived ? <input type="hidden" name="archived" value="1" /> : null}
-      <button type="submit">Search</button>
+      <GlassButton type="submit">Search</GlassButton>
     </form>
   );
 }

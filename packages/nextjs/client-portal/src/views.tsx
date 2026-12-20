@@ -4,6 +4,7 @@ import { STATUS_BADGES, formatDay, formatMoney, OPEN_STATUSES } from "@invoice-b
 import { useActionState } from "react";
 import type { PayFormState, SendLinkState } from "./actions";
 import type { LinkView, PortalOverview } from "./service";
+import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 
 type SendAction = () => Promise<SendLinkState>;
 type RevokeAction = (linkId: string) => Promise<void>;
@@ -26,9 +27,9 @@ export function PortalLinksPanel({ links, sendAction, revokeAction }: Readonly<P
       <h2 id="customer-portal">Client portal</h2>
       <p>Email the customer a secure link to view their invoices and statement and pay open invoices. A link works for 7 days.</p>
       <form action={formAction}>
-        <button type="submit" disabled={pending}>
+        <GlassButton type="submit" disabled={pending}>
           {pending ? "Sending…" : "Send portal link"}
-        </button>
+        </GlassButton>
       </form>
       {state && "sent" in state ? <output>Link emailed to {state.sent}.</output> : null}
       {state && "error" in state ? <p role="alert">{state.error}</p> : null}
@@ -60,7 +61,7 @@ export function PortalLinksPanel({ links, sendAction, revokeAction }: Readonly<P
                 <td data-label="Actions">
                   {link.state === "active" ? (
                     <form action={revokeAction.bind(null, link.id)}>
-                      <button type="submit">Revoke</button>
+                      <GlassButton type="submit">Revoke</GlassButton>
                     </form>
                   ) : null}
                 </td>
@@ -82,9 +83,9 @@ function PayForm({ invoiceId, payAction }: Readonly<{ invoiceId: string; payActi
     <form action={formAction}>
       <label htmlFor={`pay-${invoiceId}`}>Payment method token from the payment provider</label>
       <input id={`pay-${invoiceId}`} name="setupToken" autoComplete="off" required aria-describedby={`pay-${invoiceId}-error`} />
-      <button type="submit" disabled={pending}>
+      <GlassButton type="submit" disabled={pending}>
         {pending ? "Paying…" : "Pay invoice"}
-      </button>
+      </GlassButton>
       <p id={`pay-${invoiceId}-error`} role="alert">
         {state?.error}
       </p>
@@ -105,7 +106,7 @@ export function PortalPage({ overview, payAction, signOutAction }: Readonly<Port
     <main className="ib-portal">
       <h1>{customerName}</h1>
       <form action={signOutAction}>
-        <button type="submit">Sign out</button>
+        <GlassButton type="submit">Sign out</GlassButton>
       </form>
       <section aria-labelledby="portal-statement">
         <h2 id="portal-statement">Statement</h2>
