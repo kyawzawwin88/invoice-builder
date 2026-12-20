@@ -22,13 +22,47 @@ import { createWorkspaceServices } from "./services";
 /** `sent` lists who the email went to; `error` says why nothing was sent. */
 export type SendInvoiceEmailState = { sent: Recipients } | { error: string } | undefined;
 
+type WorkspaceServices = ReturnType<typeof createWorkspaceServices>;
+
+/**
+ * Starts a background export of the customers a list URL query shows: the user's own customers,
+ * with the list's search, filters and sort. Customers and invoices are separate domains, so the
+ * last invoice dates come from the invoice service.
+ */
+function createCustomerExport(auth: ReturnType<typeof createAuth>, services: WorkspaceServices) {
+  return async function startCustomerExport(search: string): Promise<StartResult> {
+    const user = await auth.requireSession();
+    const query = parseListQuery(Object.fromEntries(new URLSearchParams(search)));
+    const [customers, lastInvoices] = await Promise.all([
+      services.getCustomerService().then((service) => service.listSummaries(user.userId)),
+      services.getInvoiceService().then((service) => service.lastInvoiceDates(user.userId)),
+    ]);
+    const list = buildCustomerList(customers, lastInvoices, query);
+    return (await services.getCsvJobService()).startExport(user.userId, exportCustomers(list));
+  };
+}
+
+/** The plain-text body of the invoice email. */
+function invoiceEmailText(customerName: string, invoice: { currency: string; paymentTerms: string | number; billingAddress: string }) {
+  return [
+    `Hello,`,
+    ``,
+    `Here is your invoice for ${customerName}.`,
+    `Currency: ${invoice.currency}`,
+    `Payment terms: ${invoice.paymentTerms} days`,
+    ``,
+    invoice.billingAddress,
+  ].join("\n");
+}
+
 /**
  * Every customer and invoice action of one app. Plain functions, not server actions: the app
  * re-exports them from its own `"use server"` module.
  */
 export function createWorkspaceActions(appId: string) {
   const auth = createAuth();
-  const { getCsvJobService, getCustomerService, getInvoiceService, getNotifier, getPortalService, getStatementService, getSyncService } = createWorkspaceServices(appId);
+  const services = createWorkspaceServices(appId);
+  const { getCsvJobService, getCustomerService, getInvoiceService, getNotifier, getPortalService, getStatementService, getSyncService } = services;
 
   /**
    * Customers and invoices are separate domains; this action ties them together.
@@ -85,15 +119,7 @@ export function createWorkspaceActions(appId: string) {
       ).send({
         ...resolved.recipients,
         subject: `Invoice for ${customer.name}`,
-        text: [
-          `Hello,`,
-          ``,
-          `Here is your invoice for ${customer.name}.`,
-          `Currency: ${invoice.currency}`,
-          `Payment terms: ${invoice.paymentTerms} days`,
-          ``,
-          invoice.billingAddress,
-        ].join("\n"),
+        text: invoiceEmailText(customer.name, invoice),
       });
     } catch (error) {
       return { error: error instanceof Error ? error.message : "The email could not be sent" };
@@ -101,24 +127,9 @@ export function createWorkspaceActions(appId: string) {
     return { sent: resolved.recipients };
   }
 
-  /**
-   * Starts a background export of the customers a list URL query shows: the user's own customers,
-   * with the list's search, filters and sort. Customers and invoices are separate domains, so the
-   * last invoice dates come from the invoice service.
-   */
-  async function startCustomerExport(search: string): Promise<StartResult> {
-    const user = await auth.requireSession();
-    const query = parseListQuery(Object.fromEntries(new URLSearchParams(search)));
-    const [customers, lastInvoices] = await Promise.all([
-      getCustomerService().then((service) => service.listSummaries(user.userId)),
-      getInvoiceService().then((service) => service.lastInvoiceDates(user.userId)),
-    ]);
-    return (await getCsvJobService()).startExport(user.userId, exportCustomers(buildCustomerList(customers, lastInvoices, query)));
-  }
-
   return {
     ...createCustomerActions(getCustomerService, getCsvJobService),
-    startCustomerExport,
+    startCustomerExport: createCustomerExport(auth, services),
     ...createSyncActions(getSyncService, headers, auth),
     ...createStatementActions(getStatementService, auth),
     ...createInvoiceActions(getInvoiceService),

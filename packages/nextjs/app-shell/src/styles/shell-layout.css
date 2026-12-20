@@ -192,19 +192,6 @@ a:focus-visible {
   text-decoration: none;
 }
 
-button.ib-action-toolbar__link {
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-button.ib-action-toolbar__link:disabled {
-  cursor: progress;
-  opacity: 0.6;
-}
-
 .ib-action-toolbar__link:hover {
   color: var(--ib-primary-hover);
   background: var(--ib-accent);

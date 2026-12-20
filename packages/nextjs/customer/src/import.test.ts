@@ -1,35 +1,34 @@
 import {
-  MAX_IMPORT_CHARS,
-  MAX_IMPORT_ROWS,
-  readImportFile,
+  MAX_IMPORT_BYTES,
+  readImportHeaders,
   readMapping,
   reportCsv,
   suggestMapping,
 } from "./import";
 import { LABELS } from "./validation";
 
-describe("readImportFile", () => {
-  it("returns the trimmed headers and the data rows", () => {
-    expect(readImportFile(" Name ,Billing email\nAcme,a@acme.test\n")).toEqual({
+describe("readImportHeaders", () => {
+  it("returns the trimmed headers of the first row", () => {
+    expect(readImportHeaders(" Name ,Billing email\nAcme,a@acme.test\n")).toEqual({
       ok: true,
       headers: ["Name", "Billing email"],
-      rows: [["Acme", "a@acme.test"]],
     });
   });
 
   it.each([
-    ["x".repeat(MAX_IMPORT_CHARS + 1), "larger than 500 KB"],
-    ['a\n"b', "never closed"],
-    ["name", "header row and at least one customer row"],
-    ["name\n" + "x\n".repeat(MAX_IMPORT_ROWS + 1), "more than 1000 customer rows"],
+    ["x".repeat(MAX_IMPORT_BYTES + 1), "larger than 500 KB"],
+    ["é".repeat(MAX_IMPORT_BYTES / 2 + 1), "larger than 500 KB"],
+    ['"b', "never closed"],
+    ["", "header row and at least one customer row"],
   ])("refuses a file with a clear error: %#", (text, error) => {
-    const result = readImportFile(text);
+    const result = readImportHeaders(text);
     expect(result.ok).toBe(false);
     expect(result.ok ? "" : result.error).toContain(error);
   });
 
-  it("accepts exactly the row limit", () => {
-    expect(readImportFile("name\n" + "x\n".repeat(MAX_IMPORT_ROWS)).ok).toBe(true);
+  it("leaves the rows after the header, and any quote problem in them, to the worker", () => {
+    expect(readImportHeaders('name\n"never closed').ok).toBe(true);
+    expect(readImportHeaders("name").ok).toBe(true);
   });
 });
 

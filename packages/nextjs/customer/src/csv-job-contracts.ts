@@ -16,7 +16,8 @@ export const CALLBACK_PATH = "/api/webhooks/customer-csv";
 /** QStash accepts messages up to 1 MB, in either direction. */
 export const MAX_MESSAGE_BYTES = 1_000_000;
 
-const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+/** Padded standard base64: whole four-character groups, the last one possibly ending in `=` or `==`. */
+const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 const id = z.string().min(1).max(100);
 const reason = z.string().min(1).max(300);
 /** Not capped per cell: the service reports an over-long value as a row error, and the message size bounds the rest. */

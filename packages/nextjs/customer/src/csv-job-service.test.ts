@@ -3,7 +3,7 @@ import { STALE_AFTER_MS, createCsvJobService } from "./csv-job-service";
 
 const NOW = new Date("2026-03-01T10:00:00Z");
 
-function setup(clock = NOW) {
+function setup(clock = NOW, callbackUrl = "https://app.test/api/webhooks/customer-csv") {
   const store = {
     create: vi.fn().mockResolvedValue("job1"),
     find: vi.fn(),
@@ -19,7 +19,7 @@ function setup(clock = NOW) {
     customers,
     publish,
     workerUrl: () => "https://worker.test/customers/csv",
-    callbackUrl: () => "https://app.test/api/webhooks/customer-csv",
+    callbackUrl: () => callbackUrl,
     now: () => clock,
   });
   return { store, customers, publish, service };
@@ -48,6 +48,14 @@ describe("startImport", () => {
     expect(result).toEqual({ ok: false, error: "The file is too large to import. Split it into smaller files." });
     expect(publish).not.toHaveBeenCalled();
     expect(store.fail).toHaveBeenCalledWith("job1", "u1", expect.stringContaining("too large"), NOW);
+  });
+
+  it("fails the job with a fixed message and queues nothing when the callback URL is not a URL", async () => {
+    const { store, publish, service } = setup(NOW, "not a url");
+    const result = await service.startImport("u1", "Name\nAcme\n", ["name"]);
+    expect(result).toEqual({ ok: false, error: "The job could not be started. Try again." });
+    expect(publish).not.toHaveBeenCalled();
+    expect(store.fail).toHaveBeenCalledWith("job1", "u1", "The job could not be started. Try again.", NOW);
   });
 
   it("fails the job without leaking the cause when QStash refuses", async () => {
