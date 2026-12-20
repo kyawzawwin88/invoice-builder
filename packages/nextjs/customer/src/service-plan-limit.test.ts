@@ -231,7 +231,6 @@ describe("customers stay accessible over the limit", () => {
     await add("B");
     await add("C");
     await store.setPlan(ownerId, "tiny");
-
     expect(await service.listSummaries(ownerId)).toHaveLength(3);
     expect(await service.list(ownerId)).toHaveLength(3);
     expect(await service.get(ownerId, id)).toMatchObject({ name: "A" });
