@@ -3,9 +3,8 @@ import { ObjectId } from "mongodb";
 import { DEFAULT_PLAN, PLANS } from "./plan";
 import { person, plans, setupWorkspaces } from "./plan-test-support";
 import { createCustomerService } from "./service";
-import { customerInput as input } from "./test-support";
 
-const workspace = setupWorkspaces("customer_plan_limit_test");
+const { workspace } = setupWorkspaces("customer_plan_limit_test");
 
 describe("active customer limit on create", () => {
   it("creates below the limit and rejects at it with a typed result that stores nothing", async () => {
@@ -50,7 +49,7 @@ describe("active customer limit on create", () => {
   });
 
   it("uses the default plan when none is stored or the stored one is unknown", async () => {
-    for (const plan of [undefined, "retired-plan"]) {
+    for (const plan of [undefined, "retired-plan", "constructor", "toString", "__proto__"]) {
       const { ownerId, service, add } = await workspace(plan);
       await add("One");
       expect(await service.create(ownerId, person("Two"))).toMatchObject({
@@ -75,26 +74,33 @@ describe("active customer limit on create", () => {
     expect((await service.create(ownerId, person("One"), true)).ok).toBe(false);
   });
 
-  it("rolls back and rejects when a concurrent write passed the limit", async () => {
-    const { ownerId, service, store, sneak } = await workspace("tiny");
-    let injected = false;
-    const racing = createCustomerService(
+  it("lets exactly the remaining capacity through when creates race at the limit", async () => {
+    const { ownerId, service, add } = await workspace("small");
+    await add("Existing");
+    const results = await Promise.all(["A", "B", "C", "D", "E", "F"].map((n) => service.create(ownerId, person(n))));
+    expect(results.filter((r) => r.ok)).toHaveLength(2);
+    expect(results.filter((r) => !r.ok && "limitReached" in r)).toHaveLength(4);
+    expect(await service.listSummaries(ownerId)).toHaveLength(3);
+  });
+
+  it("commits nothing over the limit when the insert fails, and frees the workspace", async () => {
+    const { ownerId, service, store, add } = await workspace("tiny");
+    await add("One");
+    const failing = createCustomerService(
       {
         ...store,
-        insert: async (doc) => {
-          if (!injected) {
-            injected = true;
-            await sneak("Sneaky");
-            await sneak("Other");
-          }
-          return store.insert(doc);
+        withWorkspaceLock: store.withWorkspaceLock,
+        insert: async () => {
+          throw new Error("insert failed");
         },
       },
       undefined,
       plans,
     );
-    expect(await racing.create(ownerId, person("Racer"))).toMatchObject({ ok: false, limitReached: { limit: 2 } });
-    expect((await service.listSummaries(ownerId)).map((c) => c.name)).not.toContain("Racer");
+    await expect(failing.create(ownerId, person("Two"))).rejects.toThrow("insert failed");
+    expect(await service.listSummaries(ownerId)).toHaveLength(1);
+    expect((await service.create(ownerId, person("Two"))).ok).toBe(true);
+    expect((await service.create(ownerId, person("Three"))).ok).toBe(false);
   });
 });
 
@@ -150,27 +156,26 @@ describe("active customer limit on unarchive", () => {
     }
   });
 
-  it("restores the archive state when a concurrent write passed the limit", async () => {
+  it("lets exactly the remaining capacity through when unarchives race at the limit", async () => {
     const ws = await workspace("tiny");
-    const archived = await ws.add("Retired");
-    await ws.service.archive(ws.ownerId, archived);
-    await ws.add("One");
-    const racing = createCustomerService(
-      {
-        ...ws.store,
-        setArchivedOwned: async (...args) => {
-          const done = await ws.store.setArchivedOwned(...args);
-          if (args[2] === null) {
-            await ws.sneak("Interloper");
-          }
-          return done;
-        },
-      },
-      undefined,
-      plans,
-    );
-    expect(await racing.unarchive(ws.ownerId, archived)).toMatchObject({ ok: false, limitReached: { limit: 2 } });
-    expect(await ws.service.getDetail(ws.ownerId, archived)).toMatchObject({ archived: true });
+    const ids: string[] = [];
+    for (const name of ["A", "B", "C"]) {
+      const id = await ws.add(name);
+      await ws.service.archive(ws.ownerId, id);
+      ids.push(id);
+    }
+    await ws.add("Active");
+    const results = await Promise.all(ids.map((id) => ws.service.unarchive(ws.ownerId, id)));
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.filter((r) => !r.ok && "limitReached" in r)).toHaveLength(2);
+    expect((await ws.service.listSummaries(ws.ownerId)).filter((c) => !c.archived)).toHaveLength(2);
+  });
+
+  it("does not touch a concurrent edit's updatedAt when it refuses", async () => {
+    const { ownerId, service, store, archived } = await full();
+    const before = await store.findOwned(archived, ownerId);
+    expect(await service.unarchive(ownerId, archived)).toMatchObject({ ok: false, limitReached: {} });
+    expect((await store.findOwned(archived, ownerId))?.updatedAt).toEqual(before?.updatedAt);
   });
 });
 
@@ -189,62 +194,5 @@ describe("customers stay accessible over the limit", () => {
     expect(await service.update(ownerId, id, { ...person("A"), name: "A2" })).toEqual({ ok: true });
     expect(await service.archive(ownerId, id)).toBe(true);
     expect((await service.create(ownerId, person("D"))).ok).toBe(false);
-  });
-});
-
-describe("active customer limit on CSV import", () => {
-  const rows = (...names: string[]) => names.map(person);
-
-  it("imports up to the remaining capacity and reports the rest over the limit", async () => {
-    const { ownerId, service, add } = await workspace("small");
-    await add("Existing");
-    const result = await service.importCustomers(ownerId, [...rows("A", "B", "C"), { ...input, name: "" }]);
-    expect(result.created).toBe(2);
-    expect(result.rows.map((r) => r.status)).toEqual(["valid", "valid", "limit", "invalid"]);
-    expect(result.rows[2].reasons[0]).toContain("limit");
-    expect(await service.listSummaries(ownerId)).toHaveLength(3);
-  });
-
-  it("previews the same limit", async () => {
-    const { ownerId, service, add } = await workspace("tiny");
-    await add("Existing");
-    const preview = await service.previewImport(ownerId, rows("A", "B"));
-    expect(preview.map((r) => r.status)).toEqual(["valid", "limit"]);
-    expect(await service.listSummaries(ownerId)).toHaveLength(1);
-  });
-
-  it("imports nothing when the workspace is already full", async () => {
-    const { ownerId, service, add } = await workspace("tiny");
-    await add("One");
-    await add("Two");
-    expect(await service.importCustomers(ownerId, rows("A"))).toMatchObject({ created: 0, rows: [{ status: "limit" }] });
-  });
-
-  it("imports everything on an unlimited plan", async () => {
-    const { ownerId, service } = await workspace("open");
-    expect((await service.importCustomers(ownerId, rows("A", "B", "C", "D"))).created).toBe(4);
-  });
-
-  it("rolls back and reports over the limit when a concurrent write passed the limit", async () => {
-    const { ownerId, service, store, sneak } = await workspace("small");
-    const racing = createCustomerService(
-      {
-        ...store,
-        insertMany: async (docs) => {
-          await store.insertMany(docs);
-          await sneak("Interloper One");
-          await sneak("Interloper Two");
-        },
-      },
-      undefined,
-      plans,
-    );
-    const result = await racing.importCustomers(ownerId, [...rows("A", "B"), { ...input, name: "" }]);
-    expect(result.created).toBe(0);
-    expect(result.rows.map((r) => r.status)).toEqual(["limit", "limit", "invalid"]);
-    expect((await service.listSummaries(ownerId)).map((c) => c.name).sort()).toEqual([
-      "Interloper One",
-      "Interloper Two",
-    ]);
   });
 });

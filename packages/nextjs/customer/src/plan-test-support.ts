@@ -14,7 +14,7 @@ export const plans: Plans = {
 
 export const person = (name: string) => ({ ...input, name, billingEmail: `${name.toLowerCase()}@x.test` });
 
-/** Starts MongoDB for the test file and returns a factory of workspaces on a given plan. */
+/** Starts MongoDB for the test file and returns a factory of workspaces on a given plan, and the database. */
 export function setupWorkspaces(dbName: string) {
   let server: MongoMemoryServer;
   let client: MongoClient;
@@ -32,7 +32,7 @@ export function setupWorkspaces(dbName: string) {
     await server.stop();
   });
 
-  return async function workspace(plan?: string, config: Plans = plans) {
+  async function workspace(plan?: string, config: Plans = plans) {
     const ownerId = `owner-${++n}`;
     const store = createCustomerStore(db);
     if (plan) {
@@ -44,15 +44,8 @@ export function setupWorkspaces(dbName: string) {
       expect(result).toMatchObject({ ok: true });
       return (result as { id: string }).id;
     };
-    /** A write that skips the service's limit check, as a concurrent request would. */
-    const sneak = (name: string) =>
-      db.collection("customers").insertOne({
-        ...person(name),
-        billingAddress: { line1: "1 Main St", line2: "", city: "", region: "", postalCode: "", country: "SG" },
-        ownerId,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-    return { ownerId, service, store, add, sneak };
-  };
+    return { ownerId, service, store, add };
+  }
+
+  return { workspace, db: () => db };
 }
