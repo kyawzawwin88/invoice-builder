@@ -28,6 +28,8 @@ export interface InvoiceService {
   lastInvoiceDates(ownerId: string): Promise<Map<string, Date>>;
   /** The owner's invoices for one customer, newest first. */
   listForCustomer(ownerId: string, customerId: string): Promise<InvoiceRow[]>;
+  /** How many invoices the owner has, whatever their status. */
+  count(ownerId: string): Promise<number>;
   hasInvoicesForCustomer(ownerId: string, customerId: string): Promise<boolean>;
   /** Payment behaviour of one customer, from the owner's own issued invoices only. */
   paymentInsights(ownerId: string, customerId: string): Promise<PaymentInsights>;
@@ -96,6 +98,8 @@ export function createInvoiceService(
         amount: 0,
       }));
     },
+
+    count: (ownerId) => store.countOwned(ownerId),
 
     hasInvoicesForCustomer: (ownerId, customerId) => store.existsForCustomer(ownerId, customerId),
 

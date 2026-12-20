@@ -113,6 +113,16 @@ describe("invoice service", () => {
     const stored = await db.collection("invoices").findOne({ ownerId: "user-4" });
     expect(stored?.createdAt.getTime()).toBeGreaterThanOrEqual(before);
   });
+  it("counts the owner's invoices of every status and no one else's", async () => {
+    const service = createInvoiceService(createInvoiceStore(db), owns);
+    const first = await service.create("user-count", input);
+    await service.create("user-count", input);
+    await service.create("user-count-other", input);
+    await service.setStatus("user-count", first.ok ? first.id : "", "paid");
+    expect(await service.count("user-count")).toBe(2);
+    expect(await service.count("nobody")).toBe(0);
+  });
+
   it("reports the newest invoice date per customer for the owner only", async () => {
     let clock = new Date("2026-01-01T00:00:00Z");
     const service = createInvoiceService(createInvoiceStore(db), owns, () => clock);

@@ -1,4 +1,4 @@
-import { AppShell } from "@invoice-builder/nextjs-app-shell";
+import { AppShell, MetricCard } from "@invoice-builder/nextjs-app-shell";
 import { currentPortalSession } from "@invoice-builder/nextjs-client-portal";
 import { PortalLinkInvalid, PortalPage as PortalView } from "@invoice-builder/nextjs-client-portal/views";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
@@ -22,17 +22,21 @@ export function createWorkspacePages(options: WorkspacePagesOptions) {
 
   async function DashboardPage() {
     const user = await auth.requireSelectedApp();
+    const [customerCount, invoiceCount] = await Promise.all([
+      getCustomerService().then((service) => service.countActive(user.userId)),
+      getInvoiceService().then((service) => service.count(user.userId)),
+    ]);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav()}>
         <h1>{app.name} dashboard</h1>
         <p>Signed in as {user.email}</p>
-        <p>
-          <Link href="/customers">Customers</Link>
-        </p>
-        <p>
+        <div className="ib-metric-cards">
+          <MetricCard href="/customers" label="Customers" value={customerCount} />
+          {/* No invoice list route exists yet, so the Invoices card opens the new-invoice form. */}
+          <MetricCard href="/invoices/new" label="Invoices" value={invoiceCount} />
+        </div>
+        <p className="ib-quick-actions">
           <Link href="/customers/new">New customer</Link>
-        </p>
-        <p>
           <Link href="/invoices/new">New invoice</Link>
         </p>
       </AppShell>

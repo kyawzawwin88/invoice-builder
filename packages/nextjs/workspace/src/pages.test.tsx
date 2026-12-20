@@ -5,6 +5,29 @@ import { createTestPages, mocks } from "./test-support";
 const pages = createTestPages("freelancers");
 
 describe("workspace dashboard", () => {
+  beforeEach(() => {
+    mocks.countCustomers.mockResolvedValue(3);
+    mocks.countInvoices.mockResolvedValue(7);
+  });
+
+  it("shows the user's customer and invoice totals as cards that link to their areas", async () => {
+    render((await pages.DashboardPage()) as ReactNode);
+    expect(screen.getByRole("link", { name: "Customers 3" }).getAttribute("href")).toBe("/customers");
+    expect(screen.getByRole("link", { name: "Invoices 7" }).getAttribute("href")).toBe("/invoices/new");
+    expect(mocks.countCustomers).toHaveBeenCalledWith("u1");
+    expect(mocks.countInvoices).toHaveBeenCalledWith("u1");
+  });
+
+  it("renders zero totals as 0 and keeps the quick actions reachable", async () => {
+    mocks.countCustomers.mockResolvedValue(0);
+    mocks.countInvoices.mockResolvedValue(0);
+    render((await pages.DashboardPage()) as ReactNode);
+    expect(screen.getByRole("link", { name: "Customers 0" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Invoices 0" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "New customer" }).getAttribute("href")).toBe("/customers/new");
+    expect(screen.getByRole("link", { name: "New invoice" }).getAttribute("href")).toBe("/invoices/new");
+  });
+
   it("greets the signed-in user and links to the workspace", async () => {
     render((await pages.DashboardPage()) as ReactNode);
     expect(screen.getByRole("heading").textContent).toContain("dashboard");

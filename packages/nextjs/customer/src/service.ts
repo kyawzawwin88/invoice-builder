@@ -139,6 +139,8 @@ export function createCustomerService(
         }));
     },
 
+    countActive: (ownerId) => store.countActive(ownerId),
+
     async listSummaries(ownerId) {
       const docs = await store.listOwned(ownerId);
       return docs.map((doc) => ({
