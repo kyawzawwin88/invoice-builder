@@ -33,6 +33,40 @@ interface CustomerDetailProps {
 const LANGUAGE_NAMES: Record<string, string> = LANGUAGE_LABELS;
 const REMINDER_NAMES: Record<string, string> = REMINDER_LABELS;
 
+/** The invoice defaults saved on a customer. */
+function InvoiceDefaultRows({ customer }: Readonly<{ customer: FieldValues }>) {
+  return (
+    <>
+      <div>
+        <dt>Default currency</dt>
+        <dd>{customer.defaultCurrency}</dd>
+      </div>
+      <div>
+        <dt>Default payment terms</dt>
+        <dd>{customer.defaultPaymentTerms} days</dd>
+      </div>
+      {customer.defaultTaxRate ? (
+        <div>
+          <dt>Default tax rate</dt>
+          <dd>{customer.defaultTaxRate}%</dd>
+        </div>
+      ) : null}
+      {customer.defaultLanguage ? (
+        <div>
+          <dt>Default language</dt>
+          <dd>{LANGUAGE_NAMES[customer.defaultLanguage]}</dd>
+        </div>
+      ) : null}
+      {customer.defaultReminderSchedule ? (
+        <div>
+          <dt>Default reminder schedule</dt>
+          <dd>{REMINDER_NAMES[customer.defaultReminderSchedule]}</dd>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 /** The saved fields of a customer. */
 function DetailsList({
   customer,
@@ -72,54 +106,18 @@ function DetailsList({
           </dd>
         </div>
       ) : null}
-      <div>
-        <dt>Default currency</dt>
-        <dd>{customer.defaultCurrency}</dd>
-      </div>
-      <div>
-        <dt>Default payment terms</dt>
-        <dd>{customer.defaultPaymentTerms} days</dd>
-      </div>
-      {customer.defaultTaxRate ? (
-        <div>
-          <dt>Default tax rate</dt>
-          <dd>{customer.defaultTaxRate}%</dd>
-        </div>
-      ) : null}
-      {customer.defaultLanguage ? (
-        <div>
-          <dt>Default language</dt>
-          <dd>{LANGUAGE_NAMES[customer.defaultLanguage]}</dd>
-        </div>
-      ) : null}
-      {customer.defaultReminderSchedule ? (
-        <div>
-          <dt>Default reminder schedule</dt>
-          <dd>{REMINDER_NAMES[customer.defaultReminderSchedule]}</dd>
-        </div>
-      ) : null}
+      <InvoiceDefaultRows customer={customer} />
     </dl>
   );
 }
 
-/** Presentational customer detail: the saved fields and a link to edit them. */
-export function CustomerDetail({
-  id,
-  customer,
-  taxIdCheck,
-  archived,
+/** Refusal notices shown after an unarchive or delete was declined. */
+function Notices({
   limitReached,
   deleteRefused,
-  archiveAction,
-  unarchiveAction,
-  deleteAction,
-  tabs = [],
-  defaultTab,
-}: Readonly<CustomerDetailProps>) {
+}: Readonly<Pick<CustomerDetailProps, "limitReached" | "deleteRefused">>) {
   return (
     <>
-      <h1>{customer.name}</h1>
-      <p>Status: {archived ? "Archived" : "Active"}</p>
       {limitReached ? (
         <p role="alert">
           You have reached the active customer limit for your plan. Upgrade your
@@ -132,6 +130,25 @@ export function CustomerDetail({
           instead.
         </p>
       ) : null}
+    </>
+  );
+}
+
+/** Edit link plus the archive, unarchive and delete controls. */
+function Actions({
+  id,
+  archived,
+  archiveAction,
+  unarchiveAction,
+  deleteAction,
+}: Readonly<
+  Pick<
+    CustomerDetailProps,
+    "id" | "archived" | "archiveAction" | "unarchiveAction" | "deleteAction"
+  >
+>) {
+  return (
+    <>
       <p>
         <a href={`/customers/${id}/edit`}>Edit</a>
       </p>
@@ -157,7 +174,38 @@ export function CustomerDetail({
           </form>
         ) : null}
       </div>
+    </>
+  );
+}
+
+/** Presentational customer detail: the saved fields and a link to edit them. */
+export function CustomerDetail({
+  id,
+  customer,
+  taxIdCheck,
+  archived,
+  limitReached,
+  deleteRefused,
+  archiveAction,
+  unarchiveAction,
+  deleteAction,
+  tabs = [],
+  defaultTab,
+}: Readonly<CustomerDetailProps>) {
+  return (
+    <>
+      <h1>{customer.name}</h1>
+      <p>Status: {archived ? "Archived" : "Active"}</p>
+      <Notices limitReached={limitReached} deleteRefused={deleteRefused} />
+      <Actions
+        id={id}
+        archived={archived}
+        archiveAction={archiveAction}
+        unarchiveAction={unarchiveAction}
+        deleteAction={deleteAction}
+      />
       <GlassTabs
+        key={defaultTab}
         label="Customer sections"
         defaultTab={defaultTab}
         items={[
