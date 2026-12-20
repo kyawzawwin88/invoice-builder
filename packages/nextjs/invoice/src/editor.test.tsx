@@ -126,6 +126,15 @@ describe("InvoiceEditor", () => {
     expect(screen.getByText("add-customer-form")).toBeTruthy();
   });
 
+  it("renders the add-customer control as a glass button", () => {
+    renderEditor();
+    const button = screen.getByRole("button", { name: "Add new customer" });
+    expect(button.tagName).toBe("BUTTON");
+    expect(button.getAttribute("type")).toBe("button");
+    expect(button.closest(".ib-glass-button")).not.toBeNull();
+    expect(button.closest("form")).toBeNull();
+  });
+
   it("selects an added customer, applies its defaults and keeps the list in step", () => {
     const added = renderEditor();
     fireEvent.click(screen.getByRole("button", { name: "Add new customer" }));

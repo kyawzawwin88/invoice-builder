@@ -216,9 +216,9 @@ export function InvoiceEditor({
         {adding ? (
           renderAddCustomer(added)
         ) : (
-          <button type="button" onClick={() => setAdding(true)}>
+          <GlassButton type="button" onClick={() => setAdding(true)}>
             Add new customer
-          </button>
+          </GlassButton>
         )}
       </section>
     </>
