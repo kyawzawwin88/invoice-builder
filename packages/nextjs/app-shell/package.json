@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./vitest-setup": "./vitest.setup.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings=0",
@@ -18,5 +19,8 @@
   "devDependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "dependencies": {
+    "@liqui-design/glass": "0.8.0"
   }
 }

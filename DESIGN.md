@@ -1,31 +1,37 @@
 # Invoice Builder Design Guide
 
-Xero’s bright blues, generous whitespace, and plain language are the visual reference. Invoice Builder expresses those qualities through deep navy text, a teal-blue action color, and quiet surfaces that keep invoice details easy to scan. Use Invoice Builder’s own wordmark, icons, and illustrations.
+Invoice Builder uses a liquid glass look built with [liqui-design](https://github.com/leefanv/liqui-design) (`@liqui-design/glass`, MIT, on Base UI). Frosted, translucent surfaces float over a dark backdrop, with plain language and quiet detail that keep invoice information easy to scan. Use Invoice Builder’s own wordmark, icons, and illustrations.
 
 ## Color
 
-| Token | Value | Use |
-| --- | --- | --- |
-| Canvas | `#F4F8FA` | App background |
-| Surface | `#FFFFFF` | Forms, tables, cards, and invoice previews |
-| Text | `#172B3A` | Headings, invoice amounts, and body text |
-| Muted text | `#506676` | Labels, metadata, and supporting copy |
-| Border | `#CBD9E2` | Dividers and card edges |
-| Control border | `#718696` | Input outlines and other essential control boundaries |
-| Primary | `#006C8E` | Primary buttons, links, and focus rings |
-| Primary hover | `#005675` | Hovered primary buttons |
-| Accent | `#BDECF4` | Selected navigation and informational backgrounds |
-| Success | `#176244` on `#E9F6EF` | Paid or reconciled |
-| Warning | `#80510C` on `#FFF4DB` | Due soon or awaiting action |
-| Critical | `#9B2637` on `#FCECEF` | Overdue, failed, or destructive actions |
+Define the glass tokens once, verbatim, in the shared app-shell stylesheet (`packages/nextjs/app-shell/src/styles.css`). Apps never redefine them.
 
-Use white labels on primary buttons and navy text on accent backgrounds. Pair status colors with visible labels such as **Paid**, **Overdue**, and **Draft**. Keep keyboard focus visible across surfaces, including on filled controls.
+```css
+:root { --lq-text: rgba(250, 250, 252, 0.95); --lq-text-dim: rgba(250, 250, 252, 0.55); --lq-tint: rgba(38, 38, 44, 0.55); --lq-tint-deep: rgba(20, 20, 24, 0.3); --lq-rim-hi: rgba(255, 255, 255, 0.34); --lq-rim-lo: rgba(255, 255, 255, 0.1); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.3); --lq-highlight: rgba(255, 255, 255, 0.16); --lq-accent: #b07d18; }
+[data-theme='dark'], .dark { --lq-text: rgba(255, 255, 255, 0.85); --lq-text-dim: rgba(255, 255, 255, 0.55); --lq-tint: rgba(16, 16, 20, 0.7); --lq-tint-deep: rgba(8, 8, 11, 0.5); --lq-rim-hi: rgba(255, 255, 255, 0.3); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.18); --lq-accent: #e5c07b; }
+```
+
+| Token | Use |
+| --- | --- |
+| `--lq-text` | Headings, invoice amounts, and body text |
+| `--lq-text-dim` | Labels, metadata, and supporting copy |
+| `--lq-tint` | Glass surface fill for forms, tables, cards, header, and navigation |
+| `--lq-tint-deep` | Recessed fills, such as neutral badges |
+| `--lq-rim-hi` | Control borders, such as input outlines, and essential control boundaries |
+| `--lq-rim-lo` | Dividers and glass edges |
+| `--lq-shadow` | Elevation of floating glass cards and overlays |
+| `--lq-highlight` | Selected navigation and hovered tiles |
+| `--lq-accent` | Primary buttons, links, and focus rings |
+
+Text is light in both themes, so glass always sits over the dark backdrop defined in the shell, which keeps text at AA contrast. Put dark text (`#14141A`) on filled accent buttons. Keep status colors self-contained: Success `#176244` on `#E9F6EF`, Warning `#80510C` on `#FFF4DB`, Critical `#9B2637` on `#FCECEF`; error text on glass uses `#FF8F86`. Pair status colors with visible labels such as **Paid**, **Overdue**, and **Draft**. Keep the accent focus ring visible across surfaces, including on filled controls.
+
+Build surfaces with the `GlassSurface` component from the app shell (a wrapper of liqui-design `LiquiGlass`, frosted tier) or the shared `backdrop-filter: blur(24px) saturate(1.4)` rule. Import `@liqui-design/glass` only from shared packages, never from an app.
 
 ## Typography and spacing
 
 Use DM Sans for headings, body text, and controls, with the system sans-serif stack as a fallback. Start with 16 px body text, 14 px labels, and 28–32 px page titles. Use tabular numerals and right-align monetary columns. Show currency codes where symbols could be ambiguous, such as `USD 1,250.00` and `SGD 1,250.00`.
 
-Use a 4 px spacing base, with 8 px between related controls, 16 px within compact sections, and 24–32 px between sections. Use 8 px corners on inputs and buttons and 12 px on cards. Keep elevation subtle and reserve stronger shadows for overlays.
+Use a 4 px spacing base, with 8 px between related controls, 16 px within compact sections, and 24–32 px between sections. Use 8 px corners on inputs and buttons and 12 px on cards. Use `--lq-shadow` for floating glass surfaces and keep inline content flat.
 
 ## App shell and invoice workspace
 

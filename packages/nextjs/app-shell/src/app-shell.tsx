@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AppSwitcher } from "./app-picker";
+import { GlassSurface } from "./glass-surface";
 import { APP_LIST, type AppId } from "./catalog";
 
 export interface AppShellProps {
@@ -13,33 +14,44 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
-export function AppShell({ appId, sideNav, selectApp, hideAppNav, children }: Readonly<AppShellProps>) {
+export function AppShell({
+  appId,
+  sideNav,
+  selectApp,
+  hideAppNav,
+  children,
+}: Readonly<AppShellProps>) {
   return (
     <div className="ib-shell">
       <a className="ib-skip-link" href="#main">
         Skip to main content
       </a>
       <header className="ib-header">
-        <span className="ib-brand">Invoice Builder</span>
-        {hideAppNav ? null : selectApp ? (
-          <AppSwitcher appId={appId} action={selectApp} />
-        ) : (
-          <nav aria-label="Invoice Builder apps">
-            <ul className="ib-nav-list">
-              {APP_LIST.map((app) => (
-                <li key={app.id}>
-                  <a
-                    className="ib-nav-link"
-                    href={app.url}
-                    aria-current={app.id === appId ? "page" : undefined}
-                  >
-                    {app.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
+        <GlassSurface
+          className="ib-header-glass"
+          contentClassName="ib-header-inner"
+        >
+          <span className="ib-brand">Invoice Builder</span>
+          {hideAppNav ? null : selectApp ? (
+            <AppSwitcher appId={appId} action={selectApp} />
+          ) : (
+            <nav aria-label="Invoice Builder apps">
+              <ul className="ib-nav-list">
+                {APP_LIST.map((app) => (
+                  <li key={app.id}>
+                    <a
+                      className="ib-nav-link"
+                      href={app.url}
+                      aria-current={app.id === appId ? "page" : undefined}
+                    >
+                      {app.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+        </GlassSurface>
       </header>
       <div className={sideNav ? "ib-body ib-body--with-nav" : "ib-body"}>
         {sideNav}

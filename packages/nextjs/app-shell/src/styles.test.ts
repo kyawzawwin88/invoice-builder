@@ -82,3 +82,31 @@ describe("app selection tiles", () => {
     expect(css).toContain(".ib-app-tile:focus-visible");
   });
 });
+
+describe("liquid glass tokens (issue #71)", () => {
+  it("defines the light tokens verbatim on :root", () => {
+    expect(css).toContain(
+      ":root { --lq-text: rgba(250, 250, 252, 0.95); --lq-text-dim: rgba(250, 250, 252, 0.55); --lq-tint: rgba(38, 38, 44, 0.55); --lq-tint-deep: rgba(20, 20, 24, 0.3); --lq-rim-hi: rgba(255, 255, 255, 0.34); --lq-rim-lo: rgba(255, 255, 255, 0.1); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.3); --lq-highlight: rgba(255, 255, 255, 0.16); --lq-accent: #b07d18; }",
+    );
+  });
+
+  it("defines the dark tokens verbatim", () => {
+    expect(css).toContain(
+      "[data-theme='dark'], .dark { --lq-text: rgba(255, 255, 255, 0.85); --lq-text-dim: rgba(255, 255, 255, 0.55); --lq-tint: rgba(16, 16, 20, 0.7); --lq-tint-deep: rgba(8, 8, 11, 0.5); --lq-rim-hi: rgba(255, 255, 255, 0.3); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.18); --lq-accent: #e5c07b; }",
+    );
+  });
+
+  it("maps primary actions, links and focus rings to the accent", () => {
+    expect(css).toContain("--ib-primary: var(--lq-accent)");
+    expect(css).toContain("outline: 3px solid var(--ib-primary)");
+  });
+
+  it("uses dark text on accent buttons for AA contrast", () => {
+    expect(css).toContain("--ib-on-primary: #14141a");
+    expect(css).not.toContain("color: #ffffff");
+  });
+
+  it("frosts surfaces with a backdrop blur", () => {
+    expect(css).toContain("backdrop-filter: blur(24px) saturate(1.4)");
+  });
+});
