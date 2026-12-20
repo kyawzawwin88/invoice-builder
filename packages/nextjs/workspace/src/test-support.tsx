@@ -142,6 +142,7 @@ vi.mock("./invoice-editor", () => ({
   ),
 }));
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/dashboard",
   notFound: () => {
     throw new Error("NOT_FOUND");
   },

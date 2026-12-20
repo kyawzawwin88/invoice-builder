@@ -32,8 +32,10 @@
 }
 
 .ib-breadcrumbs__link {
-  display: inline-block;
-  padding: 10px 4px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
   border-radius: 4px;
   color: var(--ib-primary);
   text-decoration: underline;
