@@ -12,6 +12,6 @@ GitHub issue #94 (https://github.com/kyawzawwin88/invoice-builder/issues/94): th
 
 ## Impact
 
-- Capability: `app-shell` (ADDED requirement). Affected code: `packages/nextjs/app-shell` (`app-switcher.tsx`, `app-picker.tsx`, `app-shell.tsx`, `index.ts`, `styles.css`, `package.json`, tests), `DESIGN.md`.
+- Capability: `app-shell` (ADDED requirement). The Combobox requirements originally added here are superseded by `use-glass-select-for-app-switcher` and removed from this change; only the unchanged tile grid requirement remains. Affected code: `packages/nextjs/app-shell` (`app-switcher.tsx`, `app-picker.tsx`, `app-shell.tsx`, `index.ts`, `styles.css`, `package.json`, tests), `DESIGN.md`.
 - New dependency: `@base-ui/react` in the app-shell package only (shared Next.js foundation).
 - Reuses `add-app-selection`, `add-app-navigation`, `revamp-liquid-glass-ui`. Nav background colors are not changed (issue #92).

@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const css = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
+const read = (path: string) => readFileSync(resolve(process.cwd(), "src", path), "utf8");
+// styles.css is an ordered list of partial imports; inline them to test the effective cascade.
+const css = read("styles.css").replace(/@import "\.\/([^"]+)";/g, (_, part: string) => read(part));
 
 describe("shared form styles", () => {
   it.each([
@@ -46,8 +48,6 @@ describe("side navigation styles", () => {
 });
 
 describe("admin-panel shell layout (issue #78)", () => {
-  const small = /@media \(max-width: 767px\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? "";
-
   it("makes the body a nav column plus a fluid main column", () => {
     expect(rule(".ib-body")).toContain("grid-template-columns: 240px minmax(0, 1fr)");
   });
@@ -72,6 +72,10 @@ describe("admin-panel shell layout (issue #78)", () => {
     expect(rule(".ib-nav")).toContain("border-right: 1px solid var(--ib-control-border)");
     expect(css).toContain("--ib-control-border: var(--lq-rim-hi)");
   });
+});
+
+describe("admin-panel shell nav surface (issue #78)", () => {
+  const small = /@media \(max-width: 767px\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? "";
 
   it("keeps the glass surface in the nav", () => {
     expect(rule(".ib-nav-inner")).toContain("backdrop-filter: blur(24px) saturate(1.4)");

@@ -61,7 +61,9 @@ describe("AppSwitcher", () => {
     await choose(option as HTMLElement);
     expect(action).not.toHaveBeenCalled();
   });
+});
 
+describe("AppSwitcher keyboard", () => {
   it("closes on Escape without choosing", async () => {
     const action = vi.fn<(data: FormData) => Promise<void>>(async () => {});
     render(<AppSwitcher appId="freelancers" action={action} />);

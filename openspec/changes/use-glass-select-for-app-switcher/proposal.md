@@ -13,5 +13,5 @@ GitHub issue #115 (https://github.com/kyawzawwin88/invoice-builder/issues/115): 
 
 ## Impact
 
-- Capability: `app-shell` (ADDED requirements that supersede the Combobox requirements of `add-app-switcher-combobox`). Affected code: `packages/nextjs/app-shell` (`app-switcher.tsx`, `styles.css`, tests), `DESIGN.md`.
+- Capability: `app-shell` (ADDED requirements). This change supersedes the "Left-nav app switcher is a glass Combobox" and "Combobox is accessible" requirements of `add-app-switcher-combobox`, which were removed from that change so archiving yields one canonical requirement. Affected code: `packages/nextjs/app-shell` (`app-switcher.tsx`, `styles.css`, tests), `DESIGN.md`.
 - No new dependency. No app code changes.
