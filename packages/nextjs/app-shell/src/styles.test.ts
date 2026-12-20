@@ -250,6 +250,11 @@ describe("typography", () => {
     );
   });
 
+  it("sets the body text to 14px and keeps nav item text at the same size", () => {
+    expect(rule("body")).toContain("font-size: 14px;");
+    expect(rule(".ib-glass-button__control")).toContain("font-size: 14px;");
+  });
+
   it("makes native controls inherit the body font and drop the old unbundled font", () => {
     expect(css).toContain("button, input, select, textarea { font-family: inherit; }");
     expect(css).not.toMatch(/DM\s?Sans/i);
