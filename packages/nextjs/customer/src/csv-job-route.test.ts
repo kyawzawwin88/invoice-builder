@@ -70,6 +70,9 @@ describe("customer CSV callback route", () => {
     expect(service.applyCallback).not.toHaveBeenCalled();
   });
 
+});
+
+describe("customer CSV callback route body limit", () => {
   it("rejects a body over the 1 MB queue limit with 413 before checking anything else", async () => {
     const body = "x".repeat(MAX_MESSAGE_BYTES + 1);
     const response = await post(body, sign("current-key", body));
@@ -77,6 +80,73 @@ describe("customer CSV callback route", () => {
     expect(service.applyCallback).not.toHaveBeenCalled();
   });
 
+  it("stops reading a streamed body as soon as it crosses 1 MB", async () => {
+    const chunk = new Uint8Array(MAX_MESSAGE_BYTES / 2);
+    let pulls = 0;
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1;
+        controller.enqueue(chunk);
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const request = new Request(URL_, {
+      method: "POST",
+      body: stream,
+      headers: { "Upstash-Signature": "any" },
+      duplex: "half",
+    } as RequestInit);
+    const response = await route.POST(request);
+    expect(response.status).toBe(413);
+    expect(pulls).toBeLessThanOrEqual(4);
+    expect(cancelled).toBe(true);
+    expect(service.applyCallback).not.toHaveBeenCalled();
+  });
+
+});
+
+describe("customer CSV callback route body decoding", () => {
+  it("accepts a body of exactly 1 MB and reads multi-byte text from several chunks", async () => {
+    const exact = "x".repeat(MAX_MESSAGE_BYTES);
+    expect((await post(exact, sign("current-key", exact))).status).toBe(400);
+    const bytes = Buffer.from(parsed.replace('"j1"', '"é1"'));
+    const half = Math.floor(bytes.length / 2);
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.subarray(0, half));
+        controller.enqueue(bytes.subarray(half));
+        controller.close();
+      },
+    });
+    const body = bytes.toString("utf8");
+    const response = await route.POST(
+      new Request(URL_, {
+        method: "POST",
+        body: stream,
+        headers: { "Upstash-Signature": sign("current-key", body) },
+        duplex: "half",
+      } as RequestInit),
+    );
+    expect(response.status).toBe(200);
+    expect(service.applyCallback).toHaveBeenCalledWith(expect.objectContaining({ jobId: "é1" }));
+  });
+
+  it("counts bytes, not characters: 600,000 two-byte characters are over 1 MB", async () => {
+    const body = "é".repeat(MAX_MESSAGE_BYTES / 2 + 1);
+    expect((await post(body, sign("current-key", body))).status).toBe(413);
+  });
+
+  it("rejects a request with no body as unsigned for it", async () => {
+    const response = await route.POST(new Request(URL_, { method: "POST", headers: { "Upstash-Signature": sign("current-key", parsed) } }));
+    expect(response.status).toBe(401);
+  });
+
+});
+
+describe("customer CSV callback route payload and environment", () => {
   it.each([
     ["not JSON", "nope"],
     ["an unknown event", JSON.stringify({ event: "customer.csv.other", jobId: "j1", ownerId: "u1" })],

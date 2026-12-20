@@ -23,9 +23,11 @@ const (
 	EventExportGenerated = "customer.csv.export.generated"
 	EventExportFailed    = "customer.csv.export.failed"
 
-	// maxBody is the largest request QStash delivers; maxResult the largest answer it accepts.
-	maxBody      = 1 << 20
-	maxResult    = 1_000_000
+	// maxMessage is the largest message QStash carries in either direction; it is also the Next.js
+	// producer's ceiling. The worker holds both the request and its answer to it.
+	maxMessage   = 1_000_000
+	maxBody      = maxMessage
+	maxResult    = maxMessage
 	signatureKey = "Upstash-Signature"
 
 	importFailure  = "The file could not be read"
@@ -48,13 +50,15 @@ type Handler struct {
 }
 
 type request struct {
-	Event       string             `json:"event"`
-	JobID       string             `json:"jobId"`
-	OwnerID     string             `json:"ownerId"`
-	CallbackURL string             `json:"callbackUrl"`
-	CSV         string             `json:"csv"`
-	Mapping     csvfile.Mapping    `json:"mapping"`
-	Customers   []csvfile.Customer `json:"customers"`
+	Event       string          `json:"event"`
+	JobID       string          `json:"jobId"`
+	OwnerID     string          `json:"ownerId"`
+	CallbackURL string          `json:"callbackUrl"`
+	CSV         string          `json:"csv"`
+	Mapping     csvfile.Mapping `json:"mapping"`
+	Customers   []customerRow   `json:"customers"`
+	// exports holds the validated customers of an export request.
+	exports []csvfile.Customer
 }
 
 type result struct {
@@ -123,5 +127,5 @@ func importFile(req request, out *result) {
 
 func exportFile(req request, out *result) {
 	out.Event = EventExportGenerated
-	out.CSVBase64 = base64.StdEncoding.EncodeToString([]byte(csvfile.Export(req.Customers)))
+	out.CSVBase64 = base64.StdEncoding.EncodeToString([]byte(csvfile.Export(req.exports)))
 }

@@ -3,6 +3,7 @@ package worker
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/url"
 
 	"github.com/kyawzawwin88/invoice-builder/packages/go/customer-csv/internal/csvfile"
@@ -23,10 +24,19 @@ func decode(body []byte) (request, bool) {
 	var req request
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&req) != nil {
+	if decoder.Decode(&req) != nil || decoder.Decode(&json.RawMessage{}) != io.EOF {
 		return request{}, false
 	}
-	return req, validEnvelope(req) && validPayload(req)
+	if !validEnvelope(req) || !validPayload(req) {
+		return request{}, false
+	}
+	if req.Event == EventExportRequested {
+		var ok bool
+		if req.exports, ok = customers(req.Customers); !ok {
+			return request{}, false
+		}
+	}
+	return req, true
 }
 
 func validEnvelope(r request) bool {
@@ -43,21 +53,55 @@ func validPayload(r request) bool {
 		return r.CSV != "" && len(r.Mapping) >= 1 && len(r.Mapping) <= maxMapping && r.Mapping.Known() &&
 			r.Customers == nil
 	case EventExportRequested:
-		return r.Customers != nil && r.CSV == "" && r.Mapping == nil && validCustomers(r.Customers)
+		return r.Customers != nil && r.CSV == "" && r.Mapping == nil
 	}
 	return false
 }
 
-func validCustomers(customers []csvfile.Customer) bool {
-	for _, customer := range customers {
-		if len(customer.Currency) > maxCurrency || len(customer.Created) > maxCreated || len(customer.Tags) > maxTags {
-			return false
-		}
-		for _, tag := range customer.Tags {
-			if len(tag) > maxTagLength {
-				return false
-			}
-		}
+// customerRow is one exported customer as the producer sends it. Every field is required and
+// none may be null, so each is a pointer: a missing or null key stays nil and is rejected.
+type customerRow struct {
+	Name         *string    `json:"name"`
+	BillingEmail *string    `json:"billingEmail"`
+	Address      *string    `json:"address"`
+	TaxID        *string    `json:"taxId"`
+	Currency     *string    `json:"currency"`
+	Tags         *[]*string `json:"tags"`
+	Archived     *bool      `json:"archived"`
+	Created      *string    `json:"created"`
+}
+
+// customer returns the row's values, and false when a field is missing, null or over its limit.
+func (c customerRow) customer() (csvfile.Customer, bool) {
+	if c.Name == nil || c.BillingEmail == nil || c.Address == nil || c.TaxID == nil || c.Currency == nil ||
+		c.Tags == nil || c.Archived == nil || c.Created == nil {
+		return csvfile.Customer{}, false
 	}
-	return true
+	if len(*c.Currency) > maxCurrency || len(*c.Created) > maxCreated || len(*c.Tags) > maxTags {
+		return csvfile.Customer{}, false
+	}
+	tags := make([]string, len(*c.Tags))
+	for i, tag := range *c.Tags {
+		if tag == nil || len(*tag) > maxTagLength {
+			return csvfile.Customer{}, false
+		}
+		tags[i] = *tag
+	}
+	return csvfile.Customer{
+		Name: *c.Name, BillingEmail: *c.BillingEmail, Address: *c.Address, TaxID: *c.TaxID,
+		Currency: *c.Currency, Tags: tags, Archived: *c.Archived, Created: *c.Created,
+	}, true
+}
+
+// customers converts every row, and reports false when any row is invalid.
+func customers(rows []customerRow) ([]csvfile.Customer, bool) {
+	out := make([]csvfile.Customer, len(rows))
+	for i, row := range rows {
+		customer, ok := row.customer()
+		if !ok {
+			return nil, false
+		}
+		out[i] = customer
+	}
+	return out, true
 }

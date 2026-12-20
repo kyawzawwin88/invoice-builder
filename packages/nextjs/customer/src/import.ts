@@ -1,8 +1,8 @@
 import { csvField, parseCsv } from "./csv";
 import { FIELD_NAMES, type FieldName } from "./validation";
 
-/** Half of the 1 MB default server action body: the text is sent again with each step. */
-export const MAX_IMPORT_CHARS = 500_000;
+/** Half of the 1 MB default server action body, in UTF-8 bytes: the text is sent again with each step. */
+export const MAX_IMPORT_BYTES = 500_000;
 
 /** For each CSV column, the customer field it fills, or "" to ignore it. */
 export type Mapping = readonly (FieldName | "")[];
@@ -25,8 +25,8 @@ export type ImportHeaders = { ok: true; headers: string[] } | { ok: false; error
  * worker, which reports an unreadable file or too many rows as a failed job.
  */
 export function readImportHeaders(text: string): ImportHeaders {
-  if (text.length > MAX_IMPORT_CHARS) {
-    return { ok: false, error: `The file is larger than ${MAX_IMPORT_CHARS / 1000} KB. Split it into smaller files.` };
+  if (Buffer.byteLength(text) > MAX_IMPORT_BYTES) {
+    return { ok: false, error: `The file is larger than ${MAX_IMPORT_BYTES / 1000} KB. Split it into smaller files.` };
   }
   const table = parseCsv(text, 1);
   if (!table) {

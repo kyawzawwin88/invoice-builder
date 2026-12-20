@@ -35,10 +35,11 @@ func TestReadImport(t *testing.T) {
 	}
 	rows := "name\n" + strings.Repeat("x\n", MaxImportRows+1)
 	for text, want := range map[string]string{
-		strings.Repeat("a", MaxImportChars+1): "The file is larger than 500 KB. Split it into smaller files.",
-		"name\n\"open":                        "The file has a quoted value that is never closed. Check the quotes and try again.",
-		"name\n":                              "The file needs a header row and at least one customer row.",
-		rows:                                  "The file has more than 1000 customer rows. Split it into smaller files.",
+		strings.Repeat("a", MaxImportBytes+1):   "The file is larger than 500 KB. Split it into smaller files.",
+		strings.Repeat("é", MaxImportBytes/2+1): "The file is larger than 500 KB. Split it into smaller files.",
+		"name\n\"open":                          "The file has a quoted value that is never closed. Check the quotes and try again.",
+		"name\n":                                "The file needs a header row and at least one customer row.",
+		rows:                                    "The file has more than 1000 customer rows. Split it into smaller files.",
 	} {
 		if _, err := ReadImport(text); err == nil || err.Error() != want {
 			t.Errorf("got %v, want %q", err, want)

@@ -60,6 +60,19 @@ describe("importCustomers upload", () => {
     });
   });
 
+  it("counts the 500 KB limit in UTF-8 bytes: 250,001 two-byte characters are over it", async () => {
+    const text = `Name\n${"é".repeat(250_001)}\n`;
+    expect(text.length).toBeLessThan(500_000);
+    const file = new File([text], "customers.csv");
+    const error = expect.stringContaining("larger than 500 KB");
+    expect(await importCustomers(undefined, form({ step: "upload", file }))).toMatchObject({ step: "upload", error });
+    expect(await importCustomers(undefined, form({ step: "import", csv: text, "map-0": "name" }))).toMatchObject({
+      step: "upload",
+      error,
+    });
+    expect(mocks.csvJobs.startImport).not.toHaveBeenCalled();
+  });
+
   it("requires a session before reading anything", async () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(importCustomers(undefined, form({ step: "upload" }))).rejects.toThrow("REDIRECT:/login");

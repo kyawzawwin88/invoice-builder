@@ -1,5 +1,5 @@
 import {
-  MAX_IMPORT_CHARS,
+  MAX_IMPORT_BYTES,
   readImportHeaders,
   readMapping,
   reportCsv,
@@ -16,7 +16,8 @@ describe("readImportHeaders", () => {
   });
 
   it.each([
-    ["x".repeat(MAX_IMPORT_CHARS + 1), "larger than 500 KB"],
+    ["x".repeat(MAX_IMPORT_BYTES + 1), "larger than 500 KB"],
+    ["é".repeat(MAX_IMPORT_BYTES / 2 + 1), "larger than 500 KB"],
     ['"b', "never closed"],
     ["", "header row and at least one customer row"],
   ])("refuses a file with a clear error: %#", (text, error) => {

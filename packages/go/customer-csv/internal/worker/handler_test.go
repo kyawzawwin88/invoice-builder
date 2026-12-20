@@ -120,11 +120,11 @@ func TestPublishesGeneratedExport(t *testing.T) {
 }
 
 func TestFailsAnExportWhoseAnswerExceedsTheQueueLimit(t *testing.T) {
-	// Quotes cost two bytes in JSON and in CSV alike, and base64 adds a third: 800 KB in, over 1 MB out.
+	// Quotes cost two bytes in JSON and in CSV alike, and base64 adds a third: about 900 KB in, over 1 MB out.
 	name := strings.Repeat(`\"`, 400)
 	var customers []string
 	for i := 0; i < 1000; i++ {
-		customers = append(customers, `{"name":"`+name+`","tags":[]}`)
+		customers = append(customers, `{"name":"`+name+`","billingEmail":"","address":"","taxId":"","currency":"","tags":[],"archived":false,"created":""}`)
 	}
 	body := `{"event":"customer.csv.export.requested","jobId":"j3","ownerId":"u1","callbackUrl":"` + callback + `","customers":[` + strings.Join(customers, ",") + `]}`
 	if len(body) > maxBody {
@@ -217,5 +217,48 @@ func TestRejectsOversizedBody(t *testing.T) {
 	big := strings.Repeat("x", maxBody+1)
 	if res := serve(handler(&recorder{}), http.MethodPost, big, token("current", []byte(big))); res.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d", res.Code)
+	}
+}
+
+func TestRejectsAnIncompleteOrMistypedExportRow(t *testing.T) {
+	row := `{"name":"Ada","billingEmail":"a@x.test","address":"1 Main St","taxId":"","currency":"USD","tags":["vip"],"archived":false,"created":"2026-01-02"}`
+	for name, customer := range map[string]string{
+		"empty row":   `{}`,
+		"null row":    `null`,
+		"null name":   strings.Replace(row, `"name":"Ada"`, `"name":null`, 1),
+		"no tags":     strings.Replace(row, `"tags":["vip"],`, ``, 1),
+		"null tags":   strings.Replace(row, `["vip"]`, `null`, 1),
+		"null tag":    strings.Replace(row, `["vip"]`, `[null]`, 1),
+		"no archived": strings.Replace(row, `"archived":false,`, ``, 1),
+		"number name": strings.Replace(row, `"name":"Ada"`, `"name":1`, 1),
+		"string flag": strings.Replace(row, `false`, `"false"`, 1),
+		"no created":  strings.Replace(row, `,"created":"2026-01-02"`, ``, 1),
+		"unknown key": strings.Replace(row, `"name"`, `"extra":1,"name"`, 1),
+		"second bad":  row + `,{}`,
+	} {
+		body := strings.Replace(exportBody, row, customer, 1)
+		if _, ok := decode([]byte(body)); ok {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if _, ok := decode([]byte(exportBody)); !ok {
+		t.Fatal("complete row rejected")
+	}
+}
+
+func TestRejectsTrailingJSON(t *testing.T) {
+	for name, body := range map[string]string{"object": importBody + ` {}`, "garbage": exportBody + ` x`, "second event": exportBody + exportBody} {
+		if _, ok := decode([]byte(body)); ok {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if _, ok := decode([]byte(importBody + "\n  ")); !ok {
+		t.Error("trailing whitespace must pass")
+	}
+}
+
+func TestRequestCeilingMatchesTheProducer(t *testing.T) {
+	if maxBody != 1_000_000 || maxResult != 1_000_000 {
+		t.Fatalf("maxBody=%d maxResult=%d", maxBody, maxResult)
 	}
 }

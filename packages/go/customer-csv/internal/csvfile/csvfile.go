@@ -7,14 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"unicode/utf16"
 )
 
 const (
 	// MaxImportRows is the most customer rows one import file may hold.
 	MaxImportRows = 1000
-	// MaxImportChars is the largest import file, counted in UTF-16 units like the browser counts them.
-	MaxImportChars = 500_000
+	// MaxImportBytes is the largest import file, counted in UTF-8 bytes like the Next.js upload check.
+	MaxImportBytes = 500_000
 	// DefaultCurrency fills a blank currency cell, as a new customer form does.
 	DefaultCurrency = "USD"
 )
@@ -91,8 +90,8 @@ type File struct {
 
 // ReadImport applies the import file rules. The error text is shown to the user as is.
 func ReadImport(text string) (File, error) {
-	if len(utf16.Encode([]rune(text))) > MaxImportChars {
-		return File{}, fmt.Errorf("The file is larger than %d KB. Split it into smaller files.", MaxImportChars/1000)
+	if len(text) > MaxImportBytes {
+		return File{}, fmt.Errorf("The file is larger than %d KB. Split it into smaller files.", MaxImportBytes/1000)
 	}
 	table, ok := Parse(text)
 	if !ok {
