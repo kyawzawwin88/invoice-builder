@@ -48,35 +48,19 @@
   background: var(--ib-primary-hover);
 }
 
-.ib-sort {
+.ib-th-sort {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  margin-bottom: 16px;
-  color: var(--ib-muted);
+  justify-content: space-between;
+  gap: 8px;
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
 }
 
-.ib-sort ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ib-sort a {
-  display: inline-block;
-  padding: 8px 12px;
-  border-radius: 8px;
+.ib-th-sort__icon {
+  margin-inline-start: auto;
   color: var(--ib-primary);
-}
-
-.ib-sort a[aria-current="true"] {
-  background: var(--ib-accent);
-  color: var(--ib-text);
-  font-weight: 700;
 }
 
 .ib-table {
@@ -121,12 +105,36 @@
 }
 
 @media (max-width: 640px) {
-  .ib-table thead {
+  /* The header row stays visible as a wrapping "Sort by" bar so every sort link keeps a visible,
+     focusable target. Headers without a sort link are clipped away, as they label nothing here. */
+  .ib-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 16px;
+    padding: 0 16px;
+  }
+
+  .ib-table thead tr::before {
+    content: "Sort by";
+    color: var(--ib-muted);
+  }
+
+  .ib-table thead th {
+    padding: 0;
+  }
+
+  .ib-table thead th:not(:has(.ib-th-sort)) {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+
+  .ib-table thead .ib-th-sort {
+    justify-content: flex-start;
+    min-height: 44px;
   }
 
   .ib-table,

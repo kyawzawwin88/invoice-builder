@@ -1,0 +1,27 @@
+export interface SortableHeaderProps {
+  label: string;
+  /** Where a click goes: the list sorted by this column. */
+  href: string;
+  /** Set on the sorted column only; the icon and `aria-sort` follow it. */
+  direction?: "asc" | "desc";
+}
+
+/** A column header that links to its own sort and shows the direction icon at the end of the cell (DESIGN.md, list tables). */
+export function SortableHeader({ label, href, direction }: Readonly<SortableHeaderProps>) {
+  const ascending = direction === "asc";
+  return (
+    <th scope="col" aria-sort={direction ? (ascending ? "ascending" : "descending") : undefined}>
+      <a className="ib-th-sort" href={href}>
+        <span>{label}</span>
+        {direction ? (
+          <>
+            <span className="ib-th-sort__icon" aria-hidden="true">
+              {ascending ? "↑" : "↓"}
+            </span>
+            <span className="ib-visually-hidden">{ascending ? ", ascending" : ", descending"}</span>
+          </>
+        ) : null}
+      </a>
+    </th>
+  );
+}
