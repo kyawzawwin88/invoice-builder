@@ -112,16 +112,16 @@ describe("app selection tiles", () => {
   });
 });
 
-describe("liquid glass tokens (issue #71)", () => {
+describe("liquid glass tokens (issues #71, #86)", () => {
   it("defines the light tokens verbatim on :root", () => {
     expect(css).toContain(
-      ":root { --lq-text: rgba(250, 250, 252, 0.95); --lq-text-dim: rgba(250, 250, 252, 0.55); --lq-tint: rgba(38, 38, 44, 0.55); --lq-tint-deep: rgba(20, 20, 24, 0.3); --lq-rim-hi: rgba(255, 255, 255, 0.34); --lq-rim-lo: rgba(255, 255, 255, 0.1); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.3); --lq-highlight: rgba(255, 255, 255, 0.16); --lq-accent: #b07d18; }",
+      ":root { color-scheme: light; --lq-text: rgba(20, 20, 26, 0.92); --lq-text-dim: rgba(20, 20, 26, 0.68); --lq-tint: rgba(255, 255, 255, 0.72); --lq-tint-deep: rgba(20, 20, 26, 0.06); --lq-rim-hi: rgba(20, 20, 26, 0.5); --lq-rim-lo: rgba(20, 20, 26, 0.14); --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1); --lq-highlight: rgba(20, 20, 26, 0.08); --lq-accent: #8a5a00; }",
     );
   });
 
   it("defines the dark tokens verbatim", () => {
     expect(css).toContain(
-      "[data-theme='dark'], .dark { --lq-text: rgba(255, 255, 255, 0.85); --lq-text-dim: rgba(255, 255, 255, 0.55); --lq-tint: rgba(16, 16, 20, 0.7); --lq-tint-deep: rgba(8, 8, 11, 0.5); --lq-rim-hi: rgba(255, 255, 255, 0.3); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.18); --lq-accent: #e5c07b; }",
+      "[data-theme='dark'], .dark { color-scheme: dark; --lq-text: rgba(255, 255, 255, 0.85); --lq-text-dim: rgba(255, 255, 255, 0.55); --lq-tint: rgba(16, 16, 20, 0.7); --lq-tint-deep: rgba(8, 8, 11, 0.5); --lq-rim-hi: rgba(255, 255, 255, 0.4); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.18); --lq-accent: #e5c07b; }",
     );
   });
 
@@ -130,7 +130,8 @@ describe("liquid glass tokens (issue #71)", () => {
     expect(css).toContain("outline: 3px solid var(--ib-primary)");
   });
 
-  it("uses dark text on accent buttons for AA contrast", () => {
+  it("keeps accent button text readable in both themes", () => {
+    expect(css).toContain("--ib-on-primary: #ffffff");
     expect(css).toContain("--ib-on-primary: #14141a");
     expect(css).not.toContain("color: #ffffff");
   });
@@ -155,5 +156,46 @@ describe("list table styles", () => {
 
   it("scrolls wide tables inside the body instead of clipping them", () => {
     expect(rule(".ib-list-table__body")).toContain("overflow-x: auto");
+  });
+});
+
+describe("theme modes (issue #86)", () => {
+  const luminance = (hex: string) => {
+    const channels = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi! + 0.05) / (lo! + 0.05);
+  };
+
+  it("uses one neutral canvas per theme and no gradient backdrop", () => {
+    const light = /--ib-canvas: (#[0-9a-f]{6});/.exec(css)?.[1] ?? "";
+    const dark = /\.dark \{[^}]*--ib-canvas: (#[0-9a-f]{6});/.exec(css)?.[1] ?? "";
+    for (const canvas of [light, dark]) {
+      expect(canvas).toMatch(/^#([0-9a-f]{2})\1[0-9a-f]{2}$/);
+      expect(Math.abs(parseInt(canvas.slice(1, 3), 16) - parseInt(canvas.slice(5, 7), 16))).toBeLessThanOrEqual(4);
+    }
+    expect(rule("body")).toContain("background: var(--ib-canvas)");
+    expect(css).not.toContain("gradient");
+  });
+
+  it.each([
+    ["light link", "#8a5a00", "#f4f4f5", 4.5],
+    ["light button", "#ffffff", "#8a5a00", 4.5],
+    ["dark link", "#e5c07b", "#111113", 4.5],
+    ["dark button", "#14141a", "#e5c07b", 4.5],
+    ["light danger", "#b3261e", "#f4f4f5", 4.5],
+    ["dark danger", "#ff8f86", "#111113", 4.5],
+  ])("keeps AA contrast for %s", (_name, fg, bg, min) => {
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(min);
+  });
+
+  it("styles the theme radio group with selected state and visible focus", () => {
+    expect(css).toContain(".ib-theme-option input:checked + span");
+    expect(css).toContain(".ib-theme-option input:focus-visible + span");
   });
 });

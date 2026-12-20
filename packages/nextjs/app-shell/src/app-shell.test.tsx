@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { AppShell } from "./app-shell";
 import { APP_LIST } from "./catalog";
+import { THEME_SCRIPT } from "./theme";
 
 const navTop = () => {
   const top = document.querySelector(".ib-nav .ib-nav-top");
@@ -99,5 +100,17 @@ describe("AppShell admin layout (issue #78)", () => {
       navTop().compareDocumentPosition(screen.getByRole("navigation", { name: "Workspace" })) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("renders the pre-paint theme script and the theme control in the nav", () => {
+    const { container } = render(<AppShell appId="freelancers">content</AppShell>);
+    expect(container.querySelector("script")?.innerHTML).toBe(THEME_SCRIPT);
+    const nav = navTop().closest(".ib-nav") as HTMLElement;
+    expect(within(nav).getByRole("group", { name: "Theme" })).toBeTruthy();
+  });
+
+  it("keeps the theme control on the app selection page", () => {
+    render(<AppShell appId="freelancers" hideAppNav>content</AppShell>);
+    expect(screen.getByRole("group", { name: "Theme" })).toBeTruthy();
   });
 });
