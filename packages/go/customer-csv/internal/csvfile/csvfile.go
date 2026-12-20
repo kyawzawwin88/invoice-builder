@@ -114,23 +114,33 @@ func ReadImport(text string) (File, error) {
 // Mapping gives, for each CSV column, the customer field it fills, or "" to ignore it.
 type Mapping []string
 
-// Valid reports whether every entry is a field name or blank and no field is used twice.
-func (m Mapping) Valid() bool {
+// Known reports whether every entry is a field name or blank.
+func (m Mapping) Known() bool {
 	known := make(map[string]bool, len(FieldNames))
 	for _, name := range FieldNames {
 		known[name] = true
 	}
+	for _, name := range m {
+		if name != "" && !known[name] {
+			return false
+		}
+	}
+	return true
+}
+
+// Valid reports whether every entry is a field name or blank and no field is used twice.
+func (m Mapping) Valid() bool {
 	used := make(map[string]bool, len(m))
 	for _, name := range m {
 		if name == "" {
 			continue
 		}
-		if !known[name] || used[name] {
+		if used[name] {
 			return false
 		}
 		used[name] = true
 	}
-	return true
+	return m.Known()
 }
 
 // MapRows returns the customer field values of each row. Every field is present; a blank

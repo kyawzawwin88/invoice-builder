@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"net/url"
 	"time"
 
 	"github.com/kyawzawwin88/invoice-builder/packages/go/customer-csv/internal/csvfile"
@@ -67,13 +66,6 @@ type result struct {
 	Reason    string              `json:"reason,omitempty"`
 }
 
-func valid(r request) bool {
-	callback, err := url.Parse(r.CallbackURL)
-	return (r.Event == EventImportRequested || r.Event == EventExportRequested) &&
-		r.JobID != "" && r.OwnerID != "" && err == nil &&
-		(callback.Scheme == "http" || callback.Scheme == "https") && callback.Host != ""
-}
-
 func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -88,8 +80,8 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	var req request
-	if json.Unmarshal(body, &req) != nil || !valid(req) {
+	req, ok := decode(body)
+	if !ok {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}

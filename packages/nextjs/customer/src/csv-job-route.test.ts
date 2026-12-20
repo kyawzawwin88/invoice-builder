@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { createHash, createHmac } from "node:crypto";
+import { MAX_MESSAGE_BYTES } from "./csv-job-contracts";
 import { createCsvJobCallbackRoute } from "./csv-job-route";
 import { FIELD_NAMES } from "./validation";
 
@@ -66,6 +67,13 @@ describe("customer CSV callback route", () => {
   ])("rejects a request that is %s with 401 and no state change", async (_name, signature) => {
     const response = await post(parsed, signature());
     expect(response.status).toBe(401);
+    expect(service.applyCallback).not.toHaveBeenCalled();
+  });
+
+  it("rejects a body over the 1 MB queue limit with 413 before checking anything else", async () => {
+    const body = "x".repeat(MAX_MESSAGE_BYTES + 1);
+    const response = await post(body, sign("current-key", body));
+    expect(response.status).toBe(413);
     expect(service.applyCallback).not.toHaveBeenCalled();
   });
 

@@ -53,6 +53,9 @@ describe("ExportCustomers", () => {
     expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
   });
 
+});
+
+describe("ExportCustomers failures", () => {
   it("shows why an export could not be started", async () => {
     setup(async () => ({ ok: false, error: "There are too many customers to export at once." }), vi.fn());
     click();

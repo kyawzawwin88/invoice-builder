@@ -1,8 +1,9 @@
 /**
  * RFC 4180 reader: quoted fields, doubled quotes, commas and line breaks inside quotes, CRLF or LF,
  * and a leading byte order mark. Blank lines are dropped. Returns null when a quote is never closed.
+ * Reading stops after `maxRows` rows, so a caller that needs only the header never scans the rest.
  */
-export function parseCsv(text: string): string[][] | null {
+export function parseCsv(text: string, maxRows = Infinity): string[][] | null {
   const input = text.startsWith("\uFEFF") ? text.slice(1) : text;
   const rows: string[][] = [];
   let row: string[] = [];
@@ -21,7 +22,7 @@ export function parseCsv(text: string): string[][] | null {
     row = [];
   };
 
-  for (let i = 0; i < input.length; i++) {
+  for (let i = 0; i < input.length && rows.length < maxRows; i++) {
     const char = input[i];
     if (quoted) {
       if (char !== '"') {

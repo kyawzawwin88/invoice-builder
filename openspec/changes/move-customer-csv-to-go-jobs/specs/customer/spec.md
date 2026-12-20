@@ -14,9 +14,10 @@ A signed-in user's customer CSV import SHALL run as a background job. The import
 - **AND** the valid rows are saved
 
 #### Scenario: Unreadable or oversized file
-- **WHEN** the file is larger than 500 KB, has more than 1,000 data rows, has no data rows, or has a quoted field that is never closed
-- **THEN** no customer is created
-- **AND** the page explains the problem
+- **WHEN** the file is larger than 500 KB, or its header row has a quoted field that is never closed
+- **THEN** the upload step explains the problem and no job starts
+- **WHEN** the worker finds no data rows, more than 1,000 data rows, or a quoted field that is never closed after the header
+- **THEN** the job fails, no customer is created, and the page explains the problem
 
 #### Scenario: Duplicate delivery
 - **WHEN** QStash delivers the worker's answer to an import more than once
@@ -60,8 +61,17 @@ Every event between Next.js and the CSV worker SHALL be checked against a schema
 - **AND** no job changes
 
 #### Scenario: Invalid answer
-- **WHEN** a signed answer has an unknown event, a missing owner, a row with a missing field, or a CSV that is not base64
+- **WHEN** a signed answer has an unknown event, a missing owner, a row with a missing field, or a CSV that is not whole-group padded base64
 - **THEN** it is rejected with 400
+- **AND** no job changes
+
+#### Scenario: Invalid request payload
+- **WHEN** the worker receives a signed request with an unknown field, an over-long or missing value, a mapping with an unknown field, or a callback URL that is not a URL
+- **THEN** the worker rejects it and publishes nothing
+
+#### Scenario: Oversized callback body
+- **WHEN** a request to `/api/webhooks/customer-csv` has a body over 1 MB
+- **THEN** it is rejected with 413
 - **AND** no job changes
 
 #### Scenario: Oversized answer

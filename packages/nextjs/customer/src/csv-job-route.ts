@@ -1,6 +1,6 @@
 import { Receiver } from "@upstash/qstash";
 import { callbackUrl, requireEnv, type CsvJobEnv } from "./csv-job-config";
-import { callbackEventSchema } from "./csv-job-contracts";
+import { callbackEventSchema, MAX_MESSAGE_BYTES } from "./csv-job-contracts";
 import type { CsvJobService } from "./csv-job-service";
 
 const text = (status: number, body: string) => new Response(body, { status });
@@ -29,6 +29,9 @@ export function createCsvJobCallbackRoute(
       const signature = request.headers.get("Upstash-Signature");
       if (!signature) {
         return text(401, "Unauthorized");
+      }
+      if (Buffer.byteLength(body) > MAX_MESSAGE_BYTES) {
+        return text(413, "Payload too large");
       }
       let url: string;
       let receiver: Receiver;

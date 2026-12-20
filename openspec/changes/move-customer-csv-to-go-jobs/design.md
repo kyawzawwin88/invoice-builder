@@ -14,11 +14,11 @@
 
 The worker has no database access, so it cannot know which customers exist. It returns every mapped row, and the callback hands them to `importCustomers`, which applies the rules manual entry uses. One rule set stays in one place.
 
-The upload step still reads the header row in Next.js to build the column-mapping form. The worker parses the whole file again for the job. The header read is small, and it avoids a job round trip before the user can map columns.
+The upload step reads only the header row in Next.js (`readImportHeaders`) to build the column-mapping form, and refuses a file over 500 KB or a header with an unclosed quote. It does not read the data rows or count them. The worker parses the whole file for the job and owns the row checks: no data rows, more than 1,000 data rows, or an unclosed quote after the header each fail the job with a message. The header read is small, and it avoids a job round trip before the user can map columns.
 
 ### Events
 
-All events are JSON. Next.js sends each `requested` event to `CUSTOMER_CSV_WORKER_URL`; the worker publishes its answer to the request's `callbackUrl`. Both sides validate: Zod in `csv-job-contracts.ts`, explicit checks in Go.
+All events are JSON. Next.js sends each `requested` event to `CUSTOMER_CSV_WORKER_URL`; the worker publishes its answer to the request's `callbackUrl`. Both sides validate every event payload, not only its envelope: Zod in `csv-job-contracts.ts`, and in Go a strict decode that rejects unknown fields, followed by per-event checks of field presence, string lengths, row count, the mapping, and the `callbackUrl`. Zod and Go use the same limits, so a request the producer would not send is not processed. `csvBase64` must be padded standard base64 made of whole four-character groups.
 
 | Event | Direction | Fields |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ A job document in `customer_csv_jobs` holds `ownerId`, `kind`, `status`, and the
 
 ### Message size
 
-QStash accepts 1 MB per message in each direction. Next.js refuses an oversized request before it publishes, and fails the job with a clear message. The worker replaces an oversized answer with a `failed` event. The existing 500 KB import limit stays, so a legal import file fits.
+QStash accepts 1 MB per message in each direction. Next.js refuses an oversized request before it publishes, and fails the job with a clear message. The callback route answers 413 to a body over 1 MB before it verifies or parses it. A callback URL that is not a valid URL fails the job with a fixed message and publishes nothing. The worker replaces an oversized answer with a `failed` event. The existing 500 KB import limit stays, so a legal import file fits.
 
 ### Failure messages
 

@@ -73,6 +73,9 @@ describe("callbackEventSchema", () => {
     ["an empty reason", { ...importFailed, reason: "" }],
     ["a CSV that is not base64", { ...generated, csvBase64: "not base64!" }],
     ["an empty CSV", { ...generated, csvBase64: "" }],
+    ["a CSV with incomplete base64 groups", { ...generated, csvBase64: "QUJDR" }],
+    ["a CSV with missing padding", { ...generated, csvBase64: "QUI" }],
+    ["a CSV with padding in the middle", { ...generated, csvBase64: "QQ==QUJD" }],
     ["a CSV over the queue limit", { ...generated, csvBase64: "A".repeat(MAX_MESSAGE_BYTES + 1) }],
   ])("rejects %s", (_name, payload) => {
     expect(callbackEventSchema.safeParse(payload).success).toBe(false);

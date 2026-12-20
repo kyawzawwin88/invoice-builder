@@ -95,7 +95,6 @@ func TestPublishesFileErrorsAsFailures(t *testing.T) {
 		"open quote":       strings.Replace(importBody, `Ada,ada@x.test`, `\"Ada,ada@x.test`, 1),
 		"mapping mismatch": strings.Replace(importBody, `["name","billingEmail"]`, `["name"]`, 1),
 		"repeated field":   strings.Replace(importBody, `["name","billingEmail"]`, `["name","name"]`, 1),
-		"unknown field":    strings.Replace(importBody, `"billingEmail"]`, `"nope"]`, 1),
 	} {
 		pub := &recorder{}
 		code, out := post(t, pub, body)
@@ -184,13 +183,27 @@ func TestRejectsBadMethodAndBadPayloads(t *testing.T) {
 		t.Fatalf("GET status = %d", res.Code)
 	}
 	for name, body := range map[string]string{
-		"not json":      "nope",
-		"wrong event":   strings.Replace(importBody, "import.requested", "import.other", 1),
-		"no jobId":      strings.Replace(importBody, `"jobId":"j1"`, `"jobId":""`, 1),
-		"no ownerId":    strings.Replace(importBody, `"ownerId":"u1"`, `"ownerId":""`, 1),
-		"file callback": strings.Replace(importBody, "https://app.test", "file://app.test", 1),
-		"no host":       strings.Replace(importBody, callback, "https:///x", 1),
-		"bad url":       strings.Replace(importBody, "https://app.test", "http://[::1", 1),
+		"not json":                 "nope",
+		"wrong event":              strings.Replace(importBody, "import.requested", "import.other", 1),
+		"no jobId":                 strings.Replace(importBody, `"jobId":"j1"`, `"jobId":""`, 1),
+		"no ownerId":               strings.Replace(importBody, `"ownerId":"u1"`, `"ownerId":""`, 1),
+		"file callback":            strings.Replace(importBody, "https://app.test", "file://app.test", 1),
+		"no host":                  strings.Replace(importBody, callback, "https:///x", 1),
+		"bad url":                  strings.Replace(importBody, "https://app.test", "http://[::1", 1),
+		"unknown field":            strings.Replace(importBody, `"billingEmail"]`, `"nope"]`, 1),
+		"extra key":                strings.Replace(importBody, `"jobId":"j1"`, `"jobId":"j1","extra":1`, 1),
+		"no file":                  strings.Replace(importBody, `"csv":"Name,Mail\nAda,ada@x.test\n,\n"`, `"csv":""`, 1),
+		"no mapping":               strings.Replace(importBody, `["name","billingEmail"]`, `[]`, 1),
+		"big mapping":              strings.Replace(importBody, `["name","billingEmail"]`, `[`+strings.Repeat(`"",`, maxMapping)+`""]`, 1),
+		"import with customers":    strings.Replace(importBody, `"mapping"`, `"customers":[],"mapping"`, 1),
+		"long jobId":               strings.Replace(importBody, `"jobId":"j1"`, `"jobId":"`+strings.Repeat("j", maxID+1)+`"`, 1),
+		"export without customers": strings.Replace(exportBody, `"customers"`, `"customers":null,"x"`, 1),
+		"export with file":         strings.Replace(exportBody, `"customers"`, `"csv":"a","customers"`, 1),
+		"export with mapping":      strings.Replace(exportBody, `"customers"`, `"mapping":["name"],"customers"`, 1),
+		"long currency":            strings.Replace(exportBody, `"USD"`, `"`+strings.Repeat("U", maxCurrency+1)+`"`, 1),
+		"long created":             strings.Replace(exportBody, `"2026-01-02"`, `"`+strings.Repeat("2", maxCreated+1)+`"`, 1),
+		"many tags":                strings.Replace(exportBody, `["vip"]`, `[`+strings.Repeat(`"a",`, maxTags)+`"a"]`, 1),
+		"long tag":                 strings.Replace(exportBody, `["vip"]`, `["`+strings.Repeat("t", maxTagLength+1)+`"]`, 1),
 	} {
 		pub := &recorder{}
 		res := serve(handler(pub), http.MethodPost, body, token("current", []byte(body)))

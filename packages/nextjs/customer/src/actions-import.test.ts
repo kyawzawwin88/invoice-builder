@@ -53,10 +53,10 @@ describe("importCustomers upload", () => {
   });
 
   it("reports an unreadable file", async () => {
-    const file = new File(["name\n"], "customers.csv");
+    const file = new File(['"name'], "customers.csv");
     expect(await importCustomers(undefined, form({ step: "upload", file }))).toMatchObject({
       step: "upload",
-      error: expect.stringContaining("at least one customer row"),
+      error: expect.stringContaining("never closed"),
     });
   });
 

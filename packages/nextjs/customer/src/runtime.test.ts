@@ -59,6 +59,9 @@ describe("getCustomerService", () => {
     expect(count).toBe(1);
   });
 
+});
+
+describe("getSyncService and getCsvJobService", () => {
   it("shares one connection with the sync service and creates its unique indexes", async () => {
     const env = { MONGODB_URI: server.getUri(), MONGODB_DB: "rt" };
     const sync = await getSyncService(env);
@@ -92,6 +95,9 @@ describe("getCustomerService", () => {
     fetchSpy.mockRestore();
   });
 
+});
+
+describe("closeCustomerRuntime", () => {
   it("close is safe when nothing is open", async () => {
     await closeCustomerRuntime();
     await expect(closeCustomerRuntime()).resolves.toBeUndefined();

@@ -50,6 +50,15 @@ func run(get func(string) string, serve func(*http.Server) error) error {
 	return serve(&http.Server{Addr: ":" + port, Handler: handler, ReadHeaderTimeout: 5 * time.Second})
 }
 
+// exit and listen are variables so a test can run main without ending the process or binding a port.
+var (
+	exit   = os.Exit
+	listen = (*http.Server).ListenAndServe
+)
+
 func main() {
-	log.Fatal(run(os.Getenv, (*http.Server).ListenAndServe))
+	if err := run(os.Getenv, listen); err != nil {
+		log.Print(err)
+		exit(1)
+	}
 }
