@@ -3,7 +3,7 @@
    each button is a GlassButton. Colour comes from --lq-* / --ib-* tokens only. */
 .ib-main form:not(.ib-search) {
   border: 1px solid var(--ib-control-border);
-  border-radius: 12px;
+  border-radius: var(--ib-radius-panel);
 }
 
 /* The field surface and the glass layers inside it are not form field rows. */
@@ -15,6 +15,9 @@
 .ib-main form .ib-glass-field {
   display: block;
   width: 100%;
+  border: 1px solid var(--ib-control-border);
+  border-radius: 8px;
+  background: var(--ib-input-fill);
 }
 
 .ib-main form .ib-glass-field__content {
@@ -67,12 +70,15 @@
 .ib-main form .ib-glass-button__control {
   justify-content: center;
   padding: 0 20px;
-  background: var(--lq-highlight);
+  border-radius: 999px;
+  background: var(--ib-primary);
+  box-shadow: var(--ib-primary-edge);
+  color: var(--ib-on-primary);
   font-weight: 700;
 }
 
 .ib-main form .ib-glass-button__control:hover:not(:disabled) {
-  background: var(--lq-tint-deep);
+  background: var(--ib-primary-hover);
 }
 
 .ib-main form .ib-glass-button__control:disabled {

@@ -28,7 +28,7 @@ export function AppSwitcher({ appId, action }: Readonly<AppSwitcherProps>) {
       value={appId ?? null}
       onValueChange={select}
     >
-      <GlassSurface className="ib-switcher-trigger-glass" contentClassName="ib-switcher-trigger-content" radius={10}>
+      <GlassSurface tone="clear" className="ib-switcher-trigger-glass" contentClassName="ib-switcher-trigger-content" radius={10}>
         <Select.Trigger className="ib-switcher-trigger" aria-label="Switch app">
           <Select.Value className="ib-switcher-value" placeholder="Choose app" />
           <Select.Icon className="ib-switcher-icon" aria-hidden="true">
@@ -39,7 +39,7 @@ export function AppSwitcher({ appId, action }: Readonly<AppSwitcherProps>) {
       <Select.Portal>
         <Select.Positioner sideOffset={4} alignItemWithTrigger={false} className="ib-switcher-positioner">
           <Select.Popup className="ib-switcher-popup">
-            <GlassSurface className="ib-switcher-glass">
+            <GlassSurface tone="clear" className="ib-switcher-glass">
               <Select.List className="ib-switcher-list" aria-label="Invoice Builder apps">
                 {ITEMS.map((item) => (
                   <Select.Item key={item.value} value={item.value} className="ib-switcher-item">

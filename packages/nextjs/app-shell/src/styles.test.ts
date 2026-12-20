@@ -52,15 +52,15 @@ describe("logout placement (issue #117)", () => {
 
 describe("admin-panel shell layout (issue #78)", () => {
   it("makes the body a nav column plus a fluid main column", () => {
-    expect(rule(".ib-body")).toContain("grid-template-columns: 240px minmax(0, 1fr)");
+    expect(rule(".ib-body")).toContain("grid-template-columns: calc(240px + var(--ib-nav-inset)) minmax(0, 1fr)");
   });
 
   it("fixes the nav to the full viewport height so main never renders under it", () => {
     const nav = rule(".ib-nav");
     expect(nav).toContain("position: sticky");
-    expect(nav).toContain("top: 0");
-    expect(nav).toContain("height: 100vh");
-    expect(nav).toContain("height: 100dvh");
+    expect(nav).toContain("top: var(--ib-nav-inset)");
+    expect(nav).toContain("height: calc(100vh - 2 * var(--ib-nav-inset))");
+    expect(nav).toContain("height: calc(100dvh - 2 * var(--ib-nav-inset))");
     expect(nav).toContain("overflow-y: auto");
   });
 
@@ -71,21 +71,24 @@ describe("admin-panel shell layout (issue #78)", () => {
     expect(main).not.toContain("margin");
   });
 
-  it("draws the nav edge with the control border token", () => {
-    expect(rule(".ib-nav")).toContain("border-right: 1px solid var(--ib-control-border)");
+  it("floats the nav 16 px from the edges with a 32 px radius and keeps the control border token", () => {
+    expect(rule(".ib-nav")).toContain("margin: var(--ib-nav-inset) 0 var(--ib-nav-inset) var(--ib-nav-inset)");
+    expect(rule(".ib-nav")).toContain("border-radius: var(--ib-radius-nav)");
+    expect(css).toContain("--ib-nav-inset: 16px");
+    expect(css).toContain("--ib-radius-nav: 32px");
     expect(css).toContain("--ib-control-border: var(--lq-rim-hi)");
   });
 });
 
 describe("admin-panel shell nav surface (issue #78)", () => {
   it("keeps the glass surface in the nav", () => {
-    expect(rule(".ib-nav-inner")).toContain("backdrop-filter: blur(24px) saturate(1.4)");
+    expect(rule(".ib-nav-inner")).toContain("backdrop-filter: blur(var(--ib-blur-clear)) saturate(1.4)");
   });
 
   it("paints the nav column, its glass wrapper and inner content with the translucent surface token", () => {
-    expect(css).toContain("--ib-nav-surface: var(--ib-surface)");
+    expect(css).toContain("--ib-nav-surface: var(--lq-tint)");
     expect(css).not.toContain("--ib-nav-surface: #ffffff");
-    for (const selector of [".ib-nav", ".ib-nav-glass", ".ib-nav-inner"]) {
+    for (const selector of [".ib-nav-glass", ".ib-nav-inner"]) {
       expect(rule(selector)).toContain("background: var(--ib-nav-surface)");
     }
   });
@@ -104,7 +107,7 @@ describe("admin-panel shell on small screens (issue #78)", () => {
     const nav = rule(".ib-nav", small);
     expect(nav).toContain("position: static");
     expect(nav).toContain("height: auto");
-    expect(nav).toContain("border-bottom: 1px solid var(--ib-control-border)");
+    expect(nav).toContain("margin: var(--ib-nav-inset)");
   });
 
   it("removes the old header styles", () => {
@@ -129,7 +132,7 @@ describe("app selection tiles", () => {
     const tile = /\.ib-app-tile \{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(tile).toContain("min-height: 160px");
     expect(tile).toContain("padding: 24px");
-    expect(tile).toContain("border-radius: 12px");
+    expect(tile).toContain("border-radius: var(--ib-radius-panel)");
     expect(css).toContain(".ib-app-tile:focus-visible");
   });
 });
@@ -137,13 +140,13 @@ describe("app selection tiles", () => {
 describe("liquid glass tokens (issues #71, #86)", () => {
   it("defines the light tokens verbatim on :root", () => {
     expect(css).toContain(
-      ":root { color-scheme: light; --lq-text: rgba(20, 20, 26, 0.92); --lq-text-dim: rgba(20, 20, 26, 0.68); --lq-tint: rgba(255, 255, 255, 0.72); --lq-tint-deep: rgba(20, 20, 26, 0.06); --lq-rim-hi: rgba(20, 20, 26, 0.5); --lq-rim-lo: rgba(20, 20, 26, 0.14); --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1); --lq-highlight: rgba(20, 20, 26, 0.08); --lq-accent: #8a5a00; }",
+      ":root { color-scheme: light; --lq-text: rgba(20, 20, 26, 0.92); --lq-text-dim: rgba(20, 20, 26, 0.7); --lq-tint: rgba(255, 255, 255, 0.42); --lq-tint-deep: rgba(20, 20, 26, 0.06); --lq-rim-hi: rgba(20, 20, 26, 0.48); --lq-rim-lo: rgba(20, 20, 26, 0.14); --lq-shadow: 0 24px 60px rgba(20, 20, 26, 0.18), 0 4px 14px rgba(20, 20, 26, 0.1); --lq-highlight: rgba(20, 20, 26, 0.08); --lq-accent: #8a5a00; }",
     );
   });
 
   it("defines the dark tokens verbatim", () => {
     expect(css).toContain(
-      "[data-theme='dark'], .dark { color-scheme: dark; --lq-text: rgba(255, 255, 255, 0.85); --lq-text-dim: rgba(255, 255, 255, 0.55); --lq-tint: rgba(16, 16, 20, 0.7); --lq-tint-deep: rgba(8, 8, 11, 0.5); --lq-rim-hi: rgba(255, 255, 255, 0.4); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.18); --lq-accent: #e5c07b; }",
+      "[data-theme='dark'], .dark { color-scheme: dark; --lq-text: rgba(255, 255, 255, 0.92); --lq-text-dim: rgba(255, 255, 255, 0.68); --lq-tint: rgba(22, 32, 33, 0.46); --lq-tint-deep: rgba(8, 8, 11, 0.5); --lq-rim-hi: rgba(255, 255, 255, 0.42); --lq-rim-lo: rgba(255, 255, 255, 0.08); --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45); --lq-highlight: rgba(255, 255, 255, 0.18); --lq-accent: #e5c07b; }",
     );
   });
 
@@ -158,8 +161,10 @@ describe("liquid glass tokens (issues #71, #86)", () => {
     expect(css).not.toContain("color: #ffffff");
   });
 
-  it("frosts surfaces with a backdrop blur", () => {
-    expect(css).toContain("backdrop-filter: blur(24px) saturate(1.4)");
+  it("frosts surfaces with a 30 px dense backdrop blur and 3 px clear blur", () => {
+    expect(css).toContain("backdrop-filter: blur(var(--ib-blur-dense)) saturate(1.4)");
+    expect(css).toContain("--ib-blur-dense: 30px");
+    expect(css).toContain("--ib-blur-clear: 3px");
   });
 });
 

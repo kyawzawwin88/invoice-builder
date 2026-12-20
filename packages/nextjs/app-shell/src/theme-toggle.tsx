@@ -44,6 +44,7 @@ export function ThemeToggle() {
 
   return (
     <GlassSurface
+      tone="clear"
       className="ib-toggle-group"
       contentClassName="ib-toggle-group__content"
       radius={10}
