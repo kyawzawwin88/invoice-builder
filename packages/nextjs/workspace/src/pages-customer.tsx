@@ -65,7 +65,6 @@ export function createCustomerPages({
           total={visibleCustomers(customers, query).length}
           archivedCount={customers.filter((customer) => customer.archived).length}
           query={query}
-          tags={workspaceTags(customers)}
         />
       </AppShell>
     );

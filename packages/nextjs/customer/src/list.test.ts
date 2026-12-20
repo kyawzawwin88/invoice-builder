@@ -7,6 +7,7 @@ import {
   parseListQuery,
   searchRows,
   visibleCustomers,
+  sortHref,
   sortRows,
   toRows,
   type CustomerSummary,
@@ -86,6 +87,16 @@ describe("rows", () => {
     expect(names(searchRows(rows, "  BRAVO "))).toEqual(["bravo Ltd"]);
     expect(names(searchRows(rows, "billing@alpha"))).toEqual(["Alpha Co"]);
     expect(searchRows(rows, "zzz")).toEqual([]);
+    const tagged = toRows(
+      [
+        { ...customers[0], tags: ["VIP", "Late"] },
+        { ...customers[1], tags: ["vip"] },
+        customers[2],
+      ],
+      lastInvoices,
+    );
+    expect(names(searchRows(tagged, "vip"))).toEqual(["bravo Ltd", "Alpha Co"]);
+    expect(names(searchRows(tagged, " LATE "))).toEqual(["bravo Ltd"]);
     expect(searchRows(rows, "   ")).toHaveLength(4);
   });
 
@@ -207,5 +218,26 @@ describe("tag filter", () => {
 
   it("keeps the tag in list links", () => {
     expect(listHref({ ...base, tag: "VIP" })).toBe("/customers?sort=name&dir=asc&tag=VIP");
+  });
+
+  it("builds sort header links: first click ascending, the active column flips", () => {
+    const base = { q: "a", sort: "name", dir: "asc", archived: false } as const;
+    expect(sortHref(base, "name")).toBe("/customers?q=a&sort=name&dir=desc");
+    expect(sortHref({ ...base, dir: "desc" }, "name")).toBe("/customers?q=a&sort=name&dir=asc");
+    expect(sortHref(base, "outstanding")).toBe("/customers?q=a&sort=outstanding&dir=asc");
+    expect(sortHref({ ...base, sort: "lastInvoice", dir: "desc" }, "outstanding")).toBe(
+      "/customers?q=a&sort=outstanding&dir=asc",
+    );
+  });
+
+  it("lists customers whose tag equals the search term", () => {
+    const tagged = [
+      { ...customers[0], tags: ["VIP"] },
+      { ...customers[1], tags: ["Late"] },
+      customers[2],
+    ];
+    const query = { q: "vip", sort: "name", dir: "asc", archived: false } as const;
+    expect(names(buildCustomerList(tagged, new Map(), query))).toEqual(["bravo Ltd"]);
+    expect(names(buildCustomerList(tagged, new Map(), { ...query, q: "alp" }))).toEqual(["Alpha Co"]);
   });
 });

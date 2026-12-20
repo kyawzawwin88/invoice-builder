@@ -60,19 +60,16 @@ describe("workspace customer pages", () => {
     expect(screen.getByRole("link", { name: "Add your first customer" })).toBeTruthy();
   });
 
-  it("filters the list by tag from the URL and offers the workspace's tags", async () => {
+  it("filters the list by tag from the URL", async () => {
     mocks.listSummaries.mockResolvedValue([
       { id: "1", name: "Acme", billingEmail: "a@acme.test", currency: "USD", tags: ["VIP"] },
       { id: "2", name: "Beta", billingEmail: "b@beta.test", currency: "EUR", tags: ["Late"] },
     ]);
     mocks.lastInvoiceDates.mockResolvedValue(new Map());
-    const { container } = render(
-      (await pages.CustomersPage({ searchParams: Promise.resolve({ tag: "vip" }) })) as ReactNode,
-    );
+    render((await pages.CustomersPage({ searchParams: Promise.resolve({ tag: "vip" }) })) as ReactNode);
     expect(screen.getAllByRole("rowheader")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Acme" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Beta" })).toBeNull();
-    expect(Array.from(container.querySelectorAll("#tag-options option")).map((o) => o.getAttribute("value"))).toEqual(["Late", "VIP"]);
   });
 
   it("passes the archived toggle through to the list", async () => {

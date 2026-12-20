@@ -16,6 +16,7 @@ export { AppSwitcher, type AppSwitcherProps } from "./app-switcher";
 export { MetricCard, type MetricCardProps } from "./metric-card";
 export { ActionToolbar, ToolbarButton, ToolbarLink, type ActionToolbarProps } from "./action-toolbar";
 export { ListTable, type ListTableProps } from "./list-table";
+export { SortableHeader, type SortableHeaderProps } from "./sortable-header";
 export {
   THEME_COOKIE,
   THEME_OPTIONS,

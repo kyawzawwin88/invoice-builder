@@ -71,36 +71,42 @@ describe("CustomerList", () => {
     expect(form?.querySelector<HTMLInputElement>("[name=dir]")?.value).toBe("desc");
   });
 
-  it("links each sort key, toggling the direction of the active one", () => {
-    render(<CustomerList rows={rows} total={2} archivedCount={0} query={{ q: "x", sort: "name", dir: "asc", archived: false }} />);
-    const sort = within(screen.getByRole("navigation", { name: "Sort customers" }));
-    const active = sort.getByRole("link", { name: /^Name/ });
-    expect(active.getAttribute("href")).toBe("/customers?q=x&sort=name&dir=desc");
-    expect(active.getAttribute("aria-current")).toBe("true");
-    expect(active.textContent).toContain(", ascending");
-    expect(sort.getByRole("link", { name: "Outstanding amount" }).getAttribute("href")).toBe(
-      "/customers?q=x&sort=outstanding&dir=asc",
+  it("has no sort link bar and exactly one search input", () => {
+    const { container } = render(<CustomerList rows={rows} total={2} archivedCount={0} query={query} />);
+    expect(container.querySelector(".ib-sort")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Sort customers" })).toBeNull();
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    expect((screen.getByRole("searchbox", { name: "Search customers" }) as HTMLInputElement).placeholder).toBe(
+      "Search name, email or tag",
     );
-    expect(sort.getByRole("link", { name: "Last invoice" }).getAttribute("href")).toBe(
-      "/customers?q=x&sort=lastInvoice&dir=asc",
-    );
+    expect(container.querySelector("datalist")).toBeNull();
   });
 
-  it("exposes the active sort on the column header and flips the arrow when descending", () => {
+  it("links each sortable header, flipping the direction of the active one", () => {
+    render(<CustomerList rows={rows} total={2} archivedCount={0} query={{ q: "x", sort: "name", dir: "asc", archived: false }} />);
+    expect(screen.getByRole("link", { name: /^Name/ }).getAttribute("href")).toBe("/customers?q=x&sort=name&dir=desc");
+    expect(screen.getByRole("link", { name: "Outstanding" }).getAttribute("href")).toBe(
+      "/customers?q=x&sort=outstanding&dir=asc",
+    );
+    expect(screen.getByRole("link", { name: "Last invoice" }).getAttribute("href")).toBe(
+      "/customers?q=x&sort=lastInvoice&dir=asc",
+    );
+    expect(within(screen.getByRole("columnheader", { name: "Email" })).queryByRole("link")).toBeNull();
+  });
+
+  it("shows the direction icon in the active header only", () => {
     render(<CustomerList rows={rows} total={2} archivedCount={0} query={{ q: "", sort: "lastInvoice", dir: "desc", archived: false }} />);
-    expect(screen.getByRole("columnheader", { name: "Last invoice" }).getAttribute("aria-sort")).toBe("descending");
+    const active = screen.getByRole("columnheader", { name: /^Last invoice/ });
+    expect(active.getAttribute("aria-sort")).toBe("descending");
+    expect(active.textContent).toBe("Last invoice↓, descending");
+    expect(within(active).getByRole("link").getAttribute("href")).toBe("/customers?sort=lastInvoice&dir=asc");
     expect(screen.getByRole("columnheader", { name: "Name" }).getAttribute("aria-sort")).toBeNull();
-    const active = screen.getByRole("link", { name: /^Last invoice/ });
-    expect(active.textContent).toBe("Last invoice ↓, descending");
-    expect(active.getAttribute("href")).toBe("/customers?sort=lastInvoice&dir=asc");
-    expect(
-      screen.getByRole("columnheader", { name: "Name" }).getAttribute("aria-sort"),
-    ).toBeNull();
+    expect(document.querySelectorAll(".ib-th-sort__icon")).toHaveLength(1);
   });
 
   it("marks an ascending column header", () => {
     render(<CustomerList rows={rows} total={2} archivedCount={0} query={{ q: "", sort: "outstanding", dir: "asc", archived: false }} />);
-    expect(screen.getByRole("columnheader", { name: "Outstanding" }).getAttribute("aria-sort")).toBe("ascending");
+    expect(screen.getByRole("columnheader", { name: /^Outstanding/ }).getAttribute("aria-sort")).toBe("ascending");
   });
 
   it("shows an empty state linking to the new-customer page", () => {
@@ -145,13 +151,11 @@ describe("CustomerList", () => {
     expect(screen.getByRole("link", { name: "Show archived" })).toBeTruthy();
   });
 
-  it("filters by tag, shows each customer's tags as filter links, and offers known tags", () => {
+  it("keeps the tag URL filter and shows each customer's tags as filter links", () => {
     const tagged = [{ ...rows[0], tags: ["VIP"] }, rows[1]];
-    const { container } = render(
-      <CustomerList rows={tagged} total={2} archivedCount={0} query={{ ...query, tag: "vip" }} tags={["Late", "VIP"]} />,
+    render(
+      <CustomerList rows={tagged} total={2} archivedCount={0} query={{ ...query, tag: "vip" }} />,
     );
-    expect((screen.getByLabelText("Tag") as HTMLInputElement).value).toBe("vip");
-    expect(Array.from(container.querySelectorAll("datalist option")).map((o) => o.getAttribute("value"))).toEqual(["Late", "VIP"]);
     expect(within(screen.getByRole("row", { name: /Alpha Co/ })).getByRole("link", { name: "VIP" }).getAttribute("href")).toBe(
       "/customers?sort=name&dir=asc&tag=VIP",
     );

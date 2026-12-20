@@ -1,19 +1,14 @@
 import type { ReactNode } from "react";
-import { ListTable } from "@invoice-builder/nextjs-app-shell";
+import { ListTable, SortableHeader } from "@invoice-builder/nextjs-app-shell";
 import {
   formatAmount,
   formatDate,
   listHref,
+  sortHref,
   type CustomerRow,
   type ListQuery,
   type SortKey,
 } from "./list";
-
-const SORT_LABELS: Record<SortKey, string> = {
-  name: "Name",
-  outstanding: "Outstanding amount",
-  lastInvoice: "Last invoice",
-};
 
 interface CustomerListProps {
   rows: readonly CustomerRow[];
@@ -22,48 +17,17 @@ interface CustomerListProps {
   /** How many archived customers exist, shown or not. */
   archivedCount: number;
   query: ListQuery;
-  /** Every tag in use, offered in the tag filter. */
-  tags?: readonly string[];
   /** Action links shown beside the title, composed by the route. */
   actions?: ReactNode;
 }
 
-function ariaSort(query: ListQuery, key: SortKey) {
-  if (query.sort !== key) {
-    return undefined;
-  }
-  return query.dir === "asc" ? "ascending" : "descending";
-}
-
-function SortLinks({ query }: Readonly<{ query: ListQuery }>) {
+function SortHeader({ query, sortKey, label }: Readonly<{ query: ListQuery; sortKey: SortKey; label: string }>) {
   return (
-    <nav className="ib-sort" aria-label="Sort customers">
-      <span>Sort by</span>
-      <ul>
-        {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => {
-          const active = query.sort === key;
-          const dir = active && query.dir === "asc" ? "desc" : "asc";
-          return (
-            <li key={key}>
-              <a
-                href={listHref({ ...query, sort: key, dir })}
-                aria-current={active ? "true" : undefined}
-              >
-                {SORT_LABELS[key]}
-                {active ? (
-                  <span aria-hidden="true">{query.dir === "asc" ? " ↑" : " ↓"}</span>
-                ) : null}
-                {active ? (
-                  <span className="ib-visually-hidden">
-                    {query.dir === "asc" ? ", ascending" : ", descending"}
-                  </span>
-                ) : null}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <SortableHeader
+      label={label}
+      href={sortHref(query, sortKey)}
+      direction={query.sort === sortKey ? query.dir : undefined}
+    />
   );
 }
 
@@ -78,7 +42,7 @@ function ArchivedToggle({ query }: Readonly<{ query: ListQuery }>) {
 }
 
 /** Presentational customer list: it renders what the route composed and holds no rules. */
-export function CustomerList({ rows, total, archivedCount, query, tags = [], actions }: Readonly<CustomerListProps>) {
+export function CustomerList({ rows, total, archivedCount, query, actions }: Readonly<CustomerListProps>) {
   const toggle = archivedCount > 0 || query.archived ? <ArchivedToggle query={query} /> : null;
   if (total === 0) {
     return (
@@ -107,30 +71,14 @@ export function CustomerList({ rows, total, archivedCount, query, tags = [], act
               name="q"
               type="search"
               defaultValue={query.q}
-              placeholder="Name or email"
+              placeholder="Search name, email or tag"
               autoComplete="off"
             />
-            <label htmlFor="tag">Tag</label>
-            <input
-              id="tag"
-              name="tag"
-              type="search"
-              list="tag-options"
-              defaultValue={query.tag}
-              placeholder="Any tag"
-              autoComplete="off"
-            />
-            <datalist id="tag-options">
-              {tags.map((tag) => (
-                <option key={tag} value={tag} />
-              ))}
-            </datalist>
             <input type="hidden" name="sort" value={query.sort} />
             <input type="hidden" name="dir" value={query.dir} />
             {query.archived ? <input type="hidden" name="archived" value="1" /> : null}
             <button type="submit">Search</button>
           </form>
-          <SortLinks query={query} />
           {toggle}
         </>
       }
@@ -154,16 +102,10 @@ export function CustomerList({ rows, total, archivedCount, query, tags = [], act
           </caption>
           <thead>
             <tr>
-              <th scope="col" aria-sort={ariaSort(query, "name")}>
-                Name
-              </th>
+              <SortHeader query={query} sortKey="name" label="Name" />
               <th scope="col">Email</th>
-              <th scope="col" aria-sort={ariaSort(query, "outstanding")}>
-                Outstanding
-              </th>
-              <th scope="col" aria-sort={ariaSort(query, "lastInvoice")}>
-                Last invoice
-              </th>
+              <SortHeader query={query} sortKey="outstanding" label="Outstanding" />
+              <SortHeader query={query} sortKey="lastInvoice" label="Last invoice" />
             </tr>
           </thead>
           <tbody>

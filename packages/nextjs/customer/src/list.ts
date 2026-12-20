@@ -74,13 +74,18 @@ export function toRows(
   }));
 }
 
-/** Case-insensitive, trimmed substring match on name and billing email. */
+/** Case-insensitive, trimmed substring match on name, billing email and tags. */
 export function searchRows(rows: readonly CustomerRow[], term: string): CustomerRow[] {
   const needle = term.trim().toLowerCase();
-  return rows.filter(
-    (row) =>
-      row.name.toLowerCase().includes(needle) || row.billingEmail.toLowerCase().includes(needle),
+  return rows.filter((row) =>
+    [row.name, row.billingEmail, ...(row.tags ?? [])].some((field) => field.toLowerCase().includes(needle)),
   );
+}
+
+/** The header link for a sort key: the first click sorts ascending, a click on the active key flips it. */
+export function sortHref(query: ListQuery, key: SortKey): string {
+  const dir = query.sort === key && query.dir === "asc" ? "desc" : "asc";
+  return listHref({ ...query, sort: key, dir });
 }
 
 function byName(a: CustomerRow, b: CustomerRow): number {
