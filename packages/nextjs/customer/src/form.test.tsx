@@ -242,4 +242,18 @@ describe("CustomerForm", () => {
       "name-error name-warning",
     );
   });
+
+  it("renders every control and button on a liquid glass surface", () => {
+    const { container } = render(
+      <CustomerForm action={async () => undefined} initial={initial} submitLabel="Save" />,
+    );
+    const controls = container.querySelectorAll("input, select");
+    expect(controls.length).toBe(14);
+    for (const control of controls) {
+      expect(control.className).toBe("ib-glass-field__control");
+      expect(control.closest(".liqui-glass.ib-glass-field")).not.toBeNull();
+    }
+    const submit = screen.getByRole("button", { name: "Save" });
+    expect(submit.closest(".liqui-glass.ib-glass-button")).not.toBeNull();
+  });
 });

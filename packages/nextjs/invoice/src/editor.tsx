@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  GlassButton,
+  GlassInput,
+  GlassSelect,
+  GlassTextarea,
+} from "@invoice-builder/nextjs-app-shell";
 import { useActionState, useCallback, useState, type ReactNode } from "react";
 import {
   CURRENCIES,
@@ -93,7 +99,7 @@ export function InvoiceEditor({
       <form action={formAction} noValidate>
         <div>
           <label htmlFor="customerId">{LABELS.customerId}</label>
-          <select
+          <GlassSelect
             id="customerId"
             name="customerId"
             value={values.customerId}
@@ -106,12 +112,12 @@ export function InvoiceEditor({
                 {customer.archived ? `${customer.name} (archived)` : customer.name}
               </option>
             ))}
-          </select>
+          </GlassSelect>
           {error("customerId")}
         </div>
         <div>
           <label htmlFor="currency">{LABELS.currency}</label>
-          <select
+          <GlassSelect
             id="currency"
             name="currency"
             value={values.currency}
@@ -123,12 +129,12 @@ export function InvoiceEditor({
                 {code}
               </option>
             ))}
-          </select>
+          </GlassSelect>
           {error("currency")}
         </div>
         <div>
           <label htmlFor="paymentTerms">{LABELS.paymentTerms}</label>
-          <input
+          <GlassInput
             id="paymentTerms"
             name="paymentTerms"
             type="text"
@@ -141,7 +147,7 @@ export function InvoiceEditor({
         </div>
         <div>
           <label htmlFor="taxRate">{LABELS.taxRate}</label>
-          <input
+          <GlassInput
             id="taxRate"
             name="taxRate"
             type="text"
@@ -154,7 +160,7 @@ export function InvoiceEditor({
         </div>
         <div>
           <label htmlFor="language">{LABELS.language}</label>
-          <select
+          <GlassSelect
             id="language"
             name="language"
             value={values.language}
@@ -167,12 +173,12 @@ export function InvoiceEditor({
                 {LANGUAGE_LABELS[code]}
               </option>
             ))}
-          </select>
+          </GlassSelect>
           {error("language")}
         </div>
         <div>
           <label htmlFor="reminderSchedule">{LABELS.reminderSchedule}</label>
-          <select
+          <GlassSelect
             id="reminderSchedule"
             name="reminderSchedule"
             value={values.reminderSchedule}
@@ -185,12 +191,12 @@ export function InvoiceEditor({
                 {REMINDER_LABELS[code]}
               </option>
             ))}
-          </select>
+          </GlassSelect>
           {error("reminderSchedule")}
         </div>
         <div>
           <label htmlFor="billingAddress">{LABELS.billingAddress}</label>
-          <textarea
+          <GlassTextarea
             id="billingAddress"
             name="billingAddress"
             rows={4}
@@ -201,9 +207,9 @@ export function InvoiceEditor({
           {error("billingAddress")}
         </div>
         {state?.saved ? <output>Invoice saved</output> : null}
-        <button type="submit" disabled={pending}>
+        <GlassButton type="submit" disabled={pending}>
           {submitLabel}
-        </button>
+        </GlassButton>
       </form>
       <section aria-labelledby="add-customer-heading">
         <h2 id="add-customer-heading">New customer</h2>

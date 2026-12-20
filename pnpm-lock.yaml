@@ -507,6 +507,9 @@ importers:
 
   packages/nextjs/invoice:
     dependencies:
+      '@invoice-builder/nextjs-app-shell':
+        specifier: workspace:*
+        version: link:../app-shell
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../auth

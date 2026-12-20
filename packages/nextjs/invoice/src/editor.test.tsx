@@ -173,4 +173,17 @@ describe("InvoiceEditor", () => {
     expect(field<HTMLInputElement>("Payment terms (days net)").value).toBe("21");
     expect(screen.queryByRole("status")).toBeNull();
   });
+
+  it("renders every control and the submit button on a liquid glass surface", () => {
+    renderEditor();
+    const controls = document.querySelectorAll("form input, form select, form textarea");
+    expect(controls.length).toBe(7);
+    for (const control of controls) {
+      expect(control.className).toBe("ib-glass-field__control");
+      expect(control.closest(".liqui-glass.ib-glass-field")).not.toBeNull();
+    }
+    expect(
+      screen.getByRole("button", { name: "Save" }).closest(".liqui-glass.ib-glass-button"),
+    ).not.toBeNull();
+  });
 });

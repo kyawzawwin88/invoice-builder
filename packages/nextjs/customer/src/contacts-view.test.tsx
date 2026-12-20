@@ -65,4 +65,18 @@ describe("ContactForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect((await screen.findByRole("alert")).id).toBe("t-recipient-error");
   });
+
+  it("renders its controls and button on a liquid glass surface", () => {
+    const { container } = render(
+      <ContactForm action={async () => undefined} idPrefix="t" initial={ann} submitLabel="Save" />,
+    );
+    const controls = container.querySelectorAll("input, select");
+    expect(controls.length).toBe(4);
+    for (const control of controls) {
+      expect(control.closest(".liqui-glass.ib-glass-field")).not.toBeNull();
+    }
+    expect(
+      screen.getByRole("button", { name: "Save" }).closest(".liqui-glass.ib-glass-button"),
+    ).not.toBeNull();
+  });
 });
