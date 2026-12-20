@@ -35,7 +35,7 @@ body {
   min-height: 100vh;
   color: var(--ib-text);
   font-family: var(--font-montserrat), Montserrat, system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.5;
 }
 button, input, select, textarea { font-family: inherit; }
@@ -691,7 +691,7 @@ a:focus-visible {
   background: transparent;
   color: var(--lq-text);
   font: inherit;
-  font-size: 16px;
+  font-size: 14px;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
