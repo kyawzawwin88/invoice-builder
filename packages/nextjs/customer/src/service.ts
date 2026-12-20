@@ -7,7 +7,8 @@ import {
   type ContactValues,
 } from "./contacts";
 import { duplicateWarnings } from "./duplicates";
-import { classify } from "./import-classify";
+import { DEFAULT_PLAN, PLANS, type CustomerLimit, type Plans } from "./plan";
+import { classify, overLimit } from "./import-classify";
 import type { ImportRow } from "./import";
 import { hasTag, sameTag, validateNote, validateTag, type Note } from "./notes-tags";
 import type { CustomerSummary } from "./list";
@@ -44,10 +45,19 @@ export interface DuplicateResult {
   warnings: FieldErrors;
 }
 
+/** Nothing was saved: the workspace already has as many active customers as its plan allows. */
+export interface LimitReachedResult {
+  ok: false;
+  limitReached: CustomerLimit;
+}
+
 export type CreateResult =
   | { ok: true; id: string; customer: CustomerOption }
   | { ok: false; errors: FieldErrors }
-  | DuplicateResult;
+  | DuplicateResult
+  | LimitReachedResult;
+
+export type UnarchiveResult = { ok: true } | { ok: false; notFound: true } | LimitReachedResult;
 export type UpdateResult =
   | { ok: true }
   | { ok: false; errors: FieldErrors }
@@ -83,7 +93,10 @@ const TEXT_CONFLICT = "The customer changed while you were editing. Try again.";
 const CONFLICT: ContactErrors = { form: "The contacts changed while you were editing. Try again." };
 
 export interface CustomerService {
-  /** Validation errors block; a duplicate name or email blocks too unless `confirmed` is true. */
+  /**
+   * Validation errors block; a duplicate name or email blocks too unless `confirmed` is true; so
+   * does a full plan (`limitReached`), which `confirmed` cannot override.
+   */
   create(ownerId: string, raw: FieldValues, confirmed?: boolean): Promise<CreateResult>;
   /** Active customers for a picker, plus `keepId` when that customer is archived. */
   list(ownerId: string, keepId?: string): Promise<CustomerOption[]>;
@@ -93,7 +106,8 @@ export interface CustomerService {
   getDetail(ownerId: string, id: string): Promise<CustomerDetail | null>;
   /** False when the owner has no such customer. */
   archive(ownerId: string, id: string): Promise<boolean>;
-  unarchive(ownerId: string, id: string): Promise<boolean>;
+  /** Refused with `limitReached` when the workspace's plan has no room for another active customer. */
+  unarchive(ownerId: string, id: string): Promise<UnarchiveResult>;
   remove(ownerId: string, id: string, hasInvoices: () => Promise<boolean>): Promise<RemoveResult>;
   update(
     ownerId: string,
@@ -184,15 +198,52 @@ async function replaceContacts(
     : { ok: false, errors: CONFLICT };
 }
 
+/** A workspace's plan and its active customer limit; Infinity when the plan is unlimited. */
+interface Quota {
+  plan: string;
+  planLabel: string;
+  limit: number;
+}
+
+/**
+ * `plans` maps each plan id to its active customer limit; a workspace with no stored plan, or
+ * an unknown one, uses `DEFAULT_PLAN`. Writes that add an active customer are checked against the
+ * limit before and re-counted after, so overlapping requests cannot keep it exceeded.
+ */
 export function createCustomerService(
   store: CustomerStore,
   now: () => Date = () => new Date(),
+  plans: Plans = PLANS,
 ): CustomerService {
+  /** The owner's plan and its limit. */
+  async function quotaFor(ownerId: string): Promise<Quota> {
+    const stored = await store.findPlan(ownerId);
+    const plan = stored !== undefined && stored in plans ? stored : DEFAULT_PLAN;
+    const { label, activeCustomerLimit } = plans[plan];
+    return { plan, planLabel: label, limit: activeCustomerLimit ?? Infinity };
+  }
+
+  /** Active customers the plan still allows (Infinity when unlimited), never below 0. */
+  async function capacityOf(ownerId: string, quota: Quota): Promise<number> {
+    return Math.max(0, quota.limit - (await store.countActive(ownerId)));
+  }
+
+  /** True when a write that raised the active count went past the limit, so the caller must undo it. */
+  async function overshot(ownerId: string, quota: Quota): Promise<boolean> {
+    return (await store.countActive(ownerId)) > quota.limit;
+  }
+
+  const refusal = (limitReached: Quota): LimitReachedResult => ({ ok: false, limitReached });
+
   return {
     async create(ownerId, raw, confirmed = false) {
       const checked = validateCustomer(raw);
       if (!checked.ok) {
         return checked;
+      }
+      const quota = await quotaFor(ownerId);
+      if ((await capacityOf(ownerId, quota)) === 0) {
+        return refusal(quota);
       }
       const warnings = confirmed
         ? {}
@@ -202,17 +253,28 @@ export function createCustomerService(
       }
       const at = now();
       const id = await store.insert({ ...checked.value, ownerId, createdAt: at, updatedAt: at });
+      if (await overshot(ownerId, quota)) {
+        await store.deleteOwned(id, ownerId);
+        return refusal(quota);
+      }
       return { ok: true, id, customer: toOption(id, checked.value) };
     },
 
     async previewImport(ownerId, rows) {
-      return (await classify(store, ownerId, rows, now())).items;
+      const capacity = await capacityOf(ownerId, await quotaFor(ownerId));
+      return (await classify(store, ownerId, rows, now(), capacity)).items;
     },
 
     async importCustomers(ownerId, rows) {
-      const { items, accepted } = await classify(store, ownerId, rows, now());
-      if (accepted.length > 0) {
-        await store.insertMany(accepted);
+      const quota = await quotaFor(ownerId);
+      const { items, accepted } = await classify(store, ownerId, rows, now(), await capacityOf(ownerId, quota));
+      if (accepted.length === 0) {
+        return { created: 0, rows: items };
+      }
+      await store.insertMany(accepted);
+      if (await overshot(ownerId, quota)) {
+        await store.deleteManyOwned(accepted.map((doc) => doc._id), ownerId);
+        return { created: 0, rows: items.map((item) => (item.status === "valid" ? overLimit(item) : item)) };
       }
       return { created: accepted.length, rows: items };
     },
@@ -377,7 +439,25 @@ export function createCustomerService(
       return store.setArchivedOwned(id, ownerId, at, at);
     },
 
-    unarchive: (ownerId, id) => store.setArchivedOwned(id, ownerId, null, now()),
+    async unarchive(ownerId, id) {
+      const doc = await store.findOwned(id, ownerId);
+      if (!doc) {
+        return { ok: false, notFound: true };
+      }
+      if (!doc.archivedAt) {
+        return { ok: true };
+      }
+      const quota = await quotaFor(ownerId);
+      if ((await capacityOf(ownerId, quota)) === 0) {
+        return refusal(quota);
+      }
+      await store.setArchivedOwned(id, ownerId, null, now());
+      if (await overshot(ownerId, quota)) {
+        await store.setArchivedOwned(id, ownerId, doc.archivedAt, doc.updatedAt);
+        return refusal(quota);
+      }
+      return { ok: true };
+    },
 
     async remove(ownerId, id, hasInvoices) {
       if (!(await store.findOwned(id, ownerId))) {

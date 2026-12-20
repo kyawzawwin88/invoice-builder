@@ -25,6 +25,7 @@ const OBJECT_ID = /^[0-9a-f]{24}$/i;
 /** Every read and write is scoped to the owner, so another user's customer looks missing. */
 export function createCustomerStore(db: Db) {
   const customers = db.collection<NewCustomerDoc>("customers");
+  const workspaces = db.collection<{ ownerId: string; plan: string }>("workspaces");
 
   async function setGuarded(
     id: string,
@@ -48,6 +49,25 @@ export function createCustomerStore(db: Db) {
 
     async insertMany(docs: CustomerDoc[]): Promise<void> {
       await customers.insertMany(docs);
+    },
+
+    /** Customers that are not archived: the ones a plan limit counts. */
+    countActive(ownerId: string): Promise<number> {
+      return customers.countDocuments({ ownerId, archivedAt: { $exists: false } });
+    },
+
+    /** Undoes `insertMany` when a re-count shows the plan limit was passed. */
+    async deleteManyOwned(ids: ObjectId[], ownerId: string): Promise<void> {
+      await customers.deleteMany({ _id: { $in: ids }, ownerId });
+    },
+
+    /** The workspace's plan id; undefined when none was stored, which reads as the default plan. */
+    async findPlan(ownerId: string): Promise<string | undefined> {
+      return (await workspaces.findOne({ ownerId }))?.plan;
+    },
+
+    async setPlan(ownerId: string, plan: string): Promise<void> {
+      await workspaces.updateOne({ ownerId }, { $set: { plan } }, { upsert: true });
     },
 
     async findOwned(id: string, ownerId: string): Promise<CustomerDoc | null> {

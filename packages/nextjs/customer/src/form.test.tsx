@@ -57,6 +57,23 @@ describe("CustomerForm", () => {
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Typed");
   });
 
+  it("shows an accessible upgrade prompt and keeps the values when the plan limit is reached", async () => {
+    const action = vi.fn(async (_state: unknown, data: FormData) => ({
+      values: { ...EMPTY_VALUES, name: String(data.get("name")) },
+      limitReached: { plan: "free", planLabel: "Free", limit: 25 },
+    }));
+    render(<CustomerForm action={action} initial={initial} submitLabel="Save" />);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Typed" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe(
+      "You have reached the active customer limit for the Free plan (25). Upgrade your plan to raise the limit.",
+    );
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Typed");
+    expect(screen.queryByText("Customer added")).toBeNull();
+  });
+
   it("announces a saved edit", async () => {
     render(
       <CustomerForm

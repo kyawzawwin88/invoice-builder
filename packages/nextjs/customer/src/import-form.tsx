@@ -13,11 +13,13 @@ const STATUS_LABELS: Record<ImportRow["status"], string> = {
   valid: "Valid",
   invalid: "Invalid",
   duplicate: "Duplicate",
+  limit: "Over limit",
 };
 const STATUS_TONES: Record<ImportRow["status"], string> = {
   valid: "success",
   invalid: "critical",
   duplicate: "warning",
+  limit: "warning",
 };
 
 function Carried({ csv, mapping }: Readonly<{ csv: string; mapping: Mapping }>) {
@@ -102,8 +104,8 @@ export function ImportForm({ action }: Readonly<ImportFormProps>) {
         <Carried csv={csv} mapping={mapping} />
         <h2>Preview</h2>
         <p role="status">
-          {valid} valid, {count("invalid")} invalid, {count("duplicate")} duplicate. Nothing is saved yet.
-          Invalid and duplicate rows are skipped.
+          {valid} valid, {count("invalid")} invalid, {count("duplicate")} duplicate, {count("limit")} over the plan limit. Nothing
+          is saved yet. Rows that are not valid are skipped.
         </p>
         <RowsTable rows={rows} caption="Import preview" />
         <p>

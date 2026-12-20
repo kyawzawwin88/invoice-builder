@@ -2,6 +2,7 @@ import { createAuth } from "@invoice-builder/nextjs-auth";
 import { notFound, redirect } from "next/navigation";
 import { readContactFields, type ContactErrors, type ContactValues } from "./contacts";
 import { readTextField } from "./notes-tags";
+import type { CustomerLimit } from "./plan";
 import type { CustomerOption, CustomerService, TextResult } from "./service";
 import {
   mapRows,
@@ -18,7 +19,15 @@ import { EMPTY_VALUES, LABELS, readConfirmed, readFields, type FieldErrors, type
  * `created` carries a customer added in place, without leaving the page.
  */
 export type CustomerFormState =
-  | { errors?: FieldErrors; warnings?: FieldErrors; values: FieldValues; saved?: boolean; created?: CustomerOption }
+  | {
+      errors?: FieldErrors;
+      warnings?: FieldErrors;
+      values: FieldValues;
+      saved?: boolean;
+      created?: CustomerOption;
+      /** Set when the plan has no room for another active customer; shown as an upgrade prompt. */
+      limitReached?: CustomerLimit;
+    }
   | undefined;
 
 /** `saved` marks a contact that was added or changed; `values` echoes a rejected form. */
@@ -39,9 +48,12 @@ export type ImportState =
 
 /** Shows validation errors, or the duplicate warnings with the confirm step, beside the entered values. */
 function failure(
-  result: { errors: FieldErrors } | { warnings: FieldErrors },
+  result: { errors: FieldErrors } | { warnings: FieldErrors } | { limitReached: CustomerLimit },
   values: FieldValues,
 ): CustomerFormState {
+  if ("limitReached" in result) {
+    return { limitReached: result.limitReached, values };
+  }
   return "errors" in result
     ? { errors: result.errors, values }
     : { warnings: result.warnings, values };
@@ -87,10 +99,14 @@ export function createCustomerActions(getService: GetCustomerService) {
   async function setArchived(id: string, archived: boolean): Promise<never> {
     const user = await auth.requireSession();
     const service = await getService();
-    const found = archived
-      ? await service.archive(user.userId, id)
-      : await service.unarchive(user.userId, id);
-    return found ? redirect(`/customers/${id}`) : notFound();
+    if (archived) {
+      return (await service.archive(user.userId, id)) ? redirect(`/customers/${id}`) : notFound();
+    }
+    const result = await service.unarchive(user.userId, id);
+    if (result.ok) {
+      return redirect(`/customers/${id}`);
+    }
+    return "notFound" in result ? notFound() : redirect(`/customers/${id}?limit=reached`);
   }
 
   async function archiveCustomer(id: string): Promise<never> {

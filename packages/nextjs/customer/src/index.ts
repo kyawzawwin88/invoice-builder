@@ -25,5 +25,16 @@ export type {
   CustomerNotesTags,
   CustomerOption,
   CustomerService,
+  LimitReachedResult,
   TextResult,
+  UnarchiveResult,
 } from "./service";
+export {
+  DEFAULT_PLAN,
+  PLANS,
+  limitMessage,
+  type CustomerLimit,
+  type PlanConfig,
+  type PlanId,
+  type Plans,
+} from "./plan";

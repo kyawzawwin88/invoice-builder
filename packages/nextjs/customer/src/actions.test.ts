@@ -158,6 +158,16 @@ describe("addCustomerInline", () => {
   });
 });
 
+describe("createCustomer and addCustomerInline at the plan limit", () => {
+  const limitReached = { plan: "free", planLabel: "Free", limit: 25 };
+
+  it("echoes the values with the limit instead of redirecting", async () => {
+    mocks.service.create.mockResolvedValue({ ok: false, limitReached });
+    expect(await createCustomer(undefined, form("Acme"))).toEqual({ limitReached, values: submitted("Acme") });
+    expect(await addCustomerInline(undefined, form("Acme"))).toEqual({ limitReached, values: submitted("Acme") });
+  });
+});
+
 describe("archiveCustomer and unarchiveCustomer", () => {
   it("archives for the signed-in user and returns to the detail page", async () => {
     mocks.service.archive.mockResolvedValue(true);
@@ -167,14 +177,22 @@ describe("archiveCustomer and unarchiveCustomer", () => {
   });
 
   it("unarchives for the signed-in user and returns to the detail page", async () => {
-    mocks.service.unarchive.mockResolvedValue(true);
+    mocks.service.unarchive.mockResolvedValue({ ok: true });
     await expect(unarchiveCustomer("abc")).rejects.toThrow("REDIRECT:/customers/abc");
     expect(mocks.service.unarchive).toHaveBeenCalledWith("u1", "abc");
   });
 
+  it("returns to the detail page with a limit notice when the plan is full", async () => {
+    mocks.service.unarchive.mockResolvedValue({
+      ok: false,
+      limitReached: { plan: "free", planLabel: "Free", limit: 25 },
+    });
+    await expect(unarchiveCustomer("abc")).rejects.toThrow("REDIRECT:/customers/abc?limit=reached");
+  });
+
   it("responds 404 when the customer is missing or not owned", async () => {
     mocks.service.archive.mockResolvedValue(false);
-    mocks.service.unarchive.mockResolvedValue(false);
+    mocks.service.unarchive.mockResolvedValue({ ok: false, notFound: true });
     await expect(archiveCustomer("abc")).rejects.toThrow("NOT_FOUND");
     await expect(unarchiveCustomer("abc")).rejects.toThrow("NOT_FOUND");
   });

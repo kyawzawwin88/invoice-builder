@@ -146,6 +146,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
           id={id}
           customer={detail.values}
           archived={detail.archived}
+          limitReached={query.limit === "reached"}
           deleteRefused={query.delete === "refused"}
           archiveAction={actions.archiveCustomer.bind(null, id)}
           unarchiveAction={actions.unarchiveCustomer.bind(null, id)}
