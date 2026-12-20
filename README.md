@@ -15,7 +15,7 @@ pnpm exec playwright install chromium   # once, for pnpm test:e2e
 
 | Command | What it does |
 | --- | --- |
-| `pnpm dev` | Starts all six apps in development mode on their ports |
+| `pnpm dev` | Starts all six apps in development mode on their ports, plus the Go statement PDF worker on port 8081. The worker needs Go installed and the `QSTASH_*` and `STATEMENT_PDF_WORKER_URL` values from `.env.example` in the root `.env` or `.env.local` |
 | `pnpm start` | Builds, then serves all six built apps with `next start` on ports 3001-3006. One app: `pnpm --filter @invoice-builder/<dir> start` (after `pnpm build`) |
 | `pnpm build` | Builds every workspace |
 | `pnpm lint` | ESLint 9 with `--max-warnings=0` |
