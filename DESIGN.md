@@ -85,3 +85,9 @@ Use the same visual system across apps. Let navigation labels, relevant fields, 
 - Target WCAG 2.2 AA. Test 4.5:1 contrast for normal text and 3:1 for large text and essential control boundaries. Verify keyboard navigation, focus order, visible focus, and layouts at 200% zoom.
 - Give icon-only controls accessible names and label fields explicitly. Announce save, send, and validation outcomes to assistive technology.
 - Write in plain language and name the action or state directly. Use established billing terms where they help users reconcile amounts and dates.
+
+## Tabs
+
+- Group long edit forms with the shared `GlassTabs` from `@invoice-builder/nextjs-app-shell`: a clear glass tab list (`GlassSurface`) over panels. It follows the WAI-ARIA tabs pattern (`tablist`, `tab`, `tabpanel`, `aria-selected`, `aria-controls`, `aria-labelledby`), keeps one tab in the tab order, and moves with Left, Right, Home and End.
+- The selected tab uses the `--lq-highlight` fill and bold text, every tab is at least 44 px tall and shows a 3 px `--lq-accent` focus ring. Use `--lq-*`/`--ib-*` tokens only.
+- Keep inactive panels mounted and hidden so one form still submits their fields. The edit customer page keeps its identity fields above five tabs: Invoice, Recurring Invoice, Notes, Tags, Payment behaviour. After a rejected save, open the first tab that holds a field error.

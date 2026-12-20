@@ -23,6 +23,8 @@ describe("workspace customer pages", () => {
       archived: false,
       taxIdCheck: { status: "not_checked", checkedAt: null },
     });
+    mocks.getNotesAndTags.mockResolvedValue({ notes: [], tags: [] });
+    mocks.listSummaries.mockResolvedValue([]);
     render((await pages.EditCustomerPage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);
     expect(mocks.getDetail).toHaveBeenCalledWith("u1", "abc");
     expect(screen.getByText("form update:abc Acme Save customer")).toBeTruthy();
