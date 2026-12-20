@@ -26,7 +26,11 @@ Before modifying files for an issue, create a dedicated Git worktree from the `m
 
 ## UI design
 
-Follow `DESIGN.md` for UI design. Use its color, typography, spacing, app shell, invoice workspace, workflow emphasis, and accessibility rules when changing screens, components, or styles.
+Always use liquid glass. Every new or changed screen, component, and style follows the liquid glass system in `DESIGN.md`, including its materials, color, typography, spacing, app shell, invoice workspace, workflow emphasis, and accessibility rules.
+
+- Build surfaces and controls from the shared glass components in `@invoice-builder/nextjs-app-shell`, such as `GlassSurface`, `GlassButton`, `GlassInput`, `GlassTabs`, and `ListTable`. If one is missing, add it there on `GlassSurface`, not in an app.
+- Style with the `--lq-*` tokens only. The `--ib-*` variables still in the shared stylesheet are legacy: do not use them in new styles or add more.
+- Use the `liquid-glass-design-react` skill in `.agents/skills/` for liqui component and optics guidance. Where it differs from `DESIGN.md`, follow `DESIGN.md`.
 
 ## Architecture boundaries
 
