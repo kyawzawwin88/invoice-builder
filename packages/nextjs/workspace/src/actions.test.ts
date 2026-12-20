@@ -13,13 +13,17 @@ const mocks = vi.hoisted(() => ({
   paymentsActions: vi.fn(),
   portalActions: vi.fn(),
   customerRecords: vi.fn(),
+  listSummaries: vi.fn(),
+  lastInvoiceDates: vi.fn(),
+  startExport: vi.fn(),
 }));
 vi.mock("next/headers", () => ({ headers: mocks.headers }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
   createAuth: () => ({ requireSession: mocks.requireSession }),
 }));
-vi.mock("@invoice-builder/nextjs-customer", () => ({
+vi.mock("@invoice-builder/nextjs-customer", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   createCustomerActions: mocks.customerActions.mockImplementation(() => ({ createCustomer: "c" })),
   createSyncActions: mocks.syncActions.mockImplementation(() => ({ syncProvider: "s" })),
   recipientFieldName: (id: string) => `recipient-${id}`,
@@ -45,9 +49,15 @@ vi.mock("@invoice-builder/nextjs-payments", () => ({
 }));
 vi.mock("./services", () => ({
   createWorkspaceServices: () => ({
-    getCustomerService: async () => ({ remove: mocks.remove, getContacts: mocks.getContacts }),
+    getCsvJobService: async () => ({ startExport: mocks.startExport }),
+    getCustomerService: async () => ({
+      remove: mocks.remove,
+      getContacts: mocks.getContacts,
+      listSummaries: mocks.listSummaries,
+    }),
     getInvoiceService: async () => ({
       hasInvoicesForCustomer: mocks.hasInvoicesForCustomer,
+      lastInvoiceDates: mocks.lastInvoiceDates,
       get: mocks.getInvoice,
     }),
     getNotifier: async () => ({ send: mocks.send }),
@@ -69,8 +79,9 @@ vi.mock("next/navigation", () => ({
 
 import { createAutopayActions, createCustomerRecordActions, createWorkspaceActions } from "./actions";
 
-const { deleteCustomer, sendInvoiceEmail, ...rest } = createWorkspaceActions("freelancers");
+const { deleteCustomer, sendInvoiceEmail, startCustomerExport, ...rest } = createWorkspaceActions("freelancers");
 const customerCalls = mocks.customerActions.mock.calls.length;
+const customerCall = mocks.customerActions.mock.calls[0];
 const invoiceCalls = mocks.invoiceActions.mock.calls.length;
 const statementCall = mocks.statementActions.mock.calls[0];
 const syncCall = mocks.syncActions.mock.calls[0];
@@ -86,9 +97,63 @@ describe("createWorkspaceActions", () => {
     expect(rest).toEqual({ createCustomer: "c", syncProvider: "s", createInvoice: "i", sendPortalLink: "p", generateStatement: "g" });
     expect(syncCall?.slice(0, 2)).toEqual(["sync-service-getter", mocks.headers]);
     expect([customerCalls, invoiceCalls]).toEqual([1, 1]);
+    expect(customerCall?.[1]).toBeTypeOf("function");
     expect(statementCall?.[0]).toBe("statement-service-getter");
     expect(portalCall?.[0]).toBe("portal-service-getter");
     expect(portalCall?.[1]).toEqual(expect.objectContaining({ requireSession: mocks.requireSession }));
+  });
+});
+
+describe("startCustomerExport", () => {
+  const customers = [
+    { id: "1", name: "Bravo", billingEmail: "b@x.test", currency: "USD", tags: ["vip"], archived: false },
+    { id: "2", name: "Alpha", billingEmail: "a@x.test", currency: "SGD", tags: [], archived: false },
+    { id: "3", name: "Old", billingEmail: "o@x.test", currency: "EUR", tags: ["vip"], archived: true },
+    { id: "4", name: "=EVIL()", billingEmail: "e@x.test", currency: "GBP", tags: [], archived: false },
+  ];
+  const names = async (search: string) => {
+    await startCustomerExport(search);
+    return (mocks.startExport.mock.calls.at(-1)?.[1] as { name: string }[]).map((row) => row.name);
+  };
+
+  beforeEach(() => {
+    mocks.listSummaries.mockResolvedValue(customers);
+    mocks.lastInvoiceDates.mockResolvedValue(new Map());
+    mocks.startExport.mockResolvedValue({ ok: true, jobId: "j1" });
+  });
+
+  it("queues the signed-in user's own customers and returns the job", async () => {
+    expect(await startCustomerExport("")).toEqual({ ok: true, jobId: "j1" });
+    expect(mocks.listSummaries).toHaveBeenCalledWith("u1");
+    expect(mocks.lastInvoiceDates).toHaveBeenCalledWith("u1");
+    expect(mocks.startExport).toHaveBeenCalledWith("u1", expect.any(Array));
+    expect(await names("")).toEqual(["=EVIL()", "Alpha", "Bravo"]);
+  });
+
+  it("shapes each customer the way the worker writes the file", async () => {
+    await startCustomerExport("q=bravo");
+    expect(mocks.startExport.mock.calls.at(-1)?.[1]).toEqual([
+      { name: "Bravo", billingEmail: "b@x.test", address: "", taxId: "", currency: "USD", tags: ["vip"], archived: false, created: "" },
+    ]);
+  });
+
+  it("applies the list's search, tag filter, archived state and sort", async () => {
+    expect(await names("tag=VIP")).toEqual(["Bravo"]);
+    expect(await names("tag=vip&archived=1")).toEqual(["Bravo", "Old"]);
+    expect(await names("q=alp")).toEqual(["Alpha"]);
+    expect(await names("sort=name&dir=desc")).toEqual(["Bravo", "Alpha", "=EVIL()"]);
+  });
+
+  it("returns the service's refusal as is", async () => {
+    mocks.startExport.mockResolvedValue({ ok: false, error: "too many" });
+    expect(await startCustomerExport("")).toEqual({ ok: false, error: "too many" });
+  });
+
+  it("requires a session before reading anything", async () => {
+    mocks.requireSession.mockRejectedValue(new Error("redirect"));
+    await expect(startCustomerExport("")).rejects.toThrow("redirect");
+    expect(mocks.listSummaries).not.toHaveBeenCalled();
+    expect(mocks.startExport).not.toHaveBeenCalled();
   });
 });
 

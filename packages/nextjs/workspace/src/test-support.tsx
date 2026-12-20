@@ -168,6 +168,8 @@ export const createTestPages = (
     actions: {
       createCustomer: "create-customer",
       importCustomers: "import-customers",
+      csvJobStatus: vi.fn(),
+      startCustomerExport: vi.fn(),
       connectProvider: "connect",
       disconnectProvider: "disconnect",
       saveSyncMapping: "save-mapping",

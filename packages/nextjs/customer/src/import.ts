@@ -1,5 +1,5 @@
 import { csvField, parseCsv } from "./csv";
-import { DEFAULT_CURRENCY, FIELD_NAMES, EMPTY_VALUES, type FieldName, type FieldValues } from "./validation";
+import { FIELD_NAMES, type FieldName } from "./validation";
 
 export const MAX_IMPORT_ROWS = 1000;
 /** Half of the 1 MB default server action body: the text is sent again with each step. */
@@ -64,22 +64,6 @@ export function readMapping(formData: FormData, columns: number): Mapping | null
   });
   const used = mapping.filter(Boolean);
   return new Set(used).size === used.length ? mapping : null;
-}
-
-/** Customer field values per row. A blank currency takes the default, as a new customer form does. */
-export function mapRows(rows: readonly string[][], mapping: Mapping): FieldValues[] {
-  return rows.map((cells) => {
-    const values = { ...EMPTY_VALUES };
-    mapping.forEach((name, index) => {
-      if (name) {
-        values[name] = cells[index] ?? "";
-      }
-    });
-    if (values.defaultCurrency.trim() === "") {
-      values.defaultCurrency = DEFAULT_CURRENCY;
-    }
-    return values;
-  });
 }
 
 /** The skipped rows as a CSV with a `row` and a `reason` column. */

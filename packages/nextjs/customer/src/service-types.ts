@@ -124,8 +124,6 @@ export interface CustomerService {
   addTag(ownerId: string, id: string, tag: string): Promise<TextResult>;
   /** Removes the tag matching `tag` ignoring case. */
   removeTag(ownerId: string, id: string, tag: string): Promise<TextResult>;
-  /** Checks CSV rows with the manual entry rules and saves nothing. */
-  previewImport(ownerId: string, rows: readonly FieldValues[]): Promise<ImportRow[]>;
   /** Saves the valid, non-duplicate rows; every other row is reported and skipped. */
   importCustomers(
     ownerId: string,

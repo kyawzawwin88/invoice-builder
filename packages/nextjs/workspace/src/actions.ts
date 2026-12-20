@@ -1,8 +1,12 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { createPortalActions } from "@invoice-builder/nextjs-client-portal";
 import {
+  buildCustomerList,
   createCustomerActions,
   createSyncActions,
+  exportCustomers,
+  parseListQuery,
+  type StartResult,
   type Recipients,
   recipientFieldName,
   resolveRecipients,
@@ -24,7 +28,7 @@ export type SendInvoiceEmailState = { sent: Recipients } | { error: string } | u
  */
 export function createWorkspaceActions(appId: string) {
   const auth = createAuth();
-  const { getCustomerService, getInvoiceService, getNotifier, getPortalService, getStatementService, getSyncService } = createWorkspaceServices(appId);
+  const { getCsvJobService, getCustomerService, getInvoiceService, getNotifier, getPortalService, getStatementService, getSyncService } = createWorkspaceServices(appId);
 
   /**
    * Customers and invoices are separate domains; this action ties them together.
@@ -97,8 +101,24 @@ export function createWorkspaceActions(appId: string) {
     return { sent: resolved.recipients };
   }
 
+  /**
+   * Starts a background export of the customers a list URL query shows: the user's own customers,
+   * with the list's search, filters and sort. Customers and invoices are separate domains, so the
+   * last invoice dates come from the invoice service.
+   */
+  async function startCustomerExport(search: string): Promise<StartResult> {
+    const user = await auth.requireSession();
+    const query = parseListQuery(Object.fromEntries(new URLSearchParams(search)));
+    const [customers, lastInvoices] = await Promise.all([
+      getCustomerService().then((service) => service.listSummaries(user.userId)),
+      getInvoiceService().then((service) => service.lastInvoiceDates(user.userId)),
+    ]);
+    return (await getCsvJobService()).startExport(user.userId, exportCustomers(buildCustomerList(customers, lastInvoices, query)));
+  }
+
   return {
-    ...createCustomerActions(getCustomerService),
+    ...createCustomerActions(getCustomerService, getCsvJobService),
+    startCustomerExport,
     ...createSyncActions(getSyncService, headers, auth),
     ...createStatementActions(getStatementService, auth),
     ...createInvoiceActions(getInvoiceService),

@@ -5,7 +5,7 @@ import { createCustomerRuntime, customerDbName } from "./runtime";
 import { startMongo } from "./test-support";
 
 const APP_ID = "small-business";
-const { closeCustomerRuntime, getCustomerService, getSyncService } = createCustomerRuntime(APP_ID);
+const { closeCustomerRuntime, getCsvJobService, getCustomerService, getSyncService } = createCustomerRuntime(APP_ID);
 let server: MongoMemoryServer;
 
 beforeAll(async () => {
@@ -71,6 +71,27 @@ describe("getCustomerService", () => {
     expect(indexes.some((index) => index.unique === true)).toBe(true);
   });
 
+  it("creates the CSV job service on the same connection and queues work with the app's own URLs", async () => {
+    const env = {
+      MONGODB_URI: server.getUri(),
+      MONGODB_DB: "rt_csv",
+      QSTASH_URL: "http://qstash.test",
+      QSTASH_TOKEN: "t",
+      CUSTOMER_CSV_WORKER_URL: "http://worker.test/customers/csv",
+      CUSTOMER_CSV_CALLBACK_BASE_URL: "http://app.test",
+    };
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 201 }));
+    const jobs = await getCsvJobService(env);
+    const started = await jobs.startExport("u1", []);
+    expect(started.ok).toBe(true);
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(url).toBe("http://qstash.test/v2/publish/http://worker.test/customers/csv");
+    expect(JSON.parse(String((init as RequestInit).body)).callbackUrl).toBe("http://app.test/api/webhooks/customer-csv");
+    expect(await jobs.status("u1", started.ok ? started.jobId : "")).toMatchObject({ kind: "export", status: "queued" });
+    expect(await jobs.status("other", started.ok ? started.jobId : "")).toBeNull();
+    fetchSpy.mockRestore();
+  });
+
   it("close is safe when nothing is open", async () => {
     await closeCustomerRuntime();
     await expect(closeCustomerRuntime()).resolves.toBeUndefined();
@@ -79,5 +100,6 @@ describe("getCustomerService", () => {
   it("defaults to process.env", async () => {
     await expect(getCustomerService()).rejects.toThrow("MONGODB_URI");
     await expect(getSyncService()).rejects.toThrow("MONGODB_URI");
+    await expect(getCsvJobService()).rejects.toThrow("MONGODB_URI");
   });
 });

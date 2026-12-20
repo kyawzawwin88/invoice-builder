@@ -1,4 +1,7 @@
 import { MongoClient } from "mongodb";
+import { callbackUrl, createQstashPublisher, requireEnv } from "./csv-job-config";
+import { createCsvJobService, type CsvJobService } from "./csv-job-service";
+import { createCsvJobStore, type CsvJobStore } from "./csv-job-store";
 import { createCustomerService, type CustomerService } from "./service";
 import { createCustomerStore } from "./store";
 import { parseTokenKey } from "./sync-crypto";
@@ -13,6 +16,7 @@ interface Runtime {
   client: MongoClient;
   service: CustomerService;
   sync: SyncService;
+  csvJobs: CsvJobStore;
 }
 
 type Holder = Record<symbol, Promise<Runtime> | undefined>;
@@ -39,7 +43,7 @@ async function connect(appId: string, env: CustomerEnv): Promise<Runtime> {
     customerStore: store,
     store: syncStore,
   });
-  return { client, service, sync };
+  return { client, service, sync, csvJobs: createCsvJobStore(db) };
 }
 
 /** The customer runtime of one app; the app id is injected, never hard-coded here. */
@@ -66,6 +70,18 @@ export function createCustomerRuntime(appId: string) {
     /** The provider sync of the same app, on the same connection. */
     async getSyncService(env: CustomerEnv = process.env): Promise<SyncService> {
       return (await runtime(env)).sync;
+    },
+
+    /** Customer CSV import and export jobs; queue and worker settings are read when a job starts. */
+    async getCsvJobService(env: CustomerEnv = process.env): Promise<CsvJobService> {
+      const { service, csvJobs } = await runtime(env);
+      return createCsvJobService({
+        store: csvJobs,
+        customers: service,
+        publish: createQstashPublisher(env),
+        workerUrl: () => requireEnv(env, "CUSTOMER_CSV_WORKER_URL"),
+        callbackUrl: () => callbackUrl(appId, env),
+      });
     },
 
     async closeCustomerRuntime(): Promise<void> {

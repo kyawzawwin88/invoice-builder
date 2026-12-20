@@ -35,9 +35,7 @@ describe("workspace customer pages", () => {
     expect(screen.getByRole("link", { name: "New customer" }).getAttribute("href")).toBe("/customers/new");
     const names = screen.getAllByRole("rowheader").map((cell) => cell.textContent);
     expect(names).toEqual(["Acme", "Acre"]);
-    expect(screen.getByRole("link", { name: "Export customers to CSV" }).getAttribute("href")).toBe(
-      "/customers/export?q=AC&sort=lastInvoice&dir=desc",
-    );
+    expect(screen.getByRole("button", { name: "Export customers to CSV" })).toBeTruthy();
     expect(screen.getByText("Mar 1, 2026")).toBeTruthy();
     expect(screen.getByText("No invoices")).toBeTruthy();
   });

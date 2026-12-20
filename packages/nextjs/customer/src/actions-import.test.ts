@@ -2,7 +2,7 @@ import { createCustomerActions } from "./actions";
 
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
-  service: { previewImport: vi.fn(), importCustomers: vi.fn() },
+  csvJobs: { startImport: vi.fn(), status: vi.fn() },
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
@@ -10,7 +10,10 @@ vi.mock("@invoice-builder/nextjs-auth", () => ({
 }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn(), notFound: vi.fn() }));
 
-const { importCustomers } = createCustomerActions(async () => mocks.service as never);
+const { importCustomers, csvJobStatus } = createCustomerActions(
+  async () => ({}) as never,
+  async () => mocks.csvJobs as never,
+);
 
 const CSV = "Name,Billing email\nAcme,a@acme.test\n";
 
@@ -37,7 +40,6 @@ describe("importCustomers upload", () => {
       headers: ["Name", "Billing email"],
       mapping: ["name", "billingEmail"],
     });
-    expect(mocks.service.previewImport).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -64,56 +66,53 @@ describe("importCustomers upload", () => {
   });
 });
 
-describe("importCustomers preview and import", () => {
-  const rows = [{ row: 2, name: "Acme", billingEmail: "a@acme.test", status: "valid", reasons: [] }];
-
-  it("previews with the mapped rows for the signed-in user and saves nothing", async () => {
-    mocks.service.previewImport.mockResolvedValue(rows);
-    const state = await importCustomers(undefined, posted("preview"));
-    expect(mocks.service.previewImport).toHaveBeenCalledWith("u1", [
-      expect.objectContaining({ name: "Acme", billingEmail: "a@acme.test" }),
-    ]);
-    expect(mocks.service.importCustomers).not.toHaveBeenCalled();
-    expect(state).toEqual({
-      step: "preview",
-      csv: CSV,
-      headers: ["Name", "Billing email"],
-      mapping: ["name", "billingEmail"],
-      rows,
-    });
+describe("importCustomers mapping and import", () => {
+  it("hands the import to a background job for the signed-in user", async () => {
+    mocks.csvJobs.startImport.mockResolvedValue({ ok: true, jobId: "j1" });
+    expect(await importCustomers(undefined, posted("import"))).toEqual({ step: "job", jobId: "j1" });
+    expect(mocks.csvJobs.startImport).toHaveBeenCalledWith("u1", CSV, ["name", "billingEmail"]);
   });
 
-  it("imports and keeps only the skipped rows for the report", async () => {
-    const skipped = { row: 3, name: "", billingEmail: "", status: "invalid", reasons: ["Name is required"] };
-    mocks.service.importCustomers.mockResolvedValue({ created: 1, rows: [...rows, skipped] });
+  it("goes back to the mapping with the reason when the job cannot be started", async () => {
+    mocks.csvJobs.startImport.mockResolvedValue({ ok: false, error: "The job could not be queued. Try again." });
     expect(await importCustomers(undefined, posted("import"))).toEqual({
-      step: "done",
-      created: 1,
-      skipped: [skipped],
-    });
-    expect(mocks.service.importCustomers).toHaveBeenCalledWith("u1", expect.any(Array));
-  });
-
-  it("goes back to the mapping the user chose", async () => {
-    expect(await importCustomers(undefined, posted("back", { "map-1": "" }))).toEqual({
       step: "map",
       csv: CSV,
       headers: ["Name", "Billing email"],
-      mapping: ["name", ""],
+      mapping: ["name", "billingEmail"],
+      error: "The job could not be queued. Try again.",
     });
   });
 
   it("asks again when two columns share a field", async () => {
-    expect(await importCustomers(undefined, posted("preview", { "map-1": "name" }))).toMatchObject({
+    expect(await importCustomers(undefined, posted("import", { "map-1": "name" }))).toMatchObject({
       step: "map",
       mapping: ["name", "billingEmail"],
       error: "Map each customer field to one column only.",
     });
-    expect(mocks.service.previewImport).not.toHaveBeenCalled();
   });
 
   it("restarts when the carried file is missing or no longer valid", async () => {
     expect(await importCustomers(undefined, form({ step: "import" }))).toMatchObject({ step: "upload" });
-    expect(mocks.service.importCustomers).not.toHaveBeenCalled();
+    expect(mocks.csvJobs.startImport).not.toHaveBeenCalled();
+  });
+});
+
+describe("csvJobStatus", () => {
+  it("reads one of the signed-in user's jobs", async () => {
+    mocks.csvJobs.status.mockResolvedValue({ id: "j1", kind: "import", status: "finished", created: 2 });
+    expect(await csvJobStatus("j1")).toEqual({ id: "j1", kind: "import", status: "finished", created: 2 });
+    expect(mocks.csvJobs.status).toHaveBeenCalledWith("u1", "j1");
+  });
+
+  it("answers null for a job the user does not have", async () => {
+    mocks.csvJobs.status.mockResolvedValue(null);
+    expect(await csvJobStatus("other")).toBeNull();
+  });
+
+  it("requires a session before reading anything", async () => {
+    mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
+    await expect(csvJobStatus("j1")).rejects.toThrow("REDIRECT:/login");
+    expect(mocks.csvJobs.status).not.toHaveBeenCalled();
   });
 });

@@ -2,6 +2,7 @@ import { createCustomerActions } from "./actions";
 
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
+  csvJobs: {},
   service: { saveContact: vi.fn(), removeContact: vi.fn() },
 }));
 
@@ -17,7 +18,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { saveContact, removeContact } = createCustomerActions(async () => mocks.service as never);
+const { saveContact, removeContact } = createCustomerActions(async () => mocks.service as never, async () => mocks.csvJobs as never);
 
 function form(fields: Record<string, string>) {
   const data = new FormData();

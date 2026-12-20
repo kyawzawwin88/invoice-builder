@@ -11,6 +11,7 @@ const submitted = (name: string) => ({
 
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
+  csvJobs: {},
   service: { create: vi.fn(), update: vi.fn(), archive: vi.fn(), unarchive: vi.fn() },
 }));
 
@@ -27,7 +28,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { addCustomerInline, archiveCustomer, createCustomer, unarchiveCustomer, updateCustomer } =
-  createCustomerActions(async () => mocks.service as never);
+  createCustomerActions(async () => mocks.service as never, async () => mocks.csvJobs as never);
 
 function form(name: string) {
   const data = new FormData();

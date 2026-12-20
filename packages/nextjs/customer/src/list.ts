@@ -152,8 +152,3 @@ export function listHref(query: ListQuery): string {
   }
   return `/customers?${params.toString()}`;
 }
-
-/** The export URL for a query: the same search, filters and sort as the list on screen. */
-export function exportHref(query: ListQuery): string {
-  return listHref(query).replace("/customers?", "/customers/export?");
-}

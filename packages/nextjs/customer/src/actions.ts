@@ -1,17 +1,11 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { notFound, redirect } from "next/navigation";
+import type { CsvJobService, CsvJobView } from "./csv-job-service";
 import { readContactFields, type ContactErrors, type ContactValues } from "./contacts";
 import { readTextField } from "./notes-tags";
 import type { CustomerLimit } from "./plan";
 import type { CustomerOption, CustomerService, TextResult } from "./service";
-import {
-  mapRows,
-  readImportFile,
-  readMapping,
-  suggestMapping,
-  type ImportRow,
-  type Mapping,
-} from "./import";
+import { readImportFile, readMapping, suggestMapping, type Mapping } from "./import";
 import { EMPTY_VALUES, LABELS, readConfirmed, readFields, type FieldErrors, type FieldValues } from "./validation";
 
 /**
@@ -42,8 +36,7 @@ export type TextFormState = { error?: string; value: string; saved?: boolean } |
 export type ImportState =
   | { step: "upload"; error: string }
   | { step: "map"; csv: string; headers: string[]; mapping: Mapping; error?: string }
-  | { step: "preview"; csv: string; headers: string[]; mapping: Mapping; rows: ImportRow[] }
-  | { step: "done"; created: number; skipped: ImportRow[] }
+  | { step: "job"; jobId: string }
   | undefined;
 
 /** Shows validation errors, or the duplicate warnings with the confirm step, beside the entered values. */
@@ -61,12 +54,13 @@ function failure(
 
 /** Gets the app's customer service; the actions never know which app they serve. */
 export type GetCustomerService = () => Promise<CustomerService>;
+export type GetCsvJobService = () => Promise<CsvJobService>;
 
 /**
  * Plain functions, not server actions: each app re-exports them from its own `"use server"`
  * module so Next.js sees them as actions of that app.
  */
-export function createCustomerActions(getService: GetCustomerService) {
+export function createCustomerActions(getService: GetCustomerService, getCsvJobs: GetCsvJobService) {
   const auth = createAuth();
 
   async function createCustomer(
@@ -223,7 +217,10 @@ export function createCustomerActions(getService: GetCustomerService) {
     );
   }
 
-  /** Upload, map, preview, then import: the same service rules as `createCustomer` for every row. */
+  /**
+   * Upload and map the columns here; the import itself is handed to the worker as a background job,
+   * which applies the same service rules as `createCustomer` to every row.
+   */
   async function importCustomers(_state: ImportState, formData: FormData): Promise<ImportState> {
     const user = await auth.requireSession();
     const step = formData.get("step");
@@ -237,7 +234,7 @@ export function createCustomerActions(getService: GetCustomerService) {
     if (!parsed.ok) {
       return { step: "upload", error: parsed.error };
     }
-    const { headers, rows } = parsed;
+    const { headers } = parsed;
     if (step === "upload") {
       return { step: "map", csv, headers, mapping: suggestMapping(headers, LABELS) };
     }
@@ -246,22 +243,21 @@ export function createCustomerActions(getService: GetCustomerService) {
       const error = "Map each customer field to one column only.";
       return { step: "map", csv, headers, mapping: suggestMapping(headers, LABELS), error };
     }
-    if (step === "back") {
-      return { step: "map", csv, headers, mapping };
-    }
-    const service = await getService();
-    const values = mapRows(rows, mapping);
-    if (step === "import") {
-      const result = await service.importCustomers(user.userId, values);
-      const skipped = result.rows.filter((row) => row.status !== "valid");
-      return { step: "done", created: result.created, skipped };
-    }
-    const preview = await service.previewImport(user.userId, values);
-    return { step: "preview", csv, headers, mapping, rows: preview };
+    const started = await (await getCsvJobs()).startImport(user.userId, csv, mapping);
+    return started.ok
+      ? { step: "job", jobId: started.jobId }
+      : { step: "map", csv, headers, mapping, error: started.error };
+  }
+
+  /** The state of one of the user's import or export jobs; the page polls it until it is done. */
+  async function csvJobStatus(jobId: string): Promise<CsvJobView | null> {
+    const user = await auth.requireSession();
+    return (await getCsvJobs()).status(user.userId, jobId);
   }
 
   return {
     importCustomers,
+    csvJobStatus,
     createCustomer,
     addCustomerInline,
     archiveCustomer,

@@ -100,11 +100,6 @@ export function createCustomerService(
       return result ?? refusal(plan);
     },
 
-    async previewImport(ownerId, rows) {
-      const capacity = await quota.remaining(ownerId, await quota.forOwner(ownerId));
-      return (await classify(store, ownerId, rows, now(), capacity)).items;
-    },
-
     async importCustomers(ownerId, rows) {
       const plan = await quota.forOwner(ownerId);
       for (;;) {

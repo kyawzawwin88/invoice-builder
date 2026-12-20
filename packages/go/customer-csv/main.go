@@ -1,0 +1,55 @@
+// Command customer-csv is the Go worker that renders customer CSV imports and exports.
+package main
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/kyawzawwin88/invoice-builder/packages/go/customer-csv/internal/qstash"
+	"github.com/kyawzawwin88/invoice-builder/packages/go/customer-csv/internal/worker"
+)
+
+// requiredEnv names every missing variable, never its value.
+func requiredEnv(get func(string) string, names ...string) error {
+	for _, name := range names {
+		if get(name) == "" {
+			return fmt.Errorf("missing environment variable %s", name)
+		}
+	}
+	return nil
+}
+
+func newHandler(get func(string) string) (http.Handler, error) {
+	if err := requiredEnv(get, "QSTASH_URL", "QSTASH_TOKEN", "QSTASH_CURRENT_SIGNING_KEY",
+		"CUSTOMER_CSV_WORKER_URL"); err != nil {
+		return nil, err
+	}
+	mux := http.NewServeMux()
+	mux.Handle("POST /customers/csv", worker.Handler{
+		URL:       get("CUSTOMER_CSV_WORKER_URL"),
+		Keys:      []string{get("QSTASH_CURRENT_SIGNING_KEY"), get("QSTASH_NEXT_SIGNING_KEY")},
+		Publisher: qstash.Publisher{BaseURL: get("QSTASH_URL"), Token: get("QSTASH_TOKEN")},
+		Now:       time.Now,
+	})
+	return mux, nil
+}
+
+// run builds the handler and serves it until the listener stops.
+func run(get func(string) string, serve func(*http.Server) error) error {
+	handler, err := newHandler(get)
+	if err != nil {
+		return err
+	}
+	port := get("CUSTOMER_CSV_PORT")
+	if port == "" {
+		port = "8082"
+	}
+	return serve(&http.Server{Addr: ":" + port, Handler: handler, ReadHeaderTimeout: 5 * time.Second})
+}
+
+func main() {
+	log.Fatal(run(os.Getenv, (*http.Server).ListenAndServe))
+}
