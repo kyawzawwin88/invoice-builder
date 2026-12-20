@@ -20,6 +20,7 @@ import {
 } from "@invoice-builder/nextjs-customer/views";
 import {
   CustomerInvoices,
+  CustomerPaymentInsights,
   EMPTY_VALUES as EMPTY_INVOICE,
 } from "@invoice-builder/nextjs-invoice/views";
 import { StatementPanel } from "@invoice-builder/nextjs-statement/views";
@@ -73,9 +74,10 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
   async function CustomersPage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
     const user = await auth.requireSession();
     const query = parseListQuery(await searchParams);
-    const [customers, lastInvoices] = await Promise.all([
+    const [customers, lastInvoices, latePayers] = await Promise.all([
       getCustomerService().then((service) => service.listSummaries(user.userId)),
       getInvoiceService().then((service) => service.lastInvoiceDates(user.userId)),
+      getInvoiceService().then((service) => service.latePayerIds(user.userId)),
     ]);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
@@ -88,7 +90,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
           </a>
         </p>
         <CustomerList
-          rows={buildCustomerList(customers, lastInvoices, query)}
+          rows={buildCustomerList(customers, lastInvoices, query, latePayers)}
           total={visibleCustomers(customers, query).length}
           archivedCount={customers.filter((customer) => customer.archived).length}
           query={query}
@@ -140,9 +142,11 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
     }
     const query = await searchParams;
     // Invoices store the lowercase hex id; the customer lookup accepts either case.
-    const invoices = await (
-      await getInvoiceService()
-    ).listForCustomer(user.userId, id.toLowerCase());
+    const invoiceService = await getInvoiceService();
+    const [invoices, insights] = await Promise.all([
+      invoiceService.listForCustomer(user.userId, id.toLowerCase()),
+      invoiceService.paymentInsights(user.userId, id.toLowerCase()),
+    ]);
     const statementPanel = await (await getStatementService()).panel(user.userId, id.toLowerCase());
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
@@ -175,6 +179,7 @@ export function createWorkspacePages({ appId, actions, signOut }: WorkspacePages
             removeAction={actions.removeTag.bind(null, id)}
             removeConflict={query.tags === "conflict"}
           />
+          <CustomerPaymentInsights insights={insights} />
           <CustomerInvoices invoices={invoices} currency={detail.values.defaultCurrency} />
           <StatementPanel
             data={statementPanel}

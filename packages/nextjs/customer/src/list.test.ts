@@ -71,6 +71,17 @@ describe("rows", () => {
     expect(rows[3].lastInvoiceAt).toBeNull();
   });
 
+  it("marks late payers by id, matching the lowercase ids the invoice domain reports", () => {
+    const [first, second] = toRows(
+      [{ ...customers[0], id: "ABC" }, { ...customers[1], id: "def" }],
+      lastInvoices,
+      new Set(["abc"]),
+    );
+    expect(first.latePayer).toBe(true);
+    expect(second.latePayer).toBe(false);
+    expect(toRows(customers, lastInvoices).some((row) => row.latePayer)).toBe(false);
+  });
+
   it("searches name or email, ignoring case and surrounding spaces", () => {
     const rows = toRows(customers, lastInvoices);
     expect(names(searchRows(rows, "  BRAVO "))).toEqual(["bravo Ltd"]);

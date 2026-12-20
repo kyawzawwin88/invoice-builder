@@ -43,6 +43,44 @@ describe("workspace customer pages", () => {
     expect(screen.getByText("No invoices")).toBeTruthy();
   });
 
+  it("flags late payers on the list from one owner-scoped lookup", async () => {
+    mocks.listSummaries.mockResolvedValue([
+      { id: "1", name: "Acme", billingEmail: "a@acme.test", currency: "USD" },
+      { id: "2", name: "Beta", billingEmail: "b@beta.test", currency: "EUR" },
+    ]);
+    mocks.lastInvoiceDates.mockResolvedValue(new Map());
+    mocks.latePayerIds.mockResolvedValue(new Set(["2"]));
+    render((await pages.CustomersPage({ searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(mocks.latePayerIds).toHaveBeenCalledTimes(1);
+    expect(mocks.latePayerIds).toHaveBeenCalledWith("u1");
+    expect(screen.getAllByText("Late payer")).toHaveLength(1);
+  });
+
+  it("shows payment behaviour and the late-payer flag on the customer page", async () => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.listForCustomer.mockResolvedValue([]);
+    mocks.paymentInsights.mockResolvedValue({
+      enough: true,
+      paidCount: 4,
+      averageDaysToPay: 41,
+      onTimeRate: 0.25,
+      latePayer: true,
+    });
+    render((await pages.CustomerDetailPage({ params: Promise.resolve({ id: "ABC" }), searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(mocks.paymentInsights).toHaveBeenCalledWith("u1", "abc");
+    expect(screen.getByText("41 days")).toBeTruthy();
+    expect(screen.getByText("25%")).toBeTruthy();
+    expect(screen.getByText("Late payer")).toBeTruthy();
+  });
+
+  it("shows not enough data on the customer page without enough paid invoices", async () => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: false });
+    mocks.listForCustomer.mockResolvedValue([]);
+    render((await pages.CustomerDetailPage({ params: Promise.resolve({ id: "ABC" }), searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(screen.getByText(/Not enough data/)).toBeTruthy();
+    expect(screen.queryByText("On-time rate")).toBeNull();
+  });
+
   it("shows the empty state when the user has no customers", async () => {
     mocks.listSummaries.mockResolvedValue([]);
     mocks.lastInvoiceDates.mockResolvedValue(new Map());

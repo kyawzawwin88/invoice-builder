@@ -1,3 +1,4 @@
 export { CustomerInvoices } from "./customer-invoices-view";
+export { CustomerPaymentInsights } from "./payment-insights-view";
 export { InvoiceEditor } from "./editor";
 export { EMPTY_VALUES } from "./validation";

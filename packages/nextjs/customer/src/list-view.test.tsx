@@ -10,6 +10,7 @@ const rows: CustomerRow[] = [
     currency: "SGD",
     outstanding: 0,
     lastInvoiceAt: new Date("2026-03-01T00:00:00Z"),
+    latePayer: true,
   },
   {
     id: "b2",
@@ -18,6 +19,7 @@ const rows: CustomerRow[] = [
     currency: "USD",
     outstanding: 0,
     lastInvoiceAt: null,
+    latePayer: false,
   },
 ];
 const query = { q: "", sort: "name", dir: "asc", archived: false } as const;
@@ -30,6 +32,12 @@ describe("CustomerList", () => {
     expect(screen.getByRole("link", { name: "Alpha Co" }).getAttribute("href")).toBe("/customers/a1");
     expect(within(screen.getByRole("row", { name: /Bravo/ })).getByText("No invoices")).toBeTruthy();
     expect(within(screen.getByRole("row", { name: /Bravo/ })).getByText("$0.00")).toBeTruthy();
+  });
+
+  it("flags only the late payers", () => {
+    render(<CustomerList rows={rows} total={2} archivedCount={0} query={query} />);
+    expect(within(screen.getByRole("row", { name: /Alpha Co/ })).getByText("Late payer")).toBeTruthy();
+    expect(within(screen.getByRole("row", { name: /Bravo/ })).queryByText("Late payer")).toBeNull();
   });
 
   it("keeps the search term and sort in the search form", () => {
