@@ -104,6 +104,7 @@ vi.mock("next/navigation", () => ({
 
 export { mocks };
 
+import { APPS } from "@invoice-builder/nextjs-app-shell";
 import { createWorkspacePages } from "./pages";
 
 const bind = (prefix: string) => ({ bind: (_this: null, id: string) => `${prefix}:${id}` });
@@ -145,7 +146,7 @@ beforeEach(() => {
   mocks.requireSelectedApp.mockResolvedValue({
     userId: "u1",
     email: "ada@example.com",
-    selectedApp: "freelancers",
+    selectedApp: APPS.freelancers.id,
   });
   mocks.list.mockResolvedValue(customers);
   mocks.listSummaries.mockResolvedValue([]);
