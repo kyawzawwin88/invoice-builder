@@ -100,36 +100,36 @@ export function CustomerList({ rows, total, archivedCount, query, tags = [], act
       actions={actions}
       toolbar={
         <>
-            <form action="/customers" method="get" role="search" className="ib-search">
-              <label htmlFor="q">Search customers</label>
-              <input
-                id="q"
-                name="q"
-                type="search"
-                defaultValue={query.q}
-                placeholder="Name or email"
-                autoComplete="off"
-              />
-              <label htmlFor="tag">Tag</label>
-              <input
-                id="tag"
-                name="tag"
-                type="search"
-                list="tag-options"
-                defaultValue={query.tag}
-                placeholder="Any tag"
-                autoComplete="off"
-              />
-              <datalist id="tag-options">
-                {tags.map((tag) => (
-                  <option key={tag} value={tag} />
-                ))}
-              </datalist>
-              <input type="hidden" name="sort" value={query.sort} />
-              <input type="hidden" name="dir" value={query.dir} />
-              {query.archived ? <input type="hidden" name="archived" value="1" /> : null}
-              <button type="submit">Search</button>
-            </form>
+          <form action="/customers" method="get" role="search" className="ib-search">
+            <label htmlFor="q">Search customers</label>
+            <input
+              id="q"
+              name="q"
+              type="search"
+              defaultValue={query.q}
+              placeholder="Name or email"
+              autoComplete="off"
+            />
+            <label htmlFor="tag">Tag</label>
+            <input
+              id="tag"
+              name="tag"
+              type="search"
+              list="tag-options"
+              defaultValue={query.tag}
+              placeholder="Any tag"
+              autoComplete="off"
+            />
+            <datalist id="tag-options">
+              {tags.map((tag) => (
+                <option key={tag} value={tag} />
+              ))}
+            </datalist>
+            <input type="hidden" name="sort" value={query.sort} />
+            <input type="hidden" name="dir" value={query.dir} />
+            {query.archived ? <input type="hidden" name="archived" value="1" /> : null}
+            <button type="submit">Search</button>
+          </form>
           <SortLinks query={query} />
           {toggle}
         </>
