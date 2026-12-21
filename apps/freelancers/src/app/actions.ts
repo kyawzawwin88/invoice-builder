@@ -117,6 +117,10 @@ export async function enableAutopay(...args: Parameters<typeof autopay.enableAut
   return autopay.enableAutopay(...args);
 }
 
+export async function resumeAutopay(...args: Parameters<typeof autopay.resumeAutopay>) {
+  return autopay.resumeAutopay(...args);
+}
+
 export async function disableAutopay(...args: Parameters<typeof autopay.disableAutopay>) {
   return autopay.disableAutopay(...args);
 }

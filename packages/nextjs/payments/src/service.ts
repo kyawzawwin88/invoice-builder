@@ -68,6 +68,8 @@ export interface PaymentsService {
   beginSetup(ownerId: string, customerId: string): Promise<SetupResult>;
   /** Saves the provider's reference to the payment method with the user's consent, and turns autopay on. */
   enable(ownerId: string, customerId: string, raw: SetupFields): Promise<EnableResult>;
+  /** Turns autopay on again with the saved method and its consent; false when the owner has none for the customer. */
+  resume(ownerId: string, customerId: string): Promise<boolean>;
   /** Turns autopay off; false when the owner has no saved method for the customer. */
   disable(ownerId: string, customerId: string): Promise<boolean>;
   /**
@@ -214,6 +216,8 @@ export function createPaymentsService({
       });
       return { ok: true };
     },
+
+    resume: (ownerId, customerId) => store.setAutopay(ownerId, customerId, true, now()),
 
     disable: (ownerId, customerId) => store.setAutopay(ownerId, customerId, false, now()),
 

@@ -58,6 +58,8 @@ describe("payment insights", () => {
       paidCount: 3,
       averageDaysToPay: (10 + 20 + 60) / 3,
       onTimeRate: 2 / 3,
+      lateCount: 1,
+      lastPaidAt: new Date("2026-03-02T00:00:00Z"),
       latePayer: false,
     });
   });

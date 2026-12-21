@@ -1,0 +1,4 @@
+- [x] 1.1 Show payment figures, or the progress towards them
+- [x] 1.2 Show autopay status and only the actions it allows
+- [x] 1.3 Move the setup form into a drawer
+- [x] 1.4 Turn autopay on again with the saved payment method

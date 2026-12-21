@@ -77,15 +77,17 @@ vi.mock("@invoice-builder/nextjs-payments/views", () => ({
     status,
     setupAction,
     enableAction,
+    resumeAction,
     disableAction,
   }: {
     status: { enabled: boolean };
     setupAction: unknown;
     enableAction: unknown;
+    resumeAction: unknown;
     disableAction: unknown;
   }) => (
     <p>
-      autopay {String(status.enabled)} {String(setupAction)} {String(enableAction)} {String(disableAction)}
+      autopay {String(status.enabled)} {String(setupAction)} {String(enableAction)} {String(resumeAction)} {String(disableAction)}
     </p>
   ),
 }));

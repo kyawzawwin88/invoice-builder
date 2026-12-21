@@ -66,7 +66,7 @@ export function createPaymentsStore(db: Db) {
       );
     },
 
-    /** Turns autopay off while keeping the reference and consent; false when nothing is saved. */
+    /** Turns autopay on or off, keeping the reference and consent; false when nothing is saved. */
     async setAutopay(ownerId: string, customerId: string, autopay: boolean, at: Date): Promise<boolean> {
       const result = await settings.updateOne(
         { ownerId, customerId },

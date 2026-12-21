@@ -1,9 +1,10 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
-import { notFound, redirect } from "next/navigation";
+import { refresh } from "next/cache";
+import { notFound } from "next/navigation";
 import type { PaymentsService } from "./service";
 import { readSetupFields, type SetupErrors, type SetupFields } from "./validation";
 
-export type AutopayFormState = { errors?: SetupErrors; values: Pick<SetupFields, "setupToken"> } | undefined;
+export type AutopayFormState = { saved?: true; errors?: SetupErrors; values: Pick<SetupFields, "setupToken"> } | undefined;
 
 /** The provider's setup token once the client started a setup, or why it could not start. */
 export type SetupFormState = { setupToken?: string; error?: string } | undefined;
@@ -26,13 +27,15 @@ export function createPaymentsActions(getService: GetPaymentsService) {
     const user = await auth.requireSession();
     const fields = readSetupFields(formData);
     const result = await (await getService()).enable(user.userId, customerId, fields);
+    const values = { setupToken: fields.setupToken };
     if (result.ok) {
-      redirect(`/customers/${customerId}`);
+      refresh();
+      return { saved: true, values };
     }
     if ("notFound" in result) {
       notFound();
     }
-    return { errors: result.errors, values: { setupToken: fields.setupToken } };
+    return { errors: result.errors, values };
   }
 
   async function beginSetup(customerId: string): Promise<SetupFormState> {
@@ -52,10 +55,19 @@ export function createPaymentsActions(getService: GetPaymentsService) {
     if (!(await (await getService()).disable(user.userId, customerId))) {
       notFound();
     }
-    redirect(`/customers/${customerId}`);
+    refresh();
   }
 
-  return { beginSetup, enableAutopay, disableAutopay };
+  /** Turns autopay on again with the method, and the consent, that are already saved. */
+  async function resumeAutopay(customerId: string): Promise<void> {
+    const user = await auth.requireSession();
+    if (!(await (await getService()).resume(user.userId, customerId))) {
+      notFound();
+    }
+    refresh();
+  }
+
+  return { beginSetup, enableAutopay, resumeAutopay, disableAutopay };
 }
 
 export type PaymentsActions = ReturnType<typeof createPaymentsActions>;

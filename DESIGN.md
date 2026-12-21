@@ -97,6 +97,7 @@ The customer's Invoices tab is the model for a section inside a page or tab:
 
 - When one small item has a few actions, such as a customer's tag, use the shared `GlassMenu` from `@invoice-builder/nextjs-app-shell`: the default liqui Menu opened from a small `GlassButton`-style button. Enter and Space open it, arrow keys move, Escape closes it and returns focus to the button.
 - Give items short verbs, such as **Filter customers** and **Remove**. Pass `href` for navigation so the item is a real link, and `variant="danger"` for an item that removes something.
+- Group a tab with two topics, such as **Payment behaviour**, into one `ib-card ib-panel` per topic: a title line with its status badge, then flat content. Show missing history as progress ("1 of 3 paid invoices needed"), not as an error. Offer only the actions the state allows. An action that switches something off is an `ib-text-button--danger` that asks first.
 - For an item the user can remove, use `RemovableItemMenu`: it adds **Remove** as the last choice and sends the removal as a form. Show `RemovedToast` once the item is gone; it confirms the removal and offers **Undo**.
 
 ## Toast

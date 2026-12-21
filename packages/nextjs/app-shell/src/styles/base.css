@@ -51,6 +51,10 @@ main a:not([class]) {
   cursor: pointer;
 }
 
+.ib-text-button--danger {
+  color: var(--lq-danger);
+}
+
 a:focus-visible,
 .ib-text-button:focus-visible,
 button.ib-card:focus-visible {

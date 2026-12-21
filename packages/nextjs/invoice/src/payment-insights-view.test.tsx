@@ -5,28 +5,30 @@ describe("CustomerPaymentInsights", () => {
   it("shows the metrics rounded, without a flag for a good payer", () => {
     render(
       <CustomerPaymentInsights
-        insights={{ enough: true, paidCount: 3, averageDaysToPay: 20.4, onTimeRate: 2 / 3, latePayer: false }}
+        insights={{ enough: true, paidCount: 3, averageDaysToPay: 20.4, onTimeRate: 2 / 3, lateCount: 1, lastPaidAt: new Date("2026-03-05T00:00:00Z"), latePayer: false }}
       />,
     );
     expect(screen.getByText("20 days")).toBeTruthy();
     expect(screen.getByText("67%")).toBeTruthy();
     expect(screen.queryByText("Late payer")).toBeNull();
-    expect(screen.queryByText(/Not enough data/)).toBeNull();
+    expect(screen.getByText("Paid late").nextElementSibling?.textContent).toBe("1");
+    expect(screen.getByText("Last payment").nextElementSibling?.textContent).toBe("Mar 5, 2026");
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("flags a late payer", () => {
     render(
       <CustomerPaymentInsights
-        insights={{ enough: true, paidCount: 4, averageDaysToPay: 40, onTimeRate: 0.25, latePayer: true }}
+        insights={{ enough: true, paidCount: 4, averageDaysToPay: 40, onTimeRate: 0.25, lateCount: 3, lastPaidAt: new Date("2026-03-05T00:00:00Z"), latePayer: true }}
       />,
     );
     expect(screen.getByText("Late payer")).toBeTruthy();
     expect(screen.getByText("25%")).toBeTruthy();
   });
 
-  it("shows not enough data instead of metrics, still flagging a severely overdue customer", () => {
+  it("shows the progress instead of metrics, still flagging a severely overdue customer", () => {
     render(<CustomerPaymentInsights insights={{ enough: false, paidCount: 1, latePayer: true }} />);
-    expect(screen.getByText(/Not enough data/)).toBeTruthy();
+    expect((screen.getByRole("progressbar", { name: "1 of 3 paid invoices needed" }) as HTMLProgressElement).value).toBe(1);
     expect(screen.queryByText("Average days to pay")).toBeNull();
     expect(screen.getByText("Late payer")).toBeTruthy();
   });
