@@ -9,7 +9,8 @@
     "./styles.css": "./src/styles.css",
     "./vitest-setup": "./vitest.setup.ts",
     "./vitest-select": "./vitest.select.ts",
-    "./vitest-navigation": "./vitest.navigation.ts"
+    "./vitest-navigation": "./vitest.navigation.ts",
+    "./vitest-menu": "./vitest.menu.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings=0",

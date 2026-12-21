@@ -1,9 +1,8 @@
 "use client";
 
-import { GlassMenu, Toast } from "@invoice-builder/nextjs-app-shell";
+import { RemovableItemMenu, RemovedToast } from "@invoice-builder/nextjs-app-shell";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
-import { useFormStatus } from "react-dom";
+import { useEffect, useRef, useState } from "react";
 import type { TextFormState } from "./actions";
 import { hasTag } from "./notes-tags";
 import { TextForm } from "./text-form";
@@ -16,66 +15,6 @@ interface TagsSectionProps {
   removeAction: (tag: string) => Promise<void>;
   /** Set when a removal was refused because the customer changed meanwhile. */
   removeConflict?: boolean;
-}
-
-interface TagMenuProps {
-  tag: string;
-  /** Submits the form around this menu, which removes the tag. */
-  onRemove: () => void;
-}
-
-function TagMenu({ tag, onRemove }: Readonly<TagMenuProps>) {
-  const { pending } = useFormStatus();
-  return (
-    <GlassMenu
-      disabled={pending}
-      items={[
-        { label: "Filter customers", href: `/customers?tag=${encodeURIComponent(tag)}` },
-        { label: "Remove", variant: "danger", onSelect: onRemove },
-      ]}
-    >
-      {tag}
-    </GlassMenu>
-  );
-}
-
-/** A real form, so the server action's redirect keeps the open tab and this section's state. */
-function TagForm({ tag, removeAction, onRemove }: Readonly<TagMenuProps & Pick<TagsSectionProps, "removeAction">>) {
-  const form = useRef<HTMLFormElement>(null);
-  return (
-    <form ref={form} action={removeAction.bind(null, tag)} onSubmit={onRemove}>
-      <TagMenu tag={tag} onRemove={() => form.current?.requestSubmit()} />
-    </form>
-  );
-}
-
-/** Confirms a removal once the tag has left the customer, and puts it back on Undo. */
-function RemovalToast({ tag, addAction, onDone }: Readonly<{ tag: string; addAction: TagsSectionProps["addAction"]; onDone: () => void }>) {
-  const [error, setError] = useState<string>();
-  const [, startUndoing] = useTransition();
-
-  function undo() {
-    const formData = new FormData();
-    formData.set("tag", tag);
-    startUndoing(async () => {
-      const result = await addAction(undefined, formData);
-      if (result?.error) {
-        setError(result.error);
-      } else {
-        onDone();
-      }
-    });
-  }
-
-  return error ? (
-    <Toast key="error" tone="error" onDismiss={onDone}>
-      {tag} was not put back: {error}. Add it again on the Tags tab.
-    </Toast>
-  ) : (
-    <Toast tone="success" onDismiss={onDone} action={{ label: "Undo", onClick: undo }}>
-      Tag {tag} removed.
-    </Toast>
-  );
 }
 
 /** The customer's internal tags, each a menu to filter customers by it or remove it, and a form to add one. */
@@ -97,6 +36,12 @@ export function TagsSection({
       router.refresh();
     }
     return result;
+  }
+
+  async function restore(tag: string) {
+    const formData = new FormData();
+    formData.set("tag", tag);
+    return (await add(undefined, formData))?.error;
   }
 
   // The removed tag's button held the focus; keep keyboard users in this section.
@@ -121,7 +66,13 @@ export function TagsSection({
         <ul className="ib-tag-list" aria-label="Tags">
           {tags.map((tag) => (
             <li key={tag}>
-              <TagForm tag={tag} removeAction={removeAction} onRemove={() => setTarget(tag)} />
+              <RemovableItemMenu
+                items={[{ label: "Filter customers", href: `/customers?tag=${encodeURIComponent(tag)}` }]}
+                removeAction={removeAction.bind(null, tag)}
+                onRemove={() => setTarget(tag)}
+              >
+                {tag}
+              </RemovableItemMenu>
             </li>
           ))}
         </ul>
@@ -137,7 +88,12 @@ export function TagsSection({
         suggestions={suggestions.filter((suggestion) => !hasTag(tags, suggestion))}
       />
       {removed !== undefined ? (
-        <RemovalToast key={removed} tag={removed} addAction={add} onDone={() => setTarget(undefined)} />
+        <RemovedToast
+          key={removed}
+          name={`Tag ${removed}`}
+          restore={() => restore(removed)}
+          onDone={() => setTarget(undefined)}
+        />
       ) : null}
     </section>
   );

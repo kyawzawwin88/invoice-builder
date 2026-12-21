@@ -1,6 +1,6 @@
 "use client";
 
-import { GlassButton, ListDetail } from "@invoice-builder/nextjs-app-shell";
+import { ListDetail } from "@invoice-builder/nextjs-app-shell";
 import { useRouter } from "next/navigation";
 import type { TextFormState } from "./actions";
 import { formatDate } from "./list";
@@ -35,6 +35,16 @@ export function NotesSection({
   removeConflict,
 }: Readonly<NotesSectionProps>) {
   const router = useRouter();
+
+  /** The server treats it as a new note, so it gets a new date. */
+  async function restore(note: Note) {
+    const formData = new FormData();
+    formData.set("text", note.text);
+    const result = await saveAction(undefined, formData);
+    router.refresh();
+    return result?.error;
+  }
+
   return (
     <section aria-labelledby="customer-notes">
       <h2 id="customer-notes">Notes</h2>
@@ -50,31 +60,25 @@ export function NotesSection({
         empty="No notes yet."
         newLabel="New note"
         renderItem={(note) => <NoteRow note={note} />}
+        removeAction={removeAction}
+        restore={restore}
+        nameOf={() => "Note"}
         titleOf={(note) => (note ? "Edit note" : "Add note")}
         valuesOf={(note) => ({ text: note?.text ?? "" })}
       >
         {(note) => (
-          <>
-            <TextForm
-              action={saveAction}
-              name="text"
-              label="Note"
-              initial={note?.text ?? ""}
-              idPrefix={note ? `note-${note.id}` : "new-note"}
-              submitLabel={note ? "Save note" : "Add note"}
-              savedLabel={note ? "Note saved" : "Note added"}
-              multiline
-              hiddenId={note ? { name: "noteId", value: note.id } : undefined}
-              onSaved={router.refresh}
-            />
-            {note ? (
-              <form action={removeAction.bind(null, note.id)}>
-                <GlassButton type="submit" variant="danger" aria-label={`Remove note: ${note.text.slice(0, 40)}`}>
-                  Remove
-                </GlassButton>
-              </form>
-            ) : null}
-          </>
+          <TextForm
+            action={saveAction}
+            name="text"
+            label="Note"
+            initial={note?.text ?? ""}
+            idPrefix={note ? `note-${note.id}` : "new-note"}
+            submitLabel={note ? "Save note" : "Add note"}
+            savedLabel={note ? "Note saved" : "Note added"}
+            multiline
+            hiddenId={note ? { name: "noteId", value: note.id } : undefined}
+            onSaved={router.refresh}
+          />
         )}
       </ListDetail>
     </section>

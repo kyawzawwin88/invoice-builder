@@ -1,8 +1,9 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Fragment, useEffect, useRef, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { GlassButton } from "./glass-button";
+import { RemovableItemMenu, RemovedToast } from "./removable-item";
 
 export interface ListDetailProps<T extends { id: string }> {
   /** Id of the page tab that holds this list; kept in `?tab=` so a refresh opens the same tab. */
@@ -16,8 +17,14 @@ export interface ListDetailProps<T extends { id: string }> {
   empty: ReactNode;
   /** The button that goes back to a blank form. */
   newLabel: string;
-  /** One row; it sits inside a button, so use phrasing content only. */
+  /** One row; it is a button that opens the item's menu, so use phrasing content only. */
   renderItem: (item: T) => ReactNode;
+  /** Removes an item; the page then renders without it, or with a notice when that was refused. */
+  removeAction: (id: string) => Promise<void>;
+  /** Adds a removed item again for Undo; resolves to the error when that fails. */
+  restore: (item: T) => Promise<string | undefined>;
+  /** Names an item in the message after its removal, such as `Contact Ann`. */
+  nameOf: (item: T) => string;
   /** Heading above the form; the item is absent for a new one. */
   titleOf: (item?: T) => string;
   /** The saved form values by field name, used to notice unsaved changes. */
@@ -54,9 +61,52 @@ function writeSelection(tab: string, param: string, id: string | undefined) {
   window.history.pushState(null, "", `?${query}`);
 }
 
+interface ItemListProps<T extends { id: string }>
+  extends Pick<ListDetailProps<T>, "label" | "items" | "renderItem" | "removeAction"> {
+  selected?: T;
+  onEdit: (item: T) => void;
+  onRemove: (item: T) => void;
+  confirmRemove: () => boolean;
+}
+
+function ItemList<T extends { id: string }>({
+  label,
+  items,
+  renderItem,
+  removeAction,
+  selected,
+  onEdit,
+  onRemove,
+  confirmRemove,
+}: Readonly<ItemListProps<T>>) {
+  return (
+    <ul aria-label={label}>
+      {items.map((item) => (
+        <li key={item.id}>
+          <RemovableItemMenu
+            items={[{ label: "Edit", onSelect: () => onEdit(item) }]}
+            removeAction={removeAction.bind(null, item.id)}
+            onRemove={() => onRemove(item)}
+            confirmRemove={confirmRemove}
+            trigger={
+              <button
+                type="button"
+                className="ib-list-detail-item"
+                aria-current={item === selected ? "true" : undefined}
+              />
+            }
+          >
+            {renderItem(item)}
+          </RemovableItemMenu>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * A list beside the form that edits its selected item: two columns on wide screens, list above form
- * on phones. With nothing selected the form is blank and adds a new item.
+ * on phones. Each item opens a menu with **Edit** and **Remove**. With nothing selected the form is blank and adds a new item.
  */
 export function ListDetail<T extends { id: string }>({
   tab,
@@ -66,6 +116,9 @@ export function ListDetail<T extends { id: string }>({
   empty,
   newLabel,
   renderItem,
+  removeAction,
+  restore,
+  nameOf,
   titleOf,
   valuesOf,
   children,
@@ -75,6 +128,8 @@ export function ListDetail<T extends { id: string }>({
   const detail = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const revealNext = useRef(false);
+  const [target, setTarget] = useState<T>();
+  const removed = target && !items.some((item) => item.id === target.id) ? target : undefined;
 
   /** On phones the form is below the list, so choosing an item moves there. */
   function reveal() {
@@ -92,13 +147,37 @@ export function ListDetail<T extends { id: string }>({
     }
   }, [selected?.id]);
 
+  // The removed item's button held the focus; keep keyboard users in this section.
+  useEffect(() => {
+    if (removed) {
+      heading.current?.focus({ preventScroll: true });
+    }
+  }, [removed]);
+
+  /** True when there is nothing to lose, or the user agrees to lose it. */
+  function confirmDiscard() {
+    const dirty = hasUnsavedChanges(detail.current?.querySelector("form"), valuesOf(selected));
+    return !dirty || window.confirm("Discard your unsaved changes?");
+  }
+
+  /**
+   * A removal redirects to the page without a query. Next.js remounts a page whose query changes,
+   * which would lose the open tab and the Undo message, so the query goes first.
+   */
+  function confirmRemove() {
+    const confirmed = confirmDiscard();
+    if (confirmed && window.location.search) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    return confirmed;
+  }
+
   function select(id: string | undefined) {
     if (id === selected?.id) {
       reveal();
       return;
     }
-    const dirty = hasUnsavedChanges(detail.current?.querySelector("form"), valuesOf(selected));
-    if (dirty && !window.confirm("Discard your unsaved changes?")) {
+    if (!confirmDiscard()) {
       return;
     }
     revealNext.current = true;
@@ -115,20 +194,16 @@ export function ListDetail<T extends { id: string }>({
             <GlassButton type="button" onClick={() => select(undefined)}>
               {newLabel}
             </GlassButton>
-            <ul aria-label={label}>
-              {items.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className="ib-list-detail-item"
-                    aria-current={item === selected ? "true" : undefined}
-                    onClick={() => select(item.id)}
-                  >
-                    {renderItem(item)}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <ItemList
+              label={label}
+              items={items}
+              renderItem={renderItem}
+              removeAction={removeAction}
+              selected={selected}
+              onEdit={(item) => select(item.id)}
+              onRemove={setTarget}
+              confirmRemove={confirmRemove}
+            />
           </>
         )}
       </div>
@@ -138,6 +213,14 @@ export function ListDetail<T extends { id: string }>({
         </h3>
         <Fragment key={selected?.id}>{children(selected)}</Fragment>
       </div>
+      {removed ? (
+        <RemovedToast
+          key={removed.id}
+          name={nameOf(removed)}
+          restore={() => restore(removed)}
+          onDone={() => setTarget(undefined)}
+        />
+      ) : null}
     </div>
   );
 }
