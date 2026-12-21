@@ -4,6 +4,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    // Every service test boots its own mongod; unbounded workers starve startup under CPU load.
+    maxWorkers: 4,
     server: { deps: { inline: ["@liqui-design/glass"] } },
     setupFiles: ["@invoice-builder/nextjs-app-shell/vitest-setup"],
     coverage: {
