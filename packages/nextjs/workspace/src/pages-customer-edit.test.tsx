@@ -7,6 +7,7 @@ const bound = (prefix: string) => ({ bind: (_this: null, id: string) => `${prefi
 const autopay = {
   beginSetup: bound("setup"),
   enableAutopay: bound("enable"),
+  resumeAutopay: bound("resume"),
   disableAutopay: bound("disable"),
 } as never;
 
@@ -21,7 +22,7 @@ beforeEach(() => {
     tags: ["vip"],
   });
   mocks.listSummaries.mockResolvedValue([{ tags: ["vip", "retainer"] }]);
-  mocks.paymentInsights.mockResolvedValue({ enough: false });
+  mocks.paymentInsights.mockResolvedValue({ enough: false, paidCount: 0, latePayer: false });
   mocks.autopayStatus.mockResolvedValue({ hasMethod: true, enabled: true, notices: [] });
 });
 
@@ -41,8 +42,8 @@ describe("workspace edit customer page sections", () => {
     render((await pages.EditCustomerPage(params)) as ReactNode);
     expect(mocks.paymentInsights).toHaveBeenCalledWith("u1", "abc");
     expect(mocks.autopayStatus).toHaveBeenCalledWith("u1", "abc");
-    expect(within(section("payment")).getByText(/Not enough data/)).toBeTruthy();
-    expect(within(section("payment")).getByText("autopay true setup:abc enable:abc disable:abc")).toBeTruthy();
+    expect(within(section("payment")).getByText("0 of 3 paid invoices needed")).toBeTruthy();
+    expect(within(section("payment")).getByText("autopay true setup:abc enable:abc resume:abc disable:abc")).toBeTruthy();
   });
 
   it("shows no autopay for an app that has not opted in", async () => {

@@ -60,6 +60,7 @@ async function loadEditSections(context: PageContext, userId: string, id: string
       status={await (await context.getPaymentsService()).status(userId, key)}
       setupAction={autopay.beginSetup.bind(null, key)}
       enableAction={autopay.enableAutopay.bind(null, key)}
+      resumeAction={autopay.resumeAutopay.bind(null, key)}
       disableAction={autopay.disableAutopay.bind(null, key)}
     />
   ) : null;
