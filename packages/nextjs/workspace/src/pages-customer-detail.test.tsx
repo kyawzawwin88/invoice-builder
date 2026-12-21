@@ -42,9 +42,23 @@ describe("workspace customer detail page", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Acme");
     expect(screen.getByRole("link", { name: "Edit" }).getAttribute("href")).toBe("/customers/ABC/edit");
     expect(screen.getByText("Draft")).toBeTruthy();
-    expect(screen.getByText("Total outstanding").nextElementSibling?.textContent).toBe("$0.00");
+    expect(screen.getByText("Outstanding").nextElementSibling?.textContent).toBe("$0.00");
+    expect(screen.getByRole("link", { name: "New invoice", hidden: true }).getAttribute("href")).toBe("/invoices/new?customer=abc");
     expect(screen.getByText("Status: Active")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Delete customer" })).toBeNull();
+  });
+
+  it("shows the last statement date, and offers no new invoice for an archived customer", async () => {
+    mocks.getDetail.mockResolvedValue({ values: acme, archived: true, taxIdCheck: { status: "not_checked", checkedAt: null } });
+    mocks.listForCustomer.mockResolvedValue([]);
+    mocks.statementPanel.mockResolvedValue({
+      statement: null,
+      recipient: null,
+      lastSent: { at: new Date("2026-03-02T00:00:00Z"), to: "ap@acme.test" },
+    });
+    render((await pages.CustomerDetailPage({ params: Promise.resolve({ id: "ABC" }), searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(screen.getByText("Last statement").nextElementSibling?.textContent).toBe("Mar 2, 2026");
+    expect(screen.queryByRole("link", { name: "Create invoice", hidden: true })).toBeNull();
   });
 
   it("responds 404 on the detail page without reading invoices", async () => {

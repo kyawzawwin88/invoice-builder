@@ -84,6 +84,15 @@ Use a 4 px spacing base, with 8 px between related controls, 16 px within compac
 - Below 640 px, stack each row as a labelled card (`data-label`) inside the same box. Header and toolbar rows wrap, and actions wrap under the title. Keep the header row visible as a wrapping "Sort by" bar holding the sortable headers (links and the active direction icon, touch-sized targets); only headers without a sort link are hidden. A table with no sortable header keeps its whole header row hidden.
 - Accessibility: the container is a labelled region named by its title. The search box carries its name in `aria-label` (the placeholder says what to type), so no label text repeats above it. The search box has the grey field focus ring; every other control keeps the library's.
 
+## Section with figures, a list and a status card
+
+The customer's Invoices tab is the model for a section inside a page or tab:
+
+- `ib-section-head` holds the `h2` and the one primary action, a `GlassButton` link with `variant="accent"`. When the list is empty, the action moves into the empty state, so it never shows twice.
+- `ib-totals ib-totals--strip` shows up to four figures in one row, two by two below 640 px. Show each figure once per page. Mark a figure that needs action with `ib-total--critical` and put the count in its label, such as **Overdue (2)**, so colour is not the only sign.
+- Give a table row `ib-row-link` when the row has one destination: its first link then covers the whole row. Use a menu instead only when there are two or more actions.
+- `ib-card ib-action-card` holds one status line and one row of actions. The badge and its sentence share a line, buttons wrap on phones, and one button is primary. Keep email addresses in the text, not in button labels.
+
 ## Menu
 
 - When one small item has a few actions, such as a customer's tag, use the shared `GlassMenu` from `@invoice-builder/nextjs-app-shell`: the default liqui Menu opened from a small `GlassButton`-style button. Enter and Space open it, arrow keys move, Escape closes it and returns focus to the button.

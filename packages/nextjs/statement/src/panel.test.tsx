@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { StatementPanel } from "./panel";
 import type { StatementPanelData, StatementView } from "./service";
 
@@ -27,8 +27,10 @@ const actions = () => ({
   sendAction: vi.fn().mockResolvedValue(undefined),
 });
 
-function show(data: StatementPanelData, handlers = actions()) {
-  render(<StatementPanel data={data} downloadHref="/customers/c1/statement/pdf" {...handlers} />);
+const LAST_SENT = { at: new Date("2026-03-02T10:00:00Z"), to: "ap@acme.test" };
+
+function show(data: Omit<StatementPanelData, "lastSent"> & Partial<StatementPanelData>, handlers = actions()) {
+  render(<StatementPanel data={{ lastSent: null, ...data }} downloadHref="/customers/c1/statement/pdf" {...handlers} />);
   return handlers;
 }
 
@@ -41,38 +43,50 @@ describe("StatementPanel", () => {
     const handlers = show({ statement: null, recipient: "ap@acme.test" });
     fireEvent.click(screen.getByRole("button", { name: "Generate statement" }));
     await waitFor(() => expect(handlers.generateAction).toHaveBeenCalledOnce());
-    expect(screen.queryByRole("button", { name: /Email/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Email|Send/ })).toBeNull();
   });
 
-  it("lists every open invoice with its status and the total balance, and offers download and send", async () => {
+  it("sums up the statement and offers download, email and a new statement", async () => {
     const handlers = show({ statement: view(), recipient: "ap@acme.test" });
     expect(screen.getByText("Ready")).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain("ready to download or email");
-    expect(screen.getByText("$150.00")).toBeTruthy();
-    expect(screen.getByText("Overdue").className).toContain("ib-badge--critical");
-    expect(screen.getByText("Due soon").className).toContain("ib-badge--warning");
-    expect(screen.getAllByRole("row")).toHaveLength(3);
+    expect(screen.getByRole("status").textContent).toBe("Ready to download or email. Not sent yet.");
+    expect(screen.getByText("Covers 2 open invoices, $150.00 in total. Emails go to ap@acme.test.")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByRole("link", { name: "Download PDF" }).getAttribute("href")).toBe("/customers/c1/statement/pdf");
-    fireEvent.click(screen.getByRole("button", { name: "Email to ap@acme.test" }));
+    fireEvent.click(screen.getByRole("button", { name: "Email statement" }));
     await waitFor(() => expect(handlers.sendAction).toHaveBeenCalledOnce());
     expect(screen.getByRole("button", { name: "Generate new statement" })).toBeTruthy();
   });
 
-  it("shows when there are no open invoices", () => {
-    show({ statement: view({ invoices: [], balance: 0 }), recipient: null });
-    expect(screen.getByText("No open invoices")).toBeTruthy();
+  it("says what the statement covers when there is little on it", () => {
+    show({ statement: view({ invoices: [], balance: 0 }), recipient: "ap@acme.test", lastSent: LAST_SENT });
+    expect(screen.getByText("No open invoices on it.")).toBeTruthy();
+    cleanup();
+    show({ statement: view({ invoices: view().invoices.slice(1), balance: 50 }), recipient: null });
+    expect(screen.getByText("Covers 1 open invoice, $50.00 in total.")).toBeTruthy();
+  });
+
+  it("still tells when an earlier statement was sent after a newer one was generated", () => {
+    show({ statement: view(), recipient: "ap@acme.test", lastSent: LAST_SENT });
+    expect(screen.getByRole("status").textContent).toBe(
+      "Ready to download or email. Last sent Mar 2, 2026 to ap@acme.test.",
+    );
   });
 
   it("disables sending with an explanation when the customer has no email", () => {
     show({ statement: view(), recipient: null });
-    expect(screen.queryByRole("button", { name: /Email/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Email|Send/ })).toBeNull();
     expect(screen.getByRole("note").textContent).toContain("Add a contact or an email address");
   });
 
-  it("says who a sent statement went to and allows sending again", () => {
-    show({ statement: view({ status: "sent", sentTo: "ap@acme.test" }), recipient: "ap@acme.test" });
-    expect(screen.getByRole("status").textContent).toBe("Emailed to ap@acme.test.");
-    expect(screen.getByRole("button", { name: "Send again to ap@acme.test" })).toBeTruthy();
+  it("says when and to whom it was sent, and where sending again goes when that changed", () => {
+    show({ statement: view({ status: "sent" }), recipient: "ap@acme.test", lastSent: LAST_SENT });
+    expect(screen.getByRole("status").textContent).toBe("Last sent Mar 2, 2026 to ap@acme.test.");
+    expect(screen.getByRole("button", { name: "Send again" })).toBeTruthy();
+    expect(screen.queryByText(/Emails go to/)).toBeNull();
+    cleanup();
+    show({ statement: view({ status: "sent" }), recipient: "new@acme.test", lastSent: LAST_SENT });
+    expect(screen.getByText(/Emails go to new@acme.test\./)).toBeTruthy();
   });
 
   it("announces a failed generation as an alert with a Retry action", async () => {
@@ -103,14 +117,14 @@ describe("StatementPanel", () => {
     const handlers = actions();
     handlers.sendAction.mockResolvedValue({ error: "This customer has no email address" });
     show({ statement: view(), recipient: "ap@acme.test" }, handlers);
-    fireEvent.click(screen.getByRole("button", { name: "Email to ap@acme.test" }));
+    fireEvent.click(screen.getByRole("button", { name: "Email statement" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("This customer has no email address"));
   });
 
   it("refreshes itself while the statement is generating and stops when it is done", () => {
     vi.useFakeTimers();
     const { unmount } = render(
-      <StatementPanel data={{ statement: view({ status: "requested", hasPdf: false }), recipient: null }} downloadHref="/x" {...actions()} />,
+      <StatementPanel data={{ statement: view({ status: "requested", hasPdf: false }), recipient: null, lastSent: null }} downloadHref="/x" {...actions()} />,
     );
     expect(screen.getByText("Generating")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
@@ -130,13 +144,13 @@ describe("StatementPanel", () => {
   it("does not poll when nothing is in flight, and shows sending as in flight", () => {
     vi.useFakeTimers();
     const { rerender } = render(
-      <StatementPanel data={{ statement: view(), recipient: null }} downloadHref="/x" {...actions()} />,
+      <StatementPanel data={{ statement: view(), recipient: null, lastSent: null }} downloadHref="/x" {...actions()} />,
     );
     act(() => {
       vi.advanceTimersByTime(9000);
     });
     expect(mocks.refresh).not.toHaveBeenCalled();
-    rerender(<StatementPanel data={{ statement: view({ status: "sending" }), recipient: "a@b.co" }} downloadHref="/x" {...actions()} />);
+    rerender(<StatementPanel data={{ statement: view({ status: "sending" }), recipient: "a@b.co", lastSent: null }} downloadHref="/x" {...actions()} />);
     expect(screen.getByRole("status").textContent).toBe("Sending the statement email.");
     act(() => {
       vi.advanceTimersByTime(3000);

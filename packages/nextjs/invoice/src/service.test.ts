@@ -194,6 +194,25 @@ describe("invoice service", () => {
     expect(await service.listForCustomer("user-20", "none")).toEqual([]);
   });
 
+  it("lists the issue and due dates it has, and how late an overdue invoice is", async () => {
+    const at = (iso: string) => new Date(`${iso}T09:00:00Z`);
+    const service = createInvoiceService(createInvoiceStore(db), owns, () => at("2026-03-13"));
+    const dates = { issuedAt: at("2026-02-01"), dueDate: at("2026-03-01") };
+    const base = { ownerId: "user-25", customerId: "late" };
+    await db.collection("invoices").insertMany([
+      { ...base, status: "overdue", createdAt: at("2026-02-02"), ...dates },
+      { ...base, status: "paid", createdAt: at("2026-02-01"), ...dates },
+      { ...base, status: "overdue", createdAt: at("2026-01-01"), issuedAt: null, dueDate: null },
+    ]);
+    const rows = await service.listForCustomer("user-25", "late");
+    const id = expect.any(String);
+    expect(rows).toEqual([
+      { id, status: "overdue", createdAt: at("2026-02-02"), ...dates, daysOverdue: 12, amount: 0 },
+      { id, status: "paid", createdAt: at("2026-02-01"), ...dates, amount: 0 },
+      { id, status: "overdue", createdAt: at("2026-01-01"), amount: 0 },
+    ]);
+  });
+
   it("reports whether the owner has any invoice for a customer", async () => {
     const service = createInvoiceService(createInvoiceStore(db), owns);
     await service.create("user-30", { ...input, customerId: "e1" });

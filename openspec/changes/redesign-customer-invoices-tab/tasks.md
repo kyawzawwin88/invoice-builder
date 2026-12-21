@@ -1,0 +1,5 @@
+- [x] 1.1 Return issue date, due date and days overdue with a customer's invoices
+- [x] 1.2 Return the last statement email with the statement panel
+- [x] 2.1 Lay out the figures, the table and the empty state
+- [x] 2.2 Fill in the customer on the new-invoice form from the link
+- [x] 2.3 Put the statement in one card
