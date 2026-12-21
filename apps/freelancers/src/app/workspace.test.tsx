@@ -40,7 +40,7 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
     mocks.pages[name] = `page:${name}`;
   }
   mocks.createWorkspaceActions.mockReturnValue(mocks.actions);
-  for (const name of ['beginSetup', 'enableAutopay', 'disableAutopay']) {
+  for (const name of ['beginSetup', 'enableAutopay', 'resumeAutopay', 'disableAutopay']) {
     mocks.autopay[name] = vi.fn(async (...args: unknown[]) => `${name}:${args.join(",")}`);
   }
   mocks.createAutopayActions.mockReturnValue(mocks.autopay);
@@ -88,7 +88,7 @@ describe("freelancers workspace wiring", () => {
       appId: app.id,
       actions: appActions,
       signOut: "sign-out",
-      autopay: { beginSetup: appActions.beginAutopaySetup, enableAutopay: appActions.enableAutopay, disableAutopay: appActions.disableAutopay },
+      autopay: { beginSetup: appActions.beginAutopaySetup, enableAutopay: appActions.enableAutopay, resumeAutopay: appActions.resumeAutopay, disableAutopay: appActions.disableAutopay },
       customerSections: expect.any(Function),
     }]);
     expect(autopayCall).toEqual([app.id]);
@@ -105,7 +105,7 @@ describe("freelancers workspace wiring", () => {
   });
 
   it("delegates every server action to the shared workspace actions", async () => {
-    for (const name of ['createCustomer', 'importCustomers', 'csvJobStatus', 'startCustomerExport', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'enableAutopay', 'disableAutopay', 'sendPortalLink', 'revokePortalLink', 'payPortalInvoice', 'signOutOfPortal'] as const) {
+    for (const name of ['createCustomer', 'importCustomers', 'csvJobStatus', 'startCustomerExport', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'enableAutopay', 'resumeAutopay', 'disableAutopay', 'sendPortalLink', 'revokePortalLink', 'payPortalInvoice', 'signOutOfPortal'] as const) {
       await expect((appActions[name] as (...args: unknown[]) => Promise<string>)("a", "b")).resolves.toBe(`${name}:a,b`);
     }
     await expect((appActions.beginAutopaySetup as (...args: unknown[]) => Promise<string>)("a")).resolves.toBe("beginSetup:a");

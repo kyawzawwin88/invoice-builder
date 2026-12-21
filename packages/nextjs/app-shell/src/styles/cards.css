@@ -107,6 +107,57 @@
   }
 }
 
+/* A card with a title line. What it holds sits flat on it, without a card of its own. */
+.ib-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+
+.ib-panel__head h2 {
+  margin: 0;
+}
+
+.ib-panel .ib-totals--strip,
+.ib-panel .ib-action-card {
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.ib-panel .ib-action-card__actions {
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.ib-progress {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lq-control-rim);
+}
+
+.ib-progress::-webkit-progress-bar {
+  background: var(--lq-control-rim);
+}
+
+.ib-progress::-webkit-progress-value {
+  background: var(--ib-neutral);
+}
+
+.ib-progress::-moz-progress-bar {
+  background: var(--ib-neutral);
+}
+
 .ib-address {
   white-space: pre-line;
 }

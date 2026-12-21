@@ -59,11 +59,13 @@ describe("invoice service", () => {
     expect(await service.create("user-1", bad)).toEqual({
       ok: false,
       errors: { customerId: "Choose a customer" },
+      lineItemErrors: {},
     });
     expect(await db.collection("invoices").countDocuments()).toBe(before);
     expect(await service.update("user-1", "x", bad)).toEqual({
       ok: false,
       errors: { customerId: "Choose a customer" },
+      lineItemErrors: {},
     });
   });
 
@@ -84,6 +86,9 @@ describe("invoice service", () => {
     });
   });
 
+});
+
+describe("invoice service lookups", () => {
   it("treats another user's, unknown and malformed ids as not found", async () => {
     const service = createInvoiceService(createInvoiceStore(db), owns);
     const result = await service.create("user-3", input);
@@ -113,6 +118,7 @@ describe("invoice service", () => {
     const stored = await db.collection("invoices").findOne({ ownerId: "user-4" });
     expect(stored?.createdAt.getTime()).toBeGreaterThanOrEqual(before);
   });
+
   it("counts the owner's invoices of every status and no one else's", async () => {
     const service = createInvoiceService(createInvoiceStore(db), owns);
     const first = await service.create("user-count", input);
@@ -123,6 +129,9 @@ describe("invoice service", () => {
     expect(await service.count("nobody")).toBe(0);
   });
 
+});
+
+describe("invoice service customer ownership", () => {
   it("reports the newest invoice date per customer for the owner only", async () => {
     let clock = new Date("2026-01-01T00:00:00Z");
     const service = createInvoiceService(createInvoiceStore(db), owns, () => clock);
@@ -152,6 +161,7 @@ describe("invoice service", () => {
     expect(await service.create("user-20", { ...input, customerId: "theirs" })).toEqual({
       ok: false,
       errors: { customerId: "Choose one of your customers" },
+      lineItemErrors: {},
     });
     expect(ownsCustomer).toHaveBeenCalledWith("user-20", "theirs");
     expect(await db.collection("invoices").countDocuments()).toBe(before);
@@ -168,6 +178,7 @@ describe("invoice service", () => {
     expect(await service.update("user-21", id, { ...input, customerId: "theirs" })).toEqual({
       ok: false,
       errors: { customerId: "Choose one of your customers" },
+      lineItemErrors: {},
     });
     expect((await service.get("user-21", id))?.customerId).toBe("mine");
   });
@@ -176,6 +187,9 @@ describe("invoice service", () => {
     expect(await ownsNoCustomer("u", "c")).toBe(false);
   });
 
+});
+
+describe("invoice service listings", () => {
   it("lists one customer's invoices for the owner, newest first, with status and no amount", async () => {
     let clock = new Date("2026-01-01T00:00:00Z");
     const service = createInvoiceService(createInvoiceStore(db), owns, () => clock);
@@ -220,6 +234,10 @@ describe("invoice service", () => {
     expect(await service.hasInvoicesForCustomer("user-30", "e2")).toBe(false);
     expect(await service.hasInvoicesForCustomer("user-31", "e1")).toBe(false);
   });
+
+});
+
+describe("invoice service stored settings", () => {
   it("stores the tax rate, language and reminder schedule on the invoice, overridden per invoice", async () => {
     const service = createInvoiceService(createInvoiceStore(db), owns);
     const first = await service.create("user-20", input);

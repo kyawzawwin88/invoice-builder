@@ -47,7 +47,7 @@ describe("createInvoice", () => {
     await expect(createInvoice(undefined, form("c1"))).rejects.toThrow(
       "REDIRECT:/invoices/abc/edit",
     );
-    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("c1"));
+    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("c1"), []);
   });
 
   it("returns errors and the entered values", async () => {
@@ -59,13 +59,14 @@ describe("createInvoice", () => {
     });
   });
 
-  it("echoes the submitted line items with the errors", async () => {
-    mocks.service.create.mockResolvedValue({ ok: false, errors: { customerId: "bad" } });
+  it("passes the submitted rows to the service and echoes them with the row errors", async () => {
+    const rows = [{ description: "", quantity: "2", unitPrice: "5" }];
+    const lineItemErrors = { 0: { description: "Description is required" } };
+    mocks.service.create.mockResolvedValue({ ok: false, errors: {}, lineItemErrors });
     const data = form("x");
-    data.set("lineItems", JSON.stringify([{ description: "Work", quantity: "2", unitPrice: "5" }]));
-    await expect(createInvoice(undefined, data)).resolves.toMatchObject({
-      lineItems: [{ description: "Work", quantity: "2", unitPrice: "5" }],
-    });
+    data.set("lineItems", JSON.stringify(rows));
+    await expect(createInvoice(undefined, data)).resolves.toMatchObject({ lineItemErrors, lineItems: rows });
+    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("x"), rows);
   });
 
   it("does nothing without a session", async () => {
@@ -83,7 +84,7 @@ describe("updateInvoice", () => {
       lineItems: [],
       saved: true,
     });
-    expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("c2"));
+    expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("c2"), []);
   });
 
   it("returns errors and the entered values", async () => {
@@ -93,6 +94,16 @@ describe("updateInvoice", () => {
       values: submitted("x"),
       lineItems: [],
     });
+  });
+
+  it("passes the submitted rows to the service and returns the row errors", async () => {
+    const rows = [{ description: "A", quantity: "0", unitPrice: "5" }];
+    const lineItemErrors = { 0: { quantity: "bad" } };
+    mocks.service.update.mockResolvedValue({ ok: false, errors: {}, lineItemErrors });
+    const data = form("x");
+    data.set("lineItems", JSON.stringify(rows));
+    await expect(updateInvoice("abc", undefined, data)).resolves.toMatchObject({ lineItemErrors, lineItems: rows });
+    expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("x"), rows);
   });
 
   it("responds 404 when the invoice is missing or not owned", async () => {

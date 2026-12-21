@@ -19,6 +19,8 @@ describe("paymentInsightsOf", () => {
       paidCount: 3,
       averageDaysToPay: 20,
       onTimeRate: 2 / 3,
+      lateCount: 1,
+      lastPaidAt: day(30),
       latePayer: false,
     });
   });
