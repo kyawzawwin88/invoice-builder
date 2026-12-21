@@ -55,8 +55,27 @@ main a:not([class]) {
   color: var(--lq-danger);
 }
 
+.ib-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: var(--lq-text-dim);
+  cursor: pointer;
+}
+
+.ib-icon-button:hover {
+  background: var(--lq-highlight);
+  color: var(--lq-text);
+}
+
+:is(.ib-text-button, .ib-icon-button):focus-visible {
+  outline: 2px solid var(--ib-field-focus);
+  outline-offset: 3px;
+}
+
 a:focus-visible,
-.ib-text-button:focus-visible,
 button.ib-card:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--lq-accent) 70%, transparent);
   outline-offset: 3px;

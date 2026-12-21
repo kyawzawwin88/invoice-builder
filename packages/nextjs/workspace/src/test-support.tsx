@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   latePayerIds: vi.fn(),
   getInvoice: vi.fn(),
   getLineItems: vi.fn(),
+  getTotals: vi.fn(),
   statementPanel: vi.fn(),
   portalLinks: vi.fn(),
   portalOverview: vi.fn(),
@@ -46,6 +47,7 @@ vi.mock("./services", () => ({
     getInvoiceService: async () => ({
       get: mocks.getInvoice,
       lineItems: mocks.getLineItems,
+      totals: mocks.getTotals,
       count: mocks.countInvoices,
       lastInvoiceDates: mocks.lastInvoiceDates,
       listForCustomer: mocks.listForCustomer,
@@ -133,18 +135,20 @@ vi.mock("./invoice-editor", () => ({
     action,
     initial,
     initialLineItems,
+    initialTotals,
     customers,
     submitLabel,
   }: {
     action: unknown;
     initial: { customerId: string };
     initialLineItems?: unknown[];
+    initialTotals?: { total: number };
     customers: { name: string }[];
     submitLabel: string;
   }) => (
     <p>
       editor {String(action)} [{initial.customerId}] {customers.map((c) => c.name).join(",")}{" "}
-      {submitLabel} rows:{initialLineItems?.length ?? "none"}
+      {submitLabel} rows:{initialLineItems?.length ?? "none"} total:{initialTotals?.total ?? "none"}
     </p>
   ),
 }));
@@ -228,6 +232,7 @@ beforeEach(() => {
   });
   mocks.list.mockResolvedValue(customers);
   mocks.getLineItems.mockResolvedValue([]);
+  mocks.getTotals.mockResolvedValue(null);
   mocks.listSummaries.mockResolvedValue([]);
   mocks.latePayerIds.mockResolvedValue(new Set());
   mocks.paymentInsights.mockResolvedValue({ enough: false, paidCount: 0, latePayer: false });

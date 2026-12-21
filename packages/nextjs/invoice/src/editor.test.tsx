@@ -212,10 +212,39 @@ describe("InvoiceEditor submission", () => {
   it("renders every control on the default glass and the submit button in the neutral grey", () => {
     renderEditor();
     const controls = [...screen.getAllByRole("textbox"), ...screen.getAllByRole("combobox")];
-    expect(controls.length).toBe(7);
+    expect(controls.length).toBe(10);
     for (const control of controls) {
       expect(control.closest(".liqui-glass")).not.toBeNull();
     }
     expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-[var(--ib-neutral)]");
+  });
+});
+
+describe("InvoiceEditor totals", () => {
+  const totals = () => screen.getByLabelText("Invoice totals").textContent;
+
+  it("shows zero amounts in the invoice currency without rows", () => {
+    renderEditor({ initial: { ...EMPTY_VALUES, currency: "USD" } });
+    expect(totals()).toBe("Subtotal$0.00Tax$0.00Total$0.00");
+  });
+
+  it("updates live from rows, tax rate and currency", () => {
+    renderEditor();
+    fireEvent.click(screen.getByRole("button", { name: "Add line item" }));
+    fireEvent.change(field("Quantity 1"), { target: { value: "2" } });
+    fireEvent.change(field("Unit price 1"), { target: { value: "10.05" } });
+    fireEvent.change(field("Tax rate (%)"), { target: { value: "10" } });
+    expect(totals()).toBe("Subtotal$20.10Tax$2.01Total$22.11");
+  });
+
+  it("shows the stored totals until something that affects them changes", () => {
+    renderEditor({
+      initial: { ...EMPTY_VALUES, taxRate: "10" },
+      initialLineItems: [{ description: "A", quantity: "1", unitPrice: "5" }],
+      initialTotals: { subtotal: 999, tax: 1, total: 1000 },
+    });
+    expect(totals()).toBe("Subtotal$9.99Tax$0.01Total$10.00");
+    fireEvent.change(field("Quantity 1"), { target: { value: "2" } });
+    expect(totals()).toBe("Subtotal$10.00Tax$1.00Total$11.00");
   });
 });

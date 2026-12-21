@@ -17,8 +17,13 @@ function ServerField({ invalid, children }: Readonly<{ invalid: Invalid; childre
   );
 }
 
+export interface GlassInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "style"> {
+  /** Shown inside the field before the text, such as a currency symbol. */
+  start?: ReactNode;
+}
+
 /** The default liqui Input, with the grey `--ib-field-focus` ring that text fields and selects share. */
-export function GlassInput(props: Readonly<Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "style">>) {
+export function GlassInput(props: Readonly<GlassInputProps>) {
   return (
     <ServerField invalid={props["aria-invalid"]}>
       <Input {...props} className="has-[input:focus-visible]:shadow-[0_0_0_3.5px_var(--ib-field-focus)]" />

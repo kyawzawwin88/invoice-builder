@@ -1,0 +1,5 @@
+- [x] 1.1 Show line items as one table with the amount of each line
+- [x] 1.2 Add and move between rows with the keyboard
+- [x] 1.3 Group the form into cards and place the totals under the table
+- [x] 1.4 Compact cards on narrow forms
+- [x] 1.5 Update DESIGN.md and tests

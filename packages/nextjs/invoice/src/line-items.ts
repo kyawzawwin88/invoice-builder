@@ -21,6 +21,11 @@ export function addLineItem(items: readonly LineItem[]): LineItem[] {
   return [...items, { ...EMPTY_LINE_ITEM }];
 }
 
+/** The rows to show: a form always offers at least one, and saving drops a blank one. */
+export function withBlankRow(items: readonly LineItem[]): LineItem[] {
+  return items.length > 0 ? [...items] : addLineItem(items);
+}
+
 export function updateLineItem(
   items: readonly LineItem[],
   index: number,
