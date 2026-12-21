@@ -1,6 +1,7 @@
 import { ActionToolbar } from "@invoice-builder/nextjs-app-shell";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { CsvJobView, StartResult } from "./csv-job-service";
+import { POLL_MS } from "./csv-job-poller";
 import { ExportCustomers } from "./export-customers";
 
 const query = { q: "acme", sort: "name", dir: "asc", archived: false, tag: "" } as const;
@@ -14,6 +15,7 @@ function setup(start: (search: string) => Promise<StartResult>, status: (id: str
   );
 }
 
+const button = () => screen.getByRole("button", { name: "Export customers to CSV" });
 const click = () => fireEvent.click(screen.getByRole("button", { name: "Export customers to CSV" }));
 
 beforeEach(() => {
@@ -21,7 +23,10 @@ beforeEach(() => {
   URL.revokeObjectURL = vi.fn();
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe("ExportCustomers", () => {
   it("starts an export of the list's query and downloads the file once it is ready", async () => {
@@ -46,13 +51,37 @@ describe("ExportCustomers", () => {
     await waitFor(() => expect(name).toMatch(/^customers-\d{4}-\d{2}-\d{2}\.csv$/));
   });
 
-  it("shows progress while the worker writes the file and downloads nothing yet", async () => {
+  it("shows no message and downloads nothing while the worker writes the file", async () => {
     setup(async () => ({ ok: true, jobId: "j1" }), async () => ({ id: "j1", kind: "export", status: "queued" }));
     click();
-    expect((await screen.findByRole("status")).textContent).toBe("Preparing your export.");
+    await waitFor(() => expect(button().getAttribute("aria-busy")).toBe("true"));
+    expect(screen.queryByRole("status")).toBeNull();
     expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
   });
 
+  it("finishes without a file when the job has none", async () => {
+    setup(async () => ({ ok: true, jobId: "j1" }), async () => ({ id: "j1", kind: "export", status: "finished" }));
+    click();
+    expect((await screen.findByRole("status")).textContent).toBe("Your export was downloaded.");
+    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+  });
+
+  it("dismisses the Toast", async () => {
+    setup(async () => ({ ok: true, jobId: "j1" }), async () => finished);
+    click();
+    await screen.findByRole("status");
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("replaces a Toast when exporting again", async () => {
+    setup(async () => ({ ok: false, error: "No." }), vi.fn());
+    click();
+    await screen.findByRole("alert");
+    click();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect((await screen.findByRole("alert")).textContent).toBe("No.");
+  });
 });
 
 describe("ExportCustomers failures", () => {
@@ -86,14 +115,41 @@ describe("ExportCustomers failures", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("could not be found");
   });
 
-  it("disables the button while starting and lets the user export again after", async () => {
+  it("disables the button with an in-button indicator while starting, then re-enables it", async () => {
     let release: (value: StartResult) => void = () => {};
     const start = vi.fn(() => new Promise<StartResult>((resolve) => (release = resolve)));
     setup(start, async () => finished);
+    expect(button().querySelector("[aria-hidden]")).toBeNull();
     click();
-    expect(screen.getByRole("button", { name: "Export customers to CSV" }).getAttribute("aria-disabled")).toBe("true");
+    expect(button().getAttribute("aria-disabled")).toBe("true");
+    expect(button().getAttribute("aria-busy")).toBe("true");
+    expect(button().querySelector('[aria-hidden="true"]')).not.toBeNull();
     release({ ok: true, jobId: "j1" });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Export customers to CSV" }).getAttribute("aria-disabled")).not.toBe("true"));
+    await waitFor(() => expect(button().getAttribute("aria-disabled")).not.toBe("true"));
+    expect(button().getAttribute("aria-busy")).toBe("false");
+    expect(button().querySelector("[aria-hidden]")).toBeNull();
+  });
+
+  it("stays disabled while the job runs and re-enables when it fails", async () => {
+    let answer: CsvJobView | null = { id: "j1", kind: "export", status: "queued" };
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    setup(async () => ({ ok: true, jobId: "j1" }), async () => answer);
+    click();
+    await waitFor(() => expect(button().getAttribute("aria-busy")).toBe("true"));
+    await vi.advanceTimersByTimeAsync(POLL_MS);
+    expect(button().getAttribute("aria-disabled")).toBe("true");
+    answer = { id: "j1", kind: "export", status: "failed", failureMessage: "Boom" };
+    await vi.advanceTimersByTimeAsync(POLL_MS);
+    expect((await screen.findByRole("alert")).textContent).toBe("Boom");
+    expect(button().getAttribute("aria-disabled")).not.toBe("true");
+    vi.useRealTimers();
+  });
+
+  it("re-enables the button when the export cannot be started or found", async () => {
+    setup(async () => ({ ok: false, error: "No." }), vi.fn());
+    click();
+    await screen.findByRole("alert");
+    expect(button().getAttribute("aria-disabled")).not.toBe("true");
   });
 
   it("falls back to a generic failure message", async () => {

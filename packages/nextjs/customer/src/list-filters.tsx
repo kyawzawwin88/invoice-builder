@@ -5,9 +5,9 @@ import { clearFilters, isFiltered, listHref, type ListQuery } from "./list";
 export function SearchForm({ query }: Readonly<{ query: ListQuery }>) {
   return (
     <form action="/customers" method="get" role="search" className="ib-search">
-      <label htmlFor="q">Search customers</label>
       <GlassInput
         id="q"
+        aria-label="Search customers"
         name="q"
         type="search"
         defaultValue={query.q}

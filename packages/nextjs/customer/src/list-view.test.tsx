@@ -84,6 +84,13 @@ describe("CustomerList search and sort", () => {
     expect(container.querySelector("datalist")).toBeNull();
   });
 
+  it("shows no visible Search customers label but keeps the accessible name", () => {
+    const { container } = render(<CustomerList rows={rows} total={2} archivedCount={0} query={query} />);
+    expect(container.querySelector("label")).toBeNull();
+    expect(screen.queryByText("Search customers")).toBeNull();
+    expect(screen.getByRole("searchbox", { name: "Search customers" })).toBeTruthy();
+  });
+
   it("links each sortable header, flipping the direction of the active one", () => {
     render(<CustomerList rows={rows} total={2} archivedCount={0} query={{ q: "x", sort: "name", dir: "asc", archived: false }} />);
     expect(screen.getByRole("link", { name: /^Name/ }).getAttribute("href")).toBe("/customers?q=x&sort=name&dir=desc");

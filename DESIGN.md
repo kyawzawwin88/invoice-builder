@@ -63,13 +63,20 @@ Use a 4 px spacing base, with 8 px between related controls, 16 px within compac
 ## List tables
 
 - Render a list as one compact boxed unit with the shared `ListTable` from `@invoice-builder/nextjs-app-shell`. Title, actions, search or filter, and the data table all sit inside one bounded card on the flat `--lq-control` surface. Do not scatter these pieces over the page.
-- Order inside the box: a header row with the title at the start and the actions at the end; a toolbar row with one labelled full-text search box and secondary toggles; then the table or its empty state. Separate rows with 1 px `--lq-control-rim` hairlines. The box has one `h1`.
+- Order inside the box: a header row with the title at the start and the actions at the end; a toolbar row with one full-text search box with no visible label (its accessible name is "Search <items>"), and secondary toggles; then the table or its empty state. Separate rows with 1 px `--lq-control-rim` hairlines. The box has one `h1`.
 - Every data table puts its action links (for example **New customer**) in the shared glass action toolbar: pass `ToolbarLink` items as `ListTable` `actions` and `ListTable` renders them in the `ActionToolbar` from `@invoice-builder/nextjs-app-shell`. Never hand-roll action links beside the title. The action toolbar is a `role="toolbar"` named "<title> actions", with roving focus (arrow keys, Home, End). It is separate from the search and filter "toolbar row". Mark the one primary action with `ToolbarLink primary`: it is filled with `--lq-accent`, and the Search button stays an unfilled glass button.
 - Put one-click filters in the toolbar row as `GlassButton` links with counts, such as **Late payers (2)**, and mark the active one with `current`. When a search or filter narrows the list, show a summary line above the table (`Showing 2 of 10 · Late payers`) with a **Clear filters** link. Searching keeps the active filters.
 - Colour links in a list with `--lq-accent`. Right-align amount columns with `SortableHeader numeric` and the `ib-num` cell class, and show the currency code.
 - Use compact row density: 8 px vertical and 16 px horizontal cell padding, no border under the last row, and a muted bold header row. Keep `th scope` and a visually hidden caption. Sort through the column headers, not a separate sort bar: render sortable columns with `SortableHeader` (a link inside the `th`), and show the direction icon in the sorted header's own cell, aligned to the end, with `aria-sort` and a visually hidden direction on the sorted column only.
 - Below 640 px, stack each row as a labelled card (`data-label`) inside the same box. Header and toolbar rows wrap, and actions wrap under the title. Keep the header row visible as a wrapping "Sort by" bar holding the sortable headers (links and the active direction icon, touch-sized targets); only headers without a sort link are hidden. A table with no sortable header keeps its whole header row hidden.
-- Accessibility: the container is a labelled region named by its title. Every search field keeps a visible label, and every control keeps the library's focus ring.
+- Accessibility: the container is a labelled region named by its title. The search box carries its name in `aria-label` (the placeholder says what to type), so no label text repeats above it. Every control keeps the library's focus ring.
+
+## Toast
+
+- Report the result of an action that happens in the background, such as a finished or failed CSV export, with the shared `Toast` from `@invoice-builder/nextjs-app-shell`. It is a `GlassSurface` fixed to the bottom end of the screen, styled with `--lq-*` tokens only: an `--lq-accent` bar for `tone="success"`, an `--lq-danger` bar for `tone="error"`.
+- Success is `role="status"` (polite); error is `role="alert"` (immediate). Write the message in plain words and, for an error, say what to do next.
+- It dismisses itself after 6 seconds (`duration` changes it) and has a **Dismiss** button with a visible focus ring. The owner renders it while it has a result and stops rendering it in `onDismiss`. It has no motion of its own, and its button fade is off under `prefers-reduced-motion`.
+- A control that starts the action is disabled and `aria-busy` while the work runs, with an `aria-hidden` spinner inside the button; its accessible name does not change. Re-enable it when the work finishes or fails.
 
 ## Workflow emphasis by app
 
