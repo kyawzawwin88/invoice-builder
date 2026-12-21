@@ -67,3 +67,12 @@ export function formatMoney(minorUnits: number, currency: string): string {
     maximumFractionDigits: digits,
   }).format(minorUnits / 10 ** digits);
 }
+
+/** The mark that goes before a unit price, such as "$"; currencies without a symbol give their code. */
+export function currencySymbol(currency: string): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency })
+    .formatToParts(0)
+    .filter(({ type }) => type === "currency")
+    .map(({ value }) => value)
+    .join("");
+}

@@ -1,5 +1,5 @@
 import { CURRENCIES } from "./validation";
-import { computeTotals, currencyDigits, formatMoney, previewTotals } from "./totals";
+import { computeTotals, currencyDigits, currencySymbol, formatMoney, previewTotals } from "./totals";
 
 const item = (quantity: number, unitPrice: number) => ({ description: "x", quantity, unitPrice });
 const row = (quantity: string, unitPrice: string) => ({ description: "x", quantity, unitPrice });
@@ -67,5 +67,12 @@ describe("formatMoney", () => {
     expect(formatMoney(123456, "USD")).toBe("$1,234.56");
     expect(formatMoney(1235, "JPY")).toBe("¥1,235");
     expect(formatMoney(0, "MMK")).toContain("0.00");
+  });
+});
+
+describe("currencySymbol", () => {
+  it("is the currency's mark, or its code when it has none", () => {
+    expect(currencySymbol("USD")).toBe("$");
+    expect(currencySymbol("CHF")).toBe("CHF");
   });
 });

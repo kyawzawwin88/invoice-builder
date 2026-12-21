@@ -3,10 +3,9 @@
 import { GlassButton, GlassDrawer } from "@invoice-builder/nextjs-app-shell";
 import { useActionState, useCallback, useState, type ReactNode } from "react";
 import { EditorFields } from "./editor-fields";
-import type { LineItem } from "./line-items";
+import { withBlankRow, type LineItem } from "./line-items";
 import { LineItemsEditor } from "./line-items-editor";
 import { previewTotals, type InvoiceTotals } from "./totals";
-import { TotalsSummary } from "./totals-summary";
 import { useEditorValues } from "./use-editor-values";
 import {
   type CustomerOption,
@@ -41,7 +40,7 @@ export function InvoiceEditor({
   renderAddCustomer,
 }: Readonly<InvoiceEditorProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
-  const [lineItems, setLineItems] = useState(initialLineItems);
+  const [lineItems, setLineItems] = useState(() => withBlankRow(initialLineItems));
   const [adding, setAdding] = useState(false);
   const closeDrawer = useCallback(() => setAdding(false), []);
   const { values, customers, added, pick, change } = useEditorValues(initial, initialCustomers, closeDrawer);
@@ -55,7 +54,7 @@ export function InvoiceEditor({
 
   return (
     <>
-      <form action={formAction} noValidate>
+      <form action={formAction} noValidate className="ib-invoice-form">
         <EditorFields
           values={values}
           errors={errors}
@@ -64,12 +63,19 @@ export function InvoiceEditor({
           onChange={change}
           onAddCustomer={() => setAdding(true)}
         />
-        <LineItemsEditor items={lineItems} errors={state?.lineItemErrors} onChange={setLineItems} />
-        <TotalsSummary totals={totals} currency={values.currency} />
-        {state?.saved ? <output>Invoice saved</output> : null}
-        <GlassButton type="submit" variant="neutral" disabled={pending}>
-          {submitLabel}
-        </GlassButton>
+        <LineItemsEditor
+          items={lineItems}
+          errors={state?.lineItemErrors}
+          currency={values.currency}
+          totals={totals}
+          onChange={setLineItems}
+        />
+        <div className="ib-form-actions ib-invoice-form__actions">
+          {state?.saved ? <output>Invoice saved</output> : null}
+          <GlassButton type="submit" variant="neutral" disabled={pending}>
+            {submitLabel}
+          </GlassButton>
+        </div>
       </form>
       <GlassDrawer open={adding} onClose={() => setAdding(false)} title="New customer">
         {renderAddCustomer(added)}

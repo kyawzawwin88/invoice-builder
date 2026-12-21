@@ -24,6 +24,11 @@ describe("glass text fields", () => {
     expect(input.closest(".liqui-glass")).not.toBeNull();
   });
 
+  it("shows a mark such as a currency symbol before the text, on the same glass", () => {
+    render(<GlassInput aria-label="Price" start="$" />);
+    expect(screen.getByLabelText("Price").closest(".liqui-glass")?.textContent).toBe("$");
+  });
+
   it("puts a native textarea on the same glass", () => {
     render(
       <>

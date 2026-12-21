@@ -56,8 +56,8 @@ function Row({ errors, name, children }: Readonly<{ errors: FieldErrors; name: F
   );
 }
 
-/** Customer, currency, payment terms and tax rate. */
-function TermsFields({ values, errors, customers, onPick, onChange, onAddCustomer }: Readonly<EditorFieldsProps>) {
+/** Who the invoice is for, and where it goes. */
+function CustomerFields({ values, errors, customers, onPick, onChange, onAddCustomer }: Readonly<EditorFieldsProps>) {
   return (
     <>
       <Row errors={errors} name="customerId">
@@ -74,6 +74,25 @@ function TermsFields({ values, errors, customers, onPick, onChange, onAddCustome
           Add new customer
         </button>
       </Row>
+      <Row errors={errors} name="billingAddress">
+        <label htmlFor="billingAddress">{LABELS.billingAddress}</label>
+        <GlassTextarea
+          id="billingAddress"
+          name="billingAddress"
+          rows={4}
+          value={values.billingAddress}
+          onChange={(event) => onChange("billingAddress", event.target.value)}
+          {...describe(errors, "billingAddress")}
+        />
+      </Row>
+    </>
+  );
+}
+
+/** Currency, payment terms and tax rate. */
+function TermsFields({ values, errors, onChange }: Readonly<EditorFieldsProps>) {
+  return (
+    <>
       <Row errors={errors} name="currency">
         <GlassSelect
           label={LABELS.currency}
@@ -113,8 +132,8 @@ function TermsFields({ values, errors, customers, onPick, onChange, onAddCustome
   );
 }
 
-/** Language, reminder schedule and billing address. */
-function DetailFields({ values, errors, onChange }: Readonly<EditorFieldsProps>) {
+/** Language and reminder schedule. */
+function DeliveryFields({ values, errors, onChange }: Readonly<EditorFieldsProps>) {
   return (
     <>
       <Row errors={errors} name="language">
@@ -139,26 +158,36 @@ function DetailFields({ values, errors, onChange }: Readonly<EditorFieldsProps>)
           {...describe(errors, "reminderSchedule")}
         />
       </Row>
-      <Row errors={errors} name="billingAddress">
-        <label htmlFor="billingAddress">{LABELS.billingAddress}</label>
-        <GlassTextarea
-          id="billingAddress"
-          name="billingAddress"
-          rows={4}
-          value={values.billingAddress}
-          onChange={(event) => onChange("billingAddress", event.target.value)}
-          {...describe(errors, "billingAddress")}
-        />
-      </Row>
     </>
   );
 }
 
+function Panel({ id, title, children }: Readonly<{ id: string; title: string; children: ReactNode }>) {
+  return (
+    <section className="ib-card ib-panel" aria-labelledby={id}>
+      <div className="ib-panel__head">
+        <h2 id={id}>{title}</h2>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** The customer and the invoice's details, side by side while they fit. */
 export function EditorFields(props: Readonly<EditorFieldsProps>) {
   return (
-    <>
-      <TermsFields {...props} />
-      <DetailFields {...props} />
-    </>
+    <div className="ib-invoice-form__top">
+      <Panel id="invoice-customer-title" title="Bill to">
+        <div className="ib-field-grid ib-field-grid--single">
+          <CustomerFields {...props} />
+        </div>
+      </Panel>
+      <Panel id="invoice-details-title" title="Invoice details">
+        <div className="ib-field-grid">
+          <TermsFields {...props} />
+          <DeliveryFields {...props} />
+        </div>
+      </Panel>
+    </div>
   );
 }

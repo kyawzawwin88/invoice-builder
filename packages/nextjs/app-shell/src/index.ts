@@ -25,6 +25,7 @@ export {
   GlassSelect,
   GlassTextarea,
   type GlassCheckboxProps,
+  type GlassInputProps,
   type GlassSelectOption,
   type GlassSelectProps,
 } from "./glass-field";

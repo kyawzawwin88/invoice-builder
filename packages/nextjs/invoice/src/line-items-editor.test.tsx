@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { escapeDialog, findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import { InvoiceEditor } from "./editor";
 import { EMPTY_VALUES, type CustomerOption } from "./validation";
@@ -32,17 +32,65 @@ function renderEditor(overrides: Partial<Parameters<typeof InvoiceEditor>[0]> = 
 }
 
 describe("InvoiceEditor line items", () => {
-  it("starts with no line items and an add control", () => {
+  it("starts with one blank row that cannot be removed", () => {
     renderEditor();
-    expect(screen.queryByLabelText("Description 1")).toBeNull();
-    expect(screen.getByRole("button", { name: "Add line item" })).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Line items" })).toBeTruthy();
+    const table = within(screen.getByRole("region", { name: "Line items" })).getByRole("table");
+    expect(within(table).getAllByRole("columnheader").map((head) => head.textContent)).toEqual([
+      "Description",
+      "Qty",
+      "Unit price",
+      "Amount",
+      "Remove",
+    ]);
+    expect(field<HTMLInputElement>("Description 1").value).toBe("");
+    expect(screen.queryByRole("button", { name: "Remove line item 1" })).toBeNull();
+  });
+
+  it("shows each row's amount and the currency before its price", () => {
+    renderEditor({
+      initial: { ...EMPTY_VALUES, currency: "EUR" },
+      initialLineItems: [{ description: "A", quantity: "3", unitPrice: "9.50" }],
+    });
+    const row = field("Unit price 1").closest("tr");
+    expect(row?.textContent).toBe("€€28.50");
+  });
+
+  it("goes back to one blank row when the last one is removed", async () => {
+    renderEditor({ initialLineItems: [{ description: "A", quantity: "1", unitPrice: "1" }] });
+    fireEvent.click(screen.getByRole("button", { name: "Remove line item 1" }));
+    await findConfirmDialog();
+    await pressInDialog("Remove");
+    expect(field<HTMLInputElement>("Description 1").value).toBe("");
+  });
+
+  it("adds a row and puts the cursor in it, from the button or with Enter on the last row", () => {
+    renderEditor();
+    fireEvent.click(screen.getByRole("button", { name: "Add line item" }));
+    expect(document.activeElement).toBe(field("Description 2"));
+    fireEvent.keyDown(field("Unit price 2"), { key: "Enter" });
+    expect(document.activeElement).toBe(field("Description 3"));
+  });
+
+  it("moves down a column with Enter and never submits the invoice", () => {
+    const action = vi.fn();
+    renderEditor({ action });
+    fireEvent.click(screen.getByRole("button", { name: "Add line item" }));
+    expect(fireEvent.keyDown(field("Quantity 1"), { key: "Enter" })).toBe(false);
+    expect(document.activeElement).toBe(field("Quantity 2"));
+    expect(screen.queryByLabelText("Description 3")).toBeNull();
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("leaves other keys, and Enter that ends text composition, to the browser", () => {
+    renderEditor();
+    expect(fireEvent.keyDown(field("Description 1"), { key: "a" })).toBe(true);
+    expect(fireEvent.keyDown(field("Description 1"), { key: "Enter", isComposing: true })).toBe(true);
+    expect(screen.queryByLabelText("Description 2")).toBeNull();
   });
 
   it("adds a row and edits only that row", () => {
     renderEditor();
     const add = screen.getByRole("button", { name: "Add line item" });
-    fireEvent.click(add);
     fireEvent.click(add);
     fireEvent.change(field("Description 2"), { target: { value: "Design" } });
     fireEvent.change(field("Quantity 2"), { target: { value: "3" } });

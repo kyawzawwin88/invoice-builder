@@ -1,0 +1,185 @@
+/* The invoice form: customer and details side by side, then the line items at full width. It adapts to its
+   own width, because the nav beside it takes a share of the window. */
+.ib-main form.ib-invoice-form {
+  container-type: inline-size;
+  max-width: 960px;
+}
+
+.ib-invoice-form__top {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ib-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.ib-field-grid--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ib-invoice-form__actions {
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.ib-line-items {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.ib-line-items :is(th, td) {
+  padding: 4px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.ib-line-items :is(th, td):first-child { padding-left: 0; }
+.ib-line-items :is(th, td):last-child { padding-right: 0; }
+
+.ib-line-items th {
+  color: var(--lq-text-dim);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ib-line-items__quantity { width: 96px; }
+.ib-line-items__price { width: 152px; }
+.ib-line-items__amount { width: 136px; }
+.ib-line-items__remove { width: 44px; }
+
+.ib-line-items .ib-num,
+.ib-line-items .ib-num input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Level with the text inside the fields beside it. */
+.ib-line-items td.ib-line-items__amount {
+  line-height: 36px;
+}
+
+.ib-line-items td {
+  overflow-wrap: anywhere;
+}
+
+.ib-line-items__errors p + p {
+  margin-top: 4px;
+}
+
+.ib-line-items-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+/* The figures end under the Amount column, clear of the remove buttons. */
+.ib-invoice-totals {
+  flex: 0 1 280px;
+  margin: 0 48px 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.ib-invoice-totals__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 4px;
+}
+
+.ib-invoice-totals dt {
+  color: var(--lq-text-dim);
+}
+
+.ib-invoice-totals__row--total {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--lq-control-rim);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ib-invoice-totals .ib-invoice-totals__row--total dt {
+  color: inherit;
+}
+
+@container (max-width: 720px) {
+  .ib-invoice-form__top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Each line becomes a card: the description, then quantity × price and the amount on one line. */
+@container (max-width: 600px) {
+  .ib-invoice-form .ib-panel {
+    padding: 16px;
+  }
+
+  .ib-field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ib-line-items,
+  .ib-line-items tbody {
+    display: block;
+  }
+
+  .ib-line-items thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ib-line-items tr:not(.ib-line-items__errors) {
+    display: grid;
+    grid-template:
+      "description description description remove"
+      "quantity price amount amount" / 60px minmax(0, 1fr) minmax(56px, auto) 36px;
+    gap: 8px;
+  }
+
+  .ib-line-items tbody {
+    padding-block: 12px;
+    border-bottom: 1px solid var(--lq-control-rim);
+  }
+
+  .ib-line-items thead + tbody {
+    padding-top: 0;
+  }
+
+  .ib-line-items__errors,
+  .ib-line-items__errors td {
+    display: block;
+  }
+
+  .ib-line-items__errors {
+    margin-top: 8px;
+  }
+
+  .ib-line-items td {
+    width: auto;
+    padding: 0;
+  }
+
+  .ib-line-items td.ib-line-items__description { grid-area: description; }
+  .ib-line-items td.ib-line-items__quantity { grid-area: quantity; }
+  .ib-line-items td.ib-line-items__price { grid-area: price; }
+  .ib-line-items td.ib-line-items__amount { grid-area: amount; }
+  .ib-line-items td.ib-line-items__remove { grid-area: remove; }
+
+  .ib-invoice-totals {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+}

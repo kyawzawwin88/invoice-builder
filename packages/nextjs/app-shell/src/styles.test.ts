@@ -95,6 +95,17 @@ describe("app selection tiles", () => {
   });
 });
 
+describe("invoice form", () => {
+  it("is wider than other forms and adapts to its own width", () => {
+    expect(rule(".ib-main form.ib-invoice-form")).toContain("max-width: 960px");
+    expect(rule(".ib-main form.ib-invoice-form")).toContain("container-type: inline-size");
+  });
+
+  it("keeps the grey focus ring on text and icon buttons", () => {
+    expect(rule(":is(.ib-text-button, .ib-icon-button):focus-visible")).toContain("var(--ib-field-focus)");
+  });
+});
+
 describe("drawer", () => {
   it("leaves the backdrop filter to the drawer, so its fields never draw blank", () => {
     const nested = ".ib-drawer .liqui-glass > :is(.liqui-glass__backdrop, .liqui-glass__refract)";

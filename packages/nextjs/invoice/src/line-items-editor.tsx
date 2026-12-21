@@ -1,101 +1,114 @@
 "use client";
 
-import { GlassButton, GlassInput, useConfirm } from "@invoice-builder/nextjs-app-shell";
+import { useConfirm } from "@invoice-builder/nextjs-app-shell";
+import { useEffect, useRef } from "react";
+import { LineItemRow, focusCell } from "./line-item-row";
 import {
   LINE_ITEMS_FIELD,
   addLineItem,
   removeLineItem,
   updateLineItem,
+  withBlankRow,
   type LineItem,
 } from "./line-items";
-import type { LineItemErrors, LineItemRowErrors } from "./validation";
+import type { InvoiceTotals } from "./totals";
+import { TotalsSummary } from "./totals-summary";
+import type { LineItemErrors } from "./validation";
 
 interface LineItemsEditorProps {
+  /** At least one row; see `withBlankRow`. */
   items: readonly LineItem[];
   /** Errors of the last save, keyed by row index. */
   errors?: LineItemErrors;
+  currency: string;
+  totals: InvoiceTotals;
   onChange: (items: LineItem[]) => void;
 }
 
-const COLUMNS = [
-  { key: "description", label: "Description", inputMode: "text" },
-  { key: "quantity", label: "Quantity", inputMode: "decimal" },
-  { key: "unitPrice", label: "Unit price", inputMode: "decimal" },
-] as const;
-
-interface RowProps {
-  item: LineItem;
-  row: number;
-  errors: LineItemRowErrors;
-  onEdit: (change: Partial<LineItem>) => void;
-  onRemove: () => void;
+function isBlank(item: LineItem): boolean {
+  return Object.values(item).every((text: string) => text.trim() === "");
 }
 
-function LineItemRow({ item, row, errors, onEdit, onRemove }: Readonly<RowProps>) {
+function removeQuestion(item: LineItem, row: number) {
+  return {
+    title: `Remove line item ${row}?`,
+    description: `${item.description.trim() || "This row"} is removed from the invoice.`,
+    confirmLabel: "Remove",
+    tone: "danger",
+  } as const;
+}
+
+function ColumnHeads() {
   return (
-    <li>
-      {COLUMNS.map(({ key, label, inputMode }) => {
-        const id = `line-item-${row}-${key}`;
-        const error = errors[key];
-        return (
-          <div key={key}>
-            <label htmlFor={id}>{`${label} ${row}`}</label>
-            <GlassInput
-              id={id}
-              type="text"
-              inputMode={inputMode}
-              value={item[key]}
-              onChange={(event) => onEdit({ [key]: event.target.value })}
-              {...(error && { "aria-invalid": true, "aria-describedby": `${id}-error` })}
-            />
-            {error ? (
-              <p id={`${id}-error`} role="alert">
-                {error}
-              </p>
-            ) : null}
-          </div>
-        );
-      })}
-      <GlassButton type="button" onClick={onRemove}>
-        {`Remove line item ${row}`}
-      </GlassButton>
-    </li>
+    <thead>
+      <tr>
+        <th scope="col">Description</th>
+        <th scope="col" className="ib-line-items__quantity ib-num">Qty</th>
+        <th scope="col" className="ib-line-items__price ib-num">Unit price</th>
+        <th scope="col" className="ib-line-items__amount ib-num">Amount</th>
+        <th scope="col" className="ib-line-items__remove">
+          <span className="ib-visually-hidden">Remove</span>
+        </th>
+      </tr>
+    </thead>
   );
 }
 
-/** Add, edit and remove line-item rows; the rows travel with the form as one JSON field. */
-export function LineItemsEditor({ items, errors = {}, onChange }: Readonly<LineItemsEditorProps>) {
+/** The invoice's lines as one table with its totals; the rows travel with the form as one JSON field. */
+export function LineItemsEditor({ items, errors = {}, currency, totals, onChange }: Readonly<LineItemsEditorProps>) {
   const { confirm, dialog } = useConfirm();
+
+  const rowAdded = useRef(false);
+
+  // A new row can only take focus once it is on the page.
+  useEffect(() => {
+    if (rowAdded.current) {
+      rowAdded.current = false;
+      focusCell(items.length, "description");
+    }
+  }, [items.length]);
+
+  function addRow() {
+    rowAdded.current = true;
+    onChange(addLineItem(items));
+  }
+
+  function remove(index: number) {
+    onChange(withBlankRow(removeLineItem(items, index)));
+  }
+
   return (
-    <fieldset>
-      <legend>Line items</legend>
+    <section className="ib-card ib-panel" aria-labelledby="line-items-title">
+      <div className="ib-panel__head">
+        <h2 id="line-items-title">Line items</h2>
+      </div>
       <input type="hidden" name={LINE_ITEMS_FIELD} value={JSON.stringify(items)} />
-      <ul>
+      <table className="ib-line-items">
+        <ColumnHeads />
         {items.map((item, index) => (
           <LineItemRow
             key={index + 1}
             item={item}
             row={index + 1}
+            currency={currency}
             errors={errors[index] ?? {}}
             onEdit={(change) => onChange(updateLineItem(items, index, change))}
-            onRemove={() =>
-              confirm(
-                {
-                  title: `Remove line item ${index + 1}?`,
-                  description: `${item.description.trim() || "This row"} is removed from the invoice.`,
-                  confirmLabel: "Remove",
-                  tone: "danger",
-                },
-                () => onChange(removeLineItem(items, index)),
-              )
+            onEnter={(field) => (index === items.length - 1 ? addRow() : focusCell(index + 2, field))}
+            onRemove={
+              items.length === 1 && isBlank(item)
+                ? undefined
+                : () => confirm(removeQuestion(item, index + 1), () => remove(index))
             }
           />
         ))}
-      </ul>
-      <GlassButton type="button" onClick={() => onChange(addLineItem(items))}>
-        Add line item
-      </GlassButton>
+      </table>
+      <div className="ib-line-items-foot">
+        <button type="button" className="ib-text-button" onClick={addRow}>
+          Add line item
+        </button>
+        <TotalsSummary totals={totals} currency={currency} />
+      </div>
       {dialog}
-    </fieldset>
+    </section>
   );
 }

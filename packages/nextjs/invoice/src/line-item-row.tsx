@@ -1,0 +1,120 @@
+import { GlassInput } from "@invoice-builder/nextjs-app-shell";
+import type { KeyboardEvent, ReactNode } from "react";
+import type { LineItem } from "./line-items";
+import { currencySymbol, formatMoney, previewTotals } from "./totals";
+import type { LineItemRowErrors } from "./validation";
+
+const FIELDS = ["description", "quantity", "unitPrice"] as const;
+
+interface LineItemRowProps {
+  item: LineItem;
+  /** Position in the table, from 1. */
+  row: number;
+  currency: string;
+  errors: LineItemRowErrors;
+  onEdit: (change: Partial<LineItem>) => void;
+  /** Enter in one of the row's fields; it never submits the invoice. */
+  onEnter: (key: keyof LineItem) => void;
+  /** Absent on the only row while it is blank: there is nothing to remove. */
+  onRemove?: () => void;
+}
+
+interface CellProps extends Pick<LineItemRowProps, "item" | "row" | "errors" | "onEdit" | "onEnter"> {
+  field: keyof LineItem;
+  label: string;
+  placeholder: string;
+  className?: string;
+  start?: ReactNode;
+}
+
+function cellId(row: number, field: keyof LineItem): string {
+  return `line-item-${row}-${field}`;
+}
+
+/** Moves the cursor to a cell. liqui sets an input's id only after it mounts, so a new row is found by `data-cell`. */
+export function focusCell(row: number, field: keyof LineItem) {
+  document.querySelector<HTMLInputElement>(`[data-cell="${cellId(row, field)}"]`)?.focus();
+}
+
+function Cell({ item, row, errors, onEdit, onEnter, field, label, placeholder, className, start }: Readonly<CellProps>) {
+  const id = cellId(row, field);
+
+  function handleKeyDown(event: KeyboardEvent) {
+    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      onEnter(field);
+    }
+  }
+
+  return (
+    <td className={className}>
+      <GlassInput
+        id={id}
+        data-cell={id}
+        type="text"
+        inputMode={field === "description" ? "text" : "decimal"}
+        aria-label={`${label} ${row}`}
+        placeholder={placeholder}
+        start={start}
+        value={item[field]}
+        onChange={(event) => onEdit({ [field]: event.target.value })}
+        onKeyDown={handleKeyDown}
+        {...(errors[field] && { "aria-invalid": true, "aria-describedby": `${id}-error` })}
+      />
+    </td>
+  );
+}
+
+/** The row's errors under it at full width; the cells are too narrow for a sentence. */
+function RowErrors({ row, errors }: Readonly<Pick<LineItemRowProps, "row" | "errors">>) {
+  const found = FIELDS.filter((field) => errors[field]);
+  return found.length > 0 ? (
+    <tr className="ib-line-items__errors">
+      <td colSpan={5}>
+        {found.map((field) => (
+          <p key={field} id={`${cellId(row, field)}-error`} role="alert">
+            {errors[field]}
+          </p>
+        ))}
+      </td>
+    </tr>
+  ) : null;
+}
+
+function RemoveIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
+      <path d="M4 4l8 8M12 4l-8 8" />
+    </svg>
+  );
+}
+
+/** One line of the invoice: three fields, the amount they make and a remove button, with any errors below. */
+export function LineItemRow({ currency, onRemove, ...cell }: Readonly<LineItemRowProps>) {
+  const { item, row } = cell;
+  return (
+    <tbody>
+      <tr>
+        <Cell {...cell} field="description" label="Description" placeholder="Description" className="ib-line-items__description" />
+        <Cell {...cell} field="quantity" label="Quantity" placeholder="Qty" className="ib-line-items__quantity ib-num" />
+        <Cell
+          {...cell}
+          field="unitPrice"
+          label="Unit price"
+          placeholder="0.00"
+          className="ib-line-items__price ib-num"
+          start={currencySymbol(currency)}
+        />
+        <td className="ib-line-items__amount ib-num">{formatMoney(previewTotals([item], currency, "").subtotal, currency)}</td>
+        <td className="ib-line-items__remove">
+          {onRemove ? (
+            <button type="button" className="ib-icon-button" aria-label={`Remove line item ${row}`} onClick={onRemove}>
+              <RemoveIcon />
+            </button>
+          ) : null}
+        </td>
+      </tr>
+      <RowErrors row={row} errors={cell.errors} />
+    </tbody>
+  );
+}

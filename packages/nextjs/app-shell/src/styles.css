@@ -9,6 +9,7 @@
 @import "./styles/base.css" layer(components);
 @import "./styles/shell.css" layer(components);
 @import "./styles/forms.css" layer(components);
+@import "./styles/invoice.css" layer(components);
 @import "./styles/dropzone.css" layer(components);
 @import "./styles/tables.css" layer(components);
 @import "./styles/cards.css" layer(components);
