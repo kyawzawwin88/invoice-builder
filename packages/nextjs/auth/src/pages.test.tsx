@@ -6,33 +6,18 @@ const requireSession = vi.hoisted(() => vi.fn());
 vi.mock("./actions", () => ({ register: vi.fn(), signIn: vi.fn(), selectApp: vi.fn() }));
 vi.mock("./next-auth", () => ({ createAuth: () => ({ requireSession }) }));
 
-function currentApp(): (string | null)[] {
-  return screen
-    .getAllByRole("link")
-    .filter((link) => link.getAttribute("aria-current") === "page")
-    .map((link) => link.textContent);
-}
-
 describe("shared auth pages", () => {
-  it("renders only the centered sign-in panel, with no left navigation", () => {
-    const { container } = render(<LoginPage appId="freelancers" />);
-    expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).toBeTruthy();
+  it.each([
+    ["sign-in", "Sign in", <LoginPage appId="freelancers" key="l" />],
+    ["registration", "Create an account", <RegisterPage appId="freelancers" key="r" />],
+  ])("renders only the centered %s panel, with no left navigation", (_name, heading, page) => {
+    const { container } = render(page);
+    expect(screen.getByRole("heading", { level: 1, name: heading })).toBeTruthy();
     expect(screen.getByRole("main").classList.contains("ib-centered-main")).toBe(true);
     expect(container.querySelector("aside, nav, .ib-nav")).toBeNull();
     expect(screen.queryByRole("link", { name: "Freelancers" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Invoice Builder" })).toBeNull();
     expect(screen.queryByRole("button", { name: /theme|log ?out/i })).toBeNull();
-  });
-
-  it("renders the registration form inside the shell for the given app", () => {
-    render(<RegisterPage appId="cross-border" />);
-    expect(screen.getByRole("heading", { level: 1, name: "Create an account" })).toBeTruthy();
-    expect(currentApp()).toEqual(["Cross-border businesses"]);
-  });
-
-  it("does not render the workspace navigation on the registration page", () => {
-    render(<RegisterPage appId="freelancers" />);
-    expect(screen.queryByRole("navigation", { name: "Workspace" })).toBeNull();
   });
 });
 
