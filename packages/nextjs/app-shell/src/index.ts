@@ -34,7 +34,7 @@ export { AppSwitcher, type AppSwitcherProps } from "./app-switcher";
 export { MetricCard, type MetricCardProps } from "./metric-card";
 export { ActionToolbar, ToolbarButton, ToolbarLink, type ActionToolbarProps, type ToolbarButtonProps, type ToolbarLinkProps } from "./action-toolbar";
 export { Toast, type ToastProps } from "./toast";
-export { ListDetail, type ListDetailProps } from "./list-detail";
+export { ListDetail, hasUnsavedChanges, type ListDetailProps } from "./list-detail";
 export { ListTable, type ListTableProps } from "./list-table";
 export { SortableHeader, type SortableHeaderProps } from "./sortable-header";
 export {

@@ -42,7 +42,8 @@ const STACKED = "(max-width: 767px)";
 /** The server trims what it saves, and forms submit CRLF line breaks. */
 const normalize = (value: string) => value.replace(/\r\n/g, "\n").trim();
 
-function hasUnsavedChanges(form: HTMLFormElement | null | undefined, saved: Readonly<Record<string, string>>) {
+/** True when the form holds something other than the saved values, given by field name. */
+export function hasUnsavedChanges(form: HTMLFormElement | null | undefined, saved: Readonly<Record<string, string>>) {
   if (!form) {
     return false;
   }

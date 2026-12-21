@@ -130,7 +130,7 @@ Use the same visual system across apps. Let navigation labels, relevant fields, 
 ## Tabs
 
 - Group long edit forms with the shared `GlassTabs` from `@invoice-builder/nextjs-app-shell` (the default liqui Tabs). It follows the WAI-ARIA tabs pattern (`tablist`, `tab`, `tabpanel`, `aria-selected`, `aria-controls`, `aria-labelledby`), keeps one tab in the tab order, and moves with Left, Right, Home and End.
-- Keep inactive panels mounted and hidden so one form still submits their fields. The edit customer page keeps its identity fields above five tabs: Invoice, Recurring Invoice, Notes, Tags, Payment behaviour. After a rejected save, open the first tab that holds a field error.
+- Keep inactive panels mounted and hidden so one form still submits their fields. After a rejected save, open the first tab that holds a field error.
 
 ## List beside a form
 
@@ -140,5 +140,7 @@ Use the same visual system across apps. Let navigation labels, relevant fields, 
 
 ## Drawer
 
-- Open secondary forms that belong to the current page, such as adding a customer from the invoice form, in the shared `GlassDrawer` from `@invoice-builder/nextjs-app-shell`: the default liqui Drawer from the right edge. Render it beside, not inside, a form.
+- Open secondary forms that belong to the current page, such as adding a customer from the invoice form, in the shared `GlassDrawer` from `@invoice-builder/nextjs-app-shell`: the default liqui Drawer from the right edge, as wide as the screen on phones. Render it beside, not inside, a form.
+- Edit a record from its own detail page in a drawer, as **Edit** on a customer does. Show only the fields of that record; what has its own tab stays there. Keep the open drawer in the URL (`?edit=1`), ask before discarding unsaved changes, and after a save close it, refresh the page behind it and confirm with a `Toast`. When the drawer can open from a link, pass `returnFocus`.
+- Controls inside the drawer keep their glass look but not their own backdrop filter: many of them on top of the drawer's filter made Chromium leave fields blank. This is the one change to the default glass.
 - It is a modal dialog: `role="dialog"` named by its visible title, plus a visible Close button. Focus moves into it when it opens and stays inside it; Escape, Close, a swipe and a click on the scrim close it, and focus returns to the control that opened it.

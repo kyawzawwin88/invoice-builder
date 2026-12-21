@@ -1,36 +1,41 @@
-/* Form layout only: the controls, their focus rings and their buttons are liqui's. Fields may sit
-   outside their form element (`.ib-form-fields`) or in the drawer, which renders outside main. */
-:is(.ib-main, .ib-drawer) form:not(.ib-search),
-.ib-form-fields {
+/* Form layout only: the controls, their focus rings and their buttons are liqui's. Forms
+   may sit in the drawer, which renders outside main. */
+:is(.ib-main, .ib-drawer) form:not(.ib-search) {
   display: grid;
   gap: 16px;
   max-width: 560px;
 }
 
-:is(form:not(.ib-search), .ib-form-fields) :is(p, div):not([class]) {
+form:not(.ib-search) :is(p, div):not([class]) {
   display: grid;
   gap: 6px;
 }
 
 /* A wrapper around several rows spaces them like the form does. */
-:is(form:not(.ib-search), .ib-form-fields) div:not([class]):has(> :is(p, div):not([class]) > :is(label, .flex)) {
+form:not(.ib-search) div:not([class]):has(> :is(p, div):not([class]) > :is(label, .flex)) {
   gap: 16px;
 }
 
-:is(form, .ib-form-fields) :is(label, legend):not([class]) {
+form :is(label, legend):not([class]) {
   font-size: 13px;
   font-weight: 500;
 }
 
-/* A form with tabs beside it, and its save buttons below them. */
-.ib-form-stack {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+/* The buttons that end a form, the submit button first. */
+.ib-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-:is(form, .ib-form-fields) button[type="submit"] {
+form button[type="submit"] {
   justify-self: start;
+}
+
+/* Glass on the drawer's glass has nothing left to refract. A backdrop filter per field on top of the
+   drawer's own makes Chromium drop tiles, so fields show up blank. liqui sets the filter inline. */
+.ib-drawer .liqui-glass > :is(.liqui-glass__backdrop, .liqui-glass__refract) {
+  backdrop-filter: none !important;
 }
 
 .ib-main [role="alert"],

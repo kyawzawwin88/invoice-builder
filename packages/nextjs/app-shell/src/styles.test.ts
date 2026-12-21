@@ -15,7 +15,7 @@ describe("default liqui theme", () => {
 
   it("styles no form control and adds no blur of its own: the components own both", () => {
     expect(css).not.toMatch(/(input|select|textarea)[^,{]*:focus/);
-    expect(css).not.toContain("backdrop-filter");
+    expect(css).not.toMatch(/backdrop-filter:(?! none)/);
   });
 
   it("scans only this package for utilities", () => {
@@ -91,7 +91,14 @@ describe("app selection tiles", () => {
 
   it("gives the chooser the wide content width while ordinary forms stay narrow", () => {
     expect(rule(".ib-main form.ib-app-selection")).toContain("max-width: 960px");
-    expect(rule(":is(.ib-main, .ib-drawer) form:not(.ib-search),\n.ib-form-fields")).toContain("max-width: 560px");
+    expect(rule(":is(.ib-main, .ib-drawer) form:not(.ib-search)")).toContain("max-width: 560px");
+  });
+});
+
+describe("drawer", () => {
+  it("leaves the backdrop filter to the drawer, so its fields never draw blank", () => {
+    const nested = ".ib-drawer .liqui-glass > :is(.liqui-glass__backdrop, .liqui-glass__refract)";
+    expect(rule(nested)).toContain("backdrop-filter: none !important");
   });
 });
 

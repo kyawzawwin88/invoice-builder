@@ -1,4 +1,5 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
+import { refresh } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { readContactFields, type ContactErrors, type ContactValues } from "./contacts";
 import { readTextField } from "./notes-tags";
@@ -82,7 +83,7 @@ export function createCustomerActions(getService: GetCustomerService, getCsvJobs
     if (!result.ok) {
       return failure(result, values);
     }
-    redirect(`/customers/${result.id}/edit`);
+    redirect(`/customers/${result.id}`);
   }
 
   /** Same service and rules as `createCustomer`, but it stays on the page and reports the new customer. */
@@ -129,6 +130,7 @@ export function createCustomerActions(getService: GetCustomerService, getCsvJobs
     const values = readFields(formData);
     const result = await (await getService()).update(user.userId, id, values, readConfirmed(formData));
     if (result.ok) {
+      refresh();
       return { values, saved: true };
     }
     if ("notFound" in result) {

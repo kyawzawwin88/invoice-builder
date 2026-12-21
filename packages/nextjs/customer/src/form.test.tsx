@@ -244,13 +244,13 @@ describe("CustomerForm", () => {
     );
   });
 
-  it("renders every control on the default glass and the submit button in the accent", () => {
+  it("renders every control on the default glass and the submit button in the neutral grey", () => {
     render(<CustomerForm action={async () => undefined} initial={initial} submitLabel="Save" />);
     const controls = [...screen.getAllByRole("textbox"), ...screen.getAllByRole("combobox")];
     expect(controls.length).toBe(14);
     for (const control of controls) {
       expect(control.closest(".liqui-glass")).not.toBeNull();
     }
-    expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-[var(--lq-accent)]");
+    expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-[var(--ib-neutral)]");
   });
 });

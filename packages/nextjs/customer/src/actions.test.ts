@@ -11,6 +11,7 @@ const submitted = (name: string) => ({
 
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
+  refresh: vi.fn(),
   csvJobs: {},
   service: { create: vi.fn(), update: vi.fn(), archive: vi.fn(), unarchive: vi.fn() },
 }));
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@invoice-builder/nextjs-auth", () => ({
   createAuth: () => ({ requireSession: mocks.requireSession }),
 }));
+vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`REDIRECT:${to}`);
@@ -42,10 +44,10 @@ beforeEach(() => {
 });
 
 describe("createCustomer", () => {
-  it("creates for the signed-in user and redirects to the edit page", async () => {
+  it("creates for the signed-in user and redirects to the customer", async () => {
     mocks.service.create.mockResolvedValue({ ok: true, id: "abc" });
     await expect(createCustomer(undefined, form("Acme"))).rejects.toThrow(
-      "REDIRECT:/customers/abc/edit",
+      "REDIRECT:/customers/abc",
     );
     expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("Acme"), false);
   });
@@ -104,13 +106,14 @@ describe("duplicate warnings", () => {
 });
 
 describe("updateCustomer", () => {
-  it("reports a saved edit with the saved values", async () => {
+  it("reports a saved edit with the saved values and refreshes the page behind the drawer", async () => {
     mocks.service.update.mockResolvedValue({ ok: true });
     await expect(updateCustomer("abc", undefined, form("New"))).resolves.toEqual({
       values: submitted("New"),
       saved: true,
     });
     expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("New"), false);
+    expect(mocks.refresh).toHaveBeenCalledOnce();
   });
 
   it("returns errors and the entered values", async () => {

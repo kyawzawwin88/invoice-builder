@@ -42,7 +42,7 @@ describe("workspace customer detail page", () => {
     expect(mocks.getDetail).toHaveBeenCalledWith("u1", "ABC");
     expect(mocks.listForCustomer).toHaveBeenCalledWith("u1", "abc");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Acme");
-    expect(screen.getByRole("link", { name: "Edit" }).getAttribute("href")).toBe("/customers/ABC/edit");
+    expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
     expect(screen.getByText("Draft")).toBeTruthy();
     expect(screen.getByText("Outstanding").nextElementSibling?.textContent).toBe("$0.00");
     expect(screen.getByRole("link", { name: "New invoice", hidden: true }).getAttribute("href")).toBe("/invoices/new?customer=abc");

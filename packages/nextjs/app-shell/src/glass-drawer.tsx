@@ -10,17 +10,20 @@ export interface GlassDrawerProps {
   onClose: () => void;
   /** Visible title; it names the dialog. */
   title: string;
+  /** What gets the focus after closing, for a drawer that can open without its button. The opener when absent. */
+  returnFocus?: () => HTMLElement | null;
   children: ReactNode;
 }
 
-/** The default liqui Drawer from the right edge. Focus starts on the first field of its content. */
-export function GlassDrawer({ open, onClose, title, children }: Readonly<GlassDrawerProps>) {
+/** The default liqui Drawer from the right edge, as wide as the screen on phones. Focus starts on the first field of its content. */
+export function GlassDrawer({ open, onClose, title, returnFocus, children }: Readonly<GlassDrawerProps>) {
   const body = useRef<HTMLDivElement>(null);
   return (
     <Drawer open={open} onOpenChange={onClose} swipeDirection="right">
       <DrawerContent
         side="right"
-        className="ib-drawer"
+        className="ib-drawer max-sm:w-full max-sm:max-w-full"
+        finalFocus={returnFocus}
         initialFocus={() => body.current?.querySelector<HTMLElement>("input:not([type=hidden], [aria-hidden=true]), button") ?? true}
       >
         <div className="flex items-center justify-between gap-4 px-6 pt-6">

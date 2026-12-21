@@ -17,22 +17,10 @@ describe("workspace customer pages", () => {
     expect(screen.getByRole("link", { name: "Customers" }).getAttribute("href")).toBe("/customers");
   });
 
-  it("renders the edit form with the saved customer", async () => {
-    mocks.getDetail.mockResolvedValue({
-      values: { name: "Acme" },
-      archived: false,
-      taxIdCheck: { status: "not_checked", checkedAt: null },
-    });
-    mocks.getNotesAndTags.mockResolvedValue({ notes: [], tags: [] });
-    mocks.listSummaries.mockResolvedValue([]);
-    render((await pages.EditCustomerPage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);
-    expect(mocks.getDetail).toHaveBeenCalledWith("u1", "abc");
-    expect(screen.getByText("form update:abc Acme Save customer")).toBeTruthy();
-  });
-
-  it("responds 404 when the customer is missing or not owned", async () => {
-    mocks.getDetail.mockResolvedValue(null);
-    await expect(pages.EditCustomerPage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow("NOT_FOUND");
+  it("opens the edit drawer of the customer page from the old edit address", async () => {
+    await expect(pages.EditCustomerPage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow(
+      "REDIRECT:/customers/abc?edit=1",
+    );
   });
 
   it("does not render without a session", async () => {
@@ -43,9 +31,6 @@ describe("workspace customer pages", () => {
     expect(mocks.syncOverview).not.toHaveBeenCalled();
     await expect(pages.CustomersPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("REDIRECT:/login");
     expect(mocks.listSummaries).not.toHaveBeenCalled();
-    await expect(pages.EditCustomerPage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow(
-      "REDIRECT:/login",
-    );
     await expect(
       pages.CustomerDetailPage({ params: Promise.resolve({ id: "abc" }), searchParams: Promise.resolve({}) }),
     ).rejects.toThrow("REDIRECT:/login");

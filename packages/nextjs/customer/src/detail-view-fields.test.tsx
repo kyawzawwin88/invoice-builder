@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { CustomerDetail } from "./detail-view";
 import { base, customer } from "./detail-view-test-support";
 
+vi.mock("next/navigation", () => import("@invoice-builder/nextjs-app-shell/vitest-navigation"));
+
 describe("CustomerDetail saved fields", () => {
   it("shows the saved tax rate, language and reminder schedule", () => {
     render(

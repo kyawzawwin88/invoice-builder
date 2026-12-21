@@ -16,4 +16,4 @@ export const customer = {
 
 export const noop = vi.fn().mockResolvedValue(undefined);
 const notChecked = { status: "not_checked", checkedAt: null } as const;
-export const base = { id: "abc", customer, taxIdCheck: notChecked, archived: false, archiveAction: noop, unarchiveAction: noop };
+export const base = { customer, taxIdCheck: notChecked, archived: false, editAction: noop, archiveAction: noop, unarchiveAction: noop };
