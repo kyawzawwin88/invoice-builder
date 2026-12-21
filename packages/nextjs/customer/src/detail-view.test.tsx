@@ -46,6 +46,30 @@ describe("CustomerDetail actions and notices", () => {
     await waitFor(() => expect(deleteAction).toHaveBeenCalledOnce());
   });
 
+  it("archives only after the user confirms", async () => {
+    const archiveAction = vi.fn(noop);
+    render(<CustomerDetail {...base} archiveAction={archiveAction} />);
+    fireEvent.click(screen.getByRole("button", { name: "Archive customer" }));
+    expect((await findConfirmDialog()).textContent).toContain("Archive Acme Ltd?");
+    expect(archiveAction).not.toHaveBeenCalled();
+    await pressInDialog("Cancel");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Archive customer" }));
+    await escapeDialog();
+    expect(archiveAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Archive customer" }));
+    await pressInDialog("Archive");
+    await waitFor(() => expect(archiveAction).toHaveBeenCalledOnce());
+  });
+
+  it("unarchives directly without a confirmation", async () => {
+    const unarchiveAction = vi.fn(noop);
+    render(<CustomerDetail {...base} archived unarchiveAction={unarchiveAction} />);
+    fireEvent.click(screen.getByRole("button", { name: "Unarchive customer" }));
+    await waitFor(() => expect(unarchiveAction).toHaveBeenCalledOnce());
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
   it("explains a refused delete", () => {
     render(<CustomerDetail {...base} deleteRefused />);
     expect(screen.getByRole("alert").textContent).toMatch(/has invoices.*Archive/);
