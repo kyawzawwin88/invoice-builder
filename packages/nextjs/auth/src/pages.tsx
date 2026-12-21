@@ -7,8 +7,8 @@ export interface AuthPageProps {
   appId: AppId;
 }
 
+// Sign-in and registration are app-independent; `appId` stays in the props so every app route keeps its call shape.
 /** Shared sign-in page: only the login panel, centered, with no navigation. */
-// The panel is app-independent; `appId` stays in the props so every app route keeps its call shape.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function LoginPage(_props: Readonly<AuthPageProps>) {
   return (
@@ -18,12 +18,13 @@ export function LoginPage(_props: Readonly<AuthPageProps>) {
   );
 }
 
-/** Shared registration page: every app's `/register` route renders this with its own identity. */
-export function RegisterPage({ appId }: Readonly<AuthPageProps>) {
+/** Shared registration page: only the registration panel, centered like sign-in. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function RegisterPage(_props: Readonly<AuthPageProps>) {
   return (
-    <AppShell appId={appId}>
+    <CenteredShell>
       <RegisterForm action={register} />
-    </AppShell>
+    </CenteredShell>
   );
 }
 

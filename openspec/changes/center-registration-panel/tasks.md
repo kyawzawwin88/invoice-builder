@@ -1,0 +1,2 @@
+- [x] 1.1 Render the registration page in the shared `CenteredShell`
+- [x] 1.2 Test the layout of both pages and update DESIGN.md

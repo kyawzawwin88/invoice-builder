@@ -55,7 +55,8 @@
 }
 
 /* The Theme toggle and Logout are pinned to the bottom of the nav column. Pages without a side nav
-   (app selection, registration) end with the toggle. Sign-in has no nav: it uses the centered panel. */
+   (app selection) end with the toggle. Sign-in and registration have no nav: they use the centered
+   panel. */
 .ib-sidenav-theme,
 .ib-nav-bottom {
   margin-top: auto;
@@ -88,7 +89,7 @@
   min-width: 0;
 }
 
-/* Sign-in: one panel centered in the viewport, no navigation column. */
+/* Sign-in and registration: one panel centered in the viewport, no navigation column. */
 .ib-centered-main {
   align-items: center;
   justify-content: center;
