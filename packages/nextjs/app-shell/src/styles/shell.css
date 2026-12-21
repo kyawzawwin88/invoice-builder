@@ -98,7 +98,7 @@
    content. Accent links over the bright part of the photo were unreadable without it. */
 :is([data-theme='dark'], .dark) .ib-content-inner {
   border-radius: inherit;
-  background: color-mix(in srgb, var(--ib-canvas) 90%, transparent);
+  background: color-mix(in srgb, var(--ib-canvas) 25%, transparent);
 }
 
 /* The light control fill would lift the panel under a list or detail link again; the rim stays. */
