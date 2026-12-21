@@ -33,4 +33,40 @@ describe("ActionToolbar", () => {
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();
   });
+
+});
+
+describe("ToolbarButton loading", () => {
+  it("shows a hidden spinner and disables a loading button, and keeps its name", () => {
+    const onClick = vi.fn();
+    const { rerender } = render(
+      <ActionToolbar label="Things actions">
+        <ToolbarButton onClick={onClick}>Run it</ToolbarButton>
+      </ActionToolbar>,
+    );
+    const idle = screen.getByRole("button", { name: "Run it" });
+    expect(idle.querySelector("[aria-hidden]")).toBeNull();
+    rerender(
+      <ActionToolbar label="Things actions">
+        <ToolbarButton loading onClick={onClick}>Run it</ToolbarButton>
+      </ActionToolbar>,
+    );
+    const busy = screen.getByRole("button", { name: "Run it" });
+    expect(busy.getAttribute("aria-busy")).toBe("true");
+    expect(busy.getAttribute("aria-disabled")).toBe("true");
+    const spinner = busy.querySelector('[aria-hidden="true"]');
+    expect(spinner?.className).toContain("animate-spin");
+    expect(spinner?.className).toContain("motion-reduce:animate-none");
+  });
+
+  it("stays disabled when asked to, without a spinner", () => {
+    render(
+      <ActionToolbar label="Things actions">
+        <ToolbarButton disabled>Run it</ToolbarButton>
+      </ActionToolbar>,
+    );
+    const button = screen.getByRole("button", { name: "Run it" });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.querySelector("[aria-hidden]")).toBeNull();
+  });
 });

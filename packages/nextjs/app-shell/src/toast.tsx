@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { GlassSurface } from "./glass-surface";
 
 export interface ToastProps {
@@ -13,11 +14,16 @@ export interface ToastProps {
   children: ReactNode;
 }
 
+const subscribe = () => () => {};
+const isClient = () => true;
+/** The server has no `document` to portal into, so it renders nothing. */
+const isServer = () => false;
+
 const TONE_BAR = { success: "bg-[var(--lq-accent)]", error: "bg-[var(--lq-danger)]" } as const;
 
 /**
  * A short message that confirms or reports the result of an action, on a glass surface at the bottom
- * end of the screen. It dismisses itself after `duration` and has a Dismiss button. It has no motion
+ * end of the screen. It renders in a portal on `document.body`, so it sits outside any glass or toolbar of its owner. It dismisses itself after `duration` and has a Dismiss button. It has no motion
  * of its own, so it already follows reduced motion; the button's hover fade is switched off for it.
  */
 export function Toast({ tone, onDismiss, duration = 6000, children }: Readonly<ToastProps>) {
@@ -25,26 +31,35 @@ export function Toast({ tone, onDismiss, duration = 6000, children }: Readonly<T
   useEffect(() => {
     dismiss.current = onDismiss;
   }, [onDismiss]);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const mounted = useSyncExternalStore(subscribe, isClient, isServer);
   useEffect(() => {
-    const timer = setTimeout(() => dismiss.current(), duration);
-    return () => clearTimeout(timer);
+    timer.current = setTimeout(() => dismiss.current(), duration);
+    return () => clearTimeout(timer.current);
   }, [duration]);
-  return (
+  if (!mounted) {
+    return null;
+  }
+  return createPortal(
     <div className="fixed right-4 bottom-4 z-50 max-w-[min(24rem,calc(100vw-2rem))]">
       <GlassSurface radius={16} blur={1} refraction={70} bezel={15} contentClassName="flex items-stretch gap-3 pr-2">
-        <div role={tone === "error" ? "alert" : "status"} className="flex flex-1 items-center gap-3 py-2.5">
+        <div role={tone === "error" ? "alert" : "status"} className="flex flex-1 items-center gap-3 py-2.5 pl-3">
           <span aria-hidden="true" className={`w-1 self-stretch rounded-full ${TONE_BAR[tone]}`} />
           <span className="text-[13px] font-medium text-[var(--lq-text)]">{children}</span>
         </div>
         <button
           type="button"
-          onClick={onDismiss}
+          onClick={() => {
+            clearTimeout(timer.current);
+            onDismiss();
+          }}
           aria-label="Dismiss"
           className="my-auto size-7 shrink-0 rounded-full border-none bg-transparent text-[var(--lq-text-dim)] outline-none hover:bg-[color-mix(in_srgb,var(--lq-highlight)_45%,transparent)] focus-visible:shadow-[inset_0_0_0_2px_var(--lq-accent)] motion-safe:transition-colors"
         >
           <span aria-hidden="true">×</span>
         </button>
       </GlassSurface>
-    </div>
+    </div>,
+    document.body,
   );
 }
