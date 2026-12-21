@@ -59,11 +59,13 @@ describe("invoice service", () => {
     expect(await service.create("user-1", bad)).toEqual({
       ok: false,
       errors: { customerId: "Choose a customer" },
+      lineItemErrors: {},
     });
     expect(await db.collection("invoices").countDocuments()).toBe(before);
     expect(await service.update("user-1", "x", bad)).toEqual({
       ok: false,
       errors: { customerId: "Choose a customer" },
+      lineItemErrors: {},
     });
   });
 
@@ -152,6 +154,7 @@ describe("invoice service", () => {
     expect(await service.create("user-20", { ...input, customerId: "theirs" })).toEqual({
       ok: false,
       errors: { customerId: "Choose one of your customers" },
+      lineItemErrors: {},
     });
     expect(ownsCustomer).toHaveBeenCalledWith("user-20", "theirs");
     expect(await db.collection("invoices").countDocuments()).toBe(before);
@@ -168,6 +171,7 @@ describe("invoice service", () => {
     expect(await service.update("user-21", id, { ...input, customerId: "theirs" })).toEqual({
       ok: false,
       errors: { customerId: "Choose one of your customers" },
+      lineItemErrors: {},
     });
     expect((await service.get("user-21", id))?.customerId).toBe("mine");
   });

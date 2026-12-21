@@ -71,10 +71,12 @@ export function createWorkspacePages(options: WorkspacePagesOptions) {
   async function EditInvoicePage({ params }: Readonly<{ params: IdParams }>) {
     const user = await auth.requireSession();
     const { id } = await params;
-    const invoice = await (await getInvoiceService()).get(user.userId, id);
+    const invoiceService = await getInvoiceService();
+    const invoice = await invoiceService.get(user.userId, id);
     if (!invoice) {
       notFound();
     }
+    const lineItems = await invoiceService.lineItems(user.userId, id);
     const customerService = await getCustomerService();
     const customers = await customerService.list(user.userId, invoice.customerId);
     const contactData = await customerService.getContacts(user.userId, invoice.customerId);
@@ -85,6 +87,7 @@ export function createWorkspacePages(options: WorkspacePagesOptions) {
           action={actions.updateInvoice.bind(null, id)}
           addCustomerAction={actions.addCustomerInline}
           initial={invoice}
+          initialLineItems={lineItems}
           customers={customers}
           submitLabel="Save draft"
         />

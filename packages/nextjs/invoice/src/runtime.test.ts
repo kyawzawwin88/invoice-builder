@@ -65,7 +65,11 @@ describe("getInvoiceService", () => {
       language: "",
       reminderSchedule: "",
     });
-    expect(result).toEqual({ ok: false, errors: { customerId: "Choose one of your customers" } });
+    expect(result).toEqual({
+      ok: false,
+      errors: { customerId: "Choose one of your customers" },
+      lineItemErrors: {},
+    });
   });
 
   it("uses the ownership check given by the page layer", async () => {

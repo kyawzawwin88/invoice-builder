@@ -53,7 +53,7 @@ export function InvoiceEditor({
           onChange={change}
           onAddCustomer={() => setAdding(true)}
         />
-        <LineItemsEditor items={lineItems} onChange={setLineItems} />
+        <LineItemsEditor items={lineItems} errors={state?.lineItemErrors} onChange={setLineItems} />
         {state?.saved ? <output>Invoice saved</output> : null}
         <GlassButton type="submit" variant="neutral" disabled={pending}>
           {submitLabel}

@@ -257,4 +257,28 @@ describe("InvoiceEditor line items", () => {
     const hidden = document.querySelector<HTMLInputElement>('input[name="lineItems"]');
     expect(JSON.parse(hidden?.value ?? "")).toEqual([{ description: "A", quantity: "1", unitPrice: "2" }]);
   });
+
+  it("shows each row's errors beside the failing input and leaves the other inputs clean", async () => {
+    const action = vi.fn(async () => ({
+      values: EMPTY_VALUES,
+      lineItemErrors: { 1: { quantity: "Enter a quantity greater than 0 with at most 2 decimals" } },
+    }));
+    renderEditor({
+      action,
+      initialLineItems: [
+        { description: "A", quantity: "1", unitPrice: "1" },
+        { description: "B", quantity: "0", unitPrice: "1" },
+      ],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(1));
+    const quantity = field("Quantity 2");
+    expect(quantity.getAttribute("aria-invalid")).toBe("true");
+    expect(quantity.getAttribute("aria-describedby")).toBe("line-item-2-quantity-error");
+    expect(screen.getByRole("alert").id).toBe("line-item-2-quantity-error");
+    expect(field("Quantity 1").getAttribute("aria-invalid")).toBeNull();
+    expect(field("Description 2").getAttribute("aria-invalid")).toBeNull();
+    expect(field<HTMLInputElement>("Quantity 2").value).toBe("0");
+  });
 });

@@ -4,7 +4,9 @@ import {
   FIELD_NAMES,
   MAX_ADDRESS_LENGTH,
   readFields,
+  validateDraft,
   validateInvoice,
+  validateLineItems,
   type FieldValues,
 } from "./validation";
 
@@ -127,6 +129,109 @@ describe("validateInvoice", () => {
     expect(validateInvoice({ ...valid, billingAddress: "a".repeat(MAX_ADDRESS_LENGTH + 1) })).toEqual({
       ok: false,
       errors: { billingAddress: "Billing address must be at most 1000 characters" },
+    });
+  });
+});
+
+const row = (description: string, quantity: string, unitPrice: string) => ({ description, quantity, unitPrice });
+
+describe("validateLineItems", () => {
+  it("trims and converts valid rows to numbers", () => {
+    expect(validateLineItems([row(" Design ", " 2.5 ", "10"), row("Fee", "1", "0")])).toEqual({
+      ok: true,
+      value: [
+        { description: "Design", quantity: 2.5, unitPrice: 10 },
+        { description: "Fee", quantity: 1, unitPrice: 0 },
+      ],
+    });
+  });
+
+  it("accepts no rows", () => {
+    expect(validateLineItems([])).toEqual({ ok: true, value: [] });
+  });
+
+  it("drops rows whose three fields are blank", () => {
+    expect(validateLineItems([row("", "", ""), row("  ", " ", " "), row("A", "1", "1")])).toEqual({
+      ok: true,
+      value: [{ description: "A", quantity: 1, unitPrice: 1 }],
+    });
+  });
+
+  it("requires a description of at most 500 characters", () => {
+    const empty = validateLineItems([row("", "1", "1")]);
+    expect(empty).toEqual({ ok: false, errors: { 0: { description: "Description is required" } } });
+    expect(validateLineItems([row("x".repeat(500), "1", "1")]).ok).toBe(true);
+    expect(validateLineItems([row("x".repeat(501), "1", "1")])).toEqual({
+      ok: false,
+      errors: { 0: { description: "Description must be at most 500 characters" } },
+    });
+  });
+
+  it.each(["", "0", "0.00", "abc", "-1", "1.234", "1e3", ".5"])("rejects quantity %j", (quantity) => {
+    const result = validateLineItems([row("A", quantity, "1")]);
+    expect(result).toEqual({
+      ok: false,
+      errors: { 0: { quantity: "Enter a quantity greater than 0 with at most 2 decimals" } },
+    });
+  });
+
+  it.each(["", "abc", "-1", "1.234", "1e3"])("rejects unit price %j", (unitPrice) => {
+    const result = validateLineItems([row("A", "1", unitPrice)]);
+    expect(result).toEqual({
+      ok: false,
+      errors: { 0: { unitPrice: "Enter a unit price of 0 or more with at most 2 decimals" } },
+    });
+  });
+
+  it("accepts a fractional quantity and a free unit price", () => {
+    expect(validateLineItems([row("A", "0.01", "0.00")]).ok).toBe(true);
+  });
+
+  it("keys errors by submitted row index, blank rows included, and reports every failing field", () => {
+    expect(validateLineItems([row("", "", ""), row("A", "1", "1"), row("", "0", "-1")])).toEqual({
+      ok: false,
+      errors: {
+        2: {
+          description: "Description is required",
+          quantity: "Enter a quantity greater than 0 with at most 2 decimals",
+          unitPrice: "Enter a unit price of 0 or more with at most 2 decimals",
+        },
+      },
+    });
+  });
+});
+
+describe("validateDraft", () => {
+  it("combines the details and the rows", () => {
+    const result = validateDraft(valid, [row("A", "1", "2")]);
+    expect(result).toMatchObject({
+      ok: true,
+      value: { customerId: "c1", lineItems: [{ description: "A", quantity: 1, unitPrice: 2 }] },
+    });
+  });
+
+  it("blocks the save on a row error alone", () => {
+    expect(validateDraft(valid, [row("", "1", "2")])).toEqual({
+      ok: false,
+      errors: {},
+      lineItemErrors: { 0: { description: "Description is required" } },
+    });
+  });
+
+  it("blocks the save on a field error alone", () => {
+    expect(validateDraft({ ...valid, customerId: "" }, [row("A", "1", "2")])).toEqual({
+      ok: false,
+      errors: { customerId: "Choose a customer" },
+      lineItemErrors: {},
+    });
+  });
+
+  it("reports field and row errors together", () => {
+    const result = validateDraft({ ...valid, customerId: "" }, [row("", "1", "2")]);
+    expect(result).toMatchObject({
+      ok: false,
+      errors: { customerId: "Choose a customer" },
+      lineItemErrors: { 0: { description: "Description is required" } },
     });
   });
 });

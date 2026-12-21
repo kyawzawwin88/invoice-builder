@@ -16,7 +16,7 @@ describe("workspace invoice pages", () => {
     render((await pages.NewInvoicePage({ searchParams: Promise.resolve({}) })) as ReactNode);
     expect(mocks.list).toHaveBeenCalledWith("u1");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("New invoice");
-    expect(screen.getByText("editor create-action [] Acme,Beta Create draft")).toBeTruthy();
+    expect(screen.getByText("editor create-action [] Acme,Beta Create draft rows:none")).toBeTruthy();
   });
 
   it.each([
@@ -25,7 +25,7 @@ describe("workspace invoice pages", () => {
   ])("fills in the customer from ?customer=%s only when it is one of the user's", async (customer, initial) => {
     mocks.list.mockResolvedValue([{ id: "c1", name: "Acme" }]);
     render((await pages.NewInvoicePage({ searchParams: Promise.resolve({ customer }) })) as ReactNode);
-    expect(screen.getByText(`editor create-action ${initial} Acme Create draft`)).toBeTruthy();
+    expect(screen.getByText(`editor create-action ${initial} Acme Create draft rows:none`)).toBeTruthy();
   });
 
   it("renders the saved draft with the customers", async () => {
@@ -33,7 +33,18 @@ describe("workspace invoice pages", () => {
     render((await pages.EditInvoicePage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);
     expect(mocks.getInvoice).toHaveBeenCalledWith("u1", "abc");
     expect(mocks.list).toHaveBeenCalledWith("u1", "c1");
-    expect(screen.getByText("editor update:abc [c1] Acme,Beta Save draft")).toBeTruthy();
+    expect(screen.getByText("editor update:abc [c1] Acme,Beta Save draft rows:0")).toBeTruthy();
+  });
+
+  it("opens the editor with the draft's stored rows", async () => {
+    mocks.getInvoice.mockResolvedValue({ customerId: "c1" });
+    mocks.getLineItems.mockResolvedValue([
+      { description: "A", quantity: "1", unitPrice: "2" },
+      { description: "B", quantity: "3", unitPrice: "4" },
+    ]);
+    render((await pages.EditInvoicePage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);
+    expect(mocks.getLineItems).toHaveBeenCalledWith("u1", "abc");
+    expect(screen.getByText(/Save draft rows:2/)).toBeTruthy();
   });
 
   it("offers the email step with the customer's contacts", async () => {

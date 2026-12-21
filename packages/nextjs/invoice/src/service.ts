@@ -6,12 +6,14 @@ import {
 } from "./payment-insights";
 import { daysPast, type InvoiceRow, type InvoiceStatus } from "./status";
 import type { InvoiceStore, PaymentRecord } from "./store";
-import { validateInvoice, type FieldErrors, type FieldValues } from "./validation";
+import { lineItemsOf, type LineItem } from "./line-items";
+import { validateDraft, type FieldErrors, type FieldValues, type LineItemErrors } from "./validation";
 
-export type CreateResult = { ok: true; id: string } | { ok: false; errors: FieldErrors };
+type Invalid = { ok: false; errors: FieldErrors; lineItemErrors: LineItemErrors };
+export type CreateResult = { ok: true; id: string } | Invalid;
 export type UpdateResult =
   | { ok: true }
-  | { ok: false; errors: FieldErrors }
+  | Invalid
   | { ok: false; notFound: true };
 
 /** Whether the customer belongs to the owner; the route layer supplies it so domains stay independent. */
@@ -20,10 +22,14 @@ export type OwnsCustomer = (ownerId: string, customerId: string) => Promise<bool
 /** Fail-closed port: no customer is owned until a real check is wired in. */
 export const ownsNoCustomer: OwnsCustomer = async () => false;
 
-const NOT_OWNED: FieldErrors = { customerId: "Choose one of your customers" };
+const NOT_OWNED: Invalid = {
+  ok: false,
+  errors: { customerId: "Choose one of your customers" },
+  lineItemErrors: {},
+};
 
 export interface InvoiceService {
-  create(ownerId: string, raw: FieldValues): Promise<CreateResult>;
+  create(ownerId: string, raw: FieldValues, lineItems?: readonly LineItem[]): Promise<CreateResult>;
   /** Creation date of each customer's most recent invoice, drafts included. */
   lastInvoiceDates(ownerId: string): Promise<Map<string, Date>>;
   /** The owner's invoices for one customer, newest first. */
@@ -38,7 +44,14 @@ export interface InvoiceService {
   /** Changes the status, stamping the paid date on the change into paid and clearing it on any other status; false when not found. */
   setStatus(ownerId: string, id: string, status: InvoiceStatus): Promise<boolean>;
   get(ownerId: string, id: string): Promise<FieldValues | null>;
-  update(ownerId: string, id: string, raw: FieldValues): Promise<UpdateResult>;
+  /** The draft's rows as form text; empty for a draft saved before line items existed or one that is not found. */
+  lineItems(ownerId: string, id: string): Promise<LineItem[]>;
+  update(
+    ownerId: string,
+    id: string,
+    raw: FieldValues,
+    lineItems?: readonly LineItem[],
+  ): Promise<UpdateResult>;
 }
 
 interface Samples {
@@ -65,13 +78,13 @@ export function createInvoiceService(
   now: () => Date = () => new Date(),
 ): InvoiceService {
   return {
-    async create(ownerId, raw) {
-      const checked = validateInvoice(raw);
+    async create(ownerId, raw, lineItems = []) {
+      const checked = validateDraft(raw, lineItems);
       if (!checked.ok) {
         return checked;
       }
       if (!(await ownsCustomer(ownerId, checked.value.customerId))) {
-        return { ok: false, errors: NOT_OWNED };
+        return NOT_OWNED;
       }
       const at = now();
       const id = await store.insert({
@@ -143,13 +156,18 @@ export function createInvoiceService(
       };
     },
 
-    async update(ownerId, id, raw) {
-      const checked = validateInvoice(raw);
+    async lineItems(ownerId, id) {
+      const doc = await store.findOwned(id, ownerId);
+      return doc ? lineItemsOf(doc) : [];
+    },
+
+    async update(ownerId, id, raw, lineItems = []) {
+      const checked = validateDraft(raw, lineItems);
       if (!checked.ok) {
         return checked;
       }
       if (!(await ownsCustomer(ownerId, checked.value.customerId))) {
-        return { ok: false, errors: NOT_OWNED };
+        return NOT_OWNED;
       }
       const found = await store.updateOwned(id, ownerId, checked.value, now());
       return found ? { ok: true } : { ok: false, notFound: true };
