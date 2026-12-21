@@ -59,6 +59,7 @@ export function RecurringInvoiceForm({ action, schedules }: Readonly<RecurringIn
       <h2 id="recurring">Recurring invoice</h2>
       <p>Charged automatically each period when autopay is on for this customer.</p>
       <ScheduleTable schedules={schedules} />
+      <h3>Add a recurring invoice</h3>
       {state?.saved ? <output>Recurring invoice saved.</output> : null}
       {state?.error ? (
         <p id="recurring-error" role="alert">
