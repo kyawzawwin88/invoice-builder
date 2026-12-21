@@ -19,6 +19,7 @@ import { POST as customerCsvCallbackPost } from "./api/webhooks/customer-csv/rou
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
   addSchedule: vi.fn(),
+  listSchedules: vi.fn(),
   createWorkspaceActions: vi.fn(),
   createAutopayActions: vi.fn(),
   createWorkspacePages: vi.fn(),
@@ -57,12 +58,14 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
 });
 vi.mock("../domains/identity/actions", () => ({ signOut: "sign-out" }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({ createAuth: () => ({ requireSession: mocks.requireSession }) }));
+vi.mock("next/navigation", () => import("@invoice-builder/nextjs-app-shell/vitest-navigation"));
 vi.mock("../domains/recurring-invoicing/runtime", () => ({
-  createRecurringService: () => ({ addSchedule: mocks.addSchedule }),
+  createRecurringService: () => ({ addSchedule: mocks.addSchedule, listSchedules: mocks.listSchedules }),
 }));
 
 import { app } from "../domains/recurring-invoicing/entry";
-import { RecurringInvoiceForm } from "../domains/recurring-invoicing/recurring-form";
+import { render, screen } from "@testing-library/react";
+import { RecurringInvoiceSection } from "../domains/recurring-invoicing/recurring-section";
 
 const actionsCall = mocks.createWorkspaceActions.mock.calls[0];
 const pagesCall = mocks.createWorkspacePages.mock.calls[0];
@@ -99,11 +102,21 @@ describe("freelancers workspace wiring", () => {
     await expect((appActions.beginAutopaySetup as (...args: unknown[]) => Promise<string>)("a")).resolves.toBe("beginSetup:a");
   });
 
-  it("adds the recurring invoice form to the customer page, bound to the customer", () => {
-    const { customerSections } = pagesCall[0] as { customerSections: (id: string) => { type: unknown; props: { action: unknown } } };
+  it("shows the customer's saved recurring invoices on the customer page, for the signed-in user", async () => {
+    mocks.requireSession.mockResolvedValue({ userId: "u1" });
+    mocks.listSchedules.mockResolvedValue([
+      { id: "s1", amountMinor: 4250, currency: "USD", intervalMonths: 1, nextDueAt: new Date("2026-03-15T00:00:00Z") },
+      { id: "s2", amountMinor: 9900, currency: "EUR", intervalMonths: 3, nextDueAt: new Date("2026-04-01T00:00:00Z") },
+    ]);
+    const { customerSections } = pagesCall[0] as { customerSections: (id: string) => { type: unknown; props: { customerId: string } } };
     const element = customerSections("c1");
-    expect(element.type).toBe(RecurringInvoiceForm);
-    expect(typeof element.props.action).toBe("function");
+    expect(element.type).toBe(RecurringInvoiceSection);
+    render(await RecurringInvoiceSection(element.props));
+    expect(mocks.listSchedules).toHaveBeenCalledWith("u1", "c1");
+    expect(screen.getAllByRole("row").slice(1).map((row) => row.textContent)).toEqual([
+      "Mar 15, 2026Every monthUSD 42.50",
+      "Apr 1, 2026Every 3 monthsEUR 99.00",
+    ]);
   });
 
   it("sets up a recurring invoice for the signed-in user, or says what is wrong", async () => {

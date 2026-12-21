@@ -64,6 +64,18 @@ describe("recurring service", () => {
     expect(localCharges()[0].idempotencyKey).toBe(`${(added as { id: string }).id}:2026-03`);
   });
 
+  it("reads back what was saved for a customer, next due first, and nobody else's", async () => {
+    const service = createRecurringService(env, now, owns);
+    const mine = { ...schedule, customerId: "e".repeat(24) };
+    await service.addSchedule("owner-e", { ...mine, nextDueAt: new Date("2026-05-01T00:00:00Z") });
+    await service.addSchedule("owner-e", { ...mine, amountMinor: 990 });
+    await service.addSchedule("owner-e", { ...schedule, customerId: "f".repeat(24) });
+    await service.addSchedule("owner-f", mine);
+    const saved = await service.listSchedules("owner-e", mine.customerId);
+    expect(saved.map(({ amountMinor }) => amountMinor)).toEqual([990, 4200]);
+    expect(saved[0]).toMatchObject({ id: expect.any(String), ownerId: "owner-e", customerId: mine.customerId });
+  });
+
   it("uses the machine clock by default", async () => {
     const defaults = { MONGODB_URI: env.MONGODB_URI };
     expect(await createRecurringService(defaults, undefined, owns).runDue("nobody")).toEqual({
