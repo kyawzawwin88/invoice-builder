@@ -7,7 +7,8 @@ import {
 import { daysPast, type InvoiceRow, type InvoiceStatus } from "./status";
 import type { InvoiceStore, PaymentRecord } from "./store";
 import { lineItemsOf, type LineItem } from "./line-items";
-import { validateDraft, type FieldErrors, type FieldValues, type LineItemErrors } from "./validation";
+import { computeTotals, type InvoiceTotals } from "./totals";
+import { validateDraft, type DraftDetails, type FieldErrors, type FieldValues, type LineItemErrors } from "./validation";
 
 type Invalid = { ok: false; errors: FieldErrors; lineItemErrors: LineItemErrors };
 export type CreateResult = { ok: true; id: string } | Invalid;
@@ -46,6 +47,8 @@ export interface InvoiceService {
   get(ownerId: string, id: string): Promise<FieldValues | null>;
   /** The draft's rows as form text; empty for a draft saved before line items existed or one that is not found. */
   lineItems(ownerId: string, id: string): Promise<LineItem[]>;
+  /** The draft's stored totals, or the totals of its rows when it was saved before totals existed; null when not found. */
+  totals(ownerId: string, id: string): Promise<InvoiceTotals | null>;
   update(
     ownerId: string,
     id: string,
@@ -144,7 +147,17 @@ function drafts(store: InvoiceStore) {
       const doc = await store.findOwned(id, ownerId);
       return doc ? lineItemsOf(doc) : [];
     },
+
+    async totals(ownerId: string, id: string) {
+      const doc = await store.findOwned(id, ownerId);
+      return doc ? (doc.totals ?? computeTotals(doc.lineItems ?? [], doc.currency, doc.taxRate)) : null;
+    },
   };
+}
+
+/** The validated draft plus the totals the server computes from it; nothing the client sends is trusted for them. */
+function withTotals(draft: DraftDetails) {
+  return { ...draft, totals: computeTotals(draft.lineItems, draft.currency, draft.taxRate) };
 }
 
 export function createInvoiceService(
@@ -167,7 +180,7 @@ export function createInvoiceService(
       }
       const at = now();
       const id = await store.insert({
-        ...checked.value,
+        ...withTotals(checked.value),
         ownerId,
         status: "draft",
         createdAt: at,
@@ -188,7 +201,7 @@ export function createInvoiceService(
       if (!(await ownsCustomer(ownerId, checked.value.customerId))) {
         return NOT_OWNED;
       }
-      const found = await store.updateOwned(id, ownerId, checked.value, now());
+      const found = await store.updateOwned(id, ownerId, withTotals(checked.value), now());
       return found ? { ok: true } : { ok: false, notFound: true };
     },
   };

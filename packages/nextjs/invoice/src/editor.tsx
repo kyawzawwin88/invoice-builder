@@ -5,6 +5,8 @@ import { useActionState, useCallback, useState, type ReactNode } from "react";
 import { EditorFields } from "./editor-fields";
 import type { LineItem } from "./line-items";
 import { LineItemsEditor } from "./line-items-editor";
+import { previewTotals, type InvoiceTotals } from "./totals";
+import { TotalsSummary } from "./totals-summary";
 import { useEditorValues } from "./use-editor-values";
 import {
   type CustomerOption,
@@ -17,6 +19,8 @@ interface InvoiceEditorProps {
   initial: FieldValues;
   /** Rows of the stored draft; omitted for drafts saved before line items existed. */
   initialLineItems?: LineItem[];
+  /** The draft's stored totals; shown until the currency, tax rate or rows change. */
+  initialTotals?: InvoiceTotals;
   customers: CustomerOption[];
   submitLabel: string;
   /** Renders the add-customer form; it calls `onAdded` with each customer it creates. */
@@ -31,6 +35,7 @@ export function InvoiceEditor({
   action,
   initial,
   initialLineItems = [],
+  initialTotals,
   customers: initialCustomers,
   submitLabel,
   renderAddCustomer,
@@ -41,6 +46,12 @@ export function InvoiceEditor({
   const closeDrawer = useCallback(() => setAdding(false), []);
   const { values, customers, added, pick, change } = useEditorValues(initial, initialCustomers, closeDrawer);
   const errors = state?.errors ?? {};
+  const inputs = JSON.stringify([values.currency, values.taxRate, lineItems]);
+  const [savedInputs] = useState(inputs);
+  const totals =
+    initialTotals && inputs === savedInputs
+      ? initialTotals
+      : previewTotals(lineItems, values.currency, values.taxRate);
 
   return (
     <>
@@ -54,6 +65,7 @@ export function InvoiceEditor({
           onAddCustomer={() => setAdding(true)}
         />
         <LineItemsEditor items={lineItems} errors={state?.lineItemErrors} onChange={setLineItems} />
+        <TotalsSummary totals={totals} currency={values.currency} />
         {state?.saved ? <output>Invoice saved</output> : null}
         <GlassButton type="submit" variant="neutral" disabled={pending}>
           {submitLabel}

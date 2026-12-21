@@ -1,6 +1,7 @@
 import { ObjectId, type Db } from "mongodb";
 import type { StoredLineItem } from "./line-items";
 import type { InvoiceStatus } from "./status";
+import type { InvoiceTotals } from "./totals";
 import type { DraftDetails, InvoiceDetails } from "./validation";
 
 export interface InvoiceDoc extends InvoiceDetails {
@@ -15,6 +16,8 @@ export interface InvoiceDoc extends InvoiceDetails {
   paidAt?: Date | null;
   /** Line-item rows; absent on drafts saved before line items existed. */
   lineItems?: StoredLineItem[];
+  /** Server-computed amounts in minor units; absent on drafts saved before totals existed. */
+  totals?: InvoiceTotals;
 }
 
 /** The fields the payment rule reads from an issued invoice. */
@@ -144,7 +147,7 @@ export function createInvoiceStore(db: Db) {
     async updateOwned(
       id: string,
       ownerId: string,
-      details: DraftDetails,
+      details: DraftDetails & { totals: InvoiceTotals },
       updatedAt: Date,
     ): Promise<boolean> {
       if (!OBJECT_ID.test(id)) {
