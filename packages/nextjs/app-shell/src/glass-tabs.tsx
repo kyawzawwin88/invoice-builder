@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "./liqui/tabs";
 
 export interface GlassTabItem {
@@ -15,13 +15,13 @@ export interface GlassTabsProps {
   /** Accessible name of the tab list. */
   label: string;
   items: readonly GlassTabItem[];
-  /** The tab selected first; the first tab when absent or unknown. */
+  /** The tab selected first; the first tab when absent or unknown. Read once: later changes keep the open tab. */
   defaultTab?: string;
 }
 
 /** The default liqui Tabs. Arrow keys, Home and End select a tab, and every panel stays mounted. */
 export function GlassTabs({ label, items, defaultTab }: Readonly<GlassTabsProps>) {
-  const initial = items.find((item) => item.id === defaultTab) ?? items[0];
+  const [initial] = useState(() => items.find((item) => item.id === defaultTab) ?? items[0]);
   return (
     <Tabs defaultValue={initial?.id}>
       <TabsList aria-label={label} activateOnFocus>

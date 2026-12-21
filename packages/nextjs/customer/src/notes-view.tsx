@@ -1,8 +1,11 @@
+"use client";
+
+import { GlassButton, ListDetail } from "@invoice-builder/nextjs-app-shell";
+import { useRouter } from "next/navigation";
 import type { TextFormState } from "./actions";
 import { formatDate } from "./list";
 import type { Note } from "./notes-tags";
 import { TextForm } from "./text-form";
-import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 
 interface NotesSectionProps {
   notes: readonly Note[];
@@ -12,13 +15,26 @@ interface NotesSectionProps {
   removeConflict?: boolean;
 }
 
-/** Presentational: the customer's internal notes with edit and remove controls, and a form to add one. */
+function NoteRow({ note }: Readonly<{ note: Note }>) {
+  return (
+    <>
+      <span className="ib-list-detail-clamp">{note.text}</span>
+      <small>
+        Added {formatDate(note.createdAt)}
+        {note.updatedAt.getTime() === note.createdAt.getTime() ? "" : `, edited ${formatDate(note.updatedAt)}`}
+      </small>
+    </>
+  );
+}
+
+/** The customer's internal notes, beside one form that edits the selected note or adds a new one. */
 export function NotesSection({
   notes,
   saveAction,
   removeAction,
   removeConflict,
 }: Readonly<NotesSectionProps>) {
+  const router = useRouter();
   return (
     <section aria-labelledby="customer-notes">
       <h2 id="customer-notes">Notes</h2>
@@ -26,53 +42,41 @@ export function NotesSection({
       {removeConflict ? (
         <p role="alert">The customer changed while you were editing. Try again.</p>
       ) : null}
-      {notes.length === 0 ? (
-        <p>No notes yet.</p>
-      ) : (
-        <ul>
-          {notes.map((note) => (
-            <li key={note.id}>
-              <p>{note.text}</p>
-              <p>
-                Added {formatDate(note.createdAt)}
-                {note.updatedAt.getTime() === note.createdAt.getTime()
-                  ? ""
-                  : `, edited ${formatDate(note.updatedAt)}`}
-              </p>
-              <details>
-                <summary>Edit note</summary>
-                <TextForm
-                  action={saveAction}
-                  name="text"
-                  label="Note"
-                  initial={note.text}
-                  idPrefix={`note-${note.id}`}
-                  submitLabel="Save note"
-                  savedLabel="Note saved"
-                  multiline
-                  hiddenId={{ name: "noteId", value: note.id }}
-                />
-              </details>
+      <ListDetail
+        tab="notes"
+        param="note"
+        label="Notes"
+        items={notes}
+        empty="No notes yet."
+        newLabel="New note"
+        renderItem={(note) => <NoteRow note={note} />}
+        titleOf={(note) => (note ? "Edit note" : "Add note")}
+        valuesOf={(note) => ({ text: note?.text ?? "" })}
+      >
+        {(note) => (
+          <>
+            <TextForm
+              action={saveAction}
+              name="text"
+              label="Note"
+              initial={note?.text ?? ""}
+              idPrefix={note ? `note-${note.id}` : "new-note"}
+              submitLabel={note ? "Save note" : "Add note"}
+              savedLabel={note ? "Note saved" : "Note added"}
+              multiline
+              hiddenId={note ? { name: "noteId", value: note.id } : undefined}
+              onSaved={router.refresh}
+            />
+            {note ? (
               <form action={removeAction.bind(null, note.id)}>
                 <GlassButton type="submit" variant="danger" aria-label={`Remove note: ${note.text.slice(0, 40)}`}>
                   Remove
                 </GlassButton>
               </form>
-            </li>
-          ))}
-        </ul>
-      )}
-      <h3>Add note</h3>
-      <TextForm
-        action={saveAction}
-        name="text"
-        label="Note"
-        initial=""
-        idPrefix="new-note"
-        submitLabel="Add note"
-        savedLabel="Note added"
-        multiline
-      />
+            ) : null}
+          </>
+        )}
+      </ListDetail>
     </section>
   );
 }

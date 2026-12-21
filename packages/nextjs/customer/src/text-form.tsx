@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import type { TextFormState } from "./actions";
 import { GlassButton, GlassInput, GlassTextarea } from "@invoice-builder/nextjs-app-shell";
 
@@ -20,6 +20,8 @@ interface TextFormProps {
   hiddenId?: { name: string; value: string };
   /** Existing values offered while typing. */
   suggestions?: readonly string[];
+  /** Called after a successful save, for example to refresh the list beside the form. */
+  onSaved?: () => void;
 }
 
 /** Generic one-field form: it renders the field and echoes the server's error, and holds no rules. */
@@ -34,9 +36,15 @@ export function TextForm({
   multiline,
   hiddenId,
   suggestions,
+  onSaved,
 }: Readonly<TextFormProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const value = state?.value ?? initial;
+  useEffect(() => {
+    if (state?.saved) {
+      onSaved?.();
+    }
+  }, [state, onSaved]);
   const fieldId = `${idPrefix}-${name}`;
   const listId = suggestions?.length ? `${fieldId}-list` : undefined;
   const invalid = state?.error

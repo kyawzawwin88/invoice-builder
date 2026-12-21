@@ -25,7 +25,7 @@ interface CustomerDetailProps {
   deleteAction?: () => Promise<void>;
   /** Tabs after Details; the route supplies their content so the domains stay independent. */
   tabs?: readonly GlassTabItem[];
-  /** Id of the tab selected first; Details when absent. */
+  /** Id of the tab selected first; Details when absent. Later changes keep the open tab and its forms. */
   defaultTab?: string;
 }
 
@@ -201,7 +201,6 @@ export function CustomerDetail({
         deleteAction={deleteAction}
       />
       <GlassTabs
-        key={defaultTab}
         label="Customer sections"
         defaultTab={defaultTab}
         items={[
