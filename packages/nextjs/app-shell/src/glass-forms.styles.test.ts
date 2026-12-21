@@ -14,12 +14,14 @@ describe("liquid glass form styles (issue #120)", () => {
     expect(control).toContain("background: transparent");
   });
 
-  it("shows focus as an accent rim on the glass field, never as an outline (issue #148)", () => {
+  it("shows focus as an accent rim with a soft halo on the glass field, never as an outline (issue #148)", () => {
     const control = rule(".ib-main :is(form, .ib-form-fields) .ib-glass-field__control:focus-visible");
     expect(control).toContain("outline: none");
     const rim = rule(".ib-main :is(form, .ib-form-fields) .ib-glass-field:focus-within");
     expect(rim).toContain("border-color: var(--lq-accent)");
-    expect(rim).toContain("box-shadow: 0 0 0 2px var(--lq-accent)");
+    expect(rim).toContain("box-shadow: var(--lq-focus-halo)");
+    expect(css).toContain("--lq-focus-halo: 0 0 0 3px color-mix(in srgb, var(--lq-accent) 22%, transparent)");
+    expect(css).not.toContain("0 0 0 2px var(--lq-accent)");
     expect(css).not.toMatch(/:is\(input, select, textarea\):focus-visible[^{]*\{[^}]*outline: [23]px/);
     expect(css).not.toMatch(/glass-field__control:focus-visible \{[^}]*outline: [23]px/);
   });

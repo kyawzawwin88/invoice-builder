@@ -176,11 +176,12 @@
   background: var(--ib-input-fill);
   color: var(--ib-text);
   font: inherit;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 :where(.ib-main :is(form:not(.ib-search), .ib-form-fields)) :is(input, select, textarea):focus-visible {
   border-color: var(--lq-accent);
-  box-shadow: 0 0 0 2px var(--lq-accent);
+  box-shadow: var(--lq-focus-halo);
   outline: none;
 }
 
