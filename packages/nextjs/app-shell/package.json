@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
-    "@liqui-design/glass": "0.8.0"
+    "@liqui-design/glass": "0.8.0",
+    "react-dropzone": "^20.2.3"
   }
 }

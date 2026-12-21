@@ -1,18 +1,28 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { ImportState } from "./actions";
 import { useCsvJob, type CsvJobStatusAction } from "./csv-job-poller";
 import { ImportResult } from "./import-result";
 import { SAMPLE_CSV_FILENAME, sampleCsvHref } from "./sample-csv";
 import { FIELD_NAMES, LABELS } from "./validation";
-import { GlassButton } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassDropzone } from "@invoice-builder/nextjs-app-shell";
+import { MAX_IMPORT_BYTES } from "./import";
 
 interface ImportFormProps {
   action: (state: ImportState, formData: FormData) => Promise<ImportState>;
   /** Reads the state of the import job the form started. */
   status: CsvJobStatusAction;
 }
+
+const CSV_ACCEPT = { "text/csv": [".csv"] };
+
+/** Why the upload step turns a file away before it is sent; the server checks again. */
+const REJECTIONS = {
+  "file-invalid-type": "Choose a CSV file (.csv).",
+  "file-too-large": `The file is larger than ${MAX_IMPORT_BYTES / 1000} KB. Split it into smaller files.`,
+  "too-many-files": "Choose one CSV file.",
+};
 
 /** Follows one import job until the worker is done, then shows what it did. */
 function ImportJob({ jobId, status }: Readonly<{ jobId: string; status: CsvJobStatusAction }>) {
@@ -33,6 +43,7 @@ function ImportJob({ jobId, status }: Readonly<{ jobId: string; status: CsvJobSt
 /** Upload, column mapping, and result of a customer CSV import, one step per screen. */
 export function ImportForm({ action, status }: Readonly<ImportFormProps>) {
   const [state, formAction] = useActionState(action, undefined);
+  const [rejected, setRejected] = useState(false);
 
   if (state?.step === "job") {
     return <ImportJob jobId={state.jobId} status={status} />;
@@ -70,10 +81,17 @@ export function ImportForm({ action, status }: Readonly<ImportFormProps>) {
   }
 
   return (
-    <form action={formAction} noValidate>
+    <form action={formAction} noValidate onSubmit={(event) => rejected && event.preventDefault()}>
       <input type="hidden" name="step" value="upload" />
-      <label htmlFor="import-file">CSV file</label>
-      <input id="import-file" name="file" type="file" accept=".csv,text/csv" aria-describedby="import-help" />
+      <GlassDropzone
+        name="file"
+        label="CSV file"
+        accept={CSV_ACCEPT}
+        maxSize={MAX_IMPORT_BYTES}
+        messages={REJECTIONS}
+        describedBy="import-help"
+        onRejectionChange={setRejected}
+      />
       <p id="import-help">
         The first row must hold column names. Up to 1,000 customers and 500 KB. Rows that match an existing customer
         are skipped.
