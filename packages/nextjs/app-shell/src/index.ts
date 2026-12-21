@@ -9,6 +9,7 @@ export {
   type AppEnv,
   type AppId,
 } from "./catalog";
+export { CenteredShell } from "./centered-shell";
 export { Breadcrumbs } from "./breadcrumbs";
 export { buildBreadcrumbs, type Crumb } from "./breadcrumb-trail";
 export { SideNav, type NavSection, type SideNavProps } from "./side-nav";

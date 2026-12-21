@@ -1,0 +1,20 @@
+import type { ReactNode } from "react";
+import { GlassSurface } from "./glass-surface";
+import { THEME_SCRIPT } from "./theme";
+
+/** A page with one centered glass panel and no navigation, brand, or theme toggle (sign-in). */
+export function CenteredShell({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <div className="ib-shell">
+      <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      <a className="ib-skip-link" href="#main">
+        Skip to main content
+      </a>
+      <main id="main" className="ib-main ib-centered-main">
+        <GlassSurface className="ib-content ib-centered-panel" contentClassName="ib-content-inner">
+          {children}
+        </GlassSurface>
+      </main>
+    </div>
+  );
+}
