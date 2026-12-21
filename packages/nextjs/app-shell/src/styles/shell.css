@@ -82,12 +82,28 @@
 }
 
 .ib-content {
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
   min-width: 0;
 }
 
 .ib-content-inner {
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 24px;
+}
+
+/* The one exception to the default theme, in dark mode only: a more solid panel behind the page
+   content. Accent links over the bright part of the photo were unreadable without it. */
+:is([data-theme='dark'], .dark) .ib-content-inner {
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ib-canvas) 90%, transparent);
+}
+
+/* The light control fill would lift the panel under a list or detail link again; the rim stays. */
+:is([data-theme='dark'], .dark) :is(.ib-list-table, .ib-details, .ib-totals, .ib-empty) {
+  background: none;
 }
 
 .ib-breadcrumbs__list {

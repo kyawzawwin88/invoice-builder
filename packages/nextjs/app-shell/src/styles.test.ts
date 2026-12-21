@@ -28,6 +28,23 @@ describe("default liqui theme", () => {
   });
 });
 
+describe("dark-mode content panel", () => {
+  const dark = ":is([data-theme='dark'], .dark)";
+
+  it("puts a nearly solid panel behind the whole content area so accent links stay readable", () => {
+    expect(rule(`${dark} .ib-content-inner`)).toContain("color-mix(in srgb, var(--ib-canvas) 90%, transparent)");
+    expect(rule("\n.ib-content-inner")).toContain("flex: 1 1 auto");
+  });
+
+  it("drops the light control fill from lists and details in dark mode", () => {
+    expect(rule(`${dark} :is(.ib-list-table, .ib-details, .ib-totals, .ib-empty)`)).toContain("background: none");
+  });
+
+  it("leaves light mode on the default glass", () => {
+    expect(rule("\n.ib-content-inner")).not.toContain("background");
+  });
+});
+
 describe("status badges", () => {
   it.each([
     ["success", "#176244", "#e9f6ef"],
