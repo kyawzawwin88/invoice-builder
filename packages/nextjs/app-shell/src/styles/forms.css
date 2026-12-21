@@ -56,11 +56,7 @@
   max-width: 560px;
 }
 
-.ib-search label {
-  flex-basis: 100%;
-}
-
-.ib-search label + div {
+.ib-search > div {
   flex: 1 1 180px;
 }
 
