@@ -43,7 +43,16 @@ main a:not([class]) {
   text-decoration: underline;
 }
 
+/* A button that reads as a text link, for an action that opens in place. */
+.ib-text-button {
+  width: fit-content;
+  color: var(--lq-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 a:focus-visible,
+.ib-text-button:focus-visible,
 button.ib-card:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--lq-accent) 70%, transparent);
   outline-offset: 3px;

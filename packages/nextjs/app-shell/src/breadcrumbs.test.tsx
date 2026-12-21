@@ -40,6 +40,15 @@ describe("Breadcrumbs", () => {
     expect(links.some((l) => l.hasAttribute("aria-current"))).toBe(false);
   });
 
+  it("shows an ancestor without a page as plain text", () => {
+    usePathname.mockReturnValue("/invoices/new");
+    render(<Breadcrumbs />);
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Dashboard", "Invoice", "New"]);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Dashboard"]);
+    expect(screen.getByText("Invoice").hasAttribute("aria-current")).toBe(false);
+    expect(screen.getByText("New").getAttribute("aria-current")).toBe("page");
+  });
+
   it("shows only the current crumb on the dashboard", () => {
     usePathname.mockReturnValue("/dashboard");
     render(<Breadcrumbs />);
