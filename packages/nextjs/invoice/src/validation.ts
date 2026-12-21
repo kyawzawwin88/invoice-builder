@@ -23,6 +23,8 @@ export const REMINDER_LABELS: Record<(typeof REMINDER_SCHEDULES)[number], string
   "after-14": "14 days after due",
 };
 
+import type { LineItem } from "./line-items";
+
 export const FIELD_NAMES = [
   "customerId",
   "currency",
@@ -37,9 +39,9 @@ export type FieldName = (typeof FIELD_NAMES)[number];
 export type FieldValues = Record<FieldName, string>;
 export type FieldErrors = Partial<Record<FieldName, string>>;
 
-/** `values` echoes the submitted fields so the editor keeps them; `saved` marks a successful save. */
+/** `values` and `lineItems` echo the submitted fields so the editor keeps them; `saved` marks a successful save. */
 export type InvoiceFormState =
-  | { errors?: FieldErrors; values: FieldValues; saved?: boolean }
+  | { errors?: FieldErrors; values: FieldValues; lineItems?: LineItem[]; saved?: boolean }
   | undefined;
 
 /** A customer the invoice can copy from; the route layer supplies these. */

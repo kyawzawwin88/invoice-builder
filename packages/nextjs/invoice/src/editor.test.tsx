@@ -215,4 +215,41 @@ describe("InvoiceEditor submission", () => {
     }
     expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-[var(--lq-accent)]");
   });
+
+  it("starts with no line items and an add control", () => {
+    renderEditor();
+    expect(screen.queryByLabelText("Description 1")).toBeNull();
+    expect(screen.getByRole("button", { name: "Add line item" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Line items" })).toBeTruthy();
+  });
+
+  it("adds a row and edits only that row", () => {
+    renderEditor();
+    const add = screen.getByRole("button", { name: "Add line item" });
+    fireEvent.click(add);
+    fireEvent.click(add);
+    fireEvent.change(field("Description 2"), { target: { value: "Design" } });
+    fireEvent.change(field("Quantity 2"), { target: { value: "3" } });
+    fireEvent.change(field("Unit price 2"), { target: { value: "9.5" } });
+    expect(field<HTMLInputElement>("Description 1").value).toBe("");
+    expect(field<HTMLInputElement>("Description 2").value).toBe("Design");
+    expect(field<HTMLInputElement>("Quantity 2").value).toBe("3");
+    expect(field<HTMLInputElement>("Unit price 2").value).toBe("9.5");
+  });
+
+  it("removes only the chosen row", () => {
+    renderEditor({ initialLineItems: [
+      { description: "A", quantity: "1", unitPrice: "1" },
+      { description: "B", quantity: "2", unitPrice: "2" },
+    ] });
+    fireEvent.click(screen.getByRole("button", { name: "Remove line item 1" }));
+    expect(screen.queryByLabelText("Description 2")).toBeNull();
+    expect(field<HTMLInputElement>("Description 1").value).toBe("B");
+  });
+
+  it("submits the rows in one hidden field", () => {
+    renderEditor({ initialLineItems: [{ description: "A", quantity: "1", unitPrice: "2" }] });
+    const hidden = document.querySelector<HTMLInputElement>('input[name="lineItems"]');
+    expect(JSON.parse(hidden?.value ?? "")).toEqual([{ description: "A", quantity: "1", unitPrice: "2" }]);
+  });
 });

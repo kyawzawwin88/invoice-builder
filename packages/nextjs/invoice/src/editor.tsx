@@ -7,6 +7,8 @@ import {
   GlassSelect,
   GlassTextarea,
 } from "@invoice-builder/nextjs-app-shell";
+import { LineItemsEditor } from "./line-items-editor";
+import type { LineItem } from "./line-items";
 import { useActionState, useCallback, useState, type ReactNode } from "react";
 import {
   CURRENCIES,
@@ -24,6 +26,8 @@ import {
 interface InvoiceEditorProps {
   action: (state: InvoiceFormState, formData: FormData) => Promise<InvoiceFormState>;
   initial: FieldValues;
+  /** Rows of the stored draft; omitted for drafts saved before line items existed. */
+  initialLineItems?: LineItem[];
   customers: CustomerOption[];
   submitLabel: string;
   /** Renders the add-customer form; it calls `onAdded` with each customer it creates. */
@@ -46,12 +50,14 @@ function customerOptions(customers: readonly CustomerOption[]) {
 export function InvoiceEditor({
   action,
   initial,
+  initialLineItems = [],
   customers: initialCustomers,
   submitLabel,
   renderAddCustomer,
 }: Readonly<InvoiceEditorProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const [values, setValues] = useState(initial);
+  const [lineItems, setLineItems] = useState(initialLineItems);
   const [customers, setCustomers] = useState(initialCustomers);
   const [adding, setAdding] = useState(false);
   const errors = state?.errors ?? {};
@@ -194,6 +200,7 @@ export function InvoiceEditor({
           />
           {error("billingAddress")}
         </div>
+        <LineItemsEditor items={lineItems} onChange={setLineItems} />
         {state?.saved ? <output>Invoice saved</output> : null}
         <GlassButton type="submit" disabled={pending}>
           {submitLabel}
