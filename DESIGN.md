@@ -73,11 +73,17 @@ Use a 4 px spacing base, with 8 px between related controls, 16 px within compac
 - Below 640 px, stack each row as a labelled card (`data-label`) inside the same box. Header and toolbar rows wrap, and actions wrap under the title. Keep the header row visible as a wrapping "Sort by" bar holding the sortable headers (links and the active direction icon, touch-sized targets); only headers without a sort link are hidden. A table with no sortable header keeps its whole header row hidden.
 - Accessibility: the container is a labelled region named by its title. The search box carries its name in `aria-label` (the placeholder says what to type), so no label text repeats above it. Every control keeps the library's focus ring.
 
+## Menu
+
+- When one small item has a few actions, such as a customer's tag, use the shared `GlassMenu` from `@invoice-builder/nextjs-app-shell`: the default liqui Menu opened from a small `GlassButton`-style button. Enter and Space open it, arrow keys move, Escape closes it and returns focus to the button.
+- Give items short verbs, such as **Filter customers** and **Remove**. Pass `href` for navigation so the item is a real link, and `variant="danger"` for an item that removes something.
+
 ## Toast
 
 - Report the result of an action that happens in the background, such as a finished or failed CSV export, with the shared `Toast` from `@invoice-builder/nextjs-app-shell`. It is a `GlassSurface` fixed to the bottom end of the screen and rendered in a portal on `document.body`, so it never sits inside a toolbar or other glass, styled with `--lq-*` tokens only: an `--lq-accent` bar for `tone="success"`, an `--lq-danger` bar for `tone="error"`.
 - Success is `role="status"` (polite); error is `role="alert"` (immediate). Write the message in plain words and, for an error, say what to do next.
 - It dismisses itself after 6 seconds (`duration` changes it) and has a **Dismiss** button with a visible focus ring. The owner renders it while it has a result and stops rendering it in `onDismiss`. It has no motion of its own, and its button fade is off under `prefers-reduced-motion`.
+- For a change that is easy to reverse, such as removing a tag, act at once without a confirm step and pass `action={{ label: "Undo", onClick }}`.
 - A control that starts the action is disabled and `aria-busy` while the work runs, with an `aria-hidden` spinner inside the button (`ToolbarButton loading`, owned by app-shell; apps use no Tailwind classes for it); its accessible name does not change. Re-enable it when the work finishes or fails.
 
 ## Workflow emphasis by app

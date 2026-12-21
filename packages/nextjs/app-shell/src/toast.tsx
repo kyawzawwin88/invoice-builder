@@ -11,6 +11,8 @@ export interface ToastProps {
   onDismiss: () => void;
   /** Milliseconds before it dismisses itself. Defaults to 6000. */
   duration?: number;
+  /** One follow-up, such as **Undo**, shown before the Dismiss button. */
+  action?: { label: string; onClick: () => void };
   children: ReactNode;
 }
 
@@ -21,12 +23,15 @@ const isServer = () => false;
 
 const TONE_BAR = { success: "bg-[var(--lq-accent)]", error: "bg-[var(--lq-danger)]" } as const;
 
+const TOAST_BUTTON =
+  "rounded-full border-none bg-transparent outline-none hover:bg-[color-mix(in_srgb,var(--lq-highlight)_45%,transparent)] focus-visible:shadow-[inset_0_0_0_2px_var(--lq-accent)] motion-safe:transition-colors";
+
 /**
  * A short message that confirms or reports the result of an action, on a glass surface at the bottom
  * end of the screen. It renders in a portal on `document.body`, so it sits outside any glass or toolbar of its owner. It dismisses itself after `duration` and has a Dismiss button. It has no motion
  * of its own, so it already follows reduced motion; the button's hover fade is switched off for it.
  */
-export function Toast({ tone, onDismiss, duration = 6000, children }: Readonly<ToastProps>) {
+export function Toast({ tone, onDismiss, duration = 6000, action, children }: Readonly<ToastProps>) {
   const dismiss = useRef(onDismiss);
   useEffect(() => {
     dismiss.current = onDismiss;
@@ -47,6 +52,18 @@ export function Toast({ tone, onDismiss, duration = 6000, children }: Readonly<T
           <span aria-hidden="true" className={`w-1 self-stretch rounded-full ${TONE_BAR[tone]}`} />
           <span className="text-[13px] font-medium text-[var(--lq-text)]">{children}</span>
         </div>
+        {action ? (
+          <button
+            type="button"
+            onClick={() => {
+              clearTimeout(timer.current);
+              action.onClick();
+            }}
+            className={`my-auto h-7 shrink-0 px-2.5 text-[13px] font-semibold text-[var(--lq-text)] ${TOAST_BUTTON}`}
+          >
+            {action.label}
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={() => {
@@ -54,7 +71,7 @@ export function Toast({ tone, onDismiss, duration = 6000, children }: Readonly<T
             onDismiss();
           }}
           aria-label="Dismiss"
-          className="my-auto size-7 shrink-0 rounded-full border-none bg-transparent text-[var(--lq-text-dim)] outline-none hover:bg-[color-mix(in_srgb,var(--lq-highlight)_45%,transparent)] focus-visible:shadow-[inset_0_0_0_2px_var(--lq-accent)] motion-safe:transition-colors"
+          className={`my-auto size-7 shrink-0 text-[var(--lq-text-dim)] ${TOAST_BUTTON}`}
         >
           <span aria-hidden="true">×</span>
         </button>

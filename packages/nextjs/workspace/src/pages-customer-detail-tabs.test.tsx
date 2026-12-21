@@ -23,7 +23,7 @@ describe("workspace customer detail tabs", () => {
     expect(mocks.getNotesAndTags).toHaveBeenCalledWith("u1", "abc");
     expect(mocks.listSummaries).toHaveBeenCalledWith("u1");
     expect(screen.getAllByText("Net 45").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "VIP", hidden: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "VIP", hidden: true })).toBeTruthy();
     expect(Array.from(container.querySelectorAll("#new-tag-tag-list option")).map((o) => o.getAttribute("value"))).toEqual(["Late"]);
     expect(screen.getAllByRole("alert", { hidden: true })).toHaveLength(2);
     expect(screen.getByRole("tab", { name: "Notes" }).getAttribute("aria-selected")).toBe("true");

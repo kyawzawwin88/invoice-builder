@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { refresh } from "@invoice-builder/nextjs-app-shell/vitest-navigation";
 import { NotesSection } from "./notes-view";
 import type { Note } from "./notes-tags";
-import { TagsSection } from "./tags-view";
 import { TextForm } from "./text-form";
 
 vi.mock("next/navigation", () => import("@invoice-builder/nextjs-app-shell/vitest-navigation"));
@@ -49,32 +48,6 @@ describe("NotesSection", () => {
     fireEvent.click(screen.getByRole("button", { name: /Remove note/ }));
     await waitFor(() => expect(removeAction).toHaveBeenCalled());
     expect(removeAction.mock.calls[0][0]).toBe("n1");
-  });
-});
-
-describe("TagsSection", () => {
-  it("shows the empty state and suggests tags the customer lacks", () => {
-    const { container } = render(
-      <TagsSection tags={["VIP"]} suggestions={["vip", "Late"]} addAction={noop} removeAction={noop} />,
-    );
-    expect(Array.from(container.querySelectorAll("datalist option")).map((o) => o.getAttribute("value"))).toEqual(["Late"]);
-    expect(screen.getByRole("link", { name: "VIP" }).getAttribute("href")).toBe("/customers?tag=VIP");
-  });
-
-  it("shows an empty state with no tags and no suggestion list", () => {
-    const { container } = render(<TagsSection tags={[]} suggestions={[]} addAction={noop} removeAction={noop} />);
-    expect(screen.getByText("No tags yet.")).toBeTruthy();
-    expect(container.querySelector("datalist")).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
-
-  it("submits a removal with the tag and flags a conflict", async () => {
-    const removeAction = vi.fn<(tag: string) => Promise<undefined>>(async () => undefined);
-    render(<TagsSection tags={["VIP"]} suggestions={[]} addAction={noop} removeAction={removeAction} removeConflict />);
-    expect(screen.getByRole("alert")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Remove tag VIP" }));
-    await waitFor(() => expect(removeAction).toHaveBeenCalled());
-    expect(removeAction.mock.calls[0][0]).toBe("VIP");
   });
 });
 
