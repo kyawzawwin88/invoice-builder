@@ -1,0 +1,4 @@
+- [x] 1.1 Share the item menu and the removal message between tags, contacts and notes
+- [x] 1.2 Open the menu from `ListDetail` rows
+- [x] 2.1 Restore a removed contact or note on Undo
+- [x] 2.2 Keep the tab and the message when the removed item was selected

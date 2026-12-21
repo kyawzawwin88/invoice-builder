@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { chooseMenuItem } from "@invoice-builder/nextjs-app-shell/vitest-menu";
 import { refresh } from "@invoice-builder/nextjs-app-shell/vitest-navigation";
 import { NotesSection } from "./notes-view";
 import type { Note } from "./notes-tags";
@@ -31,9 +32,8 @@ describe("NotesSection", () => {
     expect(screen.getAllByText("Prefers email").length).toBeGreaterThan(0);
     expect(screen.getByText("Added Mar 1, 2026")).toBeTruthy();
     expect(screen.getByText("Added Mar 1, 2026, edited Mar 5, 2026")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^Net 45/ }));
+    await chooseMenuItem(screen.getByRole("button", { name: /^Net 45/ }), "Edit");
     expect((screen.getByLabelText("Note") as HTMLTextAreaElement).value).toBe("Net 45");
-    expect(screen.getByRole("button", { name: "Remove note: Net 45" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save note" }));
     expect(await screen.findByText("Note saved")).toBeTruthy();
     expect(saveAction.mock.calls[0][1].get("noteId")).toBe("n2");
@@ -44,10 +44,21 @@ describe("NotesSection", () => {
     const removeAction = vi.fn<(id: string) => Promise<undefined>>(async () => undefined);
     render(<NotesSection notes={[note]} saveAction={noop} removeAction={removeAction} removeConflict />);
     expect(screen.getByRole("alert").textContent).toMatch(/changed while you were editing/);
-    fireEvent.click(screen.getByRole("button", { name: /^Prefers email/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Remove note/ }));
+    await chooseMenuItem(screen.getByRole("button", { name: /^Prefers email/ }), "Remove");
     await waitFor(() => expect(removeAction).toHaveBeenCalled());
     expect(removeAction.mock.calls[0][0]).toBe("n1");
+  });
+
+  it("adds a removed note again on Undo", async () => {
+    const saveAction = vi.fn(async (...args: [unknown, FormData]) => ({ value: "", saved: args.length === 2 }));
+    const section = (notes: Note[]) => <NotesSection notes={notes} saveAction={saveAction} removeAction={noop} />;
+    const { rerender } = render(section([note]));
+    await chooseMenuItem(screen.getByRole("button", { name: /^Prefers email/ }), "Remove");
+    rerender(section([]));
+    expect(screen.getByRole("status").textContent).toBe("Note removed.");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    expect(Object.fromEntries(saveAction.mock.calls[0][1])).toEqual({ text: "Prefers email" });
   });
 });
 
