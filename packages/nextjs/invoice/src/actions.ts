@@ -1,6 +1,7 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { notFound, redirect } from "next/navigation";
 import type { InvoiceService } from "./service";
+import { readLineItems } from "./line-items";
 import { readFields, type InvoiceFormState } from "./validation";
 
 /** Gets the app's invoice service; the actions never know which app they serve. */
@@ -19,9 +20,10 @@ export function createInvoiceActions(getService: GetInvoiceService) {
   ): Promise<InvoiceFormState> {
     const user = await auth.requireSession();
     const values = readFields(formData);
+    const lineItems = readLineItems(formData);
     const result = await (await getService()).create(user.userId, values);
     if (!result.ok) {
-      return { errors: result.errors, values };
+      return { errors: result.errors, values, lineItems };
     }
     redirect(`/invoices/${result.id}/edit`);
   }
@@ -33,14 +35,15 @@ export function createInvoiceActions(getService: GetInvoiceService) {
   ): Promise<InvoiceFormState> {
     const user = await auth.requireSession();
     const values = readFields(formData);
+    const lineItems = readLineItems(formData);
     const result = await (await getService()).update(user.userId, id, values);
     if (result.ok) {
-      return { values, saved: true };
+      return { values, lineItems, saved: true };
     }
     if ("notFound" in result) {
       notFound();
     }
-    return { errors: result.errors, values };
+    return { errors: result.errors, values, lineItems };
   }
 
   return { createInvoice, updateInvoice };
