@@ -24,26 +24,28 @@ beforeEach(() => {
   })) as unknown as typeof window.matchMedia;
 });
 
-const radio = (name: string) => screen.getByRole("radio", { name });
+const option = (name: string) => screen.getByRole("button", { name });
+const pressed = () => screen.getByRole("button", { pressed: true }).textContent;
 
 describe("ThemeToggle", () => {
-  it("is a glass radio group named Theme, with no visible Theme label", () => {
+  it("is a glass toggle group named Theme, with no visible Theme label", () => {
     const { container } = render(<ThemeToggle />);
-    expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
-    expect(container.querySelector(".liqui-glass.ib-toggle-group")).toBeTruthy();
-    expect(container.querySelector("legend")).toBeNull();
+    const group = screen.getByRole("group", { name: "Theme" });
+    expect(group.classList.contains("liqui-glass")).toBe(true);
     expect(container.textContent).not.toContain("Theme");
-    expect(screen.getAllByRole("radio").map((r) => (r as HTMLInputElement).value)).toEqual([
-      "system",
-      "light",
-      "dark",
-    ]);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["System", "Light", "Dark"]);
+  });
+
+  it("keeps the selected theme on when it is pressed again", () => {
+    render(<ThemeToggle />);
+    fireEvent.click(option("System"));
+    expect(pressed()).toBe("System");
   });
 
   it("defaults to System and follows the system preference", () => {
     systemDark = true;
     render(<ThemeToggle />);
-    expect((radio("System") as HTMLInputElement).checked).toBe(true);
+    expect(pressed()).toBe("System");
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
@@ -59,10 +61,10 @@ describe("ThemeToggle", () => {
   it("applies and persists an explicit choice over the system", () => {
     systemDark = true;
     render(<ThemeToggle />);
-    fireEvent.click(radio("Light"));
+    fireEvent.click(option("Light"));
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(document.cookie).toContain(`${THEME_COOKIE}=light`);
-    expect((radio("Light") as HTMLInputElement).checked).toBe(true);
+    expect(pressed()).toBe("Light");
     systemDark = false;
     act(() => listeners.forEach((listener) => listener()));
     expect(listeners).toHaveLength(0);
@@ -72,14 +74,14 @@ describe("ThemeToggle", () => {
   it("restores the stored choice after a reload", () => {
     document.cookie = `${THEME_COOKIE}=dark; path=/`;
     render(<ThemeToggle />);
-    expect((radio("Dark") as HTMLInputElement).checked).toBe(true);
+    expect(pressed()).toBe("Dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
   it("returns to following the system when System is chosen again", () => {
     document.cookie = `${THEME_COOKIE}=dark; path=/`;
     render(<ThemeToggle />);
-    fireEvent.click(radio("System"));
+    fireEvent.click(option("System"));
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(document.cookie).toContain(`${THEME_COOKIE}=system`);
   });
@@ -94,7 +96,8 @@ describe("ThemeToggle", () => {
   it("renders System on the server, before the stored choice is known", () => {
     document.cookie = `${THEME_COOKIE}=dark; path=/`;
     const html = renderToString(<ThemeToggle />);
-    expect(html).toMatch(/checked=""[^>]*value="system"/);
-    expect(html).not.toMatch(/checked=""[^>]*value="dark"/);
+    document.body.innerHTML = html;
+    expect(pressed()).toBe("System");
+    document.body.innerHTML = "";
   });
 });

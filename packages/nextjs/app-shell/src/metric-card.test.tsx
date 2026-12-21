@@ -31,8 +31,7 @@ describe("MetricCard", () => {
     const card = container.querySelector(".ib-metric-card") as HTMLElement;
     const action = within(card).getByRole("link", { name: "New customer" });
     expect(action.getAttribute("href")).toBe("/customers/new");
-    expect(action.className).toContain("ib-glass-button__control");
-    expect(action.closest(".ib-glass-button")).not.toBeNull();
+    expect(action.closest(".liqui-glass")).not.toBeNull();
     const metric = within(card).getByRole("link", { name: "Customers 3" });
     expect(metric.contains(action)).toBe(false);
   });

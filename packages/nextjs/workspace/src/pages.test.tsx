@@ -36,12 +36,12 @@ describe("workspace dashboard", () => {
 
     const newCustomer = within(customers).getByRole("link", { name: "New customer" });
     expect(newCustomer.getAttribute("href")).toBe("/customers/new");
-    expect(newCustomer.closest(".ib-glass-button")).not.toBeNull();
+    expect(newCustomer.closest(".liqui-glass")).not.toBeNull();
     expect(within(customers).queryByRole("link", { name: "New invoice" })).toBeNull();
 
     const newInvoice = within(invoices).getByRole("link", { name: "New invoice" });
     expect(newInvoice.getAttribute("href")).toBe("/invoices/new");
-    expect(newInvoice.closest(".ib-glass-button")).not.toBeNull();
+    expect(newInvoice.closest(".liqui-glass")).not.toBeNull();
     expect(within(invoices).queryByRole("link", { name: "New customer" })).toBeNull();
   });
 

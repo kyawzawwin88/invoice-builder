@@ -1,8 +1,8 @@
+import { GlassSurface } from "./glass-surface";
 import type { ReactNode } from "react";
 import { AppSwitcher } from "./app-switcher";
 import { Breadcrumbs } from "./breadcrumbs";
-import { GlassSeparator } from "./glass-separator";
-import { GlassSurface } from "./glass-surface";
+import { GlassButton } from "./glass-button";
 import { APP_LIST, type AppId } from "./catalog";
 import { THEME_SCRIPT } from "./theme";
 import { ThemeToggle } from "./theme-toggle";
@@ -30,13 +30,9 @@ function AppNavigation({
       <ul className="ib-nav-list">
         {APP_LIST.map((app) => (
           <li key={app.id}>
-            <a
-              className="ib-nav-link"
-              href={app.url}
-              aria-current={app.id === appId ? "page" : undefined}
-            >
+            <GlassButton block href={app.url} current={app.id === appId}>
               {app.name}
-            </a>
+            </GlassButton>
           </li>
         ))}
       </ul>
@@ -59,23 +55,25 @@ export function AppShell({
       </a>
       <div className="ib-body">
         <aside className="ib-nav" aria-label="Invoice Builder">
-          <GlassSurface tone="clear" radius={32} className="ib-nav-glass" contentClassName="ib-nav-inner">
+          <GlassSurface className="ib-nav-glass" contentClassName="ib-nav-inner">
             <div className="ib-nav-top">
               <div className="ib-brand-section">
                 <h2 className="ib-brand">Invoice Builder</h2>
               </div>
               <AppNavigation appId={appId} selectApp={selectApp} hideAppNav={hideAppNav} />
-              <GlassSeparator />
-              <ThemeToggle />
             </div>
-            {sideNav}
+            {sideNav ?? (
+              <div className="ib-nav-bottom">
+                <ThemeToggle />
+              </div>
+            )}
           </GlassSurface>
         </aside>
         <main id="main" className="ib-main">
-          <div className="ib-content">
+          <GlassSurface className="ib-content" contentClassName="ib-content-inner">
             {sideNav ? <Breadcrumbs /> : null}
             {children}
-          </div>
+          </GlassSurface>
         </main>
       </div>
     </div>

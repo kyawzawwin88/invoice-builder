@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { GlassTabs } from "./glass-tabs";
 
 const items = [
@@ -47,28 +47,43 @@ describe("GlassTabs selection", () => {
     expect(screen.queryByRole("tabpanel", { name: "One" })).toBeNull();
   });
 
-  it("moves selection and focus with the arrow keys, wrapping at both ends", () => {
+  const press = async (tab: HTMLElement, key: string) => {
+    await act(async () => {
+      fireEvent.keyDown(tab, { key });
+    });
+  };
+  const selected = () => screen.getByRole("tab", { selected: true });
+
+  it("moves selection and focus with the arrow keys, wrapping at both ends", async () => {
     render(<GlassTabs label="Sections" items={items} />);
     const [one, two, three] = screen.getAllByRole("tab");
-    fireEvent.keyDown(one, { key: "ArrowRight" });
-    expect(document.activeElement).toBe(two);
-    expect(two.getAttribute("aria-selected")).toBe("true");
-    fireEvent.keyDown(two, { key: "ArrowLeft" });
-    expect(document.activeElement).toBe(one);
-    fireEvent.keyDown(one, { key: "ArrowLeft" });
-    expect(document.activeElement).toBe(three);
-    fireEvent.keyDown(three, { key: "ArrowRight" });
-    expect(document.activeElement).toBe(one);
+    one.focus();
+    for (const [from, key, to] of [
+      [one, "ArrowRight", two],
+      [two, "ArrowLeft", one],
+      [one, "ArrowLeft", three],
+      [three, "ArrowRight", one],
+    ] as const) {
+      await press(from, key);
+      await waitFor(() => expect(document.activeElement).toBe(to));
+      expect(selected()).toBe(to);
+    }
   });
 
-  it("jumps to the first and last tab with Home and End and ignores other keys", () => {
+  it("jumps to the first and last tab with Home and End and ignores other keys", async () => {
     render(<GlassTabs label="Sections" items={items} />);
     const [one, , three] = screen.getAllByRole("tab");
-    fireEvent.keyDown(one, { key: "End" });
-    expect(document.activeElement).toBe(three);
-    fireEvent.keyDown(three, { key: "Home" });
-    expect(document.activeElement).toBe(one);
-    fireEvent.keyDown(one, { key: "a" });
-    expect(one.getAttribute("aria-selected")).toBe("true");
+    one.focus();
+    await press(one, "End");
+    await waitFor(() => expect(selected()).toBe(three));
+    await press(three, "Home");
+    await waitFor(() => expect(selected()).toBe(one));
+    await press(one, "a");
+    expect(selected()).toBe(one);
+  });
+
+  it("renders no panel for an empty tab set", () => {
+    render(<GlassTabs label="Sections" items={[]} />);
+    expect(screen.queryAllByRole("tab")).toHaveLength(0);
   });
 });

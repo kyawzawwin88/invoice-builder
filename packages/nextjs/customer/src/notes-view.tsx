@@ -54,7 +54,7 @@ export function NotesSection({
                 />
               </details>
               <form action={removeAction.bind(null, note.id)}>
-                <GlassButton type="submit" aria-label={`Remove note: ${note.text.slice(0, 40)}`}>
+                <GlassButton type="submit" variant="danger" aria-label={`Remove note: ${note.text.slice(0, 40)}`}>
                   Remove
                 </GlassButton>
               </form>

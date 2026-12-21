@@ -1,0 +1,72 @@
+/* Page backdrop, type scale and user preferences. Colours come from the default liqui tokens. */
+:root {
+  color-scheme: light;
+  --ib-canvas: #dfe6e4;
+}
+
+[data-theme='dark'],
+.dark {
+  color-scheme: dark;
+  --ib-canvas: #0b1011;
+}
+
+/* The photo the glass refracts, fixed behind the page over a solid colour while it loads. */
+html {
+  background: var(--ib-canvas) url("../assets/bg-light.jpg") center / cover no-repeat fixed;
+}
+
+html:is([data-theme='dark'], .dark) {
+  background-image: url("../assets/bg-dark.jpg");
+}
+
+body {
+  min-height: 100vh;
+  color: var(--lq-text);
+  font-family: var(--font-montserrat), Montserrat, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Tailwind's reset removes heading sizes and gaps; these put the page structure back. */
+h1 { margin-bottom: 8px; font-size: 32px; font-weight: 700; line-height: 1.2; }
+h2 { margin-block: 20px 12px; font-size: 21px; font-weight: 700; }
+h3 { margin-block: 16px 8px; font-size: 16px; font-weight: 700; }
+h4 { margin-block: 16px 8px; font-weight: 700; }
+
+/* Links in page content; liqui has no text link. */
+main a:not([class]) {
+  color: var(--lq-accent);
+  text-decoration: underline;
+}
+
+a:focus-visible,
+button.ib-card:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--lq-accent) 70%, transparent);
+  outline-offset: 3px;
+}
+
+.ib-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The library does not follow this setting itself: solid surfaces and no photo when asked for. */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --lq-tint: #ffffff; --lq-tint-deep: #ffffff; }
+  html:is([data-theme='dark'], .dark) { --lq-tint: #1e202e; --lq-tint-deep: #1e202e; }
+  html, html:is([data-theme='dark'], .dark) { background-image: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -73,19 +73,14 @@ export function ContactForm({
           </div>
         ))}
         <div>
-          <label htmlFor={`${idPrefix}-recipient`}>{CONTACT_LABELS.recipient}</label>
           <GlassSelect
+            label={CONTACT_LABELS.recipient}
+            options={RECIPIENT_KINDS.map((kind) => ({ value: kind, label: RECIPIENT_LABELS[kind] }))}
             id={`${idPrefix}-recipient`}
             name="recipient"
             defaultValue={values.recipient}
             {...describe("recipient")}
-          >
-            {RECIPIENT_KINDS.map((kind) => (
-              <option key={kind} value={kind}>
-                {RECIPIENT_LABELS[kind]}
-              </option>
-            ))}
-          </GlassSelect>
+          />
           {error("recipient")}
         </div>
       </div>

@@ -19,7 +19,7 @@ export function SearchForm({ query }: Readonly<{ query: ListQuery }>) {
       {query.archived ? <input type="hidden" name="archived" value="1" /> : null}
       {query.late ? <input type="hidden" name="late" value="1" /> : null}
       {query.tag ? <input type="hidden" name="tag" value={query.tag} /> : null}
-      <GlassButton type="submit">Search</GlassButton>
+      <GlassButton type="submit" variant="glass">Search</GlassButton>
     </form>
   );
 }

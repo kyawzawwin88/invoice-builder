@@ -152,20 +152,20 @@ function Actions({
       <GlassButton href={`/customers/${id}/edit`}>Edit</GlassButton>
       {archived ? (
         <form action={unarchiveAction}>
-          <GlassButton type="submit" aria-label="Unarchive customer">
+          <GlassButton type="submit" variant="glass" aria-label="Unarchive customer">
             Unarchive
           </GlassButton>
         </form>
       ) : (
         <form action={archiveAction}>
-          <GlassButton type="submit" aria-label="Archive customer">
+          <GlassButton type="submit" variant="glass" aria-label="Archive customer">
             Archive
           </GlassButton>
         </form>
       )}
       {deleteAction ? (
         <form action={deleteAction}>
-          <GlassButton type="submit" aria-label="Delete customer">
+          <GlassButton type="submit" variant="danger" aria-label="Delete customer">
             Delete
           </GlassButton>
         </form>

@@ -14,7 +14,7 @@ export function AppSelection({ action }: Readonly<AppPickerProps>) {
       <ul className="ib-app-grid">
         {APP_LIST.map((app) => (
           <li key={app.id}>
-            <button type="submit" name="appId" value={app.id} className="ib-app-tile">
+            <button type="submit" name="appId" value={app.id} className="ib-card ib-app-tile">
               <span className="ib-app-tile-name">{app.name}</span>
               <span className="ib-app-tile-desc">{app.useCase}</span>
             </button>

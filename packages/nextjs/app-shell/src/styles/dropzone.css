@@ -1,11 +1,10 @@
-/* Liquid glass drop zone (DESIGN.md, Forms): a dense glass surface with a dashed rim that takes
-   the accent rim and halo on drag and focus. Colour comes from --lq-* tokens only. */
+/* Liquid glass drop zone (DESIGN.md, Forms): a glass surface with a dashed rim that takes
+   the accent rim and focus ring on drag and focus. Colour comes from default --lq-* tokens only. */
 .ib-glass-dropzone {
   display: block;
   cursor: pointer;
-  border: 1px dashed var(--lq-rim-hi);
+  border: 1px dashed var(--lq-control-rim);
   border-radius: 16px;
-  box-shadow: var(--lq-edge);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
@@ -13,7 +12,7 @@
 .ib-glass-dropzone[data-drag-active] {
   outline: none;
   border-color: var(--lq-accent);
-  box-shadow: var(--lq-focus-halo);
+  box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--lq-accent) 50%, transparent);
 }
 
 /* A rejected file turns the dashed rim solid; the alert below says why, so colour is not the only cue. */

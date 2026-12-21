@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { CustomerDetail } from "./detail-view";
 import { base } from "./detail-view-test-support";
 
@@ -34,12 +34,15 @@ describe("CustomerDetail tabs", () => {
     expect(screen.getByText("alpha").closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
   });
 
-  it("selects the default tab and moves between tabs with the arrow keys", () => {
+  it("selects the default tab and moves between tabs with the arrow keys", async () => {
     render(<CustomerDetail {...base} defaultTab="b" tabs={[{ id: "b", label: "Beta", content: <p>beta</p> }]} />);
     const beta = screen.getByRole("tab", { name: "Beta" });
     expect(beta.getAttribute("aria-selected")).toBe("true");
+    beta.focus();
     fireEvent.keyDown(beta, { key: "ArrowLeft" });
-    expect(screen.getByRole("tab", { name: "Details" }).getAttribute("aria-selected")).toBe("true");
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "Details" }).getAttribute("aria-selected")).toBe("true"),
+    );
   });
 
   it("follows a changed default tab when the page is re-rendered on client navigation", () => {

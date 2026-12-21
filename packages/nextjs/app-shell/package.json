@@ -7,8 +7,8 @@
     ".": "./src/index.ts",
     "./root-document": "./src/root-document.tsx",
     "./styles.css": "./src/styles.css",
-    "./csv-job.css": "./src/csv-job.css",
-    "./vitest-setup": "./vitest.setup.ts"
+    "./vitest-setup": "./vitest.setup.ts",
+    "./vitest-select": "./vitest.select.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings=0",
@@ -27,6 +27,10 @@
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@liqui-design/glass": "0.8.0",
-    "react-dropzone": "^20.2.3"
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "react-dropzone": "^20.2.3",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5"
   }
 }

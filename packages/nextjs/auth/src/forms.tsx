@@ -2,7 +2,7 @@
 
 import { useActionState, type ReactNode } from "react";
 import type { FormAction } from "./next-auth";
-import { GlassButton } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
 
 interface AuthFormProps {
   title: string;
@@ -18,16 +18,16 @@ function AuthForm({ title, submitLabel, passwordAutoComplete, action, footer }: 
     <form action={formAction} aria-labelledby="auth-title">
       <h1 id="auth-title">{title}</h1>
       {state?.error ? <p role="alert">{state.error}</p> : null}
-      <p>
+      <div>
         <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" autoComplete="email"
+        <GlassInput id="email" name="email" type="email" autoComplete="email"
           defaultValue={state?.email}
           required
         />
-      </p>
-      <p>
+      </div>
+      <div>
         <label htmlFor="password">Password</label>
-        <input
+        <GlassInput
           id="password"
           name="password"
           type="password"
@@ -35,7 +35,7 @@ function AuthForm({ title, submitLabel, passwordAutoComplete, action, footer }: 
           minLength={8}
           required
         />
-      </p>
+      </div>
       <GlassButton type="submit" disabled={pending}>
         {submitLabel}
       </GlassButton>

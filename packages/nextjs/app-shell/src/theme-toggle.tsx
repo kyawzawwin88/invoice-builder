@@ -10,7 +10,8 @@ import {
   serializePreference,
   type ThemePreference,
 } from "./theme";
-import { GlassSurface } from "./glass-surface";
+import { Toggle } from "./liqui/toggle";
+import { ToggleGroup } from "./liqui/toggle-group";
 
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -23,10 +24,8 @@ const readStored = () => readPreference(document.cookie);
 const readServer = (): ThemePreference => "system";
 
 /**
- * System / Light / Dark choice for the left nav, a liquid glass Toggle Group. `@liqui-design/glass`
- * ships only `LiquiGlass`, so the group is that surface around native radios: arrow keys, focus,
- * and the selected state work without extra ARIA. It has no visible label, only `aria-label`.
- * The pre-paint script has already set the theme.
+ * System / Light / Dark choice for the left nav, the default liqui Toggle Group. It has no visible
+ * label, only `aria-label`. The pre-paint script has already set the theme.
  */
 export function ThemeToggle() {
   // The server and the first client render show System; the stored cookie value follows.
@@ -43,31 +42,23 @@ export function ThemeToggle() {
   }, [preference]);
 
   return (
-    <GlassSurface
-      tone="clear"
-      className="ib-toggle-group"
-      contentClassName="ib-toggle-group__content"
-      radius={22}
-      refraction={45}
-      bezel={11}
+    <ToggleGroup
+      aria-label="Theme"
+      className="w-full"
+      glass={{ contentClassName: "w-full" }}
+      value={[preference]}
+      onValueChange={([next]) => {
+        // Pressing the selected theme again would clear it; one theme is always on.
+        if (next === undefined) return;
+        document.cookie = serializePreference(next as ThemePreference);
+        listeners.forEach((listener) => listener());
+      }}
     >
-      <div role="radiogroup" aria-label="Theme" className="ib-toggle-group__items">
-        {THEME_OPTIONS.map((option) => (
-          <label key={option.value} className="ib-toggle-group__item">
-            <input
-              type="radio"
-              name="ib-theme"
-              value={option.value}
-              checked={preference === option.value}
-              onChange={() => {
-                document.cookie = serializePreference(option.value);
-                listeners.forEach((listener) => listener());
-              }}
-            />
-            <span>{option.label}</span>
-          </label>
-        ))}
-      </div>
-    </GlassSurface>
+      {THEME_OPTIONS.map((option) => (
+        <Toggle key={option.value} value={option.value} className="flex-1">
+          {option.label}
+        </Toggle>
+      ))}
+    </ToggleGroup>
   );
 }

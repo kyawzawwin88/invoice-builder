@@ -6,8 +6,13 @@ import { useCsvJob, type CsvJobStatusAction } from "./csv-job-poller";
 import { ImportResult } from "./import-result";
 import { SAMPLE_CSV_FILENAME, sampleCsvHref } from "./sample-csv";
 import { FIELD_NAMES, LABELS } from "./validation";
-import { GlassButton, GlassDropzone } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassDropzone, GlassSelect } from "@invoice-builder/nextjs-app-shell";
 import { MAX_IMPORT_BYTES } from "./import";
+
+const FIELD_OPTIONS = [
+  { value: "", label: "Ignore this column" },
+  ...FIELD_NAMES.map((name) => ({ value: name, label: LABELS[name] })),
+];
 
 interface ImportFormProps {
   action: (state: ImportState, formData: FormData) => Promise<ImportState>;
@@ -40,6 +45,40 @@ function ImportJob({ jobId, status }: Readonly<{ jobId: string; status: CsvJobSt
   return <output>Importing customers. This page updates when the import is done.</output>;
 }
 
+type MapStepState = Extract<ImportState, { step: "map" }>;
+
+/** Maps each uploaded CSV column to a customer field before starting the import job. */
+function MapColumnsStep({
+  state,
+  formAction,
+}: Readonly<{ state: MapStepState; formAction: (payload: FormData) => void }>) {
+  const { csv, headers, mapping, error } = state;
+  const columns = headers.map((header, position) => ({ header, position, id: `map-${position}` }));
+  return (
+    <form action={formAction} noValidate>
+      <input type="hidden" name="csv" value={csv} />
+      <h2>Map columns</h2>
+      <p>Choose the customer field for each column of your file. Name, billing email, address line 1, and country are required.</p>
+      {error ? <p role="alert">{error}</p> : null}
+      {columns.map(({ id, header, position }) => (
+        <GlassSelect
+          key={id}
+          label={header || `Column ${position + 1}`}
+          options={FIELD_OPTIONS}
+          id={id}
+          name={id}
+          defaultValue={mapping[position]}
+        />
+      ))}
+      <div>
+        <GlassButton type="submit" name="step" value="import">
+          Import customers
+        </GlassButton>
+      </div>
+    </form>
+  );
+}
+
 /** Upload, column mapping, and result of a customer CSV import, one step per screen. */
 export function ImportForm({ action, status }: Readonly<ImportFormProps>) {
   const [state, formAction] = useActionState(action, undefined);
@@ -50,34 +89,7 @@ export function ImportForm({ action, status }: Readonly<ImportFormProps>) {
   }
 
   if (state?.step === "map") {
-    const { csv, headers, mapping, error } = state;
-    const columns = headers.map((header, position) => ({ header, position, id: `map-${position}` }));
-    return (
-      <form action={formAction} noValidate>
-        <input type="hidden" name="csv" value={csv} />
-        <h2>Map columns</h2>
-        <p>Choose the customer field for each column of your file. Name, billing email, address line 1, and country are required.</p>
-        {error ? <p role="alert">{error}</p> : null}
-        {columns.map(({ id, header, position }) => (
-          <div key={id}>
-            <label htmlFor={id}>{header || `Column ${position + 1}`}</label>
-            <select id={id} name={id} defaultValue={mapping[position]}>
-              <option value="">Ignore this column</option>
-              {FIELD_NAMES.map((name) => (
-                <option key={name} value={name}>
-                  {LABELS[name]}
-                </option>
-              ))}
-            </select>
-          </div>
-        ))}
-        <p>
-          <GlassButton type="submit" name="step" value="import">
-            Import customers
-          </GlassButton>
-        </p>
-      </form>
-    );
+    return <MapColumnsStep state={state} formAction={formAction} />;
   }
 
   return (
@@ -102,9 +114,7 @@ export function ImportForm({ action, status }: Readonly<ImportFormProps>) {
         </a>
       </p>
       {state?.error ? <p role="alert">{state.error}</p> : null}
-      <p>
-        <GlassButton type="submit">Upload</GlassButton>
-      </p>
+      <GlassButton type="submit">Upload</GlassButton>
     </form>
   );
 }

@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { AppShell } from "./app-shell";
 import { APP_LIST } from "./catalog";
+import { SideNav } from "./side-nav";
 import { THEME_SCRIPT } from "./theme";
 
 const navTop = () => {
@@ -100,7 +101,7 @@ describe("AppShell admin layout (issue #78)", () => {
         </AppShell>,
       );
       const landmark = screen.getByRole("complementary", { name: "Invoice Builder" });
-      expect(within(landmark).getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+      expect(within(landmark).getByRole("group", { name: "Theme" })).toBeTruthy();
       unmount();
     }
   });
@@ -146,26 +147,48 @@ describe("AppShell admin layout structure (issue #78)", () => {
     const { container } = render(<AppShell appId="freelancers">content</AppShell>);
     expect(container.querySelector("script")?.innerHTML).toBe(THEME_SCRIPT);
     const nav = navTop().closest(".ib-nav") as HTMLElement;
-    expect(within(nav).getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(within(nav).getByRole("group", { name: "Theme" })).toBeTruthy();
   });
 
-  it("puts a glass separator between the app selection block and the theme toggle", () => {
+  it("renders the theme toggle once, last in the nav column and outside the top block, without a side nav", () => {
     for (const hideAppNav of [false, true]) {
       const { container, unmount } = render(
         <AppShell appId="freelancers" hideAppNav={hideAppNav}>
           content
         </AppShell>,
       );
-      const rule = container.querySelector(".ib-nav-top > .ib-glass-separator") as HTMLElement;
-      const toggle = container.querySelector(".ib-toggle-group") as HTMLElement;
-      expect(rule.nextElementSibling).toBe(toggle);
-      expect(rule.previousElementSibling).not.toBe(toggle);
+      const inner = container.querySelector(".ib-nav-inner") as HTMLElement;
+      expect(screen.getAllByRole("group", { name: "Theme" })).toHaveLength(1);
+      expect(navTop().querySelector("[data-slot=toggle-group]")).toBeNull();
+      expect(inner.lastElementChild?.classList.contains("ib-nav-bottom")).toBe(true);
+      expect(inner.lastElementChild?.querySelector("[data-slot=toggle-group]")).not.toBeNull();
+      expect(container.querySelector("[role=separator]")).toBeNull();
       unmount();
     }
   });
 
+  it("puts the theme toggle after the workspace items and right before Logout with a side nav", () => {
+    render(
+      <AppShell appId="freelancers" sideNav={<SideNav signOut={vi.fn()} />}>
+        content
+      </AppShell>,
+    );
+    const toggle = screen.getByRole("group", { name: "Theme" });
+    const logout = screen.getByRole("button", { name: "Logout" });
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getAllByRole("group", { name: "Theme" })).toHaveLength(1);
+    expect(navTop().contains(toggle)).toBe(false);
+    expect(follows(screen.getByRole("link", { name: "Customer" }), toggle)).toBe(true);
+    expect(follows(screen.getByRole("link", { name: "Invoice" }), toggle)).toBe(true);
+    expect(follows(toggle, logout)).toBe(true);
+    const nav = screen.getByRole("navigation", { name: "Workspace" });
+    expect(nav.querySelector(".ib-sidenav-theme")?.nextElementSibling).toBe(logout.closest("form"));
+    expect(nav.lastElementChild).toBe(logout.closest("form"));
+  });
+
   it("keeps the theme control on the app selection page", () => {
     render(<AppShell appId="freelancers" hideAppNav>content</AppShell>);
-    expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Theme" })).toBeTruthy();
   });
 });

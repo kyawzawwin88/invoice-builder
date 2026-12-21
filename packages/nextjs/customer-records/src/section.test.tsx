@@ -39,7 +39,7 @@ describe("RecordsSection", () => {
     expect(screen.getByText("No projects yet.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add contract" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add project" })).toBeTruthy();
-    expect((screen.getByLabelText("Status", { selector: "#new-project-status" }) as HTMLSelectElement).value).toBe("Planned");
+    expect((document.querySelector("#new-project-status + input") as HTMLInputElement).value).toBe("Planned");
   });
 
   it("lists records with their values, showing a linked contract by its title", async () => {

@@ -74,7 +74,7 @@ export function GlassDropzone({
           "aria-invalid": reason ? true : undefined,
         })}
       >
-        <GlassSurface tone="dense" radius={16} specular={0} contentClassName="ib-glass-dropzone__content">
+        <GlassSurface radius={16} specular={0} contentClassName="ib-glass-dropzone__content">
           <span id={labelId} className="ib-glass-dropzone__label">
             {label}
           </span>

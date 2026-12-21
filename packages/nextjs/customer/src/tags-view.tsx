@@ -38,7 +38,7 @@ export function TagsSection({
                 {tag}
               </a>
               <form action={removeAction.bind(null, tag)}>
-                <GlassButton type="submit" aria-label={`Remove tag ${tag}`}>
+                <GlassButton type="submit" variant="danger" aria-label={`Remove tag ${tag}`}>
                   Remove
                 </GlassButton>
               </form>
