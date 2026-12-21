@@ -218,7 +218,9 @@ describe("InvoiceEditor submission", () => {
     }
     expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-[var(--ib-neutral)]");
   });
+});
 
+describe("InvoiceEditor line items", () => {
   it("starts with no line items and an add control", () => {
     renderEditor();
     expect(screen.queryByLabelText("Description 1")).toBeNull();
