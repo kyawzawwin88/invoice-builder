@@ -52,3 +52,19 @@ describe("GlassButton actions", () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 });
+
+describe("GlassButton hover wash", () => {
+  it("follows the pill on glass links and glass submits instead of filling a square box", () => {
+    render(
+      <>
+        <GlassButton href="/edit">Edit</GlassButton>
+        <GlassButton type="submit" variant="glass">Archive</GlassButton>
+      </>,
+    );
+    for (const control of [screen.getByRole("link", { name: "Edit" }), screen.getByRole("button", { name: "Archive" })]) {
+      expect(control.className).toContain("group-hover:bg-");
+      expect(control.className).toContain("rounded-[inherit]");
+      expect(control.className).toContain("[corner-shape:inherit]");
+    }
+  });
+});

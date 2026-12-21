@@ -28,7 +28,8 @@ export type GlassButtonProps = (
 /** The height and corner liqui's own Button gives its solid variant. */
 const SOLID_CORNER = { "--lq-r": `${BUTTON_GLASS.radius}px`, "--lq-h": "36px" } as CSSProperties;
 
-const CONTROL = cn(glassButtonContentVariants(), "outline-none");
+/** The hover wash is painted on this element, so it takes the corners of the glass around it. */
+const CONTROL = cn(glassButtonContentVariants(), "rounded-[inherit] [corner-shape:inherit] outline-none");
 
 /**
  * liqui's glass Button surface around a native link or submit button. The stock glass Button is a

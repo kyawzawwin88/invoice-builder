@@ -33,9 +33,9 @@ h2 { margin-block: 20px 12px; font-size: 21px; font-weight: 700; }
 h3 { margin-block: 16px 8px; font-size: 16px; font-weight: 700; }
 h4 { margin-block: 16px 8px; font-weight: 700; }
 
-/* Links in page content; liqui has no text link. */
+/* Links in page content; liqui has no text link. They use the text colour, so the underline marks them. */
 main a:not([class]) {
-  color: var(--lq-accent);
+  color: var(--lq-text);
   text-decoration: underline;
 }
 
