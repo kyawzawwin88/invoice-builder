@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { chooseMenuItem } from "@invoice-builder/nextjs-app-shell/vitest-menu";
 import { refresh } from "@invoice-builder/nextjs-app-shell/vitest-navigation";
 import { chooseOption, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import { ContactForm } from "./contact-form";
@@ -28,7 +29,6 @@ describe("ContactsSection", () => {
     render(<ContactsSection contacts={[ann, bob]} saveAction={noop} removeAction={noop} />);
     expect(screen.getByText(/AP · ann@acme.test · To/)).toBeTruthy();
     expect(screen.getByText(/CFO · bob@acme.test · Not sent/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
     const added = document.querySelector("#new-contact-recipient + input") as HTMLInputElement;
     expect(added.value).toBe("none");
   });
@@ -36,7 +36,7 @@ describe("ContactsSection", () => {
   it("fills the form from the clicked contact and saves that contact", async () => {
     const saveAction = vi.fn(async (...args: [unknown, FormData]) => ({ values: bob, saved: args.length === 2 }));
     render(<ContactsSection contacts={[ann, bob]} saveAction={saveAction} removeAction={noop} />);
-    fireEvent.click(screen.getByRole("button", { name: /bob@acme.test/ }));
+    await chooseMenuItem(screen.getByRole("button", { name: /bob@acme.test/ }), "Edit");
     expect(screen.getByRole("heading", { name: "Edit Bob" })).toBeTruthy();
     expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("bob@acme.test");
     expect(selectInput("Invoice emails").value).toBe("none");
@@ -48,13 +48,30 @@ describe("ContactsSection", () => {
     expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("");
   });
 
-  it("submits a removal with the contact id", async () => {
-    const removeAction = vi.fn<(id: string) => Promise<undefined>>(async () => undefined);
-    render(<ContactsSection contacts={[ann]} saveAction={noop} removeAction={removeAction} />);
-    fireEvent.click(screen.getByRole("button", { name: /ann@acme.test/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Remove Ann" }));
+  it.each([
+    ["puts it back on Undo", undefined, null],
+    ["says why Undo failed", { email: "Email is taken", form: "Try again" }, "Contact Bob was not put back: Email is taken Try again"],
+  ])("removes a contact by id and %s", async (_name, errors, alert) => {
+    const removeAction = vi.fn(async (id: string) => void id);
+    const saveAction = vi.fn(async (...args: [unknown, FormData]) => ({ values: bob, errors, saved: args.length > 2 }));
+    const section = (contacts: Contact[]) => (
+      <ContactsSection contacts={contacts} saveAction={saveAction} removeAction={removeAction} />
+    );
+    const { rerender } = render(section([ann, bob]));
+    await chooseMenuItem(screen.getByRole("button", { name: /bob@acme.test/ }), "Remove");
     await waitFor(() => expect(removeAction).toHaveBeenCalled());
-    expect(removeAction.mock.calls[0][0]).toBe("c1");
+    expect(removeAction.mock.calls[0][0]).toBe("c2");
+    rerender(section([ann]));
+    expect(screen.getByRole("status").textContent).toBe("Contact Bob removed.");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    expect(Object.fromEntries(saveAction.mock.calls[0][1])).toEqual({
+      name: "Bob",
+      email: "bob@acme.test",
+      role: "CFO",
+      recipient: "none",
+    });
+    await waitFor(() => expect(screen.queryByRole("alert")?.textContent ?? null).toBe(alert));
   });
 
   it("says why a removal was refused", () => {

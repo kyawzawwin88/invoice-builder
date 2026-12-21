@@ -97,6 +97,7 @@ The customer's Invoices tab is the model for a section inside a page or tab:
 
 - When one small item has a few actions, such as a customer's tag, use the shared `GlassMenu` from `@invoice-builder/nextjs-app-shell`: the default liqui Menu opened from a small `GlassButton`-style button. Enter and Space open it, arrow keys move, Escape closes it and returns focus to the button.
 - Give items short verbs, such as **Filter customers** and **Remove**. Pass `href` for navigation so the item is a real link, and `variant="danger"` for an item that removes something.
+- For an item the user can remove, use `RemovableItemMenu`: it adds **Remove** as the last choice and sends the removal as a form. Show `RemovedToast` once the item is gone; it confirms the removal and offers **Undo**.
 
 ## Toast
 
@@ -132,9 +133,9 @@ Use the same visual system across apps. Let navigation labels, relevant fields, 
 
 ## List beside a form
 
-- For a short list whose items are edited in place, such as a customer's contacts and notes, use the shared `ListDetail` from `@invoice-builder/nextjs-app-shell`: the list on the left, one form on the right. Below 768 px the form goes under the list, and choosing an item moves focus and scroll to the form.
-- Each row is a plain `<button>` on the flat `--lq-control` surface. The selected row has a 2 px accent ring and `aria-current="true"`. A **New …** button above the list goes back to the blank form; with no items, show the empty text and the blank form only.
-- The selection lives in the URL (`?tab=contacts&contact=<id>`), so refresh and Back keep it. Ask before discarding unsaved changes when the user picks another item. Refresh the list after a save.
+- For a short list whose items are edited in place, such as a customer's contacts and notes, use the shared `ListDetail` from `@invoice-builder/nextjs-app-shell`: the list on the left, one form on the right. Below 768 px the form goes under the list, and editing an item moves focus and scroll to the form.
+- Each row is a plain `<button>` on the flat `--lq-control` surface. It opens a menu with **Edit**, which fills the form, and **Remove**, which removes the item and offers **Undo**. The form has no Remove button. The selected row has a 2 px accent ring and `aria-current="true"`. A **New …** button above the list goes back to the blank form; with no items, show the empty text and the blank form only.
+- The selection lives in the URL (`?tab=contacts&contact=<id>`), so refresh and Back keep it. Ask before discarding unsaved changes when the user edits or removes an item. Refresh the list after a save.
 
 ## Drawer
 

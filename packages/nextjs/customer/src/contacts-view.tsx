@@ -1,6 +1,6 @@
 "use client";
 
-import { GlassButton, ListDetail } from "@invoice-builder/nextjs-app-shell";
+import { ListDetail } from "@invoice-builder/nextjs-app-shell";
 import { useRouter } from "next/navigation";
 import type { ContactFormState } from "./actions";
 import { ContactForm } from "./contact-form";
@@ -26,6 +26,15 @@ export function ContactsSection({
     contact
       ? { name: contact.name, email: contact.email, role: contact.role, recipient: contact.recipient }
       : emptyContactValues(contacts.length === 0 ? "to" : "none");
+
+  async function restore(contact: Contact) {
+    const formData = new FormData();
+    Object.entries(valuesOf(contact)).forEach(([name, value]) => formData.set(name, value));
+    const result = await saveAction(undefined, formData);
+    router.refresh();
+    return result?.errors && Object.values(result.errors).join(" ");
+  }
+
   return (
     <section aria-labelledby="customer-contacts">
       <h2 id="customer-contacts">Contacts</h2>
@@ -49,27 +58,21 @@ export function ContactsSection({
             </span>
           </>
         )}
+        removeAction={removeAction}
+        restore={restore}
+        nameOf={(contact) => `Contact ${contact.name}`}
         titleOf={(contact) => (contact ? `Edit ${contact.name}` : "Add contact")}
         valuesOf={valuesOf}
       >
         {(contact) => (
-          <>
-            <ContactForm
-              action={saveAction}
-              contactId={contact?.id}
-              idPrefix={contact ? `contact-${contact.id}` : "new-contact"}
-              initial={valuesOf(contact)}
-              submitLabel={contact ? "Save contact" : "Add contact"}
-              onSaved={router.refresh}
-            />
-            {contact ? (
-              <form action={removeAction.bind(null, contact.id)}>
-                <GlassButton type="submit" variant="danger" aria-label={`Remove ${contact.name}`}>
-                  Remove
-                </GlassButton>
-              </form>
-            ) : null}
-          </>
+          <ContactForm
+            action={saveAction}
+            contactId={contact?.id}
+            idPrefix={contact ? `contact-${contact.id}` : "new-contact"}
+            initial={valuesOf(contact)}
+            submitLabel={contact ? "Save contact" : "Add contact"}
+            onSaved={router.refresh}
+          />
         )}
       </ListDetail>
     </section>
