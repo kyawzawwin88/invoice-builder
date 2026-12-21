@@ -85,7 +85,12 @@ function invoicesTab({ id, actions, data }: TabInput): GlassTabItem {
     label: "Invoices",
     content: (
       <>
-        <CustomerInvoices invoices={data.invoices} currency={data.detail.values.defaultCurrency} />
+        <CustomerInvoices
+          invoices={data.invoices}
+          currency={data.detail.values.defaultCurrency}
+          lastStatementAt={data.statementPanel.lastSent?.at ?? null}
+          newInvoiceHref={data.detail.archived ? undefined : `/invoices/new?customer=${id.toLowerCase()}`}
+        />
         <StatementPanel
           data={data.statementPanel}
           generateAction={actions.generateStatement.bind(null, id)}

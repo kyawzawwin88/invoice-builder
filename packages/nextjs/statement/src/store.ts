@@ -77,6 +77,14 @@ export function createStatementStore(db: Db) {
       return statements.findOne({ ownerId, customerId }, { sort: { requestedAt: -1, _id: -1 } });
     },
 
+    /** The customer's most recently emailed statement, which a newer unsent one may follow. */
+    async lastSent(ownerId: string, customerId: string): Promise<Pick<StatementDoc, "sentAt" | "sentTo"> | null> {
+      return statements.findOne(
+        { ownerId, customerId, sentAt: { $exists: true } },
+        { sort: { sentAt: -1 }, projection: { _id: 0, sentAt: 1, sentTo: 1 } },
+      );
+    },
+
     async findForCustomer(id: string, ownerId: string, customerId: string): Promise<StatementDoc | null> {
       const _id = toId(id);
       return _id ? statements.findOne({ _id, ownerId, customerId }) : null;

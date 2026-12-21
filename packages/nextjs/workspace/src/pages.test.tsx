@@ -77,7 +77,7 @@ describe("workspace side navigation", () => {
     ["dashboard", () => pages.DashboardPage(), null],
     ["customer list", () => pages.CustomersPage({ searchParams: Promise.resolve({}) }), "Customer"],
     ["new customer", () => pages.NewCustomerPage(), "Customer"],
-    ["new invoice", () => pages.NewInvoicePage(), "Invoice"],
+    ["new invoice", () => pages.NewInvoicePage({ searchParams: Promise.resolve({}) }), "Invoice"],
   ];
 
   beforeEach(() => {

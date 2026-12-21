@@ -59,6 +59,19 @@ export interface CustomerOption {
   archived?: boolean;
 }
 
+/** A new invoice for the customer, filled with that customer's defaults. */
+export function valuesForCustomer(customer: CustomerOption): FieldValues {
+  return {
+    customerId: customer.id,
+    currency: customer.currency,
+    paymentTerms: customer.paymentTerms,
+    billingAddress: customer.billingAddress,
+    taxRate: customer.taxRate,
+    language: customer.language,
+    reminderSchedule: customer.reminderSchedule,
+  };
+}
+
 export interface InvoiceDetails {
   customerId: string;
   currency: string;
