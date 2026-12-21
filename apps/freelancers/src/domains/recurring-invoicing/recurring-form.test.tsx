@@ -53,7 +53,9 @@ describe("RecurringInvoices", () => {
       `Support Paused${support.summary}`,
     ]);
   });
+});
 
+describe("RecurringInvoices editing", () => {
   it("edits the chosen one and shows the refreshed values after the save", async () => {
     const save = vi.fn<SaveSchedule>(async (_state, data) => ({ saved: true, values: { ...hosting.values, amount: String(data.get("amount")) } }));
     const { rerender } = render(page(save));

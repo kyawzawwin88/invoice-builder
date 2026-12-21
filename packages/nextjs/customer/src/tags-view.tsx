@@ -17,18 +17,9 @@ interface TagsSectionProps {
   removeConflict?: boolean;
 }
 
-/** The customer's internal tags, each a menu to filter customers by it or remove it, and a form to add one. */
-export function TagsSection({
-  tags,
-  suggestions,
-  addAction,
-  removeAction,
-  removeConflict,
-}: Readonly<TagsSectionProps>) {
+/** Adds a tag, refreshing the page once it is saved; a removed tag is added again the same way. */
+function useAddTag(addAction: TagsSectionProps["addAction"]) {
   const router = useRouter();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const [target, setTarget] = useState<string>();
-  const removed = target !== undefined && !hasTag(tags, target) ? target : undefined;
 
   async function add(state: TextFormState, formData: FormData) {
     const result = await addAction(state, formData);
@@ -44,12 +35,35 @@ export function TagsSection({
     return (await add(undefined, formData))?.error;
   }
 
+  return { add, restore };
+}
+
+/** The tag being removed, until it is gone from the list and its message is dismissed. */
+function useRemovedTag(tags: readonly string[]) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [target, setTarget] = useState<string>();
+  const removed = target !== undefined && !hasTag(tags, target) ? target : undefined;
+
   // The removed tag's button held the focus; keep keyboard users in this section.
   useEffect(() => {
     if (removed !== undefined) {
       heading.current?.focus();
     }
   }, [removed]);
+
+  return { heading, removed, setTarget };
+}
+
+/** The customer's internal tags, each a menu to filter customers by it or remove it, and a form to add one. */
+export function TagsSection({
+  tags,
+  suggestions,
+  addAction,
+  removeAction,
+  removeConflict,
+}: Readonly<TagsSectionProps>) {
+  const { add, restore } = useAddTag(addAction);
+  const { heading, removed, setTarget } = useRemovedTag(tags);
 
   return (
     <section aria-labelledby="customer-tags">

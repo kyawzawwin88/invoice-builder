@@ -76,7 +76,9 @@ describe("StatementPanel", () => {
     await pressInDialog("Generate");
     await waitFor(() => expect(handlers.generateAction).toHaveBeenCalledOnce());
   });
+});
 
+describe("StatementPanel summary", () => {
   it("says what the statement covers when there is little on it", () => {
     show({ statement: view({ invoices: [], balance: 0 }), recipient: "ap@acme.test", lastSent: LAST_SENT });
     expect(screen.getByText("No open invoices on it.")).toBeTruthy();
@@ -107,7 +109,9 @@ describe("StatementPanel", () => {
     show({ statement: view({ status: "sent" }), recipient: "new@acme.test", lastSent: LAST_SENT });
     expect(screen.getByText(/Emails go to new@acme.test\./)).toBeTruthy();
   });
+});
 
+describe("StatementPanel failures", () => {
   it("announces a failed generation as an alert with a Retry action", async () => {
     const handlers = show({
       statement: view({ status: "failed", failureStage: "generation", failureMessage: "Could not render", hasPdf: false }),
@@ -140,7 +144,9 @@ describe("StatementPanel", () => {
     await pressInDialog("Send email");
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("This customer has no email address"));
   });
+});
 
+describe("StatementPanel polling", () => {
   it("refreshes itself while the statement is generating and stops when it is done", () => {
     vi.useFakeTimers();
     const { unmount } = render(

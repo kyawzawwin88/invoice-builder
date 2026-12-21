@@ -107,7 +107,9 @@ describe("InvoiceEditor", () => {
     expect(selectInput("Language").value).toBe("");
     expect(selectInput("Reminder schedule").value).toBe("after-14");
   });
+});
 
+describe("InvoiceEditor copied values", () => {
   it("keeps the copied values editable and keeps them when the pick is cleared", async () => {
     renderEditor();
     await chooseOption("Customer", "Acme");
@@ -120,7 +122,6 @@ describe("InvoiceEditor", () => {
     expect(field<HTMLInputElement>("Payment terms (days net)").value).toBe("60");
     expect(field<HTMLTextAreaElement>("Billing address").value).toBe("Edited");
   });
-
 });
 
 describe("InvoiceEditor add-customer drawer", () => {
@@ -177,7 +178,6 @@ describe("InvoiceEditor add-customer drawer", () => {
     act(() => added.current(gamma));
     expect((await optionTexts("Customer")).filter((text) => text === "Gamma")).toHaveLength(1);
   });
-
 });
 
 describe("InvoiceEditor submission", () => {
@@ -219,7 +219,9 @@ describe("InvoiceEditor submission", () => {
     }
     expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-[var(--ib-neutral)]");
   });
+});
 
+describe("InvoiceEditor line items", () => {
   it("starts with no line items and an add control", () => {
     renderEditor();
     expect(screen.queryByLabelText("Description 1")).toBeNull();
@@ -261,7 +263,7 @@ describe("InvoiceEditor submission", () => {
   });
 
   it("names the row in the question, also when it has no description yet", async () => {
-    renderEditor({ initialLineItems: [{ description: "", quantity: "1", unitPrice: "1" }] });
+    renderEditor({ initialLineItems: [{ description: "  ", quantity: "1", unitPrice: "1" }] });
     fireEvent.click(screen.getByRole("button", { name: "Remove line item 1" }));
     expect((await findConfirmDialog()).textContent).toContain("This row is removed from the invoice.");
     await escapeDialog();

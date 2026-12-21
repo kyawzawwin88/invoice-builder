@@ -50,18 +50,35 @@ const field = () => screen.getByLabelText("Text") as HTMLTextAreaElement;
 const row = (name: RegExp) => within(screen.getByRole("list", { name: "Things" })).getByRole("button", { name });
 const phone = (matches: boolean) => vi.spyOn(window, "matchMedia").mockReturnValue({ matches } as MediaQueryList);
 
-describe("ListDetail", () => {
-  const scrollIntoView = vi.fn();
+const left = [items[1]];
 
-  beforeEach(() => {
-    window.history.replaceState(null, "", "/customers/1");
-    Element.prototype.scrollIntoView = scrollIntoView;
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-    scrollIntoView.mockClear();
-  });
+/** Removes Alpha and shows the page as the server sends it back. */
+async function removeAlpha() {
+  const { rerender } = view();
+  await chooseMenuItem(row(/Alpha/), "Edit");
+  await chooseMenuItem(row(/Alpha/), "Remove");
+  expect((await findConfirmDialog()).textContent).toContain("You can undo this right after.");
+  await pressInDialog("Remove");
+  await waitFor(() => expect(removeAction).toHaveBeenCalled());
+  expect(removeAction.mock.calls[0][0]).toBe("a");
+  expect(screen.queryByRole("status")).toBeNull();
+  rerender(page(left));
+}
 
+const scrollIntoView = vi.fn();
+
+beforeEach(() => {
+  window.history.replaceState(null, "", "/customers/1");
+  Element.prototype.scrollIntoView = scrollIntoView;
+  removeAction.mockClear();
+  restore.mockClear();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  scrollIntoView.mockClear();
+});
+
+describe("ListDetail selection", () => {
   it("shows the empty text and a blank form while there are no items", () => {
     view([]);
     expect(screen.getByText("Nothing yet.")).toBeTruthy();
@@ -101,7 +118,9 @@ describe("ListDetail", () => {
     view();
     expect(screen.getByRole("heading", { name: "Add thing" })).toBeTruthy();
   });
+});
 
+describe("ListDetail unsaved changes", () => {
   it("asks before it discards unsaved changes", async () => {
     view();
     await chooseMenuItem(row(/Alpha/), "Edit");
@@ -128,7 +147,9 @@ describe("ListDetail", () => {
     await chooseMenuItem(row(/Beta/), "Edit");
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
+});
 
+describe("ListDetail on phones", () => {
   it("moves to the form on phones, also when the item is already selected", async () => {
     phone(true);
     view();
@@ -155,28 +176,6 @@ describe("ListDetail", () => {
 });
 
 describe("ListDetail removal", () => {
-  const left = [items[1]];
-
-  beforeEach(() => {
-    window.history.replaceState(null, "", "/customers/1");
-    removeAction.mockClear();
-    restore.mockClear();
-  });
-  afterEach(() => vi.restoreAllMocks());
-
-  /** Removes Alpha and shows the page as the server sends it back. */
-  async function removeAlpha() {
-    const { rerender } = view();
-    await chooseMenuItem(row(/Alpha/), "Edit");
-    await chooseMenuItem(row(/Alpha/), "Remove");
-    expect((await findConfirmDialog()).textContent).toContain("You can undo this right after.");
-    await pressInDialog("Remove");
-    await waitFor(() => expect(removeAction).toHaveBeenCalled());
-    expect(removeAction.mock.calls[0][0]).toBe("a");
-    expect(screen.queryByRole("status")).toBeNull();
-    rerender(page(left));
-  }
-
   it("clears the selection from the URL, confirms and keeps the focus in the section", async () => {
     await removeAlpha();
     expect(window.location.search).toBe("");
@@ -190,7 +189,9 @@ describe("ListDetail removal", () => {
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(restore).toHaveBeenCalledExactlyOnceWith(items[0]);
   });
+});
 
+describe("ListDetail removal questions", () => {
   it("asks first and offers no Undo for an item that cannot be put back", async () => {
     const removal = { removeQuestion: (item: Item) => `Stop ${item.id}?` };
     const { rerender } = render(page(items, true, removal));

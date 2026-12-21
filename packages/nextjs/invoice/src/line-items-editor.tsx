@@ -50,7 +50,7 @@ export function LineItemsEditor({ items, onChange }: Readonly<LineItemsEditorPro
                   confirm(
                     {
                       title: `Remove line item ${row}?`,
-                      description: `${item.description || "This row"} is removed from the invoice.`,
+                      description: `${item.description.trim() || "This row"} is removed from the invoice.`,
                       confirmLabel: "Remove",
                       tone: "danger",
                     },

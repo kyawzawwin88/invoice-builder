@@ -53,6 +53,7 @@ export function useConfirm() {
             Cancel
           </AlertDialogClose>
           <Button
+            type="button"
             variant={pending.request.tone ?? "accent"}
             onClick={() => {
               setOpen(false);
@@ -76,12 +77,13 @@ export type ConfirmSubmitButtonProps = Omit<Extract<GlassButtonProps, { href?: n
 };
 
 /** A submit button that asks first: its form is submitted, once, only after the user confirms. */
-export function ConfirmSubmitButton({ confirmation, ...button }: Readonly<ConfirmSubmitButtonProps>) {
+export function ConfirmSubmitButton({ confirmation, variant = "accent", ...button }: Readonly<ConfirmSubmitButtonProps>) {
   const { confirm, dialog } = useConfirm();
   return (
     <>
       <GlassButton
         {...button}
+        variant={variant}
         type="button"
         onClick={(event) => {
           const form = event.currentTarget.closest("form");

@@ -71,6 +71,19 @@ describe("ConfirmSubmitButton", () => {
     expect(onSubmit).toHaveBeenCalledOnce();
   });
 
+  it("is the accent button unless a variant is given", () => {
+    render(
+      <>
+        <ConfirmSubmitButton confirmation={confirmation}>Send</ConfirmSubmitButton>
+        <ConfirmSubmitButton variant="glass" confirmation={confirmation}>
+          Archive
+        </ConfirmSubmitButton>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Send" }).className).toContain("bg-[var(--lq-accent)]");
+    expect(screen.getByRole("button", { name: "Archive" }).className).not.toContain("bg-[var(--lq-accent)]");
+  });
+
   it("does nothing on confirm when it is not inside a form", async () => {
     render(<ConfirmSubmitButton confirmation={confirmation}>Delete</ConfirmSubmitButton>);
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));

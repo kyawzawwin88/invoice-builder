@@ -48,7 +48,9 @@ describe("ContactsSection", () => {
     expect(screen.getByRole("heading", { name: "Add contact" })).toBeTruthy();
     expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("");
   });
+});
 
+describe("ContactsSection removal", () => {
   it.each([
     ["puts it back on Undo", undefined, null],
     ["says why Undo failed", { email: "Email is taken", form: "Try again" }, "Contact Bob was not put back: Email is taken Try again"],

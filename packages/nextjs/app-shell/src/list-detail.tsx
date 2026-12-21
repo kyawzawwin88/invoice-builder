@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useConfirm } from "./confirm-dialog";
 import { GlassButton } from "./glass-button";
 import { RemovableItemMenu, RemovedToast, type RemoveQuestion } from "./removable-item";
@@ -110,41 +110,21 @@ function ItemList<T extends { id: string }>({
   );
 }
 
-/**
- * A list beside the form that edits its selected item: two columns on wide screens, list above form
- * on phones. Each item opens a menu with **Edit** and **Remove**. With nothing selected the form is blank and adds a new item.
- */
-export function ListDetail<T extends { id: string }>({
-  tab,
-  param,
-  label,
-  items,
-  empty,
-  newLabel,
-  renderItem,
-  removeAction,
-  restore,
-  removeQuestion,
-  nameOf,
-  titleOf,
-  valuesOf,
-  children,
-}: Readonly<ListDetailProps<T>>) {
-  const selectedId = useSearchParams().get(param);
-  const selected = items.find((item) => item.id === selectedId);
+/** On phones the form is below the list, so choosing an item moves there. */
+function useReveal(selectedId: string | undefined) {
   const detail = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const revealNext = useRef(false);
-  const [target, setTarget] = useState<T>();
-  const { confirm, dialog } = useConfirm();
-  const removed = target && !items.some((item) => item.id === target.id) ? target : undefined;
 
-  /** On phones the form is below the list, so choosing an item moves there. */
   function reveal() {
     if (window.matchMedia(STACKED).matches) {
       heading.current?.focus({ preventScroll: true });
       detail.current?.scrollIntoView();
     }
+  }
+
+  function revealOnNextSelection() {
+    revealNext.current = true;
   }
 
   // Wait for the chosen item's form: it can be taller than the last one.
@@ -153,18 +133,51 @@ export function ListDetail<T extends { id: string }>({
       revealNext.current = false;
       reveal();
     }
-  }, [selected?.id]);
+  }, [selectedId]);
+
+  return { detail, heading, reveal, revealOnNextSelection };
+}
+
+/** The item being removed, until it is gone from the list and its message is dismissed. */
+function useRemoved<T extends { id: string }>(items: readonly T[], heading: RefObject<HTMLHeadingElement | null>) {
+  const [target, setTarget] = useState<T>();
+  const removed = target && !items.some((item) => item.id === target.id) ? target : undefined;
 
   // The removed item's button held the focus; keep keyboard users in this section.
   useEffect(() => {
     if (removed) {
       heading.current?.focus({ preventScroll: true });
     }
-  }, [removed]);
+  }, [removed, heading]);
+
+  return { removed, setTarget };
+}
+
+/**
+ * A removal redirects to the page without a query. Next.js remounts a page whose query changes,
+ * which would lose the open tab and the Undo message, so the query goes first.
+ */
+function clearQuery() {
+  if (window.location.search) {
+    window.history.replaceState(null, "", window.location.pathname);
+  }
+}
+
+type Pane = ReturnType<typeof useReveal>;
+
+type ActionProps<T extends { id: string }> = Pick<
+  ListDetailProps<T>,
+  "tab" | "param" | "valuesOf" | "nameOf" | "removeQuestion" | "restore"
+>;
+
+/** Selecting and removing items, each asking first when it would lose something. */
+function useListActions<T extends { id: string }>(props: ActionProps<T>, selected: T | undefined, pane: Pane) {
+  const { tab, param, valuesOf, nameOf, removeQuestion, restore } = props;
+  const { confirm, dialog } = useConfirm();
 
   /** True when the form holds changes that leaving it would lose. */
   function isDirty() {
-    return hasUnsavedChanges(detail.current?.querySelector("form"), valuesOf(selected));
+    return hasUnsavedChanges(pane.detail.current?.querySelector("form"), valuesOf(selected));
   }
 
   /** The question before a removal; it also says so when the open form has unsaved changes. */
@@ -177,23 +190,13 @@ export function ListDetail<T extends { id: string }>({
     };
   }
 
-  /**
-   * A removal redirects to the page without a query. Next.js remounts a page whose query changes,
-   * which would lose the open tab and the Undo message, so the query goes first.
-   */
-  function clearQuery() {
-    if (window.location.search) {
-      window.history.replaceState(null, "", window.location.pathname);
-    }
-  }
-
   function select(id: string | undefined) {
     if (id === selected?.id) {
-      reveal();
+      pane.reveal();
       return;
     }
     const open = () => {
-      revealNext.current = true;
+      pane.revealOnNextSelection();
       writeSelection(tab, param, id);
     };
     if (isDirty()) {
@@ -211,30 +214,57 @@ export function ListDetail<T extends { id: string }>({
     }
   }
 
+  return { select, removal, dialog };
+}
+
+type ListPaneProps<T extends { id: string }> = Pick<
+  ListDetailProps<T>,
+  "label" | "items" | "empty" | "newLabel" | "renderItem" | "removeAction"
+> & {
+  selected?: T;
+  select: (id: string | undefined) => void;
+  onRemove: (item: T) => void;
+  confirmation: (item: T) => RemoveQuestion;
+};
+
+function ListPane<T extends { id: string }>({
+  empty,
+  newLabel,
+  select,
+  ...list
+}: Readonly<ListPaneProps<T>>) {
+  return (
+    <div className="ib-list-detail-list">
+      {list.items.length === 0 ? (
+        <p>{empty}</p>
+      ) : (
+        <>
+          <GlassButton type="button" onClick={() => select(undefined)}>
+            {newLabel}
+          </GlassButton>
+          <ItemList {...list} onEdit={(item) => select(item.id)} beforeRemove={clearQuery} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A list beside the form that edits its selected item: two columns on wide screens, list above form
+ * on phones. Each item opens a menu with **Edit** and **Remove**. With nothing selected the form is blank and adds a new item.
+ */
+export function ListDetail<T extends { id: string }>(props: Readonly<ListDetailProps<T>>) {
+  const { param, items, nameOf, restore, titleOf, children } = props;
+  const selectedId = useSearchParams().get(param);
+  const selected = items.find((item) => item.id === selectedId);
+  const pane = useReveal(selected?.id);
+  const { detail, heading } = pane;
+  const { removed, setTarget } = useRemoved(items, heading);
+  const { select, removal, dialog } = useListActions(props, selected, pane);
+
   return (
     <div className="ib-list-detail">
-      <div className="ib-list-detail-list">
-        {items.length === 0 ? (
-          <p>{empty}</p>
-        ) : (
-          <>
-            <GlassButton type="button" onClick={() => select(undefined)}>
-              {newLabel}
-            </GlassButton>
-            <ItemList
-              label={label}
-              items={items}
-              renderItem={renderItem}
-              removeAction={removeAction}
-              selected={selected}
-              onEdit={(item) => select(item.id)}
-              onRemove={setTarget}
-              confirmation={removal}
-              beforeRemove={clearQuery}
-            />
-          </>
-        )}
-      </div>
+      <ListPane {...props} selected={selected} select={select} onRemove={setTarget} confirmation={removal} />
       <div className="ib-list-detail-form" ref={detail}>
         <h3 ref={heading} tabIndex={-1}>
           {titleOf(selected)}
