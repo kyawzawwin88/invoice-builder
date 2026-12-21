@@ -32,6 +32,12 @@ form button[type="submit"] {
   justify-self: start;
 }
 
+/* Glass on the drawer's glass has nothing left to refract. A backdrop filter per field on top of the
+   drawer's own makes Chromium drop tiles, so fields show up blank. liqui sets the filter inline. */
+.ib-drawer .liqui-glass > :is(.liqui-glass__backdrop, .liqui-glass__refract) {
+  backdrop-filter: none !important;
+}
+
 .ib-main [role="alert"],
 .ib-drawer [role="alert"] {
   color: var(--lq-danger-text);

@@ -95,6 +95,13 @@ describe("app selection tiles", () => {
   });
 });
 
+describe("drawer", () => {
+  it("leaves the backdrop filter to the drawer, so its fields never draw blank", () => {
+    const nested = ".ib-drawer .liqui-glass > :is(.liqui-glass__backdrop, .liqui-glass__refract)";
+    expect(rule(nested)).toContain("backdrop-filter: none !important");
+  });
+});
+
 describe("tables", () => {
   const narrow = media("max-width: 640px");
 
