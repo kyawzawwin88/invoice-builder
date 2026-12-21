@@ -21,9 +21,9 @@ export function createInvoiceActions(getService: GetInvoiceService) {
     const user = await auth.requireSession();
     const values = readFields(formData);
     const lineItems = readLineItems(formData);
-    const result = await (await getService()).create(user.userId, values);
+    const result = await (await getService()).create(user.userId, values, lineItems);
     if (!result.ok) {
-      return { errors: result.errors, values, lineItems };
+      return { errors: result.errors, lineItemErrors: result.lineItemErrors, values, lineItems };
     }
     redirect(`/invoices/${result.id}/edit`);
   }
@@ -36,14 +36,14 @@ export function createInvoiceActions(getService: GetInvoiceService) {
     const user = await auth.requireSession();
     const values = readFields(formData);
     const lineItems = readLineItems(formData);
-    const result = await (await getService()).update(user.userId, id, values);
+    const result = await (await getService()).update(user.userId, id, values, lineItems);
     if (result.ok) {
       return { values, lineItems, saved: true };
     }
     if ("notFound" in result) {
       notFound();
     }
-    return { errors: result.errors, values, lineItems };
+    return { errors: result.errors, lineItemErrors: result.lineItemErrors, values, lineItems };
   }
 
   return { createInvoice, updateInvoice };

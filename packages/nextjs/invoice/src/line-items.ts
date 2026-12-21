@@ -1,8 +1,15 @@
-/** One invoice line as raw form text; numeric coercion and validation belong to later issues. */
+/** One invoice line as raw form text, exactly as typed. */
 export interface LineItem {
   description: string;
   quantity: string;
   unitPrice: string;
+}
+
+/** A validated invoice line as stored: trimmed description and numeric quantity and unit price. */
+export interface StoredLineItem {
+  description: string;
+  quantity: number;
+  unitPrice: number;
 }
 
 /** Name of the single hidden form field that carries the rows as JSON. */
@@ -54,7 +61,11 @@ export function readLineItems(formData: FormData): LineItem[] {
   }
 }
 
-/** The rows to open a stored draft with; drafts saved before line items existed have none. */
-export function lineItemsOf(doc: { lineItems?: LineItem[] }): LineItem[] {
-  return doc.lineItems ?? [];
+/** The rows to open a stored draft with, as form text; drafts saved before line items existed have none. */
+export function lineItemsOf(doc: { lineItems?: StoredLineItem[] }): LineItem[] {
+  return (doc.lineItems ?? []).map(({ description, quantity, unitPrice }) => ({
+    description,
+    quantity: String(quantity),
+    unitPrice: String(unitPrice),
+  }));
 }

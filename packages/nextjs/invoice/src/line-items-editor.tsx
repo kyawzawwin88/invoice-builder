@@ -8,9 +8,12 @@ import {
   updateLineItem,
   type LineItem,
 } from "./line-items";
+import type { LineItemErrors, LineItemRowErrors } from "./validation";
 
 interface LineItemsEditorProps {
   items: readonly LineItem[];
+  /** Errors of the last save, keyed by row index. */
+  errors?: LineItemErrors;
   onChange: (items: LineItem[]) => void;
 }
 
@@ -20,35 +23,63 @@ const COLUMNS = [
   { key: "unitPrice", label: "Unit price", inputMode: "decimal" },
 ] as const;
 
+interface RowProps {
+  item: LineItem;
+  row: number;
+  errors: LineItemRowErrors;
+  onEdit: (change: Partial<LineItem>) => void;
+  onRemove: () => void;
+}
+
+function LineItemRow({ item, row, errors, onEdit, onRemove }: Readonly<RowProps>) {
+  return (
+    <li>
+      {COLUMNS.map(({ key, label, inputMode }) => {
+        const id = `line-item-${row}-${key}`;
+        const error = errors[key];
+        return (
+          <div key={key}>
+            <label htmlFor={id}>{`${label} ${row}`}</label>
+            <GlassInput
+              id={id}
+              type="text"
+              inputMode={inputMode}
+              value={item[key]}
+              onChange={(event) => onEdit({ [key]: event.target.value })}
+              {...(error && { "aria-invalid": true, "aria-describedby": `${id}-error` })}
+            />
+            {error ? (
+              <p id={`${id}-error`} role="alert">
+                {error}
+              </p>
+            ) : null}
+          </div>
+        );
+      })}
+      <GlassButton type="button" onClick={onRemove}>
+        {`Remove line item ${row}`}
+      </GlassButton>
+    </li>
+  );
+}
+
 /** Add, edit and remove line-item rows; the rows travel with the form as one JSON field. */
-export function LineItemsEditor({ items, onChange }: Readonly<LineItemsEditorProps>) {
+export function LineItemsEditor({ items, errors = {}, onChange }: Readonly<LineItemsEditorProps>) {
   return (
     <fieldset>
       <legend>Line items</legend>
       <input type="hidden" name={LINE_ITEMS_FIELD} value={JSON.stringify(items)} />
       <ul>
-        {items.map((item, index) => {
-          const row = index + 1;
-          return (
-            <li key={row}>
-              {COLUMNS.map(({ key, label, inputMode }) => (
-                <div key={key}>
-                  <label htmlFor={`line-item-${row}-${key}`}>{`${label} ${row}`}</label>
-                  <GlassInput
-                    id={`line-item-${row}-${key}`}
-                    type="text"
-                    inputMode={inputMode}
-                    value={item[key]}
-                    onChange={(event) => onChange(updateLineItem(items, index, { [key]: event.target.value }))}
-                  />
-                </div>
-              ))}
-              <GlassButton type="button" onClick={() => onChange(removeLineItem(items, index))}>
-                {`Remove line item ${row}`}
-              </GlassButton>
-            </li>
-          );
-        })}
+        {items.map((item, index) => (
+          <LineItemRow
+            key={index + 1}
+            item={item}
+            row={index + 1}
+            errors={errors[index] ?? {}}
+            onEdit={(change) => onChange(updateLineItem(items, index, change))}
+            onRemove={() => onChange(removeLineItem(items, index))}
+          />
+        ))}
       </ul>
       <GlassButton type="button" onClick={() => onChange(addLineItem(items))}>
         Add line item
