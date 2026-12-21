@@ -1,14 +1,33 @@
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
-import { AppShell } from "@invoice-builder/nextjs-app-shell";
-import { EMPTY_VALUES as EMPTY_INVOICE, valuesForCustomer } from "@invoice-builder/nextjs-invoice/views";
+import { AppShell, ToolbarLink } from "@invoice-builder/nextjs-app-shell";
+import { EMPTY_VALUES as EMPTY_INVOICE, InvoiceList, valuesForCustomer } from "@invoice-builder/nextjs-invoice/views";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { InvoiceEditorWithCustomers } from "./invoice-editor";
 import type { IdParams, PageContext, SearchParams } from "./page-context";
 import { SendInvoiceEmail } from "./send-invoice-email";
 
-/** The invoice pages: new and edit. */
+/** The invoice pages: list, new and edit. */
 export function createInvoicePages(context: PageContext) {
   const { app, auth, sideNav, actions, getCustomerService, getInvoiceService } = context;
+
+  /** The user's invoices in this app, newest first; a customer the user no longer lists reads "Unknown customer". */
+  async function InvoicesPage() {
+    const user = await auth.requireSession();
+    const [invoices, customers] = await Promise.all([
+      getInvoiceService().then((service) => service.list(user.userId)),
+      getCustomerService().then((service) => service.listSummaries(user.userId)),
+    ]);
+    const names = new Map(customers.map(({ id, name }) => [id, name]));
+    return (
+      <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
+        <InvoiceList
+          rows={invoices.map((invoice) => ({ ...invoice, customerName: names.get(invoice.customerId) ?? "Unknown customer" }))}
+          actions={<ToolbarLink primary render={<Link href="/invoices/new" />}>New invoice</ToolbarLink>}
+        />
+      </AppShell>
+    );
+  }
 
   async function NewInvoicePage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
     const user = await auth.requireSession();
@@ -66,5 +85,5 @@ export function createInvoicePages(context: PageContext) {
     );
   }
 
-  return { NewInvoicePage, EditInvoicePage };
+  return { InvoicesPage, NewInvoicePage, EditInvoicePage };
 }

@@ -16,6 +16,8 @@ export interface InvoiceDoc extends InvoiceDetails {
   paidAt?: Date | null;
   /** Line-item rows; absent on drafts saved before line items existed. */
   lineItems?: StoredLineItem[];
+  /** Invoice number; absent until a number is assigned. */
+  number?: string | null;
   /** Server-computed amounts in minor units; absent on drafts saved before totals existed. */
   totals?: InvoiceTotals;
 }
@@ -57,6 +59,11 @@ export function createInvoiceStore(db: Db) {
         return null;
       }
       return (await invoices.findOne({ _id: new ObjectId(id), ownerId })) as InvoiceDoc | null;
+    },
+
+    /** Every invoice the owner has, newest created first; another owner's never match. */
+    async listOwned(ownerId: string): Promise<InvoiceDoc[]> {
+      return (await invoices.find({ ownerId }).sort({ createdAt: -1, _id: -1 }).toArray()) as InvoiceDoc[];
     },
 
     /** The owner's invoices for one customer, newest first. */

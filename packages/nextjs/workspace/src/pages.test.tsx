@@ -13,7 +13,7 @@ describe("workspace dashboard", () => {
   it("shows the user's customer and invoice totals as cards that link to their areas", async () => {
     render((await pages.DashboardPage()) as ReactNode);
     expect(screen.getByRole("link", { name: "Customers 3" }).getAttribute("href")).toBe("/customers");
-    expect(screen.getByRole("link", { name: "Invoices 7" }).getAttribute("href")).toBe("/invoices/new");
+    expect(screen.getByRole("link", { name: "Invoices 7" }).getAttribute("href")).toBe("/invoices");
     expect(mocks.countCustomers).toHaveBeenCalledWith("u1");
     expect(mocks.countInvoices).toHaveBeenCalledWith("u1");
   });

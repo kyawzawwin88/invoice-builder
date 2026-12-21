@@ -10,7 +10,7 @@ describe("SideNav", () => {
       "/customers",
     );
     expect(within(nav).getByRole("link", { name: "Invoice" }).getAttribute("href")).toBe(
-      "/invoices/new",
+      "/invoices",
     );
     expect(within(nav).getByRole("button", { name: "Logout" })).toBeTruthy();
   });

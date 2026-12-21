@@ -13,7 +13,7 @@ export interface SideNavProps {
 
 const ITEMS: ReadonlyArray<{ section: NavSection; label: string; href: string }> = [
   { section: "customers", label: "Customer", href: "/customers" },
-  { section: "invoices", label: "Invoice", href: "/invoices/new" },
+  { section: "invoices", label: "Invoice", href: "/invoices" },
 ];
 
 /** Left navigation for authenticated pages: Customer and Invoice at the top, the Theme toggle and Logout (with the default avatar) pinned at the bottom, toggle first. */
