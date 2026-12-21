@@ -70,6 +70,7 @@ export function TagsSection({
                 items={[{ label: "Filter customers", href: `/customers?tag=${encodeURIComponent(tag)}` }]}
                 removeAction={removeAction.bind(null, tag)}
                 onRemove={() => setTarget(tag)}
+                confirmation={() => ({ title: `Remove tag ${tag}?`, description: "You can undo this right after." })}
               >
                 {tag}
               </RemovableItemMenu>

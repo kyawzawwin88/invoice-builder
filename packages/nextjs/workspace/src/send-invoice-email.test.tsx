@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { escapeDialog, findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import { chooseOption, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import { SendInvoiceEmail } from "./send-invoice-email";
 
@@ -15,6 +16,11 @@ describe("SendInvoiceEmail", () => {
     expect(selectInput(/Bob, CFO/).value).toBe("cc");
     await chooseOption(/Bob, CFO/, "Not sent");
     fireEvent.click(screen.getByRole("button", { name: "Send invoice email" }));
+    expect((await findConfirmDialog()).textContent).toContain("The invoice is emailed to ann@acme.test.");
+    await escapeDialog();
+    expect(action).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Send invoice email" }));
+    await pressInDialog("Send email");
     expect((await screen.findByRole("status")).textContent).toBe("Sent to to, CC bob@acme.test");
   });
 
@@ -22,6 +28,7 @@ describe("SendInvoiceEmail", () => {
     const action = async () => ({ sent: { to: ["ann@acme.test"], cc: [] } });
     render(<SendInvoiceEmail action={action} contacts={[ann]} billingEmail="ap@acme.test" />);
     fireEvent.click(screen.getByRole("button", { name: "Send invoice email" }));
+    await pressInDialog("Send email");
     expect((await screen.findByRole("status")).textContent).toBe("Sent to ann@acme.test");
   });
 
@@ -29,12 +36,23 @@ describe("SendInvoiceEmail", () => {
     const action = async () => ({ error: "Choose at least one To" });
     render(<SendInvoiceEmail action={action} contacts={[ann]} billingEmail="ap@acme.test" />);
     fireEvent.click(screen.getByRole("button", { name: "Send invoice email" }));
+    await pressInDialog("Send email");
     expect((await screen.findByRole("alert")).textContent).toBe("Choose at least one To");
   });
 
-  it("names the billing email when the customer has no contacts", () => {
+  it("names the billing email when the customer has no contacts", async () => {
     render(<SendInvoiceEmail action={async () => undefined} contacts={[]} billingEmail="ap@acme.test" />);
     expect(screen.getByText(/goes to ap@acme.test/)).toBeTruthy();
     expect(screen.queryByRole("combobox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Send invoice email" }));
+    expect((await findConfirmDialog()).textContent).toContain("The invoice is emailed to ap@acme.test.");
+    await escapeDialog();
+  });
+
+  it("says so when no contact is chosen as To", async () => {
+    render(<SendInvoiceEmail action={async () => undefined} contacts={[bob]} billingEmail="ap@acme.test" />);
+    fireEvent.click(screen.getByRole("button", { name: "Send invoice email" }));
+    expect((await findConfirmDialog()).textContent).toContain("emailed to no one, CC bob@acme.test.");
+    await escapeDialog();
   });
 });

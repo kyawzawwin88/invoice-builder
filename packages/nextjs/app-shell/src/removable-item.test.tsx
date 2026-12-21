@@ -1,19 +1,49 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { escapeDialog, findConfirmDialog, pressInDialog } from "../vitest.confirm";
 import { chooseMenuItem } from "../vitest.menu";
 import { RemovableItemMenu, RemovedToast } from "./removable-item";
 
+const confirmation = () => ({ title: "Remove tag VIP?", description: "You can undo this right after." });
+const beforeRemove = vi.fn();
+
 describe("RemovableItemMenu", () => {
-  it("sends the removal as a form", async () => {
-    let finish = () => {};
-    const removeAction = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
-    const onRemove = vi.fn();
+  it("removes nothing on Cancel or Escape", async () => {
+    const removeAction = vi.fn(async () => {});
     render(
-      <RemovableItemMenu items={[{ label: "Open", href: "/open" }]} removeAction={removeAction} onRemove={onRemove}>
+      <RemovableItemMenu items={[]} removeAction={removeAction} onRemove={vi.fn()} confirmation={confirmation}>
         VIP
       </RemovableItemMenu>,
     );
     const trigger = screen.getByRole("button", { name: "VIP" });
     await chooseMenuItem(trigger, "Remove");
+    await pressInDialog("Cancel");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await chooseMenuItem(trigger, "Remove");
+    await escapeDialog();
+    expect(removeAction).not.toHaveBeenCalled();
+  });
+
+  it("sends the removal as a form", async () => {
+    let finish = () => {};
+    const removeAction = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const onRemove = vi.fn();
+    render(
+      <RemovableItemMenu
+        items={[{ label: "Open", href: "/open" }]}
+        removeAction={removeAction}
+        onRemove={onRemove}
+        confirmation={confirmation}
+        beforeRemove={beforeRemove}
+      >
+        VIP
+      </RemovableItemMenu>,
+    );
+    const trigger = screen.getByRole("button", { name: "VIP" });
+    await chooseMenuItem(trigger, "Remove");
+    expect((await findConfirmDialog()).textContent).toContain("Remove tag VIP?");
+    expect(removeAction).not.toHaveBeenCalled();
+    await pressInDialog("Remove");
+    expect(beforeRemove).toHaveBeenCalledOnce();
     expect(onRemove).toHaveBeenCalledOnce();
     expect(removeAction).toHaveBeenCalledOnce();
     expect(trigger.getAttribute("aria-disabled")).toBe("true");
@@ -23,7 +53,7 @@ describe("RemovableItemMenu", () => {
 
   it("opens from a native button when given one", () => {
     render(
-      <RemovableItemMenu items={[]} removeAction={async () => {}} onRemove={() => {}} trigger={<button type="button" className="row" />}>
+      <RemovableItemMenu items={[]} removeAction={async () => {}} onRemove={() => {}} confirmation={confirmation} trigger={<button type="button" className="row" />}>
         Ann
       </RemovableItemMenu>,
     );

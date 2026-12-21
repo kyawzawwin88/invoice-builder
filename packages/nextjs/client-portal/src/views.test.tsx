@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { escapeDialog, findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import { PortalLinkInvalid, PortalLinksPanel, PortalPage } from "./views";
 
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -15,6 +16,15 @@ describe("PortalLinksPanel", () => {
     const sendAction = vi.fn(async () => ({ sent: "ap@acme.test" }));
     render(<PortalLinksPanel links={[]} sendAction={sendAction} revokeAction={async () => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Send portal link" }));
+    expect((await findConfirmDialog()).textContent).toContain("Send portal link?");
+    await pressInDialog("Cancel");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(sendAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Send portal link" }));
+    await escapeDialog();
+    expect(sendAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Send portal link" }));
+    await pressInDialog("Send link");
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("ap@acme.test"));
     expect(screen.queryByRole("table")).toBeNull();
   });
@@ -22,6 +32,7 @@ describe("PortalLinksPanel", () => {
   it("shows why nothing was sent", async () => {
     render(<PortalLinksPanel links={[]} sendAction={async () => ({ error: "Add an email" })} revokeAction={async () => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Send portal link" }));
+    await pressInDialog("Send link");
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Add an email"));
   });
 

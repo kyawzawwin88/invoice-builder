@@ -2,8 +2,9 @@
 
 import { useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { useConfirm } from "./confirm-dialog";
 import { GlassButton } from "./glass-button";
-import { RemovableItemMenu, RemovedToast } from "./removable-item";
+import { RemovableItemMenu, RemovedToast, type RemoveQuestion } from "./removable-item";
 
 export interface ListDetailProps<T extends { id: string }> {
   /** Id of the page tab that holds this list; kept in `?tab=` so a refresh opens the same tab. */
@@ -23,7 +24,7 @@ export interface ListDetailProps<T extends { id: string }> {
   removeAction: (id: string) => Promise<void>;
   /** Adds a removed item again for Undo; resolves to the error when that fails. Without it there is no Undo. */
   restore?: (item: T) => Promise<string | undefined>;
-  /** Asked before a removal; use it when there is no Undo. */
+  /** Says what a removal means, in the Alert Dialog that asks first; use it when there is no Undo. */
   removeQuestion?: (item: T) => string;
   /** Names an item in the message after its removal, such as `Contact Ann`. */
   nameOf: (item: T) => string;
@@ -68,7 +69,8 @@ interface ItemListProps<T extends { id: string }>
   selected?: T;
   onEdit: (item: T) => void;
   onRemove: (item: T) => void;
-  confirmRemove: (item: T) => boolean;
+  confirmation: (item: T) => RemoveQuestion;
+  beforeRemove: () => void;
 }
 
 function ItemList<T extends { id: string }>({
@@ -79,7 +81,8 @@ function ItemList<T extends { id: string }>({
   selected,
   onEdit,
   onRemove,
-  confirmRemove,
+  confirmation,
+  beforeRemove,
 }: Readonly<ItemListProps<T>>) {
   return (
     <ul aria-label={label}>
@@ -89,7 +92,8 @@ function ItemList<T extends { id: string }>({
             items={[{ label: "Edit", onSelect: () => onEdit(item) }]}
             removeAction={removeAction.bind(null, item.id)}
             onRemove={() => onRemove(item)}
-            confirmRemove={() => confirmRemove(item)}
+            confirmation={() => confirmation(item)}
+            beforeRemove={beforeRemove}
             trigger={
               <button
                 type="button"
@@ -132,6 +136,7 @@ export function ListDetail<T extends { id: string }>({
   const heading = useRef<HTMLHeadingElement>(null);
   const revealNext = useRef(false);
   const [target, setTarget] = useState<T>();
+  const { confirm, dialog } = useConfirm();
   const removed = target && !items.some((item) => item.id === target.id) ? target : undefined;
 
   /** On phones the form is below the list, so choosing an item moves there. */
@@ -157,22 +162,29 @@ export function ListDetail<T extends { id: string }>({
     }
   }, [removed]);
 
-  /** True when there is nothing to lose, or the user agrees to lose it. */
-  function confirmDiscard() {
-    const dirty = hasUnsavedChanges(detail.current?.querySelector("form"), valuesOf(selected));
-    return !dirty || window.confirm("Discard your unsaved changes?");
+  /** True when the form holds changes that leaving it would lose. */
+  function isDirty() {
+    return hasUnsavedChanges(detail.current?.querySelector("form"), valuesOf(selected));
+  }
+
+  /** The question before a removal; it also says so when the open form has unsaved changes. */
+  function removal(item: T): RemoveQuestion {
+    const name = nameOf(item);
+    const meaning = removeQuestion?.(item) ?? (restore ? "You can undo this right after." : "This cannot be undone.");
+    return {
+      title: `Remove ${name}?`,
+      description: isDirty() ? `${meaning} Your unsaved changes will be discarded.` : meaning,
+    };
   }
 
   /**
    * A removal redirects to the page without a query. Next.js remounts a page whose query changes,
    * which would lose the open tab and the Undo message, so the query goes first.
    */
-  function confirmRemove(item: T) {
-    const confirmed = confirmDiscard() && (!removeQuestion || window.confirm(removeQuestion(item)));
-    if (confirmed && window.location.search) {
+  function clearQuery() {
+    if (window.location.search) {
       window.history.replaceState(null, "", window.location.pathname);
     }
-    return confirmed;
   }
 
   function select(id: string | undefined) {
@@ -180,11 +192,23 @@ export function ListDetail<T extends { id: string }>({
       reveal();
       return;
     }
-    if (!confirmDiscard()) {
-      return;
+    const open = () => {
+      revealNext.current = true;
+      writeSelection(tab, param, id);
+    };
+    if (isDirty()) {
+      confirm(
+        {
+          title: "Discard unsaved changes?",
+          description: "The changes in the form have not been saved.",
+          confirmLabel: "Discard",
+          tone: "danger",
+        },
+        open,
+      );
+    } else {
+      open();
     }
-    revealNext.current = true;
-    writeSelection(tab, param, id);
   }
 
   return (
@@ -205,7 +229,8 @@ export function ListDetail<T extends { id: string }>({
               selected={selected}
               onEdit={(item) => select(item.id)}
               onRemove={setTarget}
-              confirmRemove={confirmRemove}
+              confirmation={removal}
+              beforeRemove={clearQuery}
             />
           </>
         )}
@@ -216,6 +241,7 @@ export function ListDetail<T extends { id: string }>({
         </h3>
         <Fragment key={selected?.id}>{children(selected)}</Fragment>
       </div>
+      {dialog}
       {removed ? (
         <RemovedToast
           key={removed.id}

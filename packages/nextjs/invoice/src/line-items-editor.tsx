@@ -1,6 +1,6 @@
 "use client";
 
-import { GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassInput, useConfirm } from "@invoice-builder/nextjs-app-shell";
 import {
   LINE_ITEMS_FIELD,
   addLineItem,
@@ -22,6 +22,7 @@ const COLUMNS = [
 
 /** Add, edit and remove line-item rows; the rows travel with the form as one JSON field. */
 export function LineItemsEditor({ items, onChange }: Readonly<LineItemsEditorProps>) {
+  const { confirm, dialog } = useConfirm();
   return (
     <fieldset>
       <legend>Line items</legend>
@@ -43,7 +44,20 @@ export function LineItemsEditor({ items, onChange }: Readonly<LineItemsEditorPro
                   />
                 </div>
               ))}
-              <GlassButton type="button" onClick={() => onChange(removeLineItem(items, index))}>
+              <GlassButton
+                type="button"
+                onClick={() =>
+                  confirm(
+                    {
+                      title: `Remove line item ${row}?`,
+                      description: `${item.description || "This row"} is removed from the invoice.`,
+                      confirmLabel: "Remove",
+                      tone: "danger",
+                    },
+                    () => onChange(removeLineItem(items, index)),
+                  )
+                }
+              >
                 {`Remove line item ${row}`}
               </GlassButton>
             </li>
@@ -53,6 +67,7 @@ export function LineItemsEditor({ items, onChange }: Readonly<LineItemsEditorPro
       <GlassButton type="button" onClick={() => onChange(addLineItem(items))}>
         Add line item
       </GlassButton>
+      {dialog}
     </fieldset>
   );
 }

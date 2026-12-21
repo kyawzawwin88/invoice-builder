@@ -3,7 +3,7 @@ import type { RecordFormState } from "./actions";
 import type { CustomerRecord, RecordKind, RecordValues } from "./definition";
 import { RecordForm, type ReferenceOption } from "./record-form";
 import type { RecordService } from "./service";
-import { GlassButton } from "@invoice-builder/nextjs-app-shell";
+import { ConfirmSubmitButton } from "@invoice-builder/nextjs-app-shell";
 
 interface RecordsSectionProps {
   customerId: string;
@@ -65,9 +65,18 @@ export async function RecordsSection({ customerId, kinds, getService, saveAction
                       <RecordForm kind={kind} action={save} initial={record.values} recordId={record.id} idPrefix={`${kind.kind}-${record.id}`} submitLabel={`Save ${kind.noun}`} references={references} />
                     </details>
                     <form action={removeAction.bind(null, customerId, kind.kind, record.id)}>
-                      <GlassButton type="submit" variant="danger" aria-label={`Remove ${kind.noun} ${titleOf(record)}`}>
+                      <ConfirmSubmitButton
+                        variant="danger"
+                        aria-label={`Remove ${kind.noun} ${titleOf(record)}`}
+                        confirmation={{
+                          title: `Remove ${kind.noun} ${titleOf(record)}?`,
+                          description: "It is removed from this customer.",
+                          confirmLabel: "Remove",
+                          tone: "danger",
+                        }}
+                      >
                         Remove
-                      </GlassButton>
+                      </ConfirmSubmitButton>
                     </form>
                   </li>
                 ))}

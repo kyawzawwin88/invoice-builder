@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { escapeDialog, findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import { StatementPanel } from "./panel";
 import type { StatementPanelData, StatementView } from "./service";
 
@@ -42,6 +43,12 @@ describe("StatementPanel", () => {
   it("offers to generate when there is no statement yet", async () => {
     const handlers = show({ statement: null, recipient: "ap@acme.test" });
     fireEvent.click(screen.getByRole("button", { name: "Generate statement" }));
+    expect((await findConfirmDialog()).textContent).toContain("Generate statement?");
+    await pressInDialog("Cancel");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(handlers.generateAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Generate statement" }));
+    await pressInDialog("Generate");
     await waitFor(() => expect(handlers.generateAction).toHaveBeenCalledOnce());
     expect(screen.queryByRole("button", { name: /Email|Send/ })).toBeNull();
   });
@@ -54,8 +61,20 @@ describe("StatementPanel", () => {
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByRole("link", { name: "Download PDF" }).getAttribute("href")).toBe("/customers/c1/statement/pdf");
     fireEvent.click(screen.getByRole("button", { name: "Email statement" }));
+    expect((await findConfirmDialog()).textContent).toContain("The statement is emailed to ap@acme.test.");
+    await escapeDialog();
+    expect(handlers.sendAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Email statement" }));
+    await pressInDialog("Send email");
     await waitFor(() => expect(handlers.sendAction).toHaveBeenCalledOnce());
-    expect(screen.getByRole("button", { name: "Generate new statement" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Generate new statement" }));
+    expect((await findConfirmDialog()).textContent).toContain("Generate a new statement?");
+    await pressInDialog("Cancel");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(handlers.generateAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Generate new statement" }));
+    await pressInDialog("Generate");
+    await waitFor(() => expect(handlers.generateAction).toHaveBeenCalledOnce());
   });
 
   it("says what the statement covers when there is little on it", () => {
@@ -118,6 +137,7 @@ describe("StatementPanel", () => {
     handlers.sendAction.mockResolvedValue({ error: "This customer has no email address" });
     show({ statement: view(), recipient: "ap@acme.test" }, handlers);
     fireEvent.click(screen.getByRole("button", { name: "Email statement" }));
+    await pressInDialog("Send email");
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("This customer has no email address"));
   });
 

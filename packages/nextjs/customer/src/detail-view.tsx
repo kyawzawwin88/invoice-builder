@@ -1,4 +1,5 @@
 import {
+  ConfirmSubmitButton,
   GlassButton,
   GlassTabs,
   type GlassTabItem,
@@ -137,6 +138,7 @@ function Notices({
 /** Edit link plus the archive, unarchive and delete controls. */
 function Actions({
   id,
+  name,
   archived,
   archiveAction,
   unarchiveAction,
@@ -145,7 +147,7 @@ function Actions({
   Pick<
     CustomerDetailProps,
     "id" | "archived" | "archiveAction" | "unarchiveAction" | "deleteAction"
-  >
+  > & { name: string }
 >) {
   return (
     <div className="ib-detail-actions">
@@ -165,9 +167,18 @@ function Actions({
       )}
       {deleteAction ? (
         <form action={deleteAction}>
-          <GlassButton type="submit" variant="danger" aria-label="Delete customer">
+          <ConfirmSubmitButton
+            variant="danger"
+            aria-label="Delete customer"
+            confirmation={{
+              title: `Delete ${name}?`,
+              description: "The customer is deleted for good.",
+              confirmLabel: "Delete",
+              tone: "danger",
+            }}
+          >
             Delete
-          </GlassButton>
+          </ConfirmSubmitButton>
         </form>
       ) : null}
     </div>
@@ -195,6 +206,7 @@ export function CustomerDetail({
       <Notices limitReached={limitReached} deleteRefused={deleteRefused} />
       <Actions
         id={id}
+        name={customer.name}
         archived={archived}
         archiveAction={archiveAction}
         unarchiveAction={unarchiveAction}

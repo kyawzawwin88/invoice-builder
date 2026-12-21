@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { escapeDialog, findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import { chooseMenuItem } from "@invoice-builder/nextjs-app-shell/vitest-menu";
 import { chooseOption, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import { RecurringInvoices } from "./recurring-list";
@@ -89,10 +90,13 @@ describe("RecurringInvoices", () => {
   });
 
   it("asks before it removes one, and names what stays", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     const { rerender } = render(page(async () => undefined));
     await chooseMenuItem(row(/Support/), "Remove");
-    expect(confirm).toHaveBeenCalledWith("Remove “Support”? It will not be charged again. Past charges stay.");
+    expect((await findConfirmDialog()).textContent).toContain("It will not be charged again. Past charges stay.");
+    await escapeDialog();
+    expect(removeAction).not.toHaveBeenCalled();
+    await chooseMenuItem(row(/Support/), "Remove");
+    await pressInDialog("Remove");
     await waitFor(() => expect(removeAction.mock.calls[0][0]).toBe("s2"));
     rerender(page(async () => undefined, [hosting]));
     expect(screen.getByRole("status").textContent).toBe("“Support” removed.");
