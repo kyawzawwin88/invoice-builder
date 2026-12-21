@@ -119,6 +119,9 @@ export function InvoiceEditor({
             {...describe("customerId")}
           />
           {error("customerId")}
+          <button type="button" className="ib-text-button" onClick={() => setAdding(true)}>
+            Add new customer
+          </button>
         </div>
         <div>
           <GlassSelect
@@ -195,16 +198,10 @@ export function InvoiceEditor({
           {error("billingAddress")}
         </div>
         {state?.saved ? <output>Invoice saved</output> : null}
-        <GlassButton type="submit" disabled={pending}>
+        <GlassButton type="submit" variant="neutral" disabled={pending}>
           {submitLabel}
         </GlassButton>
       </form>
-      <section aria-labelledby="add-customer-heading">
-        <h2 id="add-customer-heading">New customer</h2>
-        <GlassButton type="button" onClick={() => setAdding(true)}>
-          Add new customer
-        </GlassButton>
-      </section>
       <GlassDrawer open={adding} onClose={() => setAdding(false)} title="New customer">
         {renderAddCustomer(added)}
       </GlassDrawer>

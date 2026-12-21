@@ -16,9 +16,11 @@ export function Breadcrumbs() {
       <nav className="ib-breadcrumbs" aria-label="Breadcrumb">
         <ol className="ib-breadcrumbs__list">
           {crumbs.map((crumb, index) => (
-            <li key={crumb.href} className="ib-breadcrumbs__item">
+            <li key={crumb.label} className="ib-breadcrumbs__item">
               {index === last ? (
                 <span aria-current="page">{crumb.label}</span>
+              ) : crumb.href === undefined ? (
+                <span>{crumb.label}</span>
               ) : (
                 <a className="ib-breadcrumbs__link" href={crumb.href}>
                   {crumb.label}

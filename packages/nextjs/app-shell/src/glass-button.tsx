@@ -21,7 +21,7 @@ export type GlassButtonProps = (
   current?: boolean;
   /**
    * The liqui material. Submit buttons default to `accent`, everything else to `glass`. `neutral` is
-   * the accent button in Graphite grey, for the primary action of sign-in and registration.
+   * the accent button in Graphite grey, for the primary action of sign-in, registration and invoices.
    */
   variant?: "glass" | "accent" | "danger" | "neutral";
   /** Fills the width of its container. */

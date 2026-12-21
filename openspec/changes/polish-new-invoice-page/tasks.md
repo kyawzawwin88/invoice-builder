@@ -1,0 +1,3 @@
+- [x] 1.1 Move Add new customer under the customer field
+- [x] 1.2 Use the neutral button for the invoice form
+- [x] 1.3 Show Invoice in the breadcrumb

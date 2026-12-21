@@ -20,7 +20,7 @@ describe("buildBreadcrumbs", () => {
     ["/customers/sync", ["Dashboard", "Customers", "Sync"]],
     ["/customers/abc123", ["Dashboard", "Customers", "Details"]],
     ["/customers/abc123/edit", ["Dashboard", "Customers", "Details", "Edit"]],
-    ["/invoices/new", ["Dashboard", "New"]],
+    ["/invoices/new", ["Dashboard", "Invoice", "New"]],
   ])("labels %s", (path, expected) => {
     expect(labels(path)).toEqual(expected);
   });
@@ -34,9 +34,10 @@ describe("buildBreadcrumbs", () => {
     ]);
   });
 
-  it("omits routes without a page and their id steps, so every link is an ancestor", () => {
+  it("shows a route without a page unlinked and omits its id steps", () => {
     expect(buildBreadcrumbs("/invoices/i1/edit")).toEqual([
       { label: "Dashboard", href: "/dashboard" },
+      { label: "Invoice" },
       { label: "Edit", href: "/invoices/i1/edit" },
     ]);
   });

@@ -150,11 +150,14 @@ describe("InvoiceEditor add-customer drawer", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("renders the add-customer control as a glass button", () => {
-    renderEditor();
+  it("puts the add-customer control under the customer field as text that does not submit the invoice", () => {
+    const action = vi.fn();
+    renderEditor({ action });
     const button = screen.getByRole("button", { name: "Add new customer" });
-    expect(button.classList.contains("liqui-glass")).toBe(true);
-    expect(button.closest("form")).toBeNull();
+    expect(button.className).toBe("ib-text-button");
+    expect(button.parentElement?.contains(field("Customer"))).toBe(true);
+    fireEvent.click(button);
+    expect(action).not.toHaveBeenCalled();
   });
 
   it("selects an added customer, applies its defaults and keeps the list in step", async () => {
@@ -206,13 +209,13 @@ describe("InvoiceEditor submission", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("renders every control on the default glass and the submit button in the accent", () => {
+  it("renders every control on the default glass and the submit button in the neutral grey", () => {
     renderEditor();
     const controls = [...screen.getAllByRole("textbox"), ...screen.getAllByRole("combobox")];
     expect(controls.length).toBe(7);
     for (const control of controls) {
       expect(control.closest(".liqui-glass")).not.toBeNull();
     }
-    expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-[var(--lq-accent)]");
+    expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-[var(--ib-neutral)]");
   });
 });
