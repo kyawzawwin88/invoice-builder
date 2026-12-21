@@ -95,7 +95,7 @@
 }
 
 /* The one exception to the default theme, in dark mode only: a more solid panel behind the page
-   content. Accent links over the bright part of the photo were unreadable without it. */
+   content. Links over the bright part of the photo were hard to read without it. */
 :is([data-theme='dark'], .dark) .ib-content-inner {
   border-radius: inherit;
   background: color-mix(in srgb, var(--ib-canvas) 90%, transparent);
@@ -119,7 +119,7 @@
 }
 
 .ib-breadcrumbs__link {
-  color: var(--lq-accent);
+  color: var(--lq-text);
 }
 
 .ib-breadcrumbs__link:hover {
