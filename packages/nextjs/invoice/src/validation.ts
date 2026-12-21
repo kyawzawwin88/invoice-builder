@@ -1,3 +1,5 @@
+import type { LineItem } from "./line-items";
+
 export const CURRENCIES = [
   "AUD", "CAD", "CHF", "CNY", "DKK", "EUR", "GBP", "HKD", "IDR", "INR", "JPY", "MMK",
   "MYR", "NOK", "NZD", "PHP", "SEK", "SGD", "THB", "USD",
@@ -22,8 +24,6 @@ export const REMINDER_LABELS: Record<(typeof REMINDER_SCHEDULES)[number], string
   "after-7": "7 days after due",
   "after-14": "14 days after due",
 };
-
-import type { LineItem } from "./line-items";
 
 export const FIELD_NAMES = [
   "customerId",
