@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { escapeDialog, findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import { chooseOption, optionTexts, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import { InvoiceEditor } from "./editor";
 import { EMPTY_VALUES, type CustomerOption } from "./validation";
@@ -106,7 +107,9 @@ describe("InvoiceEditor", () => {
     expect(selectInput("Language").value).toBe("");
     expect(selectInput("Reminder schedule").value).toBe("after-14");
   });
+});
 
+describe("InvoiceEditor copied values", () => {
   it("keeps the copied values editable and keeps them when the pick is cleared", async () => {
     renderEditor();
     await chooseOption("Customer", "Acme");
@@ -119,7 +122,6 @@ describe("InvoiceEditor", () => {
     expect(field<HTMLInputElement>("Payment terms (days net)").value).toBe("60");
     expect(field<HTMLTextAreaElement>("Billing address").value).toBe("Edited");
   });
-
 });
 
 describe("InvoiceEditor add-customer drawer", () => {
@@ -176,7 +178,6 @@ describe("InvoiceEditor add-customer drawer", () => {
     act(() => added.current(gamma));
     expect((await optionTexts("Customer")).filter((text) => text === "Gamma")).toHaveLength(1);
   });
-
 });
 
 describe("InvoiceEditor submission", () => {
@@ -242,14 +243,30 @@ describe("InvoiceEditor line items", () => {
     expect(field<HTMLInputElement>("Unit price 2").value).toBe("9.5");
   });
 
-  it("removes only the chosen row", () => {
+  it("removes only the chosen row, after the user confirms", async () => {
     renderEditor({ initialLineItems: [
       { description: "A", quantity: "1", unitPrice: "1" },
       { description: "B", quantity: "2", unitPrice: "2" },
     ] });
     fireEvent.click(screen.getByRole("button", { name: "Remove line item 1" }));
+    expect((await findConfirmDialog()).textContent).toContain("Remove line item 1?");
+    await pressInDialog("Cancel");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(field<HTMLInputElement>("Description 2").value).toBe("B");
+    fireEvent.click(screen.getByRole("button", { name: "Remove line item 1" }));
+    await escapeDialog();
+    expect(field<HTMLInputElement>("Description 2").value).toBe("B");
+    fireEvent.click(screen.getByRole("button", { name: "Remove line item 1" }));
+    await pressInDialog("Remove");
     expect(screen.queryByLabelText("Description 2")).toBeNull();
     expect(field<HTMLInputElement>("Description 1").value).toBe("B");
+  });
+
+  it("names the row in the question, also when it has no description yet", async () => {
+    renderEditor({ initialLineItems: [{ description: "  ", quantity: "1", unitPrice: "1" }] });
+    fireEvent.click(screen.getByRole("button", { name: "Remove line item 1" }));
+    expect((await findConfirmDialog()).textContent).toContain("This row is removed from the invoice.");
+    await escapeDialog();
   });
 
   it("submits the rows in one hidden field", () => {

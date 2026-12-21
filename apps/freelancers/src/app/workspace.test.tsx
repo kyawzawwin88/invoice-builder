@@ -74,7 +74,7 @@ vi.mock("../domains/recurring-invoicing/runtime", () => ({
 
 import { app } from "../domains/recurring-invoicing/entry";
 import { render, screen } from "@testing-library/react";
-import { RecurringInvoiceSection } from "../domains/recurring-invoicing/recurring-section";
+import { RecurringInvoiceSection } from "./recurring-section";
 
 const actionsCall = mocks.createWorkspaceActions.mock.calls[0];
 const pagesCall = mocks.createWorkspacePages.mock.calls[0];

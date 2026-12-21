@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import { chooseMenuItem } from "@invoice-builder/nextjs-app-shell/vitest-menu";
 import { refresh } from "@invoice-builder/nextjs-app-shell/vitest-navigation";
 import { NotesSection } from "./notes-view";
@@ -45,6 +46,7 @@ describe("NotesSection", () => {
     render(<NotesSection notes={[note]} saveAction={noop} removeAction={removeAction} removeConflict />);
     expect(screen.getByRole("alert").textContent).toMatch(/changed while you were editing/);
     await chooseMenuItem(screen.getByRole("button", { name: /^Prefers email/ }), "Remove");
+    await pressInDialog("Remove");
     await waitFor(() => expect(removeAction).toHaveBeenCalled());
     expect(removeAction.mock.calls[0][0]).toBe("n1");
   });
@@ -54,6 +56,7 @@ describe("NotesSection", () => {
     const section = (notes: Note[]) => <NotesSection notes={notes} saveAction={saveAction} removeAction={noop} />;
     const { rerender } = render(section([note]));
     await chooseMenuItem(screen.getByRole("button", { name: /^Prefers email/ }), "Remove");
+    await pressInDialog("Remove");
     rerender(section([]));
     expect(screen.getByRole("status").textContent).toBe("Note removed.");
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));

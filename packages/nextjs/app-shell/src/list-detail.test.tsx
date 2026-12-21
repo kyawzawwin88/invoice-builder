@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { escapeDialog, findConfirmDialog, pressInDialog } from "../vitest.confirm";
 import { chooseMenuItem } from "../vitest.menu";
 import { ListDetail, type ListDetailProps } from "./list-detail";
 import { css, rule } from "./styles-test-helpers";
@@ -49,18 +50,35 @@ const field = () => screen.getByLabelText("Text") as HTMLTextAreaElement;
 const row = (name: RegExp) => within(screen.getByRole("list", { name: "Things" })).getByRole("button", { name });
 const phone = (matches: boolean) => vi.spyOn(window, "matchMedia").mockReturnValue({ matches } as MediaQueryList);
 
-describe("ListDetail", () => {
-  const scrollIntoView = vi.fn();
+const left = [items[1]];
 
-  beforeEach(() => {
-    window.history.replaceState(null, "", "/customers/1");
-    Element.prototype.scrollIntoView = scrollIntoView;
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-    scrollIntoView.mockClear();
-  });
+/** Removes Alpha and shows the page as the server sends it back. */
+async function removeAlpha() {
+  const { rerender } = view();
+  await chooseMenuItem(row(/Alpha/), "Edit");
+  await chooseMenuItem(row(/Alpha/), "Remove");
+  expect((await findConfirmDialog()).textContent).toContain("You can undo this right after.");
+  await pressInDialog("Remove");
+  await waitFor(() => expect(removeAction).toHaveBeenCalled());
+  expect(removeAction.mock.calls[0][0]).toBe("a");
+  expect(screen.queryByRole("status")).toBeNull();
+  rerender(page(left));
+}
 
+const scrollIntoView = vi.fn();
+
+beforeEach(() => {
+  window.history.replaceState(null, "", "/customers/1");
+  Element.prototype.scrollIntoView = scrollIntoView;
+  removeAction.mockClear();
+  restore.mockClear();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  scrollIntoView.mockClear();
+});
+
+describe("ListDetail selection", () => {
   it("shows the empty text and a blank form while there are no items", () => {
     view([]);
     expect(screen.getByText("Nothing yet.")).toBeTruthy();
@@ -100,30 +118,38 @@ describe("ListDetail", () => {
     view();
     expect(screen.getByRole("heading", { name: "Add thing" })).toBeTruthy();
   });
+});
 
+describe("ListDetail unsaved changes", () => {
   it("asks before it discards unsaved changes", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     view();
     await chooseMenuItem(row(/Alpha/), "Edit");
     fireEvent.change(field(), { target: { value: "Changed" } });
     await chooseMenuItem(row(/Beta/), "Edit");
+    expect((await findConfirmDialog()).textContent).toContain("Discard unsaved changes?");
+    await pressInDialog("Cancel");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(field().value).toBe("Changed");
     await chooseMenuItem(row(/Beta/), "Edit");
+    await escapeDialog();
+    expect(field().value).toBe("Changed");
+    await chooseMenuItem(row(/Beta/), "Edit");
+    await pressInDialog("Discard");
     expect(field().value).toContain("Beta");
-    expect(confirm).toHaveBeenCalledTimes(2);
   });
 
   it("does not count line-break style or a missing form as a change", async () => {
-    const confirm = vi.spyOn(window, "confirm");
     const { unmount } = view();
     await chooseMenuItem(row(/Beta/), "Edit");
     await chooseMenuItem(row(/Alpha/), "Edit");
     unmount();
     view(items, false);
     await chooseMenuItem(row(/Beta/), "Edit");
-    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
+});
 
+describe("ListDetail on phones", () => {
   it("moves to the form on phones, also when the item is already selected", async () => {
     phone(true);
     view();
@@ -150,26 +176,6 @@ describe("ListDetail", () => {
 });
 
 describe("ListDetail removal", () => {
-  const left = [items[1]];
-
-  beforeEach(() => {
-    window.history.replaceState(null, "", "/customers/1");
-    removeAction.mockClear();
-    restore.mockClear();
-  });
-  afterEach(() => vi.restoreAllMocks());
-
-  /** Removes Alpha and shows the page as the server sends it back. */
-  async function removeAlpha() {
-    const { rerender } = view();
-    await chooseMenuItem(row(/Alpha/), "Edit");
-    await chooseMenuItem(row(/Alpha/), "Remove");
-    await waitFor(() => expect(removeAction).toHaveBeenCalled());
-    expect(removeAction.mock.calls[0][0]).toBe("a");
-    expect(screen.queryByRole("status")).toBeNull();
-    rerender(page(left));
-  }
-
   it("clears the selection from the URL, confirms and keeps the focus in the section", async () => {
     await removeAlpha();
     expect(window.location.search).toBe("");
@@ -183,26 +189,40 @@ describe("ListDetail removal", () => {
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(restore).toHaveBeenCalledExactlyOnceWith(items[0]);
   });
+});
 
+describe("ListDetail removal questions", () => {
   it("asks first and offers no Undo for an item that cannot be put back", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     const removal = { removeQuestion: (item: Item) => `Stop ${item.id}?` };
     const { rerender } = render(page(items, true, removal));
     await chooseMenuItem(row(/Alpha/), "Remove");
-    expect(confirm).toHaveBeenCalledWith("Stop a?");
+    const dialog = await findConfirmDialog();
+    expect(dialog.textContent).toContain("Remove Thing a?");
+    expect(dialog.textContent).toContain("Stop a?");
+    await pressInDialog("Cancel");
     expect(removeAction).not.toHaveBeenCalled();
     await chooseMenuItem(row(/Alpha/), "Remove");
+    await pressInDialog("Remove");
     await waitFor(() => expect(removeAction).toHaveBeenCalled());
     rerender(page(left, true, removal));
     expect(screen.getByRole("status").textContent).toBe("Thing a removed.");
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
+  it("says when a removal cannot be undone", async () => {
+    render(page(items, true, {}));
+    await chooseMenuItem(row(/Alpha/), "Remove");
+    expect((await findConfirmDialog()).textContent).toContain("This cannot be undone.");
+    await escapeDialog();
+    expect(removeAction).not.toHaveBeenCalled();
+  });
+
   it("keeps the item when the user will not lose unsaved changes", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
     view();
     fireEvent.change(field(), { target: { value: "Draft" } });
     await chooseMenuItem(row(/Alpha/), "Remove");
+    expect((await findConfirmDialog()).textContent).toContain("Your unsaved changes will be discarded.");
+    await pressInDialog("Cancel");
     expect(removeAction).not.toHaveBeenCalled();
     expect(field().value).toBe("Draft");
   });

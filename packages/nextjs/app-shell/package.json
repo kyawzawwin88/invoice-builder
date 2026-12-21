@@ -10,7 +10,8 @@
     "./vitest-setup": "./vitest.setup.ts",
     "./vitest-select": "./vitest.select.ts",
     "./vitest-navigation": "./vitest.navigation.ts",
-    "./vitest-menu": "./vitest.menu.ts"
+    "./vitest-menu": "./vitest.menu.ts",
+    "./vitest-confirm": "./vitest.confirm.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings=0",

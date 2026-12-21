@@ -1,8 +1,8 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
-import { removeRecurringInvoice, saveRecurringInvoice } from "../../app/actions";
-import { RecurringInvoices } from "./recurring-list";
-import { createRecurringService } from "./runtime";
-import { toScheduleItem } from "./schedule-form";
+import { removeRecurringInvoice, saveRecurringInvoice } from "./actions";
+import { RecurringInvoices } from "../domains/recurring-invoicing/recurring-list";
+import { createRecurringService } from "../domains/recurring-invoicing/runtime";
+import { toScheduleItem } from "../domains/recurring-invoicing/schedule-form";
 
 /** The Recurring Invoice tab of one customer, read for the signed-in user. */
 export async function RecurringInvoiceSection({ customerId }: Readonly<{ customerId: string }>) {

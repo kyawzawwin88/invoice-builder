@@ -34,7 +34,7 @@ export function RecurringInvoices({ items, saveAction, removeAction }: Readonly<
           </>
         )}
         removeAction={removeAction}
-        removeQuestion={({ title }) => `Remove “${title}”? It will not be charged again. Past charges stay.`}
+        removeQuestion={() => "It will not be charged again. Past charges stay."}
         nameOf={({ title }) => `“${title}”`}
         titleOf={(item) => (item ? `Edit ${item.title}` : "Add recurring invoice")}
         valuesOf={(item) => ({ ...(item?.values ?? EMPTY_SCHEDULE) })}

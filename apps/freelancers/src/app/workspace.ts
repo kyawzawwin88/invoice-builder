@@ -2,7 +2,7 @@ import { createWorkspacePages, createWorkspaceRoutes } from "@invoice-builder/ne
 import { createElement } from "react";
 import * as actions from "./actions";
 import { beginAutopaySetup, disableAutopay, enableAutopay, resumeAutopay } from "./actions";
-import { RecurringInvoiceSection } from "../domains/recurring-invoicing/recurring-section";
+import { RecurringInvoiceSection } from "./recurring-section";
 import { signOut } from "../domains/identity/actions";
 import { app } from "../domains/recurring-invoicing/entry";
 

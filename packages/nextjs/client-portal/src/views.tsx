@@ -4,7 +4,7 @@ import { STATUS_BADGES, formatDay, formatMoney, OPEN_STATUSES } from "@invoice-b
 import { useActionState } from "react";
 import type { PayFormState, SendLinkState } from "./actions";
 import type { LinkView, PortalOverview } from "./service";
-import { GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
+import { ConfirmSubmitButton, GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
 
 type SendAction = () => Promise<SendLinkState>;
 type RevokeAction = (linkId: string) => Promise<void>;
@@ -27,9 +27,16 @@ export function PortalLinksPanel({ links, sendAction, revokeAction }: Readonly<P
       <h2 id="customer-portal">Client portal</h2>
       <p>Email the customer a secure link to view their invoices and statement and pay open invoices. A link works for 7 days.</p>
       <form action={formAction}>
-        <GlassButton type="submit" disabled={pending}>
+        <ConfirmSubmitButton
+          disabled={pending}
+          confirmation={{
+            title: "Send portal link?",
+            description: "A secure sign-in link is emailed to the customer. It works for 7 days.",
+            confirmLabel: "Send link",
+          }}
+        >
           {pending ? "Sending…" : "Send portal link"}
-        </GlassButton>
+        </ConfirmSubmitButton>
       </form>
       {state && "sent" in state ? <output>Link emailed to {state.sent}.</output> : null}
       {state && "error" in state ? <p role="alert">{state.error}</p> : null}

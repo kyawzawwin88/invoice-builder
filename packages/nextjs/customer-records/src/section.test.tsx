@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import { CONTRACT_AND_PROJECT_KINDS } from "./definition";
 import { createRecordsSections, RecordsSection } from "./section";
 
@@ -56,6 +57,12 @@ describe("RecordsSection", () => {
     list.mockResolvedValue({ contract: [contract], project: [] });
     await show();
     fireEvent.click(screen.getByRole("button", { name: "Remove contract MSA" }));
+    expect((await findConfirmDialog()).textContent).toContain("Remove contract MSA?");
+    await pressInDialog("Cancel");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(removeAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Remove contract MSA" }));
+    await pressInDialog("Remove");
     await waitFor(() => expect(removeAction).toHaveBeenCalled());
     expect(removeAction.mock.calls[0].slice(0, 3)).toEqual(["cust", "contract", "c1"]);
   });
