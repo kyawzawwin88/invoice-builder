@@ -38,6 +38,29 @@ describe("glass text fields", () => {
   });
 });
 
+describe("field focus ring", () => {
+  it("uses the grey field token on inputs, textareas and selects, not the accent", () => {
+    render(
+      <>
+        <GlassInput aria-label="Name" />
+        <GlassTextarea aria-label="Address" />
+        <GlassSelect label="Currency" options={CURRENCIES} />
+      </>,
+    );
+    const surfaces = [
+      screen.getByRole("textbox", { name: "Name" }).closest(".liqui-glass"),
+      screen.getByRole("textbox", { name: "Address" }).closest(".liqui-glass"),
+      screen.getByRole("combobox", { name: "Currency" }),
+    ];
+    for (const surface of surfaces) {
+      expect(surface?.className).toContain("focus-visible");
+      expect(surface?.className).toContain("shadow-[0_0_0_3.5px_var(--ib-field-focus)]");
+    }
+    expect(surfaces[0]?.className).not.toContain("--lq-accent");
+    expect(surfaces[2]?.className).not.toContain("--lq-accent");
+  });
+});
+
 describe("GlassSelect", () => {
   it("is named by its label, lists its options and submits the chosen value", async () => {
     render(<GlassSelect label="Currency" id="c" name="currency" defaultValue="USD" options={CURRENCIES} />);

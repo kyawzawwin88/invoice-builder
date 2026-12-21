@@ -4,7 +4,7 @@ Always use liquid glass. It is the only visual system for every Invoice Builder 
 
 ## Color
 
-Use the default liqui theme with no customisation. The shared app-shell stylesheet (`packages/nextjs/app-shell/src/styles.css`) imports the library's own `@liqui-design/glass/tokens.css`. Never redefine a `--lq-*` token, in the app shell or in an app; the only exception is the reduced-transparency rule below.
+Use the default liqui theme, with only the exceptions listed under Exceptions. The shared app-shell stylesheet (`packages/nextjs/app-shell/src/styles.css`) imports the library's own `@liqui-design/glass/tokens.css`. Never redefine a `--lq-*` token, in the app shell or in an app; the only exception is the reduced-transparency rule below.
 
 | Token | Use |
 | --- | --- |
@@ -12,10 +12,21 @@ Use the default liqui theme with no customisation. The shared app-shell styleshe
 | `--lq-text-dim` | Labels, metadata, and supporting copy |
 | `--lq-control`, `--lq-control-rim` | Flat cards, tables and dividers inside the content glass |
 | `--lq-highlight` | Neutral tags and hover fills |
-| `--lq-accent` | Primary buttons, current items, and focus rings; never links |
+| `--lq-accent` | Primary buttons, current items, and their focus rings; never links or form-field focus |
 | `--lq-danger`, `--lq-danger-text` | Destructive buttons and error text |
 
-`--ib-canvas` is the one token of our own: the solid colour behind the background photo while it loads. Do not add more.
+We have three tokens of our own. Do not add more.
+
+| Token | Use |
+| --- | --- |
+| `--ib-canvas` | The solid colour behind the background photo while it loads |
+| `--ib-field-focus` | The focus ring of inputs, selects and textareas |
+| `--ib-neutral` | The fill of `GlassButton variant="neutral"` |
+
+### Exceptions
+
+- **Field focus ring.** Inputs, selects and textareas get a grey ring instead of the blue accent glow. It uses the library's own Graphite preset: `#22262c` at 70% in light, `#eceef1` at 80% in dark. The Graphite accents were too faint over the photo. Measured on the customer form and the customer search box, the ring is at least 3:1 against what it covers. The `Glass*` field components set it; the copies in `src/liqui` stay unchanged.
+- **Sign-in and registration button.** It uses `variant="neutral"`, the accent button filled with the Graphite accent `#5b6472` in both modes. White text on it is 6:1. All other primary buttons stay blue.
 
 ### Components
 
@@ -36,7 +47,7 @@ Use the default liqui theme with no customisation. The shared app-shell styleshe
 
 ### Contrast
 
-The default theme does not meet WCAG 2.2 AA everywhere. This is an accepted product decision. Measured on white: white text on the accent is 3.52:1 and dim text 3.98:1 (AA needs 4.5:1), and the focus glow is 1.87:1 (AA needs 3:1). The light input rim is white and nearly invisible on a light backdrop. Do not fix these per component; a change belongs in the theme decision.
+The default theme does not meet WCAG 2.2 AA everywhere. This is an accepted product decision. Measured on white: white text on the accent is 3.52:1 and dim text 3.98:1 (AA needs 4.5:1), and the accent focus glow on buttons is 1.87:1 (AA needs 3:1). The light input rim is white and nearly invisible on a light backdrop. Do not fix these per component; a change belongs in the theme decision.
 
 There is one exception, in dark mode only: the shell puts a tint of 25% `--ib-canvas` behind the whole page content, and lists, details, totals and empty states drop their light fill there. Links over the bright part of the photo were hard to read without it. Light mode stays pure default.
 
@@ -71,7 +82,7 @@ Use a 4 px spacing base, with 8 px between related controls, 16 px within compac
 - Colour every text link with `--lq-text`, never the accent, and keep it underlined so it still reads as a link. Right-align amount columns with `SortableHeader numeric` and the `ib-num` cell class, and show the currency code.
 - Use compact row density: 8 px vertical and 16 px horizontal cell padding, no border under the last row, and a muted bold header row. Keep `th scope` and a visually hidden caption. Sort through the column headers, not a separate sort bar: render sortable columns with `SortableHeader` (a link inside the `th`), and show the direction icon in the sorted header's own cell, aligned to the end, with `aria-sort` and a visually hidden direction on the sorted column only.
 - Below 640 px, stack each row as a labelled card (`data-label`) inside the same box. Header and toolbar rows wrap, and actions wrap under the title. Keep the header row visible as a wrapping "Sort by" bar holding the sortable headers (links and the active direction icon, touch-sized targets); only headers without a sort link are hidden. A table with no sortable header keeps its whole header row hidden.
-- Accessibility: the container is a labelled region named by its title. The search box carries its name in `aria-label` (the placeholder says what to type), so no label text repeats above it. Every control keeps the library's focus ring.
+- Accessibility: the container is a labelled region named by its title. The search box carries its name in `aria-label` (the placeholder says what to type), so no label text repeats above it. The search box has the grey field focus ring; every other control keeps the library's.
 
 ## Menu
 

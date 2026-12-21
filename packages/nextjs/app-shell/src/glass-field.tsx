@@ -17,11 +17,11 @@ function ServerField({ invalid, children }: Readonly<{ invalid: Invalid; childre
   );
 }
 
-/** The default liqui Input. */
+/** The default liqui Input, with the grey `--ib-field-focus` ring that text fields and selects share. */
 export function GlassInput(props: Readonly<Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "style">>) {
   return (
     <ServerField invalid={props["aria-invalid"]}>
-      <Input {...props} />
+      <Input {...props} className="has-[input:focus-visible]:shadow-[0_0_0_3.5px_var(--ib-field-focus)]" />
     </ServerField>
   );
 }
@@ -33,7 +33,7 @@ export function GlassTextarea(
   return (
     <ServerField invalid={props["aria-invalid"]}>
       <Input
-        className="has-[textarea:focus-visible]:shadow-[0_0_0_3.5px_color-mix(in_srgb,var(--lq-accent)_50%,transparent)] has-[textarea[data-invalid][data-touched]]:shadow-[0_0_0_2px_color-mix(in_srgb,var(--lq-danger)_55%,transparent)]"
+        className="has-[textarea:focus-visible]:shadow-[0_0_0_3.5px_var(--ib-field-focus)] has-[textarea[data-invalid][data-touched]]:shadow-[0_0_0_2px_color-mix(in_srgb,var(--lq-danger)_55%,transparent)]"
         inputClassName="resize-y"
         render={<textarea {...props} />}
       />
@@ -62,7 +62,7 @@ export interface GlassSelectProps {
   "aria-describedby"?: string;
 }
 
-/** The default liqui Select with its liqui label. */
+/** The default liqui Select with its liqui label and the grey field focus ring. */
 export function GlassSelect({
   label,
   options,
@@ -78,7 +78,12 @@ export function GlassSelect({
         {label}
       </FieldLabel>
       <Select {...root} items={options} onValueChange={(next) => onValueChange?.(next as string)}>
-        <SelectTrigger id={id} aria-invalid={invalid} aria-describedby={describedBy}>
+        <SelectTrigger
+          id={id}
+          aria-invalid={invalid}
+          aria-describedby={describedBy}
+          className="focus-visible:shadow-[0_0_0_3.5px_var(--ib-field-focus)]"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

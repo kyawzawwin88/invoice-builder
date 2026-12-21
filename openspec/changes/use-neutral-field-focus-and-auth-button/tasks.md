@@ -1,0 +1,4 @@
+- [x] 1.1 Add `--ib-field-focus` and use it in the shared field components
+- [x] 1.2 Add `--ib-neutral` and `GlassButton variant="neutral"`
+- [x] 2.1 Use the neutral button on sign-in and registration
+- [x] 2.2 Measure contrast in light and dark, and list the exceptions in DESIGN.md

@@ -43,6 +43,15 @@ describe("GlassButton actions", () => {
     expect(screen.getByRole("button", { name: "Delete" }).className).toContain("bg-[var(--lq-danger)]");
   });
 
+  it("fills a neutral submit button with the Graphite token instead of the accent", () => {
+    render(<GlassButton type="submit" variant="neutral" block>Sign in</GlassButton>);
+    const button = screen.getByRole("button", { name: "Sign in" });
+    expect(button.getAttribute("type")).toBe("submit");
+    expect(button.className).toContain("bg-[var(--ib-neutral)]");
+    expect(button.className).toContain("w-full");
+    expect(button.className).not.toContain("--lq-accent");
+  });
+
   it("renders other actions as the default glass Button", () => {
     const onClick = vi.fn();
     render(<GlassButton type="button" onClick={onClick}>Add</GlassButton>);
