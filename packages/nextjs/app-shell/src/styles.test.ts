@@ -15,7 +15,7 @@ describe("default liqui theme", () => {
 
   it("styles no form control and adds no blur of its own: the components own both", () => {
     expect(css).not.toMatch(/(input|select|textarea)[^,{]*:focus/);
-    expect(css).not.toContain("backdrop-filter");
+    expect(css).not.toMatch(/backdrop-filter:(?! none)/);
   });
 
   it("scans only this package for utilities", () => {
