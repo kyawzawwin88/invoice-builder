@@ -14,6 +14,11 @@ export interface InvoiceRow {
   id: string;
   status: InvoiceStatus;
   createdAt: Date;
+  /** Absent on drafts and on invoices saved before these dates were recorded. */
+  issuedAt?: Date;
+  dueDate?: Date;
+  /** Whole days past the due date; only on an overdue invoice whose due date is known. */
+  daysOverdue?: number;
   /** Invoices carry no amounts until issuing exists, so this is 0 for every invoice today. */
   amount: number;
 }
@@ -41,6 +46,14 @@ export function totalsOf(rows: readonly InvoiceRow[]): Totals {
     outstanding: sum(rows, OPEN_STATUSES),
     overdue: sum(rows, ["overdue"]),
   };
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const utcDay = (date: Date) => Math.floor(date.getTime() / DAY_MS);
+
+/** Calendar days (UTC, as dates are shown) from the due date to now; 0 when it is not past. */
+export function daysPast(dueDate: Date, now: Date): number {
+  return Math.max(0, utcDay(now) - utcDay(dueDate));
 }
 
 export function formatMoney(amount: number, currency: string): string {

@@ -23,6 +23,17 @@ describe("send", () => {
     expect((await service.panel("u1", "c1")).statement).toMatchObject({ status: "sent", sentTo: "ap@acme.test" });
   });
 
+  it("remembers the last email after a newer statement is generated", async () => {
+    const { service } = await generated();
+    expect((await service.panel("u1", "c1")).lastSent).toBeNull();
+    await service.send("u1", "c1");
+    const lastSent = { at: state.clock, to: "ap@acme.test" };
+    state.clock = new Date(state.clock.getTime() + 60_000);
+    await service.generate("u1", "c1");
+    expect(await service.panel("u1", "c1")).toMatchObject({ statement: { status: "requested" }, lastSent });
+    expect((await service.panel("u2", "c2")).lastSent).toBeNull();
+  });
+
   it("disables sending without a recipient, and says why", async () => {
     state.subjects["u1/c1"] = subject({ recipient: null });
     const { service } = await generated();

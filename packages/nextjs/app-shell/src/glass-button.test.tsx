@@ -76,4 +76,11 @@ describe("GlassButton hover wash", () => {
       expect(control.className).toContain("[corner-shape:inherit]");
     }
   });
+
+  it("fills a primary link with the accent without marking it as the current page", () => {
+    render(<GlassButton href="/invoices/new" variant="accent">New invoice</GlassButton>);
+    const link = screen.getByRole("link", { name: "New invoice" });
+    expect(link.hasAttribute("aria-current")).toBe(false);
+    expect(link.className).toContain("--lq-accent");
+  });
 });

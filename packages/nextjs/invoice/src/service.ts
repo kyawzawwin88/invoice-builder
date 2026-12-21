@@ -4,7 +4,7 @@ import {
   type PaidSample,
   type PaymentInsights,
 } from "./payment-insights";
-import type { InvoiceRow, InvoiceStatus } from "./status";
+import { daysPast, type InvoiceRow, type InvoiceStatus } from "./status";
 import type { InvoiceStore, PaymentRecord } from "./store";
 import { validateInvoice, type FieldErrors, type FieldValues } from "./validation";
 
@@ -95,6 +95,9 @@ export function createInvoiceService(
         id: doc._id.toHexString(),
         status: doc.status,
         createdAt: doc.createdAt,
+        ...(doc.issuedAt && { issuedAt: doc.issuedAt }),
+        ...(doc.dueDate && { dueDate: doc.dueDate }),
+        ...(doc.dueDate && doc.status === "overdue" && { daysOverdue: daysPast(doc.dueDate, now()) }),
         amount: 0,
       }));
     },
