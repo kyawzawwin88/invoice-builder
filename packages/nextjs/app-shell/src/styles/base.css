@@ -1,13 +1,17 @@
 /* Page backdrop, type scale and user preferences. Colours come from the default liqui tokens. */
+/* `--ib-field-focus` and `--ib-neutral` are colours of the library's Graphite preset. */
 :root {
   color-scheme: light;
   --ib-canvas: #dfe6e4;
+  --ib-field-focus: rgb(34 38 44 / 0.7);
+  --ib-neutral: #5b6472;
 }
 
 [data-theme='dark'],
 .dark {
   color-scheme: dark;
   --ib-canvas: #0b1011;
+  --ib-field-focus: rgb(236 238 241 / 0.8);
 }
 
 /* The photo the glass refracts, fixed behind the page over a solid colour while it loads. */

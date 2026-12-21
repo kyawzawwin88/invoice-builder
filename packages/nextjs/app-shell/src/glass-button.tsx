@@ -19,14 +19,23 @@ export type GlassButtonProps = (
 ) & {
   /** Marks the current item: the accent fill, plus `aria-current="page"` on links. */
   current?: boolean;
-  /** The liqui material. Submit buttons default to `accent`, everything else to `glass`. */
-  variant?: "glass" | "accent" | "danger";
+  /**
+   * The liqui material. Submit buttons default to `accent`, everything else to `glass`. `neutral` is
+   * the accent button in Graphite grey, for the primary action of sign-in and registration.
+   */
+  variant?: "glass" | "accent" | "danger" | "neutral";
   /** Fills the width of its container. */
   block?: boolean;
 };
 
 /** The height and corner liqui's own Button gives its solid variant. */
 const SOLID_CORNER = { "--lq-r": `${BUTTON_GLASS.radius}px`, "--lq-h": "36px" } as CSSProperties;
+
+/** Hover darkens the fill, because lightening it would take white text below 4.5:1. */
+const NEUTRAL = cn(
+  "bg-[var(--ib-neutral)] hover:not-data-disabled:bg-[color-mix(in_srgb,black_14%,var(--ib-neutral))]",
+  "focus-visible:outline-[var(--ib-field-focus)]",
+);
 
 /** The hover wash is painted on this element, so it takes the corners of the glass around it. */
 const CONTROL = cn(glassButtonContentVariants(), "rounded-[inherit] [corner-shape:inherit] outline-none");
@@ -79,7 +88,11 @@ export function GlassButton({ current, variant, block, children, ...props }: Rea
     );
   }
   return (
-    <Button {...props} variant={material} className={width}>
+    <Button
+      {...props}
+      variant={material === "neutral" ? "accent" : material}
+      className={cn(material === "neutral" && NEUTRAL, width)}
+    >
       {children}
     </Button>
   );

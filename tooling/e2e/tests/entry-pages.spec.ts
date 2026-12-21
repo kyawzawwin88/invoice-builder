@@ -28,6 +28,9 @@ for (const app of APPS) {
       await expect(page).toHaveURL(`http://localhost:${app.port}/register`);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Create an account");
       await expect(page.getByRole("navigation")).toHaveCount(0);
+
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations).toEqual([]);
     });
   });
 }

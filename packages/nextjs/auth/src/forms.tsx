@@ -36,7 +36,7 @@ function AuthForm({ title, submitLabel, passwordAutoComplete, action, footer }: 
           required
         />
       </div>
-      <GlassButton type="submit" disabled={pending}>
+      <GlassButton type="submit" variant="neutral" disabled={pending}>
         {submitLabel}
       </GlassButton>
       <p>{footer}</p>

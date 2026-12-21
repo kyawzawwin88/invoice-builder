@@ -15,6 +15,7 @@ describe("shared auth pages", () => {
     expect(screen.getByRole("heading", { level: 1, name: heading })).toBeTruthy();
     expect(screen.getByRole("main").classList.contains("ib-centered-main")).toBe(true);
     expect(container.querySelector("aside, nav, .ib-nav")).toBeNull();
+    expect(container.querySelector("button[type=submit]")?.className).toContain("--ib-neutral");
     expect(screen.queryByRole("link", { name: "Freelancers" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Invoice Builder" })).toBeNull();
     expect(screen.queryByRole("button", { name: /theme|log ?out/i })).toBeNull();
