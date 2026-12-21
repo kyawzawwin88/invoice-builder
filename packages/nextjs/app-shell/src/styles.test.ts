@@ -31,8 +31,8 @@ describe("default liqui theme", () => {
 describe("dark-mode content panel", () => {
   const dark = ":is([data-theme='dark'], .dark)";
 
-  it("puts a nearly solid panel behind the whole content area so accent links stay readable", () => {
-    expect(rule(`${dark} .ib-content-inner`)).toContain("color-mix(in srgb, var(--ib-canvas) 90%, transparent)");
+  it("tints the whole content area with the canvas colour", () => {
+    expect(rule(`${dark} .ib-content-inner`)).toContain("color-mix(in srgb, var(--ib-canvas) 25%, transparent)");
     expect(rule("\n.ib-content-inner")).toContain("flex: 1 1 auto");
   });
 

@@ -1,7 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import { Toolbar, ToolbarLink as LiquiToolbarLink } from "./liqui/toolbar";
-
-export { ToolbarButton } from "./liqui/toolbar";
+import { Toolbar, ToolbarButton as LiquiToolbarButton, ToolbarLink as LiquiToolbarLink } from "./liqui/toolbar";
 
 export interface ActionToolbarProps {
   /** Accessible name of the toolbar, for example the list title. */
@@ -31,5 +29,25 @@ export function ToolbarLink({ primary, ...props }: Readonly<ToolbarLinkProps>) {
       }
       {...props}
     />
+  );
+}
+
+export type ToolbarButtonProps = ComponentProps<typeof LiquiToolbarButton> & {
+  /** While true the button is disabled and `aria-busy`, with a spinner inside it; its name does not change. */
+  loading?: boolean;
+};
+
+/** One action button inside an `ActionToolbar`. The spinner is hidden from assistive technology and still under reduced motion. */
+export function ToolbarButton({ loading, disabled, children, ...props }: Readonly<ToolbarButtonProps>) {
+  return (
+    <LiquiToolbarButton {...props} disabled={disabled || loading} aria-busy={loading}>
+      {loading ? (
+        <span
+          aria-hidden="true"
+          className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
+        />
+      ) : null}
+      {children}
+    </LiquiToolbarButton>
   );
 }

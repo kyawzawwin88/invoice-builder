@@ -14,3 +14,17 @@
 #### Scenario: Dismiss
 - **WHEN** the user selects Dismiss or the duration passes
 - **THEN** the Toast calls `onDismiss` once
+
+### Requirement: Toast renders outside its owner
+The `Toast` SHALL render in a portal on `document.body`, so it is never nested in an ancestor glass surface or `role="toolbar"`.
+
+#### Scenario: Toast owned by a toolbar item
+- **WHEN** a Toast is rendered by a component inside an `ActionToolbar`
+- **THEN** its status or alert region and Dismiss button are outside the toolbar
+
+### Requirement: Toolbar button loading state
+`ToolbarButton` SHALL accept `loading`. While true it SHALL be disabled and `aria-busy`, and show a spinner that is hidden from assistive technology and does not spin under reduced motion.
+
+#### Scenario: Loading button
+- **WHEN** a `ToolbarButton` has `loading`
+- **THEN** it is disabled, `aria-busy`, keeps its accessible name, and contains an `aria-hidden` spinner

@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { ActionToolbar } from "./action-toolbar";
+import { renderToString } from "react-dom/server";
 import { Toast } from "./toast";
 
 beforeEach(() => vi.useFakeTimers());
@@ -18,14 +20,17 @@ describe("Toast", () => {
   });
 
   it("sits on a glass surface and uses the accent and danger tokens", () => {
-    const { container, rerender } = render(<Toast tone="success" onDismiss={() => {}}>A</Toast>);
-    expect(container.querySelector(".liqui-glass")).not.toBeNull();
-    expect(container.innerHTML).toContain("var(--lq-accent)");
+    const { rerender } = render(<Toast tone="success" onDismiss={() => {}}>A</Toast>);
+    expect(document.body.querySelector(".liqui-glass")).not.toBeNull();
+    expect(document.body.innerHTML).toContain("var(--lq-accent)");
     rerender(<Toast tone="error" onDismiss={() => {}}>A</Toast>);
-    expect(container.innerHTML).toContain("var(--lq-danger)");
-    expect(container.innerHTML).not.toContain("--ib-");
+    expect(document.body.innerHTML).toContain("var(--lq-danger)");
+    expect(document.body.innerHTML).not.toContain("--ib-");
   });
 
+});
+
+describe("Toast dismissal", () => {
   it("dismisses on click", () => {
     const onDismiss = vi.fn();
     render(<Toast tone="success" onDismiss={onDismiss}>Saved.</Toast>);
@@ -61,5 +66,33 @@ describe("Toast", () => {
     act(() => vi.advanceTimersByTime(500));
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledOnce();
+  });
+
+});
+
+describe("Toast placement", () => {
+  it("renders on document.body, outside a toolbar and any glass around its owner", () => {
+    const { container } = render(
+      <ActionToolbar label="Actions">
+        <Toast tone="success" onDismiss={() => {}}>Saved.</Toast>
+      </ActionToolbar>,
+    );
+    const status = screen.getByRole("status");
+    expect(container.contains(status)).toBe(false);
+    expect(status.closest('[role="toolbar"]')).toBeNull();
+    expect(screen.getByRole("button", { name: "Dismiss" }).closest('[role="toolbar"]')).toBeNull();
+    expect(document.body.contains(status)).toBe(true);
+  });
+
+  it("stops the timer when dismissed by hand", () => {
+    const onDismiss = vi.fn();
+    render(<Toast tone="success" onDismiss={onDismiss}>Saved.</Toast>);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
+  it("renders nothing on the server, which has no document to portal into", () => {
+    expect(renderToString(<Toast tone="success" onDismiss={() => {}}>Saved.</Toast>)).toBe("");
   });
 });

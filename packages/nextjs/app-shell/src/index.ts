@@ -28,7 +28,7 @@ export { GlassDropzone, type DropzoneRejection, type GlassDropzoneProps } from "
 export { AppSelection, type AppPickerProps } from "./app-picker";
 export { AppSwitcher, type AppSwitcherProps } from "./app-switcher";
 export { MetricCard, type MetricCardProps } from "./metric-card";
-export { ActionToolbar, ToolbarButton, ToolbarLink, type ActionToolbarProps, type ToolbarLinkProps } from "./action-toolbar";
+export { ActionToolbar, ToolbarButton, ToolbarLink, type ActionToolbarProps, type ToolbarButtonProps, type ToolbarLinkProps } from "./action-toolbar";
 export { Toast, type ToastProps } from "./toast";
 export { ListTable, type ListTableProps } from "./list-table";
 export { SortableHeader, type SortableHeaderProps } from "./sortable-header";

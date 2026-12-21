@@ -33,7 +33,9 @@ describe("list controls", () => {
     expect(amounts).toContain("font-variant-numeric: tabular-nums");
   });
 
-  it("colours list links with the accent instead of the browser default", () => {
-    expect(rule("main a:not([class])")).toContain("color: var(--lq-accent)");
+  it("gives links the text colour and an underline, never the accent", () => {
+    expect(rule("main a:not([class])")).toContain("color: var(--lq-text)");
+    expect(rule("main a:not([class])")).toContain("text-decoration: underline");
+    expect(rule(".ib-breadcrumbs__link")).toContain("color: var(--lq-text)");
   });
 });
