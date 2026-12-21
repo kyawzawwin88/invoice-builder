@@ -1,0 +1,60 @@
+/** One invoice line as raw form text; numeric coercion and validation belong to later issues. */
+export interface LineItem {
+  description: string;
+  quantity: string;
+  unitPrice: string;
+}
+
+/** Name of the single hidden form field that carries the rows as JSON. */
+export const LINE_ITEMS_FIELD = "lineItems";
+
+export const EMPTY_LINE_ITEM: LineItem = { description: "", quantity: "", unitPrice: "" };
+
+export function addLineItem(items: readonly LineItem[]): LineItem[] {
+  return [...items, { ...EMPTY_LINE_ITEM }];
+}
+
+export function updateLineItem(
+  items: readonly LineItem[],
+  index: number,
+  change: Partial<LineItem>,
+): LineItem[] {
+  return items.map((item, i) => (i === index ? { ...item, ...change } : item));
+}
+
+export function removeLineItem(items: readonly LineItem[], index: number): LineItem[] {
+  return items.filter((_, i) => i !== index);
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === "string";
+}
+
+function isLineItem(value: unknown): value is LineItem {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const row = value as Record<string, unknown>;
+  return isText(row.description) && isText(row.quantity) && isText(row.unitPrice);
+}
+
+/** Reads the submitted rows; missing or malformed input yields no rows. */
+export function readLineItems(formData: FormData): LineItem[] {
+  const raw = formData.get(LINE_ITEMS_FIELD);
+  if (typeof raw !== "string") {
+    return [];
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.every(isLineItem)
+      ? parsed.map(({ description, quantity, unitPrice }) => ({ description, quantity, unitPrice }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The rows to open a stored draft with; drafts saved before line items existed have none. */
+export function lineItemsOf(doc: { lineItems?: LineItem[] }): LineItem[] {
+  return doc.lineItems ?? [];
+}

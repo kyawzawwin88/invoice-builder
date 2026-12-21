@@ -55,6 +55,16 @@ describe("createInvoice", () => {
     await expect(createInvoice(undefined, form("x"))).resolves.toEqual({
       errors: { customerId: "bad" },
       values: submitted("x"),
+      lineItems: [],
+    });
+  });
+
+  it("echoes the submitted line items with the errors", async () => {
+    mocks.service.create.mockResolvedValue({ ok: false, errors: { customerId: "bad" } });
+    const data = form("x");
+    data.set("lineItems", JSON.stringify([{ description: "Work", quantity: "2", unitPrice: "5" }]));
+    await expect(createInvoice(undefined, data)).resolves.toMatchObject({
+      lineItems: [{ description: "Work", quantity: "2", unitPrice: "5" }],
     });
   });
 
@@ -70,6 +80,7 @@ describe("updateInvoice", () => {
     mocks.service.update.mockResolvedValue({ ok: true });
     await expect(updateInvoice("abc", undefined, form("c2"))).resolves.toEqual({
       values: submitted("c2"),
+      lineItems: [],
       saved: true,
     });
     expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("c2"));
@@ -80,6 +91,7 @@ describe("updateInvoice", () => {
     await expect(updateInvoice("abc", undefined, form("x"))).resolves.toEqual({
       errors: { customerId: "bad" },
       values: submitted("x"),
+      lineItems: [],
     });
   });
 
