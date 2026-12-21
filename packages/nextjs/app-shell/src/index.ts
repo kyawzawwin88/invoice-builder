@@ -24,6 +24,7 @@ export {
   type GlassSelectOption,
   type GlassSelectProps,
 } from "./glass-field";
+export { GlassDropzone, type DropzoneRejection, type GlassDropzoneProps } from "./glass-dropzone";
 export { AppSelection, type AppPickerProps } from "./app-picker";
 export { AppSwitcher, type AppSwitcherProps } from "./app-switcher";
 export { MetricCard, type MetricCardProps } from "./metric-card";

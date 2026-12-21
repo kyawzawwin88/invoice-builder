@@ -25,16 +25,78 @@ function setup(
   status: (jobId: string) => Promise<CsvJobView | null> = vi.fn(async () => null),
 ) {
   render(<ImportForm action={action} status={status} />);
+  // jsdom only accepts a real FileList; a plain property lets the drop zone assign the fake one.
+  const input = document.querySelector("input[type=file]");
+  if (input) Object.defineProperty(input, "files", { configurable: true, writable: true, value: [] });
 }
 
 const job: ImportState = { step: "job", jobId: "j1" };
 const view = (overrides: Partial<CsvJobView>): CsvJobView => ({ id: "j1", kind: "import", status: "queued", ...overrides });
 
+class FakeTransfer {
+  private list: File[] = [];
+  items = { add: (file: File) => this.list.push(file) };
+  get files() {
+    return this.list as unknown as FileList;
+  }
+}
+
+const dropOn = (files: File[]) =>
+  fireEvent.drop(screen.getByRole("button", { name: "CSV file" }), {
+    dataTransfer: {
+      files,
+      types: ["Files"],
+      items: files.map((file) => ({ kind: "file", type: file.type, getAsFile: () => file })),
+    },
+  });
+
 describe("ImportForm", () => {
+  beforeEach(() => vi.stubGlobal("DataTransfer", FakeTransfer));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("takes a dropped CSV, submits it with the upload step, and reaches column mapping", async () => {
+    const action = vi.fn(async () => map);
+    setup(action);
+    const input = document.querySelector("input[type=file]") as HTMLInputElement;
+    const file = new File(["Name\nAcme\n"], "customers.csv", { type: "text/csv" });
+    dropOn([file]);
+    expect(await screen.findByText("customers.csv")).toBeTruthy();
+    expect(Array.from(input.files ?? [])).toEqual([file]);
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    expect(await screen.findByRole("heading", { name: "Map columns" })).toBeTruthy();
+    expect((action.mock.calls[0] as unknown as [unknown, FormData])[1].get("step")).toBe("upload");
+  });
+
+  it.each([
+    ["wrong type", [new File(["x"], "a.txt", { type: "text/plain" })], "Choose a CSV file (.csv)."],
+    ["too large", [new File(["x".repeat(500_001)], "big.csv", { type: "text/csv" })], "The file is larger than 500 KB. Split it into smaller files."],
+    ["two files", [new File(["x"], "a.csv", { type: "text/csv" }), new File(["x"], "b.csv", { type: "text/csv" })], "Choose one CSV file."],
+  ])("shows an alert for %s and does not submit", async (_, files, message) => {
+    const action = vi.fn(async () => map);
+    setup(action);
+    dropOn(files);
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("submits again after a rejected file is replaced by a valid one", async () => {
+    const action = vi.fn(async () => map);
+    setup(action);
+    dropOn([new File(["x"], "a.txt", { type: "text/plain" })]);
+    await screen.findByRole("alert");
+    dropOn([new File(["Name\n"], "ok.csv", { type: "text/csv" })]);
+    expect(await screen.findByText("ok.csv")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    expect(await screen.findByRole("heading", { name: "Map columns" })).toBeTruthy();
+  });
+
   it("starts with a file upload and shows the previous error", async () => {
     const action = vi.fn(async () => ({ step: "upload", error: "Choose a CSV file to import." }) as const);
     setup(action);
-    expect(screen.getByLabelText("CSV file").getAttribute("accept")).toContain(".csv");
+    expect(screen.getByRole("button", { name: "CSV file" }).getAttribute("aria-describedby")).toBe("import-help");
+    expect(document.querySelector("input[type=file]")?.getAttribute("accept")).toContain(".csv");
     fireEvent.click(screen.getByRole("button", { name: "Upload" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Choose a CSV file to import.");
     expect((action.mock.calls[0] as unknown as [unknown, FormData])[1].get("step")).toBe("upload");
