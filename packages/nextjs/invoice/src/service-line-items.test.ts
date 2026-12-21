@@ -39,7 +39,7 @@ function newService() {
   return createInvoiceService(createInvoiceStore(db), owns);
 }
 
-describe("invoice service line items", () => {
+describe("invoice service line item writes", () => {
   it("stores valid rows as numbers, drops blank rows, and reopens them as form text", async () => {
     const service = newService();
     const created = await service.create("li-1", input, [row(" Design ", "2.5", "10"), row("", "", ""), row("Fee", "1", "0")]);
@@ -84,6 +84,9 @@ describe("invoice service line items", () => {
     expect(await service.lineItems("li-3", id)).toEqual([row("New", "3", "4.5")]);
   });
 
+});
+
+describe("invoice service line item reads", () => {
   it("clears the stored rows when an update submits only blank rows", async () => {
     const service = newService();
     const created = await service.create("li-4", input, [row("A", "1", "1")]);

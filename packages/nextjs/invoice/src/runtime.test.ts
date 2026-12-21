@@ -6,6 +6,15 @@ import { startMongo } from "./test-support";
 
 const APP_ID = "small-business";
 const { closeInvoiceRuntime, getInvoiceService } = createInvoiceRuntime(APP_ID);
+const DRAFT = {
+  customerId: "c1",
+  currency: "USD",
+  paymentTerms: "30",
+  billingAddress: "x",
+  taxRate: "",
+  language: "",
+  reminderSchedule: "",
+};
 let server: MongoMemoryServer;
 
 beforeAll(async () => {
@@ -35,15 +44,7 @@ describe("getInvoiceService", () => {
     const env = { MONGODB_URI: server.getUri(), MONGODB_DB: "rt" };
     const first = await createInvoiceRuntime(APP_ID, async () => true).getInvoiceService(env);
     await expect(getInvoiceService({})).resolves.toBeDefined();
-    await first.create("u", {
-      customerId: "c1",
-      currency: "USD",
-      paymentTerms: "30",
-      billingAddress: "x",
-      taxRate: "",
-      language: "",
-      reminderSchedule: "",
-    });
+    await first.create("u", DRAFT);
     const client = await new MongoClient(server.getUri()).connect();
     const count = await client
       .db(invoiceDbName(APP_ID, { MONGODB_DB: "rt" }))
@@ -53,18 +54,13 @@ describe("getInvoiceService", () => {
     expect(count).toBe(1);
   });
 
+});
+
+describe("getInvoiceService ownership", () => {
   it("rejects every customer until an ownership check is wired in", async () => {
     const env = { MONGODB_URI: server.getUri(), MONGODB_DB: "rt" };
     const service = await getInvoiceService(env);
-    const result = await service.create("u", {
-      customerId: "c1",
-      currency: "USD",
-      paymentTerms: "30",
-      billingAddress: "x",
-      taxRate: "",
-      language: "",
-      reminderSchedule: "",
-    });
+    const result = await service.create("u", DRAFT);
     expect(result).toEqual({
       ok: false,
       errors: { customerId: "Choose one of your customers" },
@@ -76,15 +72,7 @@ describe("getInvoiceService", () => {
     const env = { MONGODB_URI: server.getUri(), MONGODB_DB: "rt" };
     const service = await createInvoiceRuntime(APP_ID, async () => true).getInvoiceService(env);
     await expect(
-      service.create("u", {
-        customerId: "c1",
-        currency: "USD",
-        paymentTerms: "30",
-        billingAddress: "x",
-        taxRate: "",
-        language: "",
-        reminderSchedule: "",
-      }),
+      service.create("u", DRAFT),
     ).resolves.toMatchObject({ ok: true });
     await closeInvoiceRuntime();
   });

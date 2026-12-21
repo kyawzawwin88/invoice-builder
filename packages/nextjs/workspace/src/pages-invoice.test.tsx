@@ -4,7 +4,7 @@ import { createTestPages, mocks } from "./test-support";
 
 const pages = createTestPages("freelancers");
 
-describe("workspace invoice pages", () => {
+describe("workspace new invoice page", () => {
   it("links to the new-invoice page from the dashboard", async () => {
     render((await pages.DashboardPage()) as ReactNode);
     expect(screen.getByRole("link", { name: "New invoice" }).getAttribute("href")).toBe(
@@ -28,6 +28,9 @@ describe("workspace invoice pages", () => {
     expect(screen.getByText(`editor create-action ${initial} Acme Create draft rows:none`)).toBeTruthy();
   });
 
+});
+
+describe("workspace edit invoice page", () => {
   it("renders the saved draft with the customers", async () => {
     mocks.getInvoice.mockResolvedValue({ customerId: "c1" });
     render((await pages.EditInvoicePage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);

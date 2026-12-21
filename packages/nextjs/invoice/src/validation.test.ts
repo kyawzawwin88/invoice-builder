@@ -175,6 +175,9 @@ describe("validateLineItems", () => {
     });
   });
 
+});
+
+describe("validateLineItems amounts", () => {
   it.each(["", "abc", "-1", "1.234", "1e3"])("rejects unit price %j", (unitPrice) => {
     const result = validateLineItems([row("A", "1", unitPrice)]);
     expect(result).toEqual({

@@ -72,12 +72,91 @@ function samplesOf(records: readonly Omit<PaymentRecord, "customerId">[]): Sampl
   return samples;
 }
 
+type Clock = () => Date;
+
+function summaries(store: InvoiceStore, now: Clock) {
+  return {
+    async lastInvoiceDates(ownerId: string) {
+      const groups = await store.lastCreatedByCustomer(ownerId);
+      return new Map(groups.map((group) => [group.customerId, group.createdAt]));
+    },
+
+    async listForCustomer(ownerId: string, customerId: string) {
+      const docs = await store.listForCustomer(ownerId, customerId);
+      return docs.map((doc) => ({
+        id: doc._id.toHexString(),
+        status: doc.status,
+        createdAt: doc.createdAt,
+        ...(doc.issuedAt && { issuedAt: doc.issuedAt }),
+        ...(doc.dueDate && { dueDate: doc.dueDate }),
+        ...(doc.dueDate && doc.status === "overdue" && { daysOverdue: daysPast(doc.dueDate, now()) }),
+        amount: 0,
+      }));
+    },
+
+    count: (ownerId: string) => store.countOwned(ownerId),
+
+    hasInvoicesForCustomer: (ownerId: string, customerId: string) =>
+      store.existsForCustomer(ownerId, customerId),
+  };
+}
+
+function insights(store: InvoiceStore, now: Clock) {
+  return {
+    async paymentInsights(ownerId: string, customerId: string) {
+      const { paid, open } = samplesOf(await store.paymentRecords(ownerId, customerId));
+      return paymentInsightsOf(paid, open, now());
+    },
+
+    async latePayerIds(ownerId: string) {
+      const at = now();
+      const late = new Set<string>();
+      for (const { customerId, records } of await store.paymentRecordsByCustomer(ownerId)) {
+        const { paid, open } = samplesOf(records);
+        if (paymentInsightsOf(paid, open, at).latePayer) {
+          late.add(customerId);
+        }
+      }
+      return late;
+    },
+  };
+}
+
+function drafts(store: InvoiceStore) {
+  return {
+    async get(ownerId: string, id: string): Promise<FieldValues | null> {
+      const doc = await store.findOwned(id, ownerId);
+      if (!doc) {
+        return null;
+      }
+      return {
+        customerId: doc.customerId,
+        currency: doc.currency,
+        paymentTerms: String(doc.paymentTerms),
+        billingAddress: doc.billingAddress,
+        taxRate: doc.taxRate == null ? "" : String(doc.taxRate),
+        language: doc.language ?? "",
+        reminderSchedule: doc.reminderSchedule ?? "",
+      };
+    },
+
+    async lineItems(ownerId: string, id: string) {
+      const doc = await store.findOwned(id, ownerId);
+      return doc ? lineItemsOf(doc) : [];
+    },
+  };
+}
+
 export function createInvoiceService(
   store: InvoiceStore,
   ownsCustomer: OwnsCustomer,
-  now: () => Date = () => new Date(),
+  now: Clock = () => new Date(),
 ): InvoiceService {
   return {
+    ...summaries(store, now),
+    ...insights(store, now),
+    ...drafts(store),
+
     async create(ownerId, raw, lineItems = []) {
       const checked = validateDraft(raw, lineItems);
       if (!checked.ok) {
@@ -97,68 +176,8 @@ export function createInvoiceService(
       return { ok: true, id };
     },
 
-    async lastInvoiceDates(ownerId) {
-      const groups = await store.lastCreatedByCustomer(ownerId);
-      return new Map(groups.map((group) => [group.customerId, group.createdAt]));
-    },
-
-    async listForCustomer(ownerId, customerId) {
-      const docs = await store.listForCustomer(ownerId, customerId);
-      return docs.map((doc) => ({
-        id: doc._id.toHexString(),
-        status: doc.status,
-        createdAt: doc.createdAt,
-        ...(doc.issuedAt && { issuedAt: doc.issuedAt }),
-        ...(doc.dueDate && { dueDate: doc.dueDate }),
-        ...(doc.dueDate && doc.status === "overdue" && { daysOverdue: daysPast(doc.dueDate, now()) }),
-        amount: 0,
-      }));
-    },
-
-    count: (ownerId) => store.countOwned(ownerId),
-
-    hasInvoicesForCustomer: (ownerId, customerId) => store.existsForCustomer(ownerId, customerId),
-
-    async paymentInsights(ownerId, customerId) {
-      const { paid, open } = samplesOf(await store.paymentRecords(ownerId, customerId));
-      return paymentInsightsOf(paid, open, now());
-    },
-
-    async latePayerIds(ownerId) {
-      const at = now();
-      const late = new Set<string>();
-      for (const { customerId, records } of await store.paymentRecordsByCustomer(ownerId)) {
-        const { paid, open } = samplesOf(records);
-        if (paymentInsightsOf(paid, open, at).latePayer) {
-          late.add(customerId);
-        }
-      }
-      return late;
-    },
-
     async setStatus(ownerId, id, status) {
       return store.setStatusOwned(id, ownerId, status, now());
-    },
-
-    async get(ownerId, id) {
-      const doc = await store.findOwned(id, ownerId);
-      if (!doc) {
-        return null;
-      }
-      return {
-        customerId: doc.customerId,
-        currency: doc.currency,
-        paymentTerms: String(doc.paymentTerms),
-        billingAddress: doc.billingAddress,
-        taxRate: doc.taxRate == null ? "" : String(doc.taxRate),
-        language: doc.language ?? "",
-        reminderSchedule: doc.reminderSchedule ?? "",
-      };
-    },
-
-    async lineItems(ownerId, id) {
-      const doc = await store.findOwned(id, ownerId);
-      return doc ? lineItemsOf(doc) : [];
     },
 
     async update(ownerId, id, raw, lineItems = []) {

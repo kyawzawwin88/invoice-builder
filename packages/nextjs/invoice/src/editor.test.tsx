@@ -258,6 +258,9 @@ describe("InvoiceEditor line items", () => {
     expect(JSON.parse(hidden?.value ?? "")).toEqual([{ description: "A", quantity: "1", unitPrice: "2" }]);
   });
 
+});
+
+describe("InvoiceEditor line item errors", () => {
   it("shows each row's errors beside the failing input and leaves the other inputs clean", async () => {
     const action = vi.fn(async () => ({
       values: EMPTY_VALUES,
