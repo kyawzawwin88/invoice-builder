@@ -45,14 +45,15 @@ describe("CustomerDetail tabs", () => {
     );
   });
 
-  it("follows a changed default tab when the page is re-rendered on client navigation", () => {
+  it("keeps the open tab and what was typed in it when a refresh changes the default tab", () => {
     const tabs = [
-      { id: "a", label: "Alpha", content: <p>alpha</p> },
+      { id: "a", label: "Alpha", content: <input aria-label="Draft" /> },
       { id: "b", label: "Beta", content: <p>beta</p> },
     ];
-    const { rerender } = render(<CustomerDetail {...base} tabs={tabs} />);
-    expect(screen.getByRole("tab", { name: "Details" }).getAttribute("aria-selected")).toBe("true");
+    const { rerender } = render(<CustomerDetail {...base} defaultTab="a" tabs={tabs} />);
+    fireEvent.change(screen.getByLabelText("Draft"), { target: { value: "typed" } });
     rerender(<CustomerDetail {...base} defaultTab="b" tabs={tabs} />);
-    expect(screen.getByRole("tab", { name: "Beta" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Alpha" }).getAttribute("aria-selected")).toBe("true");
+    expect((screen.getByLabelText("Draft") as HTMLInputElement).value).toBe("typed");
   });
 });

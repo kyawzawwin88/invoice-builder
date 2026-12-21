@@ -1,0 +1,78 @@
+/* A list beside the form that edits its selected item; the form goes below the list on phones. */
+.ib-list-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 24px 32px;
+}
+
+p + .ib-list-detail {
+  margin-top: 16px;
+}
+
+.ib-list-detail-list,
+.ib-list-detail-list > ul,
+.ib-list-detail-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.ib-list-detail-list {
+  justify-items: start;
+  gap: 16px;
+}
+
+.ib-list-detail-list > ul {
+  width: 100%;
+}
+
+.ib-list-detail-form {
+  gap: 16px;
+  scroll-margin-top: 16px;
+}
+
+.ib-list-detail-form > h3 {
+  margin: 0;
+  outline: none;
+}
+
+.ib-list-detail-item {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--lq-control);
+  box-shadow: inset 0 0 0 1px var(--lq-control-rim);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.ib-list-detail-item:hover {
+  background: color-mix(in srgb, var(--lq-highlight) 45%, var(--lq-control));
+}
+
+.ib-list-detail-item[aria-current="true"] {
+  box-shadow: inset 0 0 0 2px var(--lq-accent);
+}
+
+.ib-list-detail-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--lq-accent) 70%, transparent);
+  outline-offset: 3px;
+}
+
+/* Long notes show their first lines in the list and in full in the form. */
+.ib-list-detail-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: pre-line;
+}
+
+@media (max-width: 767px) {
+  .ib-list-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

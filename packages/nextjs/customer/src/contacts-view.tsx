@@ -1,7 +1,10 @@
-import { ContactForm } from "./contact-form";
+"use client";
+
+import { GlassButton, ListDetail } from "@invoice-builder/nextjs-app-shell";
+import { useRouter } from "next/navigation";
 import type { ContactFormState } from "./actions";
-import { emptyContactValues, RECIPIENT_LABELS, type Contact } from "./contacts";
-import { GlassButton } from "@invoice-builder/nextjs-app-shell";
+import { ContactForm } from "./contact-form";
+import { emptyContactValues, RECIPIENT_LABELS, type Contact, type ContactValues } from "./contacts";
 
 interface ContactsSectionProps {
   contacts: readonly Contact[];
@@ -11,13 +14,18 @@ interface ContactsSectionProps {
   removeRefused?: boolean;
 }
 
-/** Presentational: the customer's contacts with edit and remove controls, and a form to add one. */
+/** The customer's contacts, beside one form that edits the selected contact or adds a new one. */
 export function ContactsSection({
   contacts,
   saveAction,
   removeAction,
   removeRefused,
 }: Readonly<ContactsSectionProps>) {
+  const router = useRouter();
+  const valuesOf = (contact?: Contact): ContactValues =>
+    contact
+      ? { name: contact.name, email: contact.email, role: contact.role, recipient: contact.recipient }
+      : emptyContactValues(contacts.length === 0 ? "to" : "none");
   return (
     <section aria-labelledby="customer-contacts">
       <h2 id="customer-contacts">Contacts</h2>
@@ -26,42 +34,44 @@ export function ContactsSection({
           Keep at least one contact as To before removing this one, or remove the other contacts first.
         </p>
       ) : null}
-      {contacts.length === 0 ? (
-        <p>No contacts yet. Invoice emails go to the billing email.</p>
-      ) : (
-        <ul>
-          {contacts.map((contact) => (
-            <li key={contact.id}>
-              <p>
-                <strong>{contact.name}</strong>, {contact.role} · {contact.email} ·{" "}
-                {RECIPIENT_LABELS[contact.recipient]}
-              </p>
-              <details>
-                <summary>Edit {contact.name}</summary>
-                <ContactForm
-                  action={saveAction}
-                  contactId={contact.id}
-                  idPrefix={`contact-${contact.id}`}
-                  initial={contact}
-                  submitLabel="Save contact"
-                />
-              </details>
+      <ListDetail
+        tab="contacts"
+        param="contact"
+        label="Contacts"
+        items={contacts}
+        empty="No contacts yet. Invoice emails go to the billing email."
+        newLabel="New contact"
+        renderItem={(contact) => (
+          <>
+            <strong>{contact.name}</strong>
+            <span>
+              {contact.role} · {contact.email} · {RECIPIENT_LABELS[contact.recipient]}
+            </span>
+          </>
+        )}
+        titleOf={(contact) => (contact ? `Edit ${contact.name}` : "Add contact")}
+        valuesOf={valuesOf}
+      >
+        {(contact) => (
+          <>
+            <ContactForm
+              action={saveAction}
+              contactId={contact?.id}
+              idPrefix={contact ? `contact-${contact.id}` : "new-contact"}
+              initial={valuesOf(contact)}
+              submitLabel={contact ? "Save contact" : "Add contact"}
+              onSaved={router.refresh}
+            />
+            {contact ? (
               <form action={removeAction.bind(null, contact.id)}>
                 <GlassButton type="submit" variant="danger" aria-label={`Remove ${contact.name}`}>
                   Remove
                 </GlassButton>
               </form>
-            </li>
-          ))}
-        </ul>
-      )}
-      <h3>Add contact</h3>
-      <ContactForm
-        action={saveAction}
-        idPrefix="new-contact"
-        initial={emptyContactValues(contacts.length === 0 ? "to" : "none")}
-        submitLabel="Add contact"
-      />
+            ) : null}
+          </>
+        )}
+      </ListDetail>
     </section>
   );
 }

@@ -35,6 +35,9 @@ describe("workspace customer detail tabs", () => {
     [{ delete: "refused" }, "Details"],
     [{ contacts: "refused" }, "Contacts"],
     [{ tags: "conflict" }, "Tags"],
+    [{ tab: "notes", note: "n1" }, "Notes"],
+    [{ tab: "contacts", notes: "conflict" }, "Notes"],
+    [{ tab: "unknown" }, "Details"],
   ])("opens the %j alert on the %s tab", async (query, tab) => {
     mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.listForCustomer.mockResolvedValue([]);

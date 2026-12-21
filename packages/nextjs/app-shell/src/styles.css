@@ -12,3 +12,4 @@
 @import "./styles/dropzone.css" layer(components);
 @import "./styles/tables.css" layer(components);
 @import "./styles/cards.css" layer(components);
+@import "./styles/list-detail.css" layer(components);
