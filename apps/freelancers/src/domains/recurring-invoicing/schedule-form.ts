@@ -1,31 +1,56 @@
 import type { Schedule, ScheduleInput } from "./schedule";
 
 export interface ScheduleFormValues {
+  name: string;
   amount: string;
   currency: string;
   intervalMonths: string;
-  firstDue: string;
+  nextDue: string;
+  /** `active` or `paused`. */
+  status: string;
 }
 
 export type ScheduleFormState =
   | { saved?: true; error?: string; values: ScheduleFormValues }
   | undefined;
 
-/** One saved schedule as the page shows it. */
-export interface ScheduleRow {
+/** One saved schedule as the page lists it, with the values its form starts from. */
+export interface ScheduleItem {
   id: string;
-  amount: string;
-  frequency: string;
-  nextDue: string;
+  title: string;
+  summary: string;
+  paused: boolean;
+  values: ScheduleFormValues;
 }
 
+export const EMPTY_SCHEDULE: ScheduleFormValues = {
+  name: "",
+  amount: "",
+  currency: "USD",
+  intervalMonths: "1",
+  nextDue: "",
+  status: "active",
+};
+
 /** The amount keeps its currency code, because one customer can have schedules in several currencies. */
-export function toScheduleRow({ id, amountMinor, currency, intervalMonths, nextDueAt }: Schedule): ScheduleRow {
+export function toScheduleItem({ id, name, amountMinor, currency, intervalMonths, nextDueAt, pausedAt }: Schedule): ScheduleItem {
+  const amount = (amountMinor / 100).toFixed(2);
+  const paused = Boolean(pausedAt);
+  const frequency = intervalMonths === 1 ? "Every month" : `Every ${intervalMonths} months`;
+  const next = `Next ${nextDueAt.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}`;
   return {
     id,
-    amount: `${currency} ${(amountMinor / 100).toFixed(2)}`,
-    frequency: intervalMonths === 1 ? "Every month" : `Every ${intervalMonths} months`,
-    nextDue: nextDueAt.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" }),
+    title: name || "Recurring invoice",
+    summary: [`${currency} ${amount}`, frequency, ...(paused ? [] : [next])].join(" · "),
+    paused,
+    values: {
+      name: name ?? "",
+      amount,
+      currency,
+      intervalMonths: String(intervalMonths),
+      nextDue: nextDueAt.toISOString().slice(0, 10),
+      status: paused ? "paused" : "active",
+    },
   };
 }
 
@@ -39,10 +64,12 @@ export function readScheduleForm(formData: FormData): ScheduleFormValues {
     return typeof value === "string" ? value.trim() : "";
   };
   return {
+    name: read("name"),
     amount: read("amount"),
     currency: read("currency").toUpperCase(),
     intervalMonths: read("intervalMonths"),
-    firstDue: read("firstDue"),
+    nextDue: read("nextDue"),
+    status: read("status"),
   };
 }
 
@@ -54,18 +81,19 @@ export function toScheduleInput(
   if (!AMOUNT.test(values.amount)) {
     return { ok: false, error: "Enter the amount as a number with up to two decimals, such as 42.00" };
   }
-  if (!DATE.test(values.firstDue)) {
-    return { ok: false, error: "Choose the first due date" };
+  if (!DATE.test(values.nextDue)) {
+    return { ok: false, error: "Choose the due date" };
   }
   const [whole, cents = ""] = values.amount.split(".");
   return {
     ok: true,
     input: {
       customerId,
+      name: values.name,
       amountMinor: Number(whole) * 100 + Number(cents.padEnd(2, "0")),
       currency: values.currency,
       intervalMonths: Number(values.intervalMonths),
-      nextDueAt: new Date(`${values.firstDue}T00:00:00Z`),
+      nextDueAt: new Date(`${values.nextDue}T00:00:00Z`),
     },
   };
 }

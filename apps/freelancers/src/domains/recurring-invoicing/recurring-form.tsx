@@ -1,99 +1,84 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
-import type { ScheduleFormState, ScheduleRow } from "./schedule-form";
-import { GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassInput, GlassSelect } from "@invoice-builder/nextjs-app-shell";
+import { useActionState, useState, type ComponentProps } from "react";
+import { EMPTY_SCHEDULE, type ScheduleFormState, type ScheduleItem } from "./schedule-form";
+
+export type SaveSchedule = (state: ScheduleFormState, formData: FormData) => Promise<ScheduleFormState>;
 
 interface RecurringInvoiceFormProps {
-  action: (state: ScheduleFormState, formData: FormData) => Promise<ScheduleFormState>;
-  /** What is already set up for the customer, next due first. */
-  schedules: readonly ScheduleRow[];
+  action: SaveSchedule;
+  /** The saved recurring invoice to edit; absent for a new one. */
+  item?: ScheduleItem;
 }
 
-function ScheduleTable({ schedules }: Readonly<Pick<RecurringInvoiceFormProps, "schedules">>) {
-  if (schedules.length === 0) {
-    return <p>No recurring invoices for this customer yet.</p>;
-  }
+const STATUSES = [
+  { value: "active", label: "Active" },
+  { value: "paused", label: "Paused" },
+];
+
+function Field({ id, label, ...input }: Readonly<{ label: string } & ComponentProps<typeof GlassInput>>) {
   return (
-    <table className="ib-table">
-      <caption className="ib-visually-hidden">Recurring invoices, next due first</caption>
-      <thead>
-        <tr>
-          <th scope="col">Next due</th>
-          <th scope="col">Repeats</th>
-          <th scope="col">Amount</th>
-        </tr>
-      </thead>
-      <tbody>
-        {schedules.map(({ id, nextDue, frequency, amount }) => (
-          <tr key={id}>
-            <th scope="row">{nextDue}</th>
-            <td data-label="Repeats">{frequency}</td>
-            <td data-label="Amount">{amount}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div>
+      <label htmlFor={id}>{label}</label>
+      <GlassInput id={id} autoComplete="off" {...input} />
+    </div>
   );
 }
 
-/**
- * Lists the recurring invoices of one customer and sets up another. When that customer has autopay on, each period
- * it falls due is charged automatically by the scheduled run.
- */
-export function RecurringInvoiceForm({ action, schedules }: Readonly<RecurringInvoiceFormProps>) {
+/** Adds a recurring invoice, or edits the given one. It renders the fields and holds no rules. */
+export function RecurringInvoiceForm({ action, item }: Readonly<RecurringInvoiceFormProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
-  const router = useRouter();
-  // A saved schedule moves to the list; the empty form keeps a second click from adding it twice.
-  const values = state?.saved ? undefined : state?.values;
-
-  useEffect(() => {
-    if (state?.saved) {
-      router.refresh();
-    }
-  }, [state, router]);
+  // The page arrives refreshed with a successful save, so the saved item is newer than what was typed.
+  const values = state?.error ? state.values : (item?.values ?? EMPTY_SCHEDULE);
+  // Counts results, so two saves in a row still put the fields back on `values`.
+  const [seen, setSeen] = useState({ state, results: 0 });
+  if (seen.state !== state) {
+    setSeen({ state, results: seen.results + 1 });
+  }
+  const id = (name: string) => `recurring-${item?.id ?? "new"}-${name}`;
+  const described = state?.error ? { "aria-describedby": id("error") } : {};
 
   return (
-    <section aria-labelledby="recurring">
-      <h2 id="recurring">Recurring invoice</h2>
-      <p>Charged automatically each period when autopay is on for this customer.</p>
-      <ScheduleTable schedules={schedules} />
-      <h3>Add a recurring invoice</h3>
-      {state?.saved ? <output>Recurring invoice saved.</output> : null}
-      {state?.error ? (
-        <p id="recurring-error" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-      <form action={formAction} noValidate>
-        <label htmlFor="recurring-amount">Amount (for example 42.00)</label>
-        <GlassInput
-          id="recurring-amount"
+    <form action={formAction} noValidate>
+      {item ? <input type="hidden" name="scheduleId" value={item.id} /> : null}
+      <div key={`${seen.results}-${JSON.stringify(values)}`}>
+        <Field id={id("name")} label="Name (for example Website hosting)" name="name" type="text" maxLength={80} defaultValue={values.name} />
+        <Field
+          id={id("amount")}
+          label="Amount (for example 42.00)"
           name="amount"
           type="text"
           inputMode="decimal"
-          autoComplete="off"
-          defaultValue={values?.amount ?? ""}
-          {...(state?.error ? { "aria-describedby": "recurring-error" } : {})}
+          defaultValue={values.amount}
+          {...described}
         />
-        <label htmlFor="recurring-currency">Currency</label>
-        <GlassInput id="recurring-currency" name="currency" type="text" maxLength={3} defaultValue={values?.currency ?? "USD"} />
-        <label htmlFor="recurring-interval">Repeats every (months)</label>
-        <GlassInput
-          id="recurring-interval"
+        <Field id={id("currency")} label="Currency" name="currency" type="text" maxLength={3} defaultValue={values.currency} />
+        <Field
+          id={id("interval")}
+          label="Repeats every (months)"
           name="intervalMonths"
           type="number"
           min={1}
           max={12}
-          defaultValue={values?.intervalMonths ?? "1"}
+          defaultValue={values.intervalMonths}
         />
-        <label htmlFor="recurring-first-due">First due date</label>
-        <GlassInput id="recurring-first-due" name="firstDue" type="date" defaultValue={values?.firstDue ?? ""} />
-        <GlassButton type="submit" disabled={pending}>
-          Save recurring invoice
-        </GlassButton>
-      </form>
-    </section>
+        <Field id={id("due")} label={item ? "Next due date" : "First due date"} name="nextDue" type="date" defaultValue={values.nextDue} />
+        {item ? (
+          <GlassSelect label="Status" options={STATUSES} id={id("status")} name="status" defaultValue={values.status} />
+        ) : (
+          <input type="hidden" name="status" value="active" />
+        )}
+      </div>
+      {state?.error ? (
+        <p id={id("error")} role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      {state?.saved ? <output>Recurring invoice saved.</output> : null}
+      <GlassButton type="submit" disabled={pending}>
+        {item ? "Save recurring invoice" : "Add recurring invoice"}
+      </GlassButton>
+    </form>
   );
 }
