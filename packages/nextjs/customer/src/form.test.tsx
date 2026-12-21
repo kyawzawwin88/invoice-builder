@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { chooseOption, optionTexts, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import { CustomerForm } from "./form";
 import { EMPTY_VALUES, readFields, type FieldValues } from "./validation";
 
@@ -8,7 +9,7 @@ describe("CustomerForm", () => {
   it("renders every field with its initial value and a submit button", () => {
     render(<CustomerForm action={async () => undefined} initial={initial} submitLabel="Save" />);
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Acme");
-    expect((screen.getByLabelText("Default currency") as HTMLSelectElement).value).toBe("EUR");
+    expect(selectInput("Default currency").value).toBe("EUR");
     expect(
       (screen.getByLabelText("Default payment terms (days net)") as HTMLInputElement).value,
     ).toBe("30");
@@ -35,15 +36,15 @@ describe("CustomerForm", () => {
     expect(screen.getByText(/Unverified .*last checked 2026-02-03 04:05 UTC/)).toBeTruthy();
   });
 
-  it("offers the tax rate, language and reminder schedule defaults, unset by default", () => {
+  it("offers the tax rate, language and reminder schedule defaults, unset by default", async () => {
     const { rerender } = render(
       <CustomerForm action={async () => undefined} initial={initial} submitLabel="Save" />,
     );
     expect((screen.getByLabelText("Default tax rate (%)") as HTMLInputElement).value).toBe("");
-    expect((screen.getByLabelText("Default language") as HTMLSelectElement).value).toBe("");
-    expect((screen.getByLabelText("Default reminder schedule") as HTMLSelectElement).value).toBe("");
-    expect(screen.getByRole("option", { name: "English" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "3 days after due" })).toBeTruthy();
+    expect(selectInput("Default language").value).toBe("");
+    expect(selectInput("Default reminder schedule").value).toBe("");
+    expect(await optionTexts("Default language")).toContain("English");
+    expect(await optionTexts("Default reminder schedule")).toContain("3 days after due");
     rerender(
       <CustomerForm
         action={async () => undefined}
@@ -52,8 +53,8 @@ describe("CustomerForm", () => {
       />,
     );
     expect((screen.getByLabelText("Default tax rate (%)") as HTMLInputElement).value).toBe("5");
-    expect((screen.getByLabelText("Default language") as HTMLSelectElement).value).toBe("en");
-    expect((screen.getByLabelText("Default reminder schedule") as HTMLSelectElement).value).toBe("on-due");
+    expect(selectInput("Default language").value).toBe("en");
+    expect(selectInput("Default reminder schedule").value).toBe("on-due");
   });
 
   it("shows errors beside fields and keeps the entered values", async () => {
@@ -112,7 +113,7 @@ describe("CustomerForm", () => {
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Renamed" } });
     fireEvent.change(screen.getByLabelText("Tax ID"), { target: { value: "TX-9" } });
-    fireEvent.change(screen.getByLabelText("Default currency"), { target: { value: "JPY" } });
+    await chooseOption("Default currency", "JPY");
     fireEvent.change(screen.getByLabelText("Default payment terms (days net)"), {
       target: { value: "45" },
     });
@@ -120,7 +121,7 @@ describe("CustomerForm", () => {
     await screen.findByRole("status");
 
     await waitFor(() => {
-      expect((screen.getByLabelText("Default currency") as HTMLSelectElement).value).toBe("JPY");
+      expect(selectInput("Default currency").value).toBe("JPY");
     });
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Renamed");
     expect((screen.getByLabelText("Tax ID") as HTMLInputElement).value).toBe("TX-9");
@@ -134,7 +135,7 @@ describe("CustomerForm", () => {
     expect(submitted[1]?.get("name")).toBe("Renamed");
     expect(submitted[1]?.get("defaultPaymentTerms")).toBe("45");
     await waitFor(() => {
-      expect((screen.getByLabelText("Default currency") as HTMLSelectElement).value).toBe("JPY");
+      expect(selectInput("Default currency").value).toBe("JPY");
     });
   });
 
@@ -243,17 +244,13 @@ describe("CustomerForm", () => {
     );
   });
 
-  it("renders every control and button on a liquid glass surface", () => {
-    const { container } = render(
-      <CustomerForm action={async () => undefined} initial={initial} submitLabel="Save" />,
-    );
-    const controls = container.querySelectorAll("input, select");
+  it("renders every control on the default glass and the submit button in the accent", () => {
+    render(<CustomerForm action={async () => undefined} initial={initial} submitLabel="Save" />);
+    const controls = [...screen.getAllByRole("textbox"), ...screen.getAllByRole("combobox")];
     expect(controls.length).toBe(14);
     for (const control of controls) {
-      expect(control.className).toBe("ib-glass-field__control");
-      expect(control.closest(".liqui-glass.ib-glass-field")).not.toBeNull();
+      expect(control.closest(".liqui-glass")).not.toBeNull();
     }
-    const submit = screen.getByRole("button", { name: "Save" });
-    expect(submit.closest(".liqui-glass.ib-glass-button")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-[var(--lq-accent)]");
   });
 });

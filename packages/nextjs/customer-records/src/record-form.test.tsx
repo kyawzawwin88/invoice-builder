@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { optionTexts, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import type { RecordFormState } from "./actions";
 import { CONTRACT, PROJECT } from "./definition";
 import { RecordForm } from "./record-form";
@@ -20,17 +21,18 @@ describe("RecordForm", () => {
     expect(document.querySelector("input[name=recordId]")).toBeNull();
   });
 
-  it("offers the statuses, and the customer's contracts or None for the optional link", () => {
+  it("offers the statuses, and the customer's contracts or None for the optional link", async () => {
     render(<RecordForm kind={PROJECT} action={async () => ({})} initial={{ name: "", contract: "c1", status: "Active" }} recordId="r1" idPrefix="p" submitLabel="Save" references={refs} />);
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["None", "MSA", "Planned", "Active", "On hold", "Completed"]);
-    expect((screen.getByLabelText("Contract") as HTMLSelectElement).value).toBe("c1");
-    expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe("Active");
+    expect(await optionTexts("Contract")).toEqual(["None", "MSA"]);
+    expect(await optionTexts("Status")).toEqual(["Planned", "Active", "On hold", "Completed"]);
+    expect(selectInput("Contract").value).toBe("c1");
+    expect(selectInput("Status").value).toBe("Active");
     expect((document.querySelector("input[name=recordId]") as HTMLInputElement).value).toBe("r1");
   });
 
-  it("offers no choices when the customer has no contracts", () => {
+  it("offers no choices when the customer has no contracts", async () => {
     render(<RecordForm kind={PROJECT} action={async () => ({})} initial={{ name: "", contract: "", status: "Planned" }} idPrefix="p" submitLabel="Save" references={{}} />);
-    expect(screen.getAllByRole("option")).toHaveLength(5);
+    expect(await optionTexts("Contract")).toEqual(["None"]);
   });
 
   it("shows the server's error and keeps the typed values", async () => {

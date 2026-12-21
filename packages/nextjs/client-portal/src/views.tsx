@@ -4,7 +4,7 @@ import { STATUS_BADGES, formatDay, formatMoney, OPEN_STATUSES } from "@invoice-b
 import { useActionState } from "react";
 import type { PayFormState, SendLinkState } from "./actions";
 import type { LinkView, PortalOverview } from "./service";
-import { GlassButton } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
 
 type SendAction = () => Promise<SendLinkState>;
 type RevokeAction = (linkId: string) => Promise<void>;
@@ -82,7 +82,7 @@ function PayForm({ invoiceId, payAction }: Readonly<{ invoiceId: string; payActi
   return (
     <form action={formAction}>
       <label htmlFor={`pay-${invoiceId}`}>Payment method token from the payment provider</label>
-      <input id={`pay-${invoiceId}`} name="setupToken" autoComplete="off" required aria-describedby={`pay-${invoiceId}-error`} />
+      <GlassInput id={`pay-${invoiceId}`} name="setupToken" autoComplete="off" required aria-describedby={`pay-${invoiceId}-error`} />
       <GlassButton type="submit" disabled={pending}>
         {pending ? "Paying…" : "Pay invoice"}
       </GlassButton>

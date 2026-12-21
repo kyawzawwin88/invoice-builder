@@ -10,7 +10,7 @@ describe("ActionToolbar", () => {
       </ActionToolbar>,
     );
     const bar = screen.getByRole("toolbar", { name: "Things actions" });
-    expect(bar.classList.contains("ib-action-toolbar")).toBe(true);
+    expect(bar.classList.contains("liqui-glass")).toBe(true);
     const first = screen.getByRole("link", { name: "First" });
     first.focus();
     fireEvent.keyDown(first, { key: "ArrowRight" });
@@ -32,6 +32,5 @@ describe("ActionToolbar", () => {
     await waitFor(() => expect(document.activeElement).toBe(button));
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();
-    expect(button.classList.contains("ib-action-toolbar__link")).toBe(true);
   });
 });

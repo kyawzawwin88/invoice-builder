@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import type { TextFormState } from "./actions";
-import { GlassButton } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassInput, GlassTextarea } from "@invoice-builder/nextjs-app-shell";
 
 interface TextFormProps {
   action: (state: TextFormState, formData: FormData) => Promise<TextFormState>;
@@ -51,9 +51,9 @@ export function TextForm({
         {hiddenId ? <input type="hidden" name={hiddenId.name} value={hiddenId.value} /> : null}
         <label htmlFor={fieldId}>{label}</label>
         {multiline ? (
-          <textarea {...common} rows={3} />
+          <GlassTextarea {...common} rows={3} />
         ) : (
-          <input {...common} type="text" list={listId} />
+          <GlassInput {...common} type="text" list={listId} />
         )}
         {listId ? (
           <datalist id={listId}>

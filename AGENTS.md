@@ -28,8 +28,8 @@ Before modifying files for an issue, create a dedicated Git worktree from the `m
 
 Always use liquid glass. Every new or changed screen, component, and style follows the liquid glass system in `DESIGN.md`, including its materials, color, typography, spacing, app shell, invoice workspace, workflow emphasis, and accessibility rules.
 
-- Build surfaces and controls from the shared glass components in `@invoice-builder/nextjs-app-shell`, such as `GlassSurface`, `GlassButton`, `GlassInput`, `GlassTabs`, and `ListTable`. If one is missing, add it there on `GlassSurface`, not in an app.
-- Style with the `--lq-*` tokens only. The `--ib-*` variables still in the shared stylesheet are legacy: do not use them in new styles or add more.
+- Use the default liqui components and theme with no customisation. Build from the shared components in `@invoice-builder/nextjs-app-shell`, such as `GlassButton`, `GlassInput`, `GlassSelect`, `GlassTabs`, and `ListTable`. If one is missing, copy the stock liqui component into its `src/liqui` folder, not into an app.
+- Style layout with the default `--lq-*` tokens only. Do not override them or add tokens.
 - Use the `liquid-glass-design-react` skill in `.agents/skills/` for liqui component and optics guidance. Where it differs from `DESIGN.md`, follow `DESIGN.md`.
 
 ## Architecture boundaries

@@ -47,10 +47,10 @@ describe("Breadcrumbs", () => {
     expect(screen.getByText("Dashboard").getAttribute("aria-current")).toBe("page");
   });
 
-  it("renders the trail inside a liquid glass toolbar", () => {
+  it("renders the trail inside the default glass strip", () => {
     usePathname.mockReturnValue("/customers");
     const { container } = render(<Breadcrumbs />);
-    const toolbar = container.querySelector(".liqui-glass.ib-glass-toolbar");
+    const toolbar = container.querySelector(".liqui-glass");
     const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(toolbar?.contains(nav)).toBe(true);
   });

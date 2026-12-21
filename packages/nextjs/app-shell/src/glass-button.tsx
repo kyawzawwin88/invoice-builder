@@ -1,49 +1,85 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
-import { GlassSurface } from "./glass-surface";
+"use client";
 
-type GlassLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
-  href: string;
-};
-type GlassActionProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  href?: never;
-};
+import { LiquiGlass } from "@liqui-design/glass";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
+import {
+  BUTTON_GLASS,
+  Button,
+  buttonVariants,
+  glassButtonContentVariants,
+  glassButtonVariants,
+} from "./liqui/button";
+import { cn } from "./liqui/utils";
+
+type GlassLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & { href: string };
+type GlassActionProps = ButtonHTMLAttributes<HTMLButtonElement> & { href?: never };
 
 export type GlassButtonProps = (
-  Omit<GlassLinkProps, "className"> | Omit<GlassActionProps, "className">
+  Omit<GlassLinkProps, "className" | "style"> | Omit<GlassActionProps, "className" | "style">
 ) & {
-  /** Marks the current item: selected `--lq-highlight` state, plus `aria-current="page"` on links. */
+  /** Marks the current item: the accent fill, plus `aria-current="page"` on links. */
   current?: boolean;
+  /** The liqui material. Submit buttons default to `accent`, everything else to `glass`. */
+  variant?: "glass" | "accent" | "danger";
+  /** Fills the width of its container. */
+  block?: boolean;
 };
 
+/** The height and corner liqui's own Button gives its solid variant. */
+const SOLID_CORNER = { "--lq-r": `${BUTTON_GLASS.radius}px`, "--lq-h": "36px" } as CSSProperties;
+
+const CONTROL = cn(glassButtonContentVariants(), "outline-none");
+
 /**
- * Liquid glass Button. `@liqui-design/glass` ships only the `LiquiGlass` primitive (its Button is a
- * copy-in registry component), so the button is that surface, with the Button optics
- * (refraction 45, bezel 11), around a real `<a>` (when `href` is given) or `<button>`.
+ * liqui's glass Button surface around a native link or submit button. The stock glass Button is a
+ * `role="button"` element, so it can neither navigate nor submit a form.
  */
-export function GlassButton({ current, children, ...props }: Readonly<GlassButtonProps>) {
+function NativeGlass({ block, children }: Readonly<{ block?: boolean; children: ReactNode }>) {
   return (
-    <GlassSurface
-      tone="clear"
-      className="ib-glass-button"
-      contentClassName="ib-glass-button__content"
-      radius={22}
-      refraction={45}
-      bezel={11}
-      data-current={current ? "true" : undefined}
+    <LiquiGlass
+      {...BUTTON_GLASS}
+      className={cn(
+        glassButtonVariants(),
+        "has-[:focus-visible]:shadow-[0_0_0_3.5px_color-mix(in_srgb,var(--lq-accent)_50%,transparent)] has-[:disabled]:opacity-50",
+        block && "w-full",
+      )}
+      contentClassName="inline-flex grow"
     >
-      {props.href === undefined ? (
-        <button type="button" {...props} className="ib-glass-button__control">
-          {children}
-        </button>
-      ) : (
-        <a
-          {...props}
-          className="ib-glass-button__control"
-          aria-current={current ? "page" : undefined}
-        >
+      {children}
+    </LiquiGlass>
+  );
+}
+
+/** The default liqui Button, as a real `<a>` when `href` is given and a working submit button in forms. */
+export function GlassButton({ current, variant, block, children, ...props }: Readonly<GlassButtonProps>) {
+  const width = block ? "w-full" : undefined;
+  if (props.href !== undefined) {
+    return current ? (
+      <a {...props} aria-current="page" style={SOLID_CORNER} className={cn(buttonVariants(), width)}>
+        {children}
+      </a>
+    ) : (
+      <NativeGlass block={block}>
+        <a {...props} className={CONTROL}>
           {children}
         </a>
-      )}
-    </GlassSurface>
+      </NativeGlass>
+    );
+  }
+  const submits = props.type === "submit";
+  const material = variant ?? (submits ? "accent" : "glass");
+  if (submits && material === "glass") {
+    return (
+      <NativeGlass block={block}>
+        <button {...props} className={CONTROL}>
+          {children}
+        </button>
+      </NativeGlass>
+    );
+  }
+  return (
+    <Button {...props} variant={material} className={width}>
+      {children}
+    </Button>
   );
 }

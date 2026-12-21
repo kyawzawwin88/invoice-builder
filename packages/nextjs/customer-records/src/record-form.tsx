@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import type { RecordFormState } from "./actions";
 import type { RecordKind, RecordValues } from "./definition";
-import { GlassButton } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassInput, GlassSelect } from "@invoice-builder/nextjs-app-shell";
 
 export interface ReferenceOption {
   id: string;
@@ -23,7 +23,18 @@ interface RecordFormProps {
   references: Readonly<Record<string, readonly ReferenceOption[]>>;
 }
 
-const INPUT_TYPES = { text: "text", date: "date", amount: "text", select: "text", reference: "text" } as const;
+const INPUT_TYPES = { text: "text", date: "date", amount: "text" } as const;
+
+type ChoiceField = Extract<RecordKind["fields"][number], { type: "select" | "reference" }>;
+
+/** The options a choice field offers; an optional field also offers "None". */
+function choices(field: ChoiceField, references: RecordFormProps["references"]) {
+  const options =
+    field.type === "select"
+      ? field.options.map((option) => ({ value: option, label: option }))
+      : (references[field.refKind] ?? []).map(({ id, label }) => ({ value: id, label }));
+  return field.required ? options : [{ value: "", label: "None" }, ...options];
+}
 
 /** Renders the fields of a definition and echoes the server's error; it holds no rules. */
 export function RecordForm({ kind, action, initial, recordId, idPrefix, submitLabel, references }: Readonly<RecordFormProps>) {
@@ -36,29 +47,30 @@ export function RecordForm({ kind, action, initial, recordId, idPrefix, submitLa
         {recordId ? <input type="hidden" name="recordId" value={recordId} /> : null}
         {kind.fields.map((field) => {
           const id = `${idPrefix}-${field.name}`;
+          if (field.type === "select" || field.type === "reference") {
+            return (
+              <GlassSelect
+                key={field.name}
+                label={field.label}
+                options={choices(field, references)}
+                id={id}
+                name={field.name}
+                defaultValue={values[field.name]}
+              />
+            );
+          }
           return (
-            <p key={field.name}>
+            <div key={field.name}>
               <label htmlFor={id}>{field.label}</label>
-              {field.type === "select" || field.type === "reference" ? (
-                <select id={id} name={field.name} defaultValue={values[field.name]}>
-                  {field.required ? null : <option value="">None</option>}
-                  {(field.type === "select" ? field.options.map((option) => ({ id: option, label: option })) : (references[field.refKind] ?? [])).map((choice) => (
-                    <option key={choice.id} value={choice.id}>
-                      {choice.label}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  id={id}
-                  name={field.name}
-                  type={INPUT_TYPES[field.type]}
-                  inputMode={field.type === "amount" ? "decimal" : undefined}
-                  defaultValue={values[field.name]}
-                  autoComplete="off"
-                />
-              )}
-            </p>
+              <GlassInput
+                id={id}
+                name={field.name}
+                type={INPUT_TYPES[field.type]}
+                inputMode={field.type === "amount" ? "decimal" : undefined}
+                defaultValue={values[field.name]}
+                autoComplete="off"
+              />
+            </div>
           );
         })}
       </div>

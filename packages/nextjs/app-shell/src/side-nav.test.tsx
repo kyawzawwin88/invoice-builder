@@ -33,26 +33,13 @@ describe("SideNav", () => {
     ).toHaveLength(0);
   });
 
-  it("renders every nav item as a glass Button, links staying real links", () => {
-    const { container } = render(<SideNav current="customers" signOut={vi.fn()} />);
-    const glass = container.querySelectorAll("nav .ib-glass-button");
-    expect(glass).toHaveLength(3);
-    for (const name of ["Customer", "Invoice"]) {
-      const link = screen.getByRole("link", { name });
-      expect(link.tagName).toBe("A");
-      expect(link.closest(".ib-glass-button")).not.toBeNull();
-    }
-    const logout = screen.getByRole("button", { name: "Logout" });
-    expect(logout.closest(".ib-glass-button")).not.toBeNull();
-    expect(container.querySelector(".ib-sidenav-link")).toBeNull();
-  });
-
-  it("flags the current glass button as selected", () => {
+  it("fills the current item with the accent and puts every other item on glass", () => {
     render(<SideNav current="invoices" signOut={vi.fn()} />);
-    const selected = (name: string) =>
-      screen.getByRole("link", { name }).closest(".ib-glass-button")?.getAttribute("data-current");
-    expect(selected("Invoice")).toBe("true");
-    expect(selected("Customer")).toBeNull();
+    const current = screen.getByRole("link", { name: "Invoice" });
+    expect(current.className).toContain("bg-[var(--lq-accent)]");
+    expect(current.closest(".liqui-glass")).toBeNull();
+    expect(screen.getByRole("link", { name: "Customer" }).closest(".liqui-glass")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Logout" }).closest(".liqui-glass")).not.toBeNull();
   });
 
   it("pins Logout after the nav list with a decorative default avatar, name unchanged", () => {
@@ -71,7 +58,7 @@ describe("SideNav", () => {
     render(<SideNav signOut={vi.fn()} />);
     const nav = screen.getByRole("navigation", { name: "Workspace" });
     const wrapper = nav.querySelector(".ib-sidenav-theme") as HTMLElement;
-    expect(within(wrapper).getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(within(wrapper).getByRole("group", { name: "Theme" })).toBeTruthy();
     expect(wrapper.previousElementSibling).toBe(nav.querySelector("ul"));
     expect(wrapper.nextElementSibling).toBe(nav.querySelector("form.ib-sidenav-logout"));
   });

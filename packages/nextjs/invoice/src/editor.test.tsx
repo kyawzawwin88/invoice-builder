@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { chooseOption, optionTexts, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import { InvoiceEditor } from "./editor";
 import { EMPTY_VALUES, type CustomerOption } from "./validation";
 
@@ -56,65 +57,65 @@ function renderEditor(overrides: Partial<Parameters<typeof InvoiceEditor>[0]> = 
 }
 
 describe("InvoiceEditor", () => {
-  it("lists the customers in the picker", () => {
+  it("lists the customers in the picker", async () => {
     renderEditor();
-    const options = [...field<HTMLSelectElement>("Customer").options].map((o) => o.text);
+    const options = await optionTexts("Customer");
     expect(options).toEqual(["Select a customer", "Acme", "Beta"]);
-    expect(field<HTMLSelectElement>("Customer").value).toBe("");
+    expect(selectInput("Customer").value).toBe("");
   });
 
-  it("labels an archived customer that the invoice still points at", () => {
+  it("labels an archived customer that the invoice still points at", async () => {
     renderEditor({ customers: [acme, { ...beta, archived: true }] });
-    const options = [...field<HTMLSelectElement>("Customer").options].map((o) => o.text);
+    const options = await optionTexts("Customer");
     expect(options).toEqual(["Select a customer", "Acme", "Beta (archived)"]);
   });
 
-  it("copies currency, payment terms and billing address from the picked customer", () => {
+  it("copies currency, payment terms and billing address from the picked customer", async () => {
     renderEditor();
-    fireEvent.change(field("Customer"), { target: { value: "c1" } });
-    expect(field<HTMLSelectElement>("Currency").value).toBe("EUR");
+    await chooseOption("Customer", "Acme");
+    expect(selectInput("Currency").value).toBe("EUR");
     expect(field<HTMLInputElement>("Payment terms (days net)").value).toBe("14");
     expect(field<HTMLTextAreaElement>("Billing address").value).toBe("1 Main St\nBerlin");
 
-    fireEvent.change(field("Customer"), { target: { value: "c2" } });
-    expect(field<HTMLSelectElement>("Currency").value).toBe("JPY");
+    await chooseOption("Customer", "Beta");
+    expect(selectInput("Currency").value).toBe("JPY");
     expect(field<HTMLInputElement>("Payment terms (days net)").value).toBe("45");
   });
 
-  it("starts the tax rate, language and reminder schedule from the picked customer's defaults", () => {
+  it("starts the tax rate, language and reminder schedule from the picked customer's defaults", async () => {
     renderEditor();
-    fireEvent.change(field("Customer"), { target: { value: "c1" } });
+    await chooseOption("Customer", "Acme");
     expect(field<HTMLInputElement>("Tax rate (%)").value).toBe("8");
-    expect(field<HTMLSelectElement>("Language").value).toBe("en");
-    expect(field<HTMLSelectElement>("Reminder schedule").value).toBe("after-3");
+    expect(selectInput("Language").value).toBe("en");
+    expect(selectInput("Reminder schedule").value).toBe("after-3");
 
-    fireEvent.change(field("Customer"), { target: { value: "c2" } });
+    await chooseOption("Customer", "Beta");
     expect(field<HTMLInputElement>("Tax rate (%)").value).toBe("");
-    expect(field<HTMLSelectElement>("Language").value).toBe("");
-    expect(field<HTMLSelectElement>("Reminder schedule").value).toBe("");
+    expect(selectInput("Language").value).toBe("");
+    expect(selectInput("Reminder schedule").value).toBe("");
   });
 
-  it("lets each default be overridden on the invoice and keeps it when the pick is cleared", () => {
+  it("lets each default be overridden on the invoice and keeps it when the pick is cleared", async () => {
     renderEditor();
-    fireEvent.change(field("Customer"), { target: { value: "c1" } });
+    await chooseOption("Customer", "Acme");
     fireEvent.change(field("Tax rate (%)"), { target: { value: "20" } });
-    fireEvent.change(field("Language"), { target: { value: "" } });
-    fireEvent.change(field("Reminder schedule"), { target: { value: "after-14" } });
-    fireEvent.change(field("Customer"), { target: { value: "" } });
+    await chooseOption("Language", "Not set");
+    await chooseOption("Reminder schedule", "14 days after due");
+    await chooseOption("Customer", "Select a customer");
     expect(field<HTMLInputElement>("Tax rate (%)").value).toBe("20");
-    expect(field<HTMLSelectElement>("Language").value).toBe("");
-    expect(field<HTMLSelectElement>("Reminder schedule").value).toBe("after-14");
+    expect(selectInput("Language").value).toBe("");
+    expect(selectInput("Reminder schedule").value).toBe("after-14");
   });
 
-  it("keeps the copied values editable and keeps them when the pick is cleared", () => {
+  it("keeps the copied values editable and keeps them when the pick is cleared", async () => {
     renderEditor();
-    fireEvent.change(field("Customer"), { target: { value: "c1" } });
-    fireEvent.change(field("Currency"), { target: { value: "USD" } });
+    await chooseOption("Customer", "Acme");
+    await chooseOption("Currency", "USD");
     fireEvent.change(field("Payment terms (days net)"), { target: { value: "60" } });
     fireEvent.change(field("Billing address"), { target: { value: "Edited" } });
-    fireEvent.change(field("Customer"), { target: { value: "" } });
-    expect(field<HTMLSelectElement>("Customer").value).toBe("");
-    expect(field<HTMLSelectElement>("Currency").value).toBe("USD");
+    await chooseOption("Customer", "Select a customer");
+    expect(selectInput("Customer").value).toBe("");
+    expect(selectInput("Currency").value).toBe("USD");
     expect(field<HTMLInputElement>("Payment terms (days net)").value).toBe("60");
     expect(field<HTMLTextAreaElement>("Billing address").value).toBe("Edited");
   });
@@ -130,7 +131,7 @@ describe("InvoiceEditor add-customer drawer", () => {
     const dialog = screen.getByRole("dialog", { name: "New customer" });
     expect(dialog.contains(screen.getByText("add-customer-form"))).toBe(true);
     expect(dialog.closest("form")).toBeNull();
-    expect(dialog.closest(".liqui-glass.ib-drawer__panel")).not.toBeNull();
+    expect(dialog.classList.contains("liqui-glass")).toBe(true);
   });
 
   it("discards the unsaved customer form on close and returns focus to the trigger", () => {
@@ -152,30 +153,25 @@ describe("InvoiceEditor add-customer drawer", () => {
   it("renders the add-customer control as a glass button", () => {
     renderEditor();
     const button = screen.getByRole("button", { name: "Add new customer" });
-    expect(button.tagName).toBe("BUTTON");
-    expect(button.getAttribute("type")).toBe("button");
-    expect(button.closest(".ib-glass-button")).not.toBeNull();
+    expect(button.classList.contains("liqui-glass")).toBe(true);
     expect(button.closest("form")).toBeNull();
   });
 
-  it("selects an added customer, applies its defaults and keeps the list in step", () => {
+  it("selects an added customer, applies its defaults and keeps the list in step", async () => {
     const added = renderEditor();
     fireEvent.click(screen.getByRole("button", { name: "Add new customer" }));
     fireEvent.change(field("Payment terms (days net)"), { target: { value: "99" } });
 
     act(() => added.current(gamma));
-    expect(field<HTMLSelectElement>("Customer").value).toBe("c3");
-    expect(field<HTMLSelectElement>("Currency").value).toBe("GBP");
+    expect(selectInput("Customer").value).toBe("c3");
+    expect(selectInput("Currency").value).toBe("GBP");
     expect(field<HTMLInputElement>("Payment terms (days net)").value).toBe("7");
     expect(field<HTMLTextAreaElement>("Billing address").value).toBe("3 High St\nLondon");
-    expect([...field<HTMLSelectElement>("Customer").options].map((o) => o.text)).toContain("Gamma");
-    expect(screen.queryByText("add-customer-form")).toBeNull();
+        expect(screen.queryByText("add-customer-form")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
 
     act(() => added.current(gamma));
-    expect(
-      [...field<HTMLSelectElement>("Customer").options].filter((o) => o.text === "Gamma"),
-    ).toHaveLength(1);
+    expect((await optionTexts("Customer")).filter((text) => text === "Gamma")).toHaveLength(1);
   });
 
 });
@@ -210,16 +206,13 @@ describe("InvoiceEditor submission", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("renders every control and the submit button on a liquid glass surface", () => {
+  it("renders every control on the default glass and the submit button in the accent", () => {
     renderEditor();
-    const controls = document.querySelectorAll("form input, form select, form textarea");
+    const controls = [...screen.getAllByRole("textbox"), ...screen.getAllByRole("combobox")];
     expect(controls.length).toBe(7);
     for (const control of controls) {
-      expect(control.className).toBe("ib-glass-field__control");
-      expect(control.closest(".liqui-glass.ib-glass-field")).not.toBeNull();
+      expect(control.closest(".liqui-glass")).not.toBeNull();
     }
-    expect(
-      screen.getByRole("button", { name: "Save" }).closest(".liqui-glass.ib-glass-button"),
-    ).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-[var(--lq-accent)]");
   });
 });

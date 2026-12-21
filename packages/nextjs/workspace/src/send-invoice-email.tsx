@@ -8,7 +8,7 @@ import {
 } from "@invoice-builder/nextjs-customer/views";
 import { useActionState } from "react";
 import type { SendInvoiceEmailState } from "./actions";
-import { GlassButton } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassSelect } from "@invoice-builder/nextjs-app-shell";
 
 interface SendInvoiceEmailProps {
   action: (state: SendInvoiceEmailState, formData: FormData) => Promise<SendInvoiceEmailState>;
@@ -27,22 +27,14 @@ export function SendInvoiceEmail({ action, contacts, billingEmail }: Readonly<Se
           <p>This customer has no contacts, so the email goes to {billingEmail}.</p>
         ) : (
           contacts.map((contact) => (
-            <div key={contact.id}>
-              <label htmlFor={recipientFieldName(contact.id)}>
-                {contact.name}, {contact.role} ({contact.email})
-              </label>
-              <select
-                id={recipientFieldName(contact.id)}
-                name={recipientFieldName(contact.id)}
-                defaultValue={contact.recipient}
-              >
-                {RECIPIENT_KINDS.map((kind) => (
-                  <option key={kind} value={kind}>
-                    {RECIPIENT_LABELS[kind]}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <GlassSelect
+              key={contact.id}
+              label={`${contact.name}, ${contact.role} (${contact.email})`}
+              options={RECIPIENT_KINDS.map((kind) => ({ value: kind, label: RECIPIENT_LABELS[kind] }))}
+              id={recipientFieldName(contact.id)}
+              name={recipientFieldName(contact.id)}
+              defaultValue={contact.recipient}
+            />
           ))
         )}
         {state && "error" in state ? <p role="alert">{state.error}</p> : null}

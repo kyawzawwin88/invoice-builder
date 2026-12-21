@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { chooseOption } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import { CustomerForm } from "./form";
 import { EMPTY_VALUES, type FieldValues } from "./validation";
 
@@ -67,7 +68,9 @@ describe("CustomerForm tabs saving", () => {
   it("submits the fields of hidden tabs with the form", async () => {
     const action = vi.fn(async () => undefined);
     render(<CustomerForm action={action} initial={initial} submitLabel="Save" sections={sections} />);
-    fireEvent.change(screen.getByLabelText("Default reminder schedule"), { target: { value: "on-due" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Payment behaviour" }));
+    await chooseOption("Default reminder schedule", "On the due date");
+    fireEvent.click(screen.getByRole("tab", { name: "Invoice" }));
     fireEvent.change(screen.getByLabelText("Default tax rate (%)"), { target: { value: "7" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(action).toHaveBeenCalled());

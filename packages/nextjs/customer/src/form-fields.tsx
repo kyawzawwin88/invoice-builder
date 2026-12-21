@@ -10,6 +10,8 @@ import {
   type FieldValues,
 } from "./validation";
 
+const NO_DEFAULT = { value: "", label: "No default" };
+
 interface FieldGroupProps {
   values: FieldValues;
   helpers: FieldHelpers;
@@ -19,19 +21,14 @@ function CurrencyField({ values, helpers }: Readonly<FieldGroupProps>) {
   const { describe, error } = helpers;
   return (
     <div>
-      <label htmlFor="defaultCurrency">{LABELS.defaultCurrency}</label>
       <GlassSelect
+        label={LABELS.defaultCurrency}
+        options={CURRENCIES.map((code) => ({ value: code, label: code }))}
         id="defaultCurrency"
         name="defaultCurrency"
         defaultValue={values.defaultCurrency}
         {...describe("defaultCurrency")}
-      >
-        {CURRENCIES.map((code) => (
-          <option key={code} value={code}>
-            {code}
-          </option>
-        ))}
-      </GlassSelect>
+      />
       {error("defaultCurrency")}
     </div>
   );
@@ -73,20 +70,14 @@ function LanguageField({ values, helpers }: Readonly<FieldGroupProps>) {
   const { describe, error } = helpers;
   return (
     <div>
-      <label htmlFor="defaultLanguage">{LABELS.defaultLanguage}</label>
       <GlassSelect
+        label={LABELS.defaultLanguage}
+        options={[NO_DEFAULT, ...LANGUAGES.map((code) => ({ value: code, label: LANGUAGE_LABELS[code] }))]}
         id="defaultLanguage"
         name="defaultLanguage"
         defaultValue={values.defaultLanguage}
         {...describe("defaultLanguage")}
-      >
-        <option value="">No default</option>
-        {LANGUAGES.map((code) => (
-          <option key={code} value={code}>
-            {LANGUAGE_LABELS[code]}
-          </option>
-        ))}
-      </GlassSelect>
+      />
       {error("defaultLanguage")}
     </div>
   );
@@ -108,20 +99,14 @@ export function ReminderScheduleField({ values, helpers }: Readonly<FieldGroupPr
   const { describe, error } = helpers;
   return (
     <div>
-      <label htmlFor="defaultReminderSchedule">{LABELS.defaultReminderSchedule}</label>
       <GlassSelect
+        label={LABELS.defaultReminderSchedule}
+        options={[NO_DEFAULT, ...REMINDER_SCHEDULES.map((code) => ({ value: code, label: REMINDER_LABELS[code] }))]}
         id="defaultReminderSchedule"
         name="defaultReminderSchedule"
         defaultValue={values.defaultReminderSchedule}
         {...describe("defaultReminderSchedule")}
-      >
-        <option value="">No default</option>
-        {REMINDER_SCHEDULES.map((code) => (
-          <option key={code} value={code}>
-            {REMINDER_LABELS[code]}
-          </option>
-        ))}
-      </GlassSelect>
+      />
       {error("defaultReminderSchedule")}
     </div>
   );

@@ -1,8 +1,9 @@
 "use client";
 
+import { LiquiGlass } from "@liqui-design/glass";
 import { usePathname } from "next/navigation";
 import { buildBreadcrumbs } from "./breadcrumb-trail";
-import { GlassToolbar } from "./glass-toolbar";
+import { STRIP_GLASS } from "./liqui/toolbar";
 
 /** Breadcrumb trail for the current route: ancestors link, the last crumb is the current page. */
 export function Breadcrumbs() {
@@ -11,7 +12,7 @@ export function Breadcrumbs() {
   const crumbs = buildBreadcrumbs(pathname);
   const last = crumbs.length - 1;
   return (
-    <GlassToolbar>
+    <LiquiGlass {...STRIP_GLASS} className="mb-4 w-fit max-w-full" contentClassName="px-4 py-2">
       <nav className="ib-breadcrumbs" aria-label="Breadcrumb">
         <ol className="ib-breadcrumbs__list">
           {crumbs.map((crumb, index) => (
@@ -27,6 +28,6 @@ export function Breadcrumbs() {
           ))}
         </ol>
       </nav>
-    </GlassToolbar>
+    </LiquiGlass>
   );
 }

@@ -1,0 +1,187 @@
+/* Tables: liqui has no table. A list table on wide screens, labelled cards on narrow ones. */
+.ib-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ib-table caption {
+  text-align: left;
+  font-weight: 700;
+}
+
+.ib-table th,
+.ib-table td {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--lq-control-rim);
+  text-align: left;
+  font-weight: 400;
+}
+
+.ib-table thead th {
+  color: var(--lq-text-dim);
+  font-weight: 700;
+}
+
+.ib-table tbody th a {
+  font-weight: 700;
+}
+
+.ib-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.ib-th-sort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ib-th-sort__icon {
+  color: var(--lq-accent);
+}
+
+.ib-list-table__head,
+.ib-list-table__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--lq-control-rim);
+}
+
+.ib-list-table__toolbar {
+  align-items: end;
+}
+
+.ib-list-table__head h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.ib-list-table__actions {
+  max-width: 100%;
+  margin-left: auto;
+}
+
+/* The actions wrap on narrow screens instead of pushing the page sideways. */
+.ib-list-table__actions [role="toolbar"] > * {
+  flex-wrap: wrap;
+}
+
+/* Wide tables scroll inside the card instead of being cut off. */
+.ib-list-table__body {
+  overflow-x: auto;
+}
+
+.ib-list-summary {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--lq-control-rim);
+}
+
+.ib-list-table .ib-empty {
+  padding: 24px;
+}
+
+.ib-empty h2 {
+  margin-top: 0;
+}
+
+.ib-empty .ib-list-filters {
+  margin-top: 16px;
+}
+
+.ib-name-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.ib-tag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--lq-highlight);
+  color: var(--lq-text-dim);
+}
+
+@media (max-width: 640px) {
+  /* A header row with sort links stays visible as a wrapping "Sort by" bar so every sort link keeps
+     a visible, focusable target; its headers without a sort link are clipped away. A table with no
+     sort links keeps its whole thead clipped, as its headers label nothing here. */
+  .ib-table thead:not(:has(.ib-th-sort)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ib-table thead tr:has(.ib-th-sort) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 16px;
+    padding: 0 16px;
+  }
+
+  .ib-table thead tr:has(.ib-th-sort)::before {
+    content: "Sort by";
+    color: var(--lq-text-dim);
+  }
+
+  .ib-table thead th {
+    padding: 0;
+  }
+
+  .ib-table thead th:not(:has(.ib-th-sort)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ib-table thead .ib-th-sort {
+    justify-content: flex-start;
+    min-height: 44px;
+  }
+
+  .ib-table,
+  .ib-table tbody,
+  .ib-table tr,
+  .ib-table th,
+  .ib-table td {
+    display: block;
+  }
+
+  .ib-table tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--lq-control-rim);
+  }
+
+  .ib-table th,
+  .ib-table td {
+    border: 0;
+    padding: 4px 16px;
+  }
+
+  .ib-table td::before {
+    content: attr(data-label) ": ";
+    color: var(--lq-text-dim);
+  }
+}
+
+/* Amounts line up on the right in the table; stacked cards keep them beside their label. */
+@media (min-width: 641px) {
+  .ib-table .ib-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .ib-num .ib-th-sort {
+    justify-content: flex-end;
+  }
+}
