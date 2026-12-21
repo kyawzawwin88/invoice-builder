@@ -67,6 +67,15 @@ describe("SideNav", () => {
     expect(container.querySelectorAll("img")).toHaveLength(0);
   });
 
+  it("places the Theme toggle directly above Logout, after the nav list", () => {
+    render(<SideNav signOut={vi.fn()} />);
+    const nav = screen.getByRole("navigation", { name: "Workspace" });
+    const wrapper = nav.querySelector(".ib-sidenav-theme") as HTMLElement;
+    expect(within(wrapper).getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(wrapper.previousElementSibling).toBe(nav.querySelector("ul"));
+    expect(wrapper.nextElementSibling).toBe(nav.querySelector("form.ib-sidenav-logout"));
+  });
+
   it("submits the sign-out action from Logout", () => {
     render(<SideNav signOut={vi.fn()} />);
     const button = screen.getByRole("button", { name: "Logout" });

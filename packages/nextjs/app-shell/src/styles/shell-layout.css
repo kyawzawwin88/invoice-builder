@@ -44,6 +44,11 @@
   gap: 16px;
 }
 
+/* Without a side nav (sign-in, app selection) the Theme toggle is the last item of the nav column. */
+.ib-nav-bottom {
+  margin: auto 0 0;
+}
+
 .ib-nav-top .ib-nav-list {
   position: static;
   flex-direction: column;
