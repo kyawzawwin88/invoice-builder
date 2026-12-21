@@ -2,13 +2,15 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { CustomerDetail } from "./detail-view";
 import { base } from "./detail-view-test-support";
 
+vi.mock("next/navigation", () => import("@invoice-builder/nextjs-app-shell/vitest-navigation"));
+
 describe("CustomerDetail tabs", () => {
-  it("shows the saved details, an Edit link and its children", () => {
+  it("shows the saved details, an Edit button and its children", () => {
     render(
       <CustomerDetail {...base} tabs={[{ id: "extra", label: "Extra", content: <p>child</p> }]} />,
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Acme Ltd");
-    expect(screen.getByRole("link", { name: "Edit" }).getAttribute("href")).toBe("/customers/abc/edit");
+    expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
     expect(screen.getByText("ap@acme.test")).toBeTruthy();
     expect(screen.getByText(/1 Main St/).textContent).toBe("1 Main St\nLeeds LS1\nUK");
     expect(screen.getByText("GB123")).toBeTruthy();

@@ -1,0 +1,4 @@
+- [x] 1.1 Edit a customer in a drawer kept in the URL
+- [x] 1.2 Ask before discarding unsaved changes
+- [x] 1.3 Open the drawer from the old edit address
+- [x] 1.4 Remove the tabbed edit form

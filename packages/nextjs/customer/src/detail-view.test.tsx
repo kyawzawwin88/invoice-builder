@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { CustomerDetail } from "./detail-view";
 import { base, noop } from "./detail-view-test-support";
 
+vi.mock("next/navigation", () => import("@invoice-builder/nextjs-app-shell/vitest-navigation"));
+
 describe("CustomerDetail actions and notices", () => {
   it("shows an upgrade prompt after an unarchive was refused by the plan limit", () => {
     const { rerender } = render(<CustomerDetail {...base} archived />);

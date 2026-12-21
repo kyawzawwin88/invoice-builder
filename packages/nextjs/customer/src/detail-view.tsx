@@ -3,6 +3,8 @@ import {
   GlassTabs,
   type GlassTabItem,
 } from "@invoice-builder/nextjs-app-shell";
+import type { CustomerFormState } from "./actions";
+import { EditCustomer } from "./edit-customer";
 import { TaxIdCheckText, type TaxIdCheck } from "./tax-id-status";
 import {
   LANGUAGE_LABELS,
@@ -11,7 +13,6 @@ import {
 } from "./validation";
 
 interface CustomerDetailProps {
-  id: string;
   customer: FieldValues;
   taxIdCheck: TaxIdCheck;
   archived: boolean;
@@ -19,6 +20,7 @@ interface CustomerDetailProps {
   limitReached?: boolean;
   /** Set when a delete was refused because the customer has invoices. */
   deleteRefused?: boolean;
+  editAction: (state: CustomerFormState, formData: FormData) => Promise<CustomerFormState>;
   archiveAction: () => Promise<void>;
   unarchiveAction: () => Promise<void>;
   /** Omitted when the customer has invoices, so no delete control is offered. */
@@ -134,9 +136,11 @@ function Notices({
   );
 }
 
-/** Edit link plus the archive, unarchive and delete controls. */
+/** The edit drawer's button plus the archive, unarchive and delete controls. */
 function Actions({
-  id,
+  customer,
+  taxIdCheck,
+  editAction,
   archived,
   archiveAction,
   unarchiveAction,
@@ -144,12 +148,12 @@ function Actions({
 }: Readonly<
   Pick<
     CustomerDetailProps,
-    "id" | "archived" | "archiveAction" | "unarchiveAction" | "deleteAction"
+    "customer" | "taxIdCheck" | "editAction" | "archived" | "archiveAction" | "unarchiveAction" | "deleteAction"
   >
 >) {
   return (
     <div className="ib-detail-actions">
-      <GlassButton href={`/customers/${id}/edit`}>Edit</GlassButton>
+      <EditCustomer action={editAction} customer={customer} taxIdCheck={taxIdCheck} />
       {archived ? (
         <form action={unarchiveAction}>
           <GlassButton type="submit" variant="glass" aria-label="Unarchive customer">
@@ -174,14 +178,14 @@ function Actions({
   );
 }
 
-/** Presentational customer detail: the saved fields and a link to edit them. */
+/** Presentational customer detail: the saved fields, with a drawer to edit them. */
 export function CustomerDetail({
-  id,
   customer,
   taxIdCheck,
   archived,
   limitReached,
   deleteRefused,
+  editAction,
   archiveAction,
   unarchiveAction,
   deleteAction,
@@ -194,7 +198,9 @@ export function CustomerDetail({
       <p>Status: {archived ? "Archived" : "Active"}</p>
       <Notices limitReached={limitReached} deleteRefused={deleteRefused} />
       <Actions
-        id={id}
+        customer={customer}
+        taxIdCheck={taxIdCheck}
+        editAction={editAction}
         archived={archived}
         archiveAction={archiveAction}
         unarchiveAction={unarchiveAction}
