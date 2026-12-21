@@ -27,6 +27,7 @@
   width: 100%;
   border: 1px solid var(--ib-control-border);
   background: var(--ib-input-fill);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 /* The field border is the outline; the library's fallback shine would draw a second one inside it. */
@@ -74,14 +75,14 @@
   background: var(--lq-highlight);
 }
 
-/* Focus (WCAG 2.4.7): no outline. The glass field shows an accent rim while its control has focus. */
+/* Focus (WCAG 2.4.7): no outline. The field rim turns solid accent (at least 3:1) inside a soft accent halo. */
 .ib-main :is(form, .ib-form-fields) .ib-glass-field__control:focus-visible {
   outline: none;
 }
 
 .ib-main :is(form, .ib-form-fields) .ib-glass-field:focus-within {
   border-color: var(--lq-accent);
-  box-shadow: 0 0 0 2px var(--lq-accent);
+  box-shadow: var(--lq-focus-halo);
 }
 
 /* Form buttons are glass Buttons: centred label, accent focus ring, 44 px tall. */

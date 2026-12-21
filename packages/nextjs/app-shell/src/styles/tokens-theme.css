@@ -37,6 +37,7 @@
   --ib-radius-panel: 22px;
   --ib-radius-nav: 32px;
   --ib-nav-inset: 16px;
+  --lq-focus-halo: 0 0 0 3px color-mix(in srgb, var(--lq-accent) 22%, transparent);
 }
 
 [data-theme='dark'],
