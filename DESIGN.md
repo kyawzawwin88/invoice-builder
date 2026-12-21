@@ -38,7 +38,7 @@ Use the default liqui theme with no customisation. The shared app-shell styleshe
 
 The default theme does not meet WCAG 2.2 AA everywhere. This is an accepted product decision. Measured on white: white text on the accent is 3.52:1 and dim text 3.98:1 (AA needs 4.5:1), and the focus glow is 1.87:1 (AA needs 3:1). The light input rim is white and nearly invisible on a light backdrop. Do not fix these per component; a change belongs in the theme decision.
 
-There is one exception, in dark mode only: the shell puts a panel of 90% `--ib-canvas` behind the whole page content, and lists, details, totals and empty states drop their light fill there. Links over the bright part of the photo were hard to read without it. Light mode stays pure default.
+There is one exception, in dark mode only: the shell puts a tint of 25% `--ib-canvas` behind the whole page content, and lists, details, totals and empty states drop their light fill there. Links over the bright part of the photo were hard to read without it. Light mode stays pure default.
 
 Keep status colors self-contained: Success `#176244` on `#E9F6EF`, Warning `#80510C` on `#FFF4DB`, Critical `#9B2637` on `#FCECEF`. Pair status colors with visible labels such as **Paid**, **Overdue**, and **Draft**.
 
