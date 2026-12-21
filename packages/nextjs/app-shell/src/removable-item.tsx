@@ -50,26 +50,27 @@ export function RemovableItemMenu({ removeAction, onRemove, confirmRemove, ...me
 export interface RemovedToastProps {
   /** What was removed, such as `Tag VIP`. */
   name: string;
-  /** Adds the item again; resolves to the error when that fails. */
-  restore: () => Promise<string | undefined>;
+  /** Adds the item again; resolves to the error when that fails. Without it there is no Undo. */
+  restore?: () => Promise<string | undefined>;
   onDone: () => void;
 }
 
-/** Confirms a removal and puts the item back on Undo. Render it once the item has left the page. */
+/** Confirms a removal and, given `restore`, puts the item back on Undo. Render it once the item has left the page. */
 export function RemovedToast({ name, restore, onDone }: Readonly<RemovedToastProps>) {
   const [error, setError] = useState<string>();
   const [undoing, startUndoing] = useTransition();
 
-  function undo() {
-    startUndoing(async () => {
-      const failure = await restore();
-      if (failure) {
-        setError(failure);
-      } else {
-        onDone();
-      }
-    });
-  }
+  const undo =
+    restore &&
+    (() =>
+      startUndoing(async () => {
+        const failure = await restore();
+        if (failure) {
+          setError(failure);
+        } else {
+          onDone();
+        }
+      }));
 
   return error ? (
     <Toast key="error" tone="error" onDismiss={onDone}>
@@ -77,7 +78,7 @@ export function RemovedToast({ name, restore, onDone }: Readonly<RemovedToastPro
     </Toast>
   ) : (
     // No second Undo while the first one runs: it would add the item twice.
-    <Toast tone="success" onDismiss={onDone} action={undoing ? undefined : { label: "Undo", onClick: undo }}>
+    <Toast tone="success" onDismiss={onDone} action={undo && !undoing ? { label: "Undo", onClick: undo } : undefined}>
       {name} removed.
     </Toast>
   );

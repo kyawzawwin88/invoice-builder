@@ -2,13 +2,15 @@ import { createPaymentsRuntime, type OwnsCustomer } from "@invoice-builder/nextj
 import { createWorkspaceServices } from "@invoice-builder/nextjs-workspace";
 import { MongoClient } from "mongodb";
 import { runDueAutopay, type AutopayRunSummary } from "./autopay-run";
-import { createScheduleStore, validateSchedule, type Schedule, type ScheduleInput } from "./schedule";
+import { createScheduleStore, validateSchedule, type Schedule, type ScheduleEdit, type ScheduleInput } from "./schedule";
 import { app } from "./entry";
 
 type Env = Readonly<Record<string, string | undefined>>;
+type Saved = { ok: true; id: string } | { ok: false; error: string };
 type Holder = Record<symbol, Promise<MongoClient> | undefined>;
 
 const RUNTIME = Symbol.for(`invoice-builder.${app.id}.recurring.runtime`);
+const SCHEDULE_ID = /^[0-9a-f]{24}$/;
 const payments = createPaymentsRuntime(app.id);
 
 async function connect(env: Env): Promise<MongoClient> {
@@ -47,7 +49,7 @@ export function createRecurringService(
   owns: OwnsCustomer = ownsCustomer,
 ) {
   const recurring = {
-    async addSchedule(ownerId: string, input: ScheduleInput): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+    async addSchedule(ownerId: string, input: ScheduleInput): Promise<Saved> {
       const error = validateSchedule(input);
       if (error) {
         return { ok: false, error };
@@ -56,6 +58,23 @@ export function createRecurringService(
         return { ok: false, error: "Choose one of your customers" };
       }
       return { ok: true, id: await (await schedules(env)).add(ownerId, input) };
+    },
+
+    /** Edits one of the customer's schedules. */
+    async updateSchedule(ownerId: string, id: string, edit: ScheduleEdit): Promise<Saved> {
+      const error = validateSchedule(edit);
+      if (error) {
+        return { ok: false, error };
+      }
+      const found = SCHEDULE_ID.test(id) && (await (await schedules(env)).update(ownerId, id, edit, now()));
+      return found ? { ok: true, id } : { ok: false, error: "This recurring invoice no longer exists" };
+    },
+
+    /** Stops future charges. Removing one that is already gone changes nothing. */
+    async removeSchedule(ownerId: string, customerId: string, id: string): Promise<void> {
+      if (SCHEDULE_ID.test(id)) {
+        await (await schedules(env)).remove(ownerId, customerId, id, now());
+      }
     },
 
     /** What the owner has set up for one customer, next due first. */

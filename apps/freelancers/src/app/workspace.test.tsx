@@ -20,6 +20,9 @@ const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
   addSchedule: vi.fn(),
   listSchedules: vi.fn(),
+  updateSchedule: vi.fn(),
+  removeSchedule: vi.fn(),
+  refresh: vi.fn(),
   createWorkspaceActions: vi.fn(),
   createAutopayActions: vi.fn(),
   createWorkspacePages: vi.fn(),
@@ -58,9 +61,15 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
 });
 vi.mock("../domains/identity/actions", () => ({ signOut: "sign-out" }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({ createAuth: () => ({ requireSession: mocks.requireSession }) }));
+vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("next/navigation", () => import("@invoice-builder/nextjs-app-shell/vitest-navigation"));
 vi.mock("../domains/recurring-invoicing/runtime", () => ({
-  createRecurringService: () => ({ addSchedule: mocks.addSchedule, listSchedules: mocks.listSchedules }),
+  createRecurringService: () => ({
+    addSchedule: mocks.addSchedule,
+    listSchedules: mocks.listSchedules,
+    updateSchedule: mocks.updateSchedule,
+    removeSchedule: mocks.removeSchedule,
+  }),
 }));
 
 import { app } from "../domains/recurring-invoicing/entry";
@@ -113,9 +122,9 @@ describe("freelancers workspace wiring", () => {
     expect(element.type).toBe(RecurringInvoiceSection);
     render(await RecurringInvoiceSection(element.props));
     expect(mocks.listSchedules).toHaveBeenCalledWith("u1", "c1");
-    expect(screen.getAllByRole("row").slice(1).map((row) => row.textContent)).toEqual([
-      "Mar 15, 2026Every monthUSD 42.50",
-      "Apr 1, 2026Every 3 monthsEUR 99.00",
+    expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "Recurring invoice ActiveUSD 42.50 · Every month · Next Mar 15, 2026",
+      "Recurring invoice ActiveEUR 99.00 · Every 3 months · Next Apr 1, 2026",
     ]);
   });
 
@@ -128,13 +137,14 @@ describe("freelancers workspace wiring", () => {
       }
       return data;
     };
-    const good = { amount: "42.5", currency: "usd", intervalMonths: "1", firstDue: "2026-03-15" };
+    const good = { name: "Hosting", status: "active", amount: "42.5", currency: "usd", intervalMonths: "1", nextDue: "2026-03-15" };
 
     mocks.addSchedule.mockResolvedValueOnce({ ok: true, id: "s1" });
-    const saved = await appActions.createRecurringInvoice("c1", undefined, form(good));
+    const saved = await appActions.saveRecurringInvoice("c1", undefined, form(good));
     expect(saved).toMatchObject({ saved: true });
     expect(mocks.addSchedule).toHaveBeenCalledWith("u1", {
       customerId: "c1",
+      name: "Hosting",
       amountMinor: 4250,
       currency: "USD",
       intervalMonths: 1,
@@ -142,15 +152,29 @@ describe("freelancers workspace wiring", () => {
     });
 
     mocks.addSchedule.mockResolvedValueOnce({ ok: false, error: "Choose one of your customers" });
-    expect(await appActions.createRecurringInvoice("c9", undefined, form(good))).toMatchObject({
+    expect(await appActions.saveRecurringInvoice("c9", undefined, form(good))).toMatchObject({
       error: "Choose one of your customers",
     });
 
     mocks.addSchedule.mockClear();
-    expect(await appActions.createRecurringInvoice("c1", undefined, form({ ...good, amount: "abc" }))).toMatchObject({
+    expect(await appActions.saveRecurringInvoice("c1", undefined, form({ ...good, amount: "abc" }))).toMatchObject({
       error: expect.stringMatching(/amount/i),
     });
     expect(mocks.addSchedule).not.toHaveBeenCalled();
+  });
+
+  it("edits or removes a recurring invoice of the signed-in user and refreshes the page", async () => {
+    mocks.requireSession.mockResolvedValue({ userId: "u1" });
+    mocks.updateSchedule.mockResolvedValue({ ok: true, id: "s1" });
+    mocks.refresh.mockClear();
+    const data = new FormData();
+    const fields = { scheduleId: "s1", name: "Hosting", amount: "42", currency: "USD", intervalMonths: "1", nextDue: "2026-03-15", status: "paused" };
+    Object.entries(fields).forEach(([name, value]) => data.set(name, value));
+    expect(await appActions.saveRecurringInvoice("c1", undefined, data)).toMatchObject({ saved: true });
+    expect(mocks.updateSchedule).toHaveBeenCalledWith("u1", "s1", expect.objectContaining({ customerId: "c1", amountMinor: 4200, paused: true }));
+    await appActions.removeRecurringInvoice("c1", "s1");
+    expect(mocks.removeSchedule).toHaveBeenCalledWith("u1", "c1", "s1");
+    expect(mocks.refresh).toHaveBeenCalledTimes(2);
   });
 
   it("builds the shared route handlers for this app's id and serves them from the route files", () => {

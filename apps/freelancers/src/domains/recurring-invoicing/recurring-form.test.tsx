@@ -1,36 +1,100 @@
-import { render, screen } from "@testing-library/react";
-import { refresh } from "@invoice-builder/nextjs-app-shell/vitest-navigation";
-import { RecurringInvoiceForm } from "./recurring-form";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { chooseMenuItem } from "@invoice-builder/nextjs-app-shell/vitest-menu";
+import { chooseOption, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
+import { RecurringInvoices } from "./recurring-list";
+import type { SaveSchedule } from "./recurring-form";
+import type { ScheduleItem } from "./schedule-form";
 
 vi.mock("next/navigation", () => import("@invoice-builder/nextjs-app-shell/vitest-navigation"));
 
-const values = { amount: "42.00", currency: "EUR", intervalMonths: "3", firstDue: "2026-03-15" };
+const hosting: ScheduleItem = {
+  id: "s1",
+  title: "Hosting",
+  summary: "USD 42.00 · Every month · Next Mar 15, 2026",
+  paused: false,
+  values: { name: "Hosting", amount: "42.00", currency: "USD", intervalMonths: "1", nextDue: "2026-03-15", status: "active" },
+};
+const support: ScheduleItem = {
+  ...hosting,
+  id: "s2",
+  title: "Support",
+  summary: "EUR 99.00 · Every 3 months",
+  paused: true,
+  values: { ...hosting.values, name: "Support", currency: "EUR", status: "paused" },
+};
 
-describe("RecurringInvoiceForm", () => {
-  it("shows an empty form with defaults", () => {
-    render(<RecurringInvoiceForm action={async () => undefined} schedules={[]} />);
-    expect(screen.getByRole("heading", { name: "Recurring invoice" })).toBeTruthy();
-    expect((screen.getByLabelText("Currency") as HTMLInputElement).value).toBe("USD");
-    expect((screen.getByLabelText(/Repeats every/) as HTMLInputElement).value).toBe("1");
+const removeAction = vi.fn(async (id: string) => void id);
+const page = (saveAction: SaveSchedule, items: readonly ScheduleItem[] = [hosting, support]) => (
+  <RecurringInvoices items={items} saveAction={saveAction} removeAction={removeAction} />
+);
+const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
+const row = (name: RegExp) => screen.getByRole("button", { name });
+const submit = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+
+beforeEach(() => window.history.replaceState(null, "", "/customers/1"));
+afterEach(() => vi.restoreAllMocks());
+
+describe("RecurringInvoices", () => {
+  it("shows an empty list with a blank form", () => {
+    render(page(async () => undefined, []));
     expect(screen.getByText("No recurring invoices for this customer yet.")).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(field(/^Name/).value).toBe("");
+    expect(field(/Currency/).value).toBe("USD");
+    expect(field(/Repeats every/).value).toBe("1");
+    expect(field(/First due date/).value).toBe("");
+    expect(screen.queryByRole("combobox", { name: "Status" })).toBeNull();
   });
 
-  it("confirms a saved schedule, refreshes the list and empties the form", async () => {
-    render(<RecurringInvoiceForm action={async () => ({ saved: true as const, values })} schedules={[]} />);
-    screen.getByRole("button", { name: "Save recurring invoice" }).click();
-    expect((await screen.findByRole("status")).textContent).toContain("saved");
-    expect(refresh).toHaveBeenCalledOnce();
-    expect((screen.getByLabelText(/Amount/) as HTMLInputElement).value).toBe("");
+  it("lists each recurring invoice with its status", () => {
+    render(page(async () => undefined));
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      `Hosting Active${hosting.summary}`,
+      `Support Paused${support.summary}`,
+    ]);
+  });
+
+  it("edits the chosen one and shows the refreshed values after the save", async () => {
+    const save = vi.fn<SaveSchedule>(async (_state, data) => ({ saved: true, values: { ...hosting.values, amount: String(data.get("amount")) } }));
+    const { rerender } = render(page(save));
+    await chooseMenuItem(row(/Hosting/), "Edit");
+    expect(screen.getByRole("heading", { name: "Edit Hosting" })).toBeTruthy();
+    expect(field(/Next due date/).value).toBe("2026-03-15");
+    fireEvent.change(field(/Amount/), { target: { value: "50.00" } });
+    await chooseOption("Status", "Paused");
+    await submit("Save recurring invoice");
+    const data = save.mock.calls[0][1];
+    expect([data.get("scheduleId"), data.get("amount"), data.get("status")]).toEqual(["s1", "50.00", "paused"]);
+    rerender(page(save, [{ ...hosting, paused: true, values: { ...hosting.values, amount: "50.00", status: "paused" } }, support]));
+    expect(field(/Amount/).value).toBe("50.00");
+    expect(selectInput("Status").value).toBe("paused");
+    expect(screen.getByRole("status").textContent).toContain("saved");
+  });
+
+  it("adds one as active and empties the form", async () => {
+    const save = vi.fn<SaveSchedule>(async () => ({ saved: true, values: hosting.values }));
+    render(page(save, []));
+    fireEvent.change(field(/^Name/), { target: { value: "Hosting" } });
+    await submit("Add recurring invoice");
+    expect(save.mock.calls[0][1].get("scheduleId")).toBeNull();
+    expect(save.mock.calls[0][1].get("status")).toBe("active");
+    expect(field(/^Name/).value).toBe("");
   });
 
   it("shows the error and keeps what was typed", async () => {
-    render(<RecurringInvoiceForm action={async () => ({ error: "Bad amount", values })} schedules={[]} />);
-    screen.getByRole("button", { name: "Save recurring invoice" }).click();
-    expect((await screen.findByRole("alert")).textContent).toBe("Bad amount");
-    expect((screen.getByLabelText(/Amount/) as HTMLInputElement).value).toBe("42.00");
-    expect(screen.getByLabelText(/Amount/).getAttribute("aria-describedby")).toBe("recurring-error");
-    expect((screen.getByLabelText("Currency") as HTMLInputElement).value).toBe("EUR");
+    render(page(async () => ({ error: "Bad amount", values: { ...hosting.values, amount: "abc" } }), []));
+    await submit("Add recurring invoice");
+    expect(screen.getByRole("alert").textContent).toBe("Bad amount");
+    expect(field(/Amount/).value).toBe("abc");
+    expect(field(/Amount/).getAttribute("aria-describedby")).toBe(screen.getByRole("alert").id);
+  });
+
+  it("asks before it removes one, and names what stays", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const { rerender } = render(page(async () => undefined));
+    await chooseMenuItem(row(/Support/), "Remove");
+    expect(confirm).toHaveBeenCalledWith("Remove “Support”? It will not be charged again. Past charges stay.");
+    await waitFor(() => expect(removeAction.mock.calls[0][0]).toBe("s2"));
+    rerender(page(async () => undefined, [hosting]));
+    expect(screen.getByRole("status").textContent).toBe("“Support” removed.");
   });
 });

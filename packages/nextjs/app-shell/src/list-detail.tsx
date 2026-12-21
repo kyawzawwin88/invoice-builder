@@ -21,8 +21,10 @@ export interface ListDetailProps<T extends { id: string }> {
   renderItem: (item: T) => ReactNode;
   /** Removes an item; the page then renders without it, or with a notice when that was refused. */
   removeAction: (id: string) => Promise<void>;
-  /** Adds a removed item again for Undo; resolves to the error when that fails. */
-  restore: (item: T) => Promise<string | undefined>;
+  /** Adds a removed item again for Undo; resolves to the error when that fails. Without it there is no Undo. */
+  restore?: (item: T) => Promise<string | undefined>;
+  /** Asked before a removal; use it when there is no Undo. */
+  removeQuestion?: (item: T) => string;
   /** Names an item in the message after its removal, such as `Contact Ann`. */
   nameOf: (item: T) => string;
   /** Heading above the form; the item is absent for a new one. */
@@ -66,7 +68,7 @@ interface ItemListProps<T extends { id: string }>
   selected?: T;
   onEdit: (item: T) => void;
   onRemove: (item: T) => void;
-  confirmRemove: () => boolean;
+  confirmRemove: (item: T) => boolean;
 }
 
 function ItemList<T extends { id: string }>({
@@ -87,7 +89,7 @@ function ItemList<T extends { id: string }>({
             items={[{ label: "Edit", onSelect: () => onEdit(item) }]}
             removeAction={removeAction.bind(null, item.id)}
             onRemove={() => onRemove(item)}
-            confirmRemove={confirmRemove}
+            confirmRemove={() => confirmRemove(item)}
             trigger={
               <button
                 type="button"
@@ -118,6 +120,7 @@ export function ListDetail<T extends { id: string }>({
   renderItem,
   removeAction,
   restore,
+  removeQuestion,
   nameOf,
   titleOf,
   valuesOf,
@@ -164,8 +167,8 @@ export function ListDetail<T extends { id: string }>({
    * A removal redirects to the page without a query. Next.js remounts a page whose query changes,
    * which would lose the open tab and the Undo message, so the query goes first.
    */
-  function confirmRemove() {
-    const confirmed = confirmDiscard();
+  function confirmRemove(item: T) {
+    const confirmed = confirmDiscard() && (!removeQuestion || window.confirm(removeQuestion(item)));
     if (confirmed && window.location.search) {
       window.history.replaceState(null, "", window.location.pathname);
     }
@@ -217,7 +220,7 @@ export function ListDetail<T extends { id: string }>({
         <RemovedToast
           key={removed.id}
           name={nameOf(removed)}
-          restore={() => restore(removed)}
+          restore={restore && (() => restore(removed))}
           onDone={() => setTarget(undefined)}
         />
       ) : null}
