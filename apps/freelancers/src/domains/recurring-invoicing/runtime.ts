@@ -2,7 +2,7 @@ import { createPaymentsRuntime, type OwnsCustomer } from "@invoice-builder/nextj
 import { createWorkspaceServices } from "@invoice-builder/nextjs-workspace";
 import { MongoClient } from "mongodb";
 import { runDueAutopay, type AutopayRunSummary } from "./autopay-run";
-import { createScheduleStore, validateSchedule, type ScheduleInput } from "./schedule";
+import { createScheduleStore, validateSchedule, type Schedule, type ScheduleInput } from "./schedule";
 import { app } from "./entry";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -56,6 +56,11 @@ export function createRecurringService(
         return { ok: false, error: "Choose one of your customers" };
       }
       return { ok: true, id: await (await schedules(env)).add(ownerId, input) };
+    },
+
+    /** What the owner has set up for one customer, next due first. */
+    async listSchedules(ownerId: string, customerId: string): Promise<Schedule[]> {
+      return (await schedules(env)).listForCustomer(ownerId, customerId);
     },
 
     async runDue(ownerId: string): Promise<AutopayRunSummary> {

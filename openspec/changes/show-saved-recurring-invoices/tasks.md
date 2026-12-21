@@ -1,0 +1,3 @@
+- [x] 1.1 Read a customer's schedules, scoped to the owner
+- [x] 1.2 List them in the Recurring Invoice tab and refresh after a save
+- [x] 1.3 Regression tests for reading back a saved schedule

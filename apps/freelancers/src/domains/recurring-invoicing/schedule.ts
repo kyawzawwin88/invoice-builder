@@ -53,6 +53,12 @@ export function validateSchedule(input: ScheduleInput): string | null {
 /** Recurring schedules live in this app's own database and every access is scoped to the owner. */
 export function createScheduleStore(db: Db) {
   const schedules = db.collection("recurring_schedules");
+
+  async function find(filter: Record<string, unknown>): Promise<Schedule[]> {
+    const docs = await schedules.find(filter).sort({ nextDueAt: 1, _id: 1 }).toArray();
+    return docs.map(({ _id, ...doc }) => ({ ...(doc as unknown as ScheduleDoc), id: _id.toHexString() }));
+  }
+
   return {
     async add(ownerId: string, input: ScheduleInput): Promise<string> {
       const { insertedId } = await schedules.insertOne({ ownerId, ...input });
@@ -65,9 +71,13 @@ export function createScheduleStore(db: Db) {
     },
 
     /** The owner's schedules due at or before `now`, oldest first. */
-    async due(ownerId: string, now: Date): Promise<Schedule[]> {
-      const docs = await schedules.find({ ownerId, nextDueAt: { $lte: now } }).sort({ nextDueAt: 1 }).toArray();
-      return docs.map(({ _id, ...doc }) => ({ ...(doc as unknown as ScheduleDoc), id: _id.toHexString() }));
+    due(ownerId: string, now: Date): Promise<Schedule[]> {
+      return find({ ownerId, nextDueAt: { $lte: now } });
+    },
+
+    /** Every schedule the owner has for one customer, next due first. */
+    listForCustomer(ownerId: string, customerId: string): Promise<Schedule[]> {
+      return find({ ownerId, customerId });
     },
 
     /** Moves the schedule past the period just handled; only when it still points at that period. */

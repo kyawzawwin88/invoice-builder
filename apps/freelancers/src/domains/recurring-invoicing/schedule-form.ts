@@ -1,4 +1,4 @@
-import type { ScheduleInput } from "./schedule";
+import type { Schedule, ScheduleInput } from "./schedule";
 
 export interface ScheduleFormValues {
   amount: string;
@@ -10,6 +10,24 @@ export interface ScheduleFormValues {
 export type ScheduleFormState =
   | { saved?: true; error?: string; values: ScheduleFormValues }
   | undefined;
+
+/** One saved schedule as the page shows it. */
+export interface ScheduleRow {
+  id: string;
+  amount: string;
+  frequency: string;
+  nextDue: string;
+}
+
+/** The amount keeps its currency code, because one customer can have schedules in several currencies. */
+export function toScheduleRow({ id, amountMinor, currency, intervalMonths, nextDueAt }: Schedule): ScheduleRow {
+  return {
+    id,
+    amount: `${currency} ${(amountMinor / 100).toFixed(2)}`,
+    frequency: intervalMonths === 1 ? "Every month" : `Every ${intervalMonths} months`,
+    nextDue: nextDueAt.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" }),
+  };
+}
 
 const AMOUNT = /^\d{1,9}(\.\d{1,2})?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
