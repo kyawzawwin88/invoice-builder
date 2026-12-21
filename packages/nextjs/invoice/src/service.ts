@@ -7,7 +7,8 @@ import {
 import { daysPast, type InvoiceRow, type InvoiceStatus } from "./status";
 import type { InvoiceStore, PaymentRecord } from "./store";
 import { lineItemsOf, type LineItem } from "./line-items";
-import { computeTotals, type InvoiceTotals } from "./totals";
+import { listRowOf, newestFirst, type InvoiceListRow } from "./list";
+import { computeTotals, storedTotals, type InvoiceTotals } from "./totals";
 import { validateDraft, type DraftDetails, type FieldErrors, type FieldValues, type LineItemErrors } from "./validation";
 
 type Invalid = { ok: false; errors: FieldErrors; lineItemErrors: LineItemErrors };
@@ -35,6 +36,8 @@ export interface InvoiceService {
   lastInvoiceDates(ownerId: string): Promise<Map<string, Date>>;
   /** The owner's invoices for one customer, newest first. */
   listForCustomer(ownerId: string, customerId: string): Promise<InvoiceRow[]>;
+  /** Every invoice the owner has in this app, newest date first, with its stored (or recomputed) totals. */
+  list(ownerId: string): Promise<InvoiceListRow[]>;
   /** How many invoices the owner has, whatever their status. */
   count(ownerId: string): Promise<number>;
   hasInvoicesForCustomer(ownerId: string, customerId: string): Promise<boolean>;
@@ -97,6 +100,10 @@ function summaries(store: InvoiceStore, now: Clock) {
       }));
     },
 
+    async list(ownerId: string) {
+      return (await store.listOwned(ownerId)).map(listRowOf).sort(newestFirst);
+    },
+
     count: (ownerId: string) => store.countOwned(ownerId),
 
     hasInvoicesForCustomer: (ownerId: string, customerId: string) =>
@@ -150,7 +157,7 @@ function drafts(store: InvoiceStore) {
 
     async totals(ownerId: string, id: string) {
       const doc = await store.findOwned(id, ownerId);
-      return doc ? (doc.totals ?? computeTotals(doc.lineItems ?? [], doc.currency, doc.taxRate)) : null;
+      return doc ? storedTotals(doc) : null;
     },
   };
 }

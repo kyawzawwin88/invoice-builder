@@ -43,6 +43,16 @@ export function computeTotals(
   return { subtotal: Number(subtotal), tax: Number(tax), total: Number(subtotal + tax) };
 }
 
+/** The totals saved with an invoice, or those of its rows when it was saved before totals existed. */
+export function storedTotals(doc: {
+  totals?: InvoiceTotals;
+  lineItems?: readonly StoredLineItem[];
+  currency: string;
+  taxRate: number | null;
+}): InvoiceTotals {
+  return doc.totals ?? computeTotals(doc.lineItems ?? [], doc.currency, doc.taxRate);
+}
+
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
 /** Totals of the editor's unsaved text: rows that are not valid amounts and an invalid rate count as nothing. */

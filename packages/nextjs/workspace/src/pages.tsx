@@ -33,9 +33,8 @@ export function createWorkspacePages(options: WorkspacePagesOptions) {
             value={customerCount}
             action={{ href: "/customers/new", label: "New customer" }}
           />
-          {/* No invoice list route exists yet, so the Invoices card opens the new-invoice form. */}
           <MetricCard
-            href="/invoices/new"
+            href="/invoices"
             label="Invoices"
             value={invoiceCount}
             action={{ href: "/invoices/new", label: "New invoice" }}
