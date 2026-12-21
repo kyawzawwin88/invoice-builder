@@ -39,9 +39,11 @@ describe("side navigation styles", () => {
   });
 });
 
-describe("logout placement (issue #117)", () => {
-  it("pins Logout to the bottom of the nav column", () => {
-    expect(rule(".ib-sidenav-logout")).toContain("margin: auto 0 0");
+describe("logout placement (issues #117, #203)", () => {
+  it("pins the Theme toggle and Logout to the bottom of the nav column", () => {
+    expect(rule(".ib-sidenav-theme")).toContain("margin: auto 0 0");
+    expect(rule(".ib-sidenav-logout")).not.toContain("margin: auto");
+    expect(rule(".ib-nav-bottom")).toContain("margin: auto 0 0");
     expect(rule(".ib-sidenav")).toContain("flex: 1");
   });
 
@@ -89,7 +91,7 @@ describe("admin-panel shell nav surface (issue #78)", () => {
   it("stretches the nav content to the full column so Logout sits at the bottom", () => {
     expect(rule(".ib-nav-glass")).toContain("display: flex");
     expect(rule(".ib-nav-inner")).toContain("flex: 1");
-    expect(rule(".ib-sidenav-logout")).toContain("margin: auto 0 0");
+    expect(rule(".ib-sidenav-theme")).toContain("margin: auto 0 0");
   });
 
   it("keeps the glass layers and rounded corners of the nav in both themes so the image shows through", () => {

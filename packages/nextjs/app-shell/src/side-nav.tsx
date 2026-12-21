@@ -1,5 +1,6 @@
 import { DefaultAvatar } from "./default-avatar";
 import { GlassButton } from "./glass-button";
+import { ThemeToggle } from "./theme-toggle";
 
 export type NavSection = "customers" | "invoices";
 
@@ -15,7 +16,7 @@ const ITEMS: ReadonlyArray<{ section: NavSection; label: string; href: string }>
   { section: "invoices", label: "Invoice", href: "/invoices/new" },
 ];
 
-/** Left navigation for authenticated pages: Customer and Invoice at the top, Logout (with the default avatar) pinned at the bottom. */
+/** Left navigation for authenticated pages: Customer and Invoice at the top, the Theme toggle and Logout (with the default avatar) pinned at the bottom, toggle first. */
 export function SideNav({ current, signOut }: Readonly<SideNavProps>) {
   return (
     <nav className="ib-sidenav" aria-label="Workspace">
@@ -28,6 +29,9 @@ export function SideNav({ current, signOut }: Readonly<SideNavProps>) {
           </li>
         ))}
       </ul>
+      <div className="ib-sidenav-theme">
+        <ThemeToggle />
+      </div>
       <form className="ib-sidenav-logout" action={signOut}>
         <GlassButton type="submit">
           <DefaultAvatar />

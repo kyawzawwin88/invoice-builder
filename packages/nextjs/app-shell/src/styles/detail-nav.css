@@ -80,8 +80,9 @@
   list-style: none;
 }
 
-/* Logout is pinned to the bottom of the full-height nav column; the stacked nav keeps it last. */
-.ib-sidenav-logout {
+/* The Theme toggle and Logout are pinned to the bottom of the full-height nav column, toggle
+   first; the stacked nav keeps the toggle right before Logout and Logout last. */
+.ib-sidenav-theme {
   margin: auto 0 0;
 }
 

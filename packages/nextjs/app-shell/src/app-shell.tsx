@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { AppSwitcher } from "./app-switcher";
 import { Breadcrumbs } from "./breadcrumbs";
-import { GlassSeparator } from "./glass-separator";
 import { GlassSurface } from "./glass-surface";
 import { APP_LIST, type AppId } from "./catalog";
 import { THEME_SCRIPT } from "./theme";
@@ -65,10 +64,12 @@ export function AppShell({
                 <h2 className="ib-brand">Invoice Builder</h2>
               </div>
               <AppNavigation appId={appId} selectApp={selectApp} hideAppNav={hideAppNav} />
-              <GlassSeparator />
-              <ThemeToggle />
             </div>
-            {sideNav}
+            {sideNav ?? (
+              <div className="ib-nav-bottom">
+                <ThemeToggle />
+              </div>
+            )}
           </GlassSurface>
         </aside>
         <main id="main" className="ib-main">
