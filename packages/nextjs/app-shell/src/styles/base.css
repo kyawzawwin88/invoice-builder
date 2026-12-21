@@ -45,6 +45,11 @@ button.ib-card:focus-visible {
   outline-offset: 3px;
 }
 
+/* Headings that take focus from script only. */
+.ib-focus-target:focus {
+  outline: none;
+}
+
 .ib-visually-hidden {
   position: absolute;
   width: 1px;

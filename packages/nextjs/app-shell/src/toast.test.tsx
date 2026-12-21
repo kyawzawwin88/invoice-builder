@@ -31,6 +31,16 @@ describe("Toast", () => {
 });
 
 describe("Toast dismissal", () => {
+  it("offers one follow-up action and does not time out after it is used", () => {
+    const onDismiss = vi.fn();
+    const onClick = vi.fn();
+    render(<Toast tone="success" onDismiss={onDismiss} action={{ label: "Undo", onClick }}>Removed.</Toast>);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    act(() => vi.advanceTimersByTime(10000));
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
   it("dismisses on click", () => {
     const onDismiss = vi.fn();
     render(<Toast tone="success" onDismiss={onDismiss}>Saved.</Toast>);

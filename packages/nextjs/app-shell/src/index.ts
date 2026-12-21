@@ -15,6 +15,7 @@ export { buildBreadcrumbs, type Crumb } from "./breadcrumb-trail";
 export { SideNav, type NavSection, type SideNavProps } from "./side-nav";
 export { GlassTabs, type GlassTabItem, type GlassTabsProps } from "./glass-tabs";
 export { GlassButton, type GlassButtonProps } from "./glass-button";
+export { GlassMenu, type GlassMenuItem, type GlassMenuProps } from "./glass-menu";
 export { GlassDrawer, type GlassDrawerProps } from "./glass-drawer";
 export {
   GlassCheckbox,

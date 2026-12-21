@@ -1,0 +1,4 @@
+- [x] 1.1 Copy the stock liqui Menu and add `GlassMenu`
+- [x] 1.2 Add an optional action to `Toast`
+- [x] 2.1 Show each tag as a menu with Filter customers and Remove
+- [x] 2.2 Confirm a removal with Undo, and refresh the tags after an add
