@@ -1,8 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
+import { refresh } from "@invoice-builder/nextjs-app-shell/vitest-navigation";
+import { chooseOption, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import { ContactForm } from "./contact-form";
 import { ContactsSection } from "./contacts-view";
 import { emptyContactValues, type Contact } from "./contacts";
+
+vi.mock("next/navigation", () => import("@invoice-builder/nextjs-app-shell/vitest-navigation"));
+
+beforeEach(() => {
+  window.history.replaceState(null, "", "/customers/1");
+  refresh.mockClear();
+});
 
 const ann: Contact = { id: "c1", name: "Ann", email: "ann@acme.test", role: "AP", recipient: "to" };
 const bob: Contact = { id: "c2", name: "Bob", email: "bob@acme.test", role: "CFO", recipient: "none" };
@@ -20,14 +28,30 @@ describe("ContactsSection", () => {
     render(<ContactsSection contacts={[ann, bob]} saveAction={noop} removeAction={noop} />);
     expect(screen.getByText(/AP · ann@acme.test · To/)).toBeTruthy();
     expect(screen.getByText(/CFO · bob@acme.test · Not sent/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Remove Ann" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
     const added = document.querySelector("#new-contact-recipient + input") as HTMLInputElement;
     expect(added.value).toBe("none");
+  });
+
+  it("fills the form from the clicked contact and saves that contact", async () => {
+    const saveAction = vi.fn(async (...args: [unknown, FormData]) => ({ values: bob, saved: args.length === 2 }));
+    render(<ContactsSection contacts={[ann, bob]} saveAction={saveAction} removeAction={noop} />);
+    fireEvent.click(screen.getByRole("button", { name: /bob@acme.test/ }));
+    expect(screen.getByRole("heading", { name: "Edit Bob" })).toBeTruthy();
+    expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("bob@acme.test");
+    expect(selectInput("Invoice emails").value).toBe("none");
+    fireEvent.click(screen.getByRole("button", { name: "Save contact" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(saveAction.mock.calls[0][1].get("contactId")).toBe("c2");
+    fireEvent.click(screen.getByRole("button", { name: "New contact" }));
+    expect(screen.getByRole("heading", { name: "Add contact" })).toBeTruthy();
+    expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("");
   });
 
   it("submits a removal with the contact id", async () => {
     const removeAction = vi.fn<(id: string) => Promise<undefined>>(async () => undefined);
     render(<ContactsSection contacts={[ann]} saveAction={noop} removeAction={removeAction} />);
+    fireEvent.click(screen.getByRole("button", { name: /ann@acme.test/ }));
     fireEvent.click(screen.getByRole("button", { name: "Remove Ann" }));
     await waitFor(() => expect(removeAction).toHaveBeenCalled());
     expect(removeAction.mock.calls[0][0]).toBe("c1");
@@ -59,6 +83,22 @@ describe("ContactForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect((await screen.findByRole("status")).textContent).toBe("Contact saved");
     expect(action.mock.calls[0][1].get("contactId")).toBe("c1");
+  });
+
+  it("clears the form after each added contact, with its usual recipient choice", async () => {
+    const onSaved = vi.fn();
+    const action = async () => ({ values: { ...emptyContactValues(), recipient: "" }, saved: true });
+    render(
+      <ContactForm action={action} idPrefix="t" initial={emptyContactValues()} submitLabel="Add" onSaved={onSaved} />,
+    );
+    for (const times of [1, 2]) {
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Cara" } });
+      await chooseOption("Invoice emails", "CC");
+      fireEvent.click(screen.getByRole("button", { name: "Add" }));
+      await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(times));
+      expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("");
+      expect(selectInput("Invoice emails").value).toBe("none");
+    }
   });
 
   it("marks a rejected recipient choice", async () => {

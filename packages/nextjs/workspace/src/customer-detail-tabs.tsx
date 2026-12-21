@@ -43,7 +43,7 @@ export async function loadCustomerPage(context: PageContext, userId: string, id:
 
 export type CustomerPageData = Awaited<ReturnType<typeof loadCustomerPage>>;
 
-/** The section whose alert is in the query opens first; header alerts leave Details selected. */
+/** The section whose alert is in the query opens first, then the tab in `?tab=`; header alerts leave Details selected. */
 export function defaultDetailTab(query: Awaited<SearchParams>) {
   if (query.contacts === "refused") {
     return "contacts";
@@ -51,7 +51,10 @@ export function defaultDetailTab(query: Awaited<SearchParams>) {
   if (query.notes === "conflict") {
     return "notes";
   }
-  return query.tags === "conflict" ? "tags" : undefined;
+  if (query.tags === "conflict") {
+    return "tags";
+  }
+  return typeof query.tab === "string" ? query.tab : undefined;
 }
 
 interface TabInput {

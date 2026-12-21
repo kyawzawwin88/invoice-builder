@@ -58,7 +58,7 @@ Use a 4 px spacing base, with 8 px between related controls, 16 px within compac
 - Give invoice lists a clear title and a primary action such as **New invoice**. Keep status, customer, due date, currency, and amount easy to scan. On smaller screens, preserve those fields in the summary or a clearly labeled details view.
 - Group invoice editing into customer details, dates, line items, and totals. On wide screens, place the preview or totals beside the form. On smaller screens, stack sections in reading order and keep totals near the final actions.
 - Render every input, select, textarea and checkbox with the shared `GlassInput`, `GlassSelect`, `GlassTextarea` and `GlassCheckbox` from `@invoice-builder/nextjs-app-shell`. `GlassSelect` takes its `label` and `options` as props and submits through a hidden input. Pass `aria-invalid` for a server-side error and the control draws its own ring. Forms have no container of their own. Place a form that only holds an action button, such as **Archive**, in an `ib-detail-actions` row. Never copy these components or their styles into an app.
-- Render every button with `GlassButton`, keeping its native `type`, disabled state and accessible name. Submit buttons default to the accent; pass `variant="glass"` for a secondary submit and `variant="danger"` for a destructive one. Only the app selection tile keeps a plain `<button>`.
+- Render every button with `GlassButton`, keeping its native `type`, disabled state and accessible name. Submit buttons default to the accent; pass `variant="glass"` for a secondary submit and `variant="danger"` for a destructive one. Only the app selection tile and `ListDetail` rows keep a plain `<button>`.
 - Use one primary action per step. Choose precise labels such as **Save draft**, **Send invoice**, or **Mark as paid**. Place errors beside the relevant field, keep entered values available after validation errors, and explain how to recover.
 - Keep printed and exported invoices legible in grayscale. Give the invoice number, due date, currency, amount due, and payment details clear visual hierarchy.
 
@@ -103,6 +103,12 @@ Use the same visual system across apps. Let navigation labels, relevant fields, 
 
 - Group long edit forms with the shared `GlassTabs` from `@invoice-builder/nextjs-app-shell` (the default liqui Tabs). It follows the WAI-ARIA tabs pattern (`tablist`, `tab`, `tabpanel`, `aria-selected`, `aria-controls`, `aria-labelledby`), keeps one tab in the tab order, and moves with Left, Right, Home and End.
 - Keep inactive panels mounted and hidden so one form still submits their fields. The edit customer page keeps its identity fields above five tabs: Invoice, Recurring Invoice, Notes, Tags, Payment behaviour. After a rejected save, open the first tab that holds a field error.
+
+## List beside a form
+
+- For a short list whose items are edited in place, such as a customer's contacts and notes, use the shared `ListDetail` from `@invoice-builder/nextjs-app-shell`: the list on the left, one form on the right. Below 768 px the form goes under the list, and choosing an item moves focus and scroll to the form.
+- Each row is a plain `<button>` on the flat `--lq-control` surface. The selected row has a 2 px accent ring and `aria-current="true"`. A **New …** button above the list goes back to the blank form; with no items, show the empty text and the blank form only.
+- The selection lives in the URL (`?tab=contacts&contact=<id>`), so refresh and Back keep it. Ask before discarding unsaved changes when the user picks another item. Refresh the list after a save.
 
 ## Drawer
 

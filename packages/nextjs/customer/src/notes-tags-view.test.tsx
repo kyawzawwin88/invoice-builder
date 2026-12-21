@@ -1,8 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { refresh } from "@invoice-builder/nextjs-app-shell/vitest-navigation";
 import { NotesSection } from "./notes-view";
 import type { Note } from "./notes-tags";
 import { TagsSection } from "./tags-view";
 import { TextForm } from "./text-form";
+
+vi.mock("next/navigation", () => import("@invoice-builder/nextjs-app-shell/vitest-navigation"));
+
+beforeEach(() => {
+  window.history.replaceState(null, "", "/customers/1");
+  refresh.mockClear();
+});
 
 const noop = async () => undefined;
 const created = new Date("2026-03-01T00:00:00Z");
@@ -18,19 +26,26 @@ describe("NotesSection", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("lists notes with dates, shows edits, and offers edit and remove", () => {
-    render(<NotesSection notes={[note, edited]} saveAction={noop} removeAction={noop} />);
+  it("lists notes with dates, shows edits, and edits the clicked note", async () => {
+    const saveAction = vi.fn(async (...args: [unknown, FormData]) => ({ value: "Net 45", saved: args.length === 2 }));
+    render(<NotesSection notes={[note, edited]} saveAction={saveAction} removeAction={noop} />);
     expect(screen.getAllByText("Prefers email").length).toBeGreaterThan(0);
     expect(screen.getByText("Added Mar 1, 2026")).toBeTruthy();
     expect(screen.getByText("Added Mar 1, 2026, edited Mar 5, 2026")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Save note" })).toHaveLength(2);
-    expect(screen.getByRole("button", { name: "Remove note: Prefers email" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Net 45/ }));
+    expect((screen.getByLabelText("Note") as HTMLTextAreaElement).value).toBe("Net 45");
+    expect(screen.getByRole("button", { name: "Remove note: Net 45" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save note" }));
+    expect(await screen.findByText("Note saved")).toBeTruthy();
+    expect(saveAction.mock.calls[0][1].get("noteId")).toBe("n2");
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it("submits a removal with the note id and flags a conflict", async () => {
     const removeAction = vi.fn<(id: string) => Promise<undefined>>(async () => undefined);
     render(<NotesSection notes={[note]} saveAction={noop} removeAction={removeAction} removeConflict />);
     expect(screen.getByRole("alert").textContent).toMatch(/changed while you were editing/);
+    fireEvent.click(screen.getByRole("button", { name: /^Prefers email/ }));
     fireEvent.click(screen.getByRole("button", { name: /Remove note/ }));
     await waitFor(() => expect(removeAction).toHaveBeenCalled());
     expect(removeAction.mock.calls[0][0]).toBe("n1");

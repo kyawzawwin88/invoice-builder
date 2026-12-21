@@ -1,7 +1,7 @@
 "use client";
 
 import { GlassButton, GlassInput, GlassSelect } from "@invoice-builder/nextjs-app-shell";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import type { ContactFormState } from "./actions";
 import {
   CONTACT_LABELS,
@@ -19,6 +19,8 @@ interface ContactFormProps {
   /** Distinguishes this form's field ids from the other contact forms on the page. */
   idPrefix: string;
   submitLabel: string;
+  /** Called after a successful save, for example to refresh the list beside the form. */
+  onSaved?: () => void;
 }
 
 const TEXT_FIELDS: { name: "name" | "email" | "role"; type?: string; autoComplete: string }[] = [
@@ -34,10 +36,23 @@ export function ContactForm({
   contactId,
   idPrefix,
   submitLabel,
+  onSaved,
 }: Readonly<ContactFormProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
-  const values = state?.values ?? initial;
+  // An added contact leaves the form ready for the next one, with its usual recipient choice.
+  const added = state?.saved && !contactId;
+  const values = state && !added ? state.values : initial;
   const errors = state?.errors ?? {};
+  // Counts results, so two adds in a row still remount the fields and reset the recipient choice.
+  const [seen, setSeen] = useState({ state, results: 0 });
+  if (seen.state !== state) {
+    setSeen({ state, results: seen.results + 1 });
+  }
+  useEffect(() => {
+    if (state?.saved) {
+      onSaved?.();
+    }
+  }, [state, onSaved]);
 
   function describe(name: ContactFieldName) {
     return errors[name]
@@ -56,7 +71,7 @@ export function ContactForm({
   return (
     <form action={formAction} noValidate>
       {/* React resets an uncontrolled form after its action; remounting on the returned values makes the reset land on them. */}
-      <div key={JSON.stringify(values)}>
+      <div key={`${seen.results}-${JSON.stringify(values)}`}>
         {contactId ? <input type="hidden" name="contactId" value={contactId} /> : null}
         {TEXT_FIELDS.map(({ name, type = "text", autoComplete }) => (
           <div key={name}>
