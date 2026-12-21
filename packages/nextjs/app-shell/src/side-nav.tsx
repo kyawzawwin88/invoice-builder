@@ -23,7 +23,7 @@ export function SideNav({ current, signOut }: Readonly<SideNavProps>) {
       <ul className="ib-sidenav-list">
         {ITEMS.map((item) => (
           <li key={item.section}>
-            <GlassButton href={item.href} current={item.section === current}>
+            <GlassButton block href={item.href} current={item.section === current}>
               {item.label}
             </GlassButton>
           </li>
@@ -33,7 +33,7 @@ export function SideNav({ current, signOut }: Readonly<SideNavProps>) {
         <ThemeToggle />
       </div>
       <form className="ib-sidenav-logout" action={signOut}>
-        <GlassButton type="submit">
+        <GlassButton block type="submit" variant="glass">
           <DefaultAvatar />
           Logout
         </GlassButton>

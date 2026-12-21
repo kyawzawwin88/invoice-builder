@@ -1,0 +1,132 @@
+/* Admin-panel shell: a full-height sticky nav column beside a fluid main column. */
+.ib-body {
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.ib-nav {
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  height: calc(100dvh - 32px);
+  margin: 16px 0 16px 16px;
+  overflow-y: auto;
+}
+
+.ib-nav-glass {
+  display: flex;
+  min-height: 100%;
+}
+
+.ib-nav-inner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  padding: 20px 16px 16px;
+}
+
+.ib-nav-top {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ib-brand {
+  margin: 0;
+  padding: 0 8px;
+  font-size: 1.5rem;
+  white-space: nowrap;
+}
+
+.ib-nav-list,
+.ib-sidenav-list {
+  display: grid;
+  gap: 8px;
+}
+
+.ib-sidenav {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* The Theme toggle and Logout are pinned to the bottom of the nav column. Pages without a side nav
+   (sign-in, app selection) end with the toggle. */
+.ib-sidenav-theme,
+.ib-nav-bottom {
+  margin-top: auto;
+}
+
+.ib-skip-link {
+  position: absolute;
+  left: -9999px;
+}
+
+.ib-skip-link:focus {
+  z-index: 10;
+  left: 8px;
+  top: 8px;
+  padding: 8px 12px;
+  background: var(--ib-canvas);
+}
+
+.ib-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: 16px;
+}
+
+.ib-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ib-content-inner {
+  padding: 24px;
+}
+
+.ib-breadcrumbs__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ib-breadcrumbs__item + .ib-breadcrumbs__item::before {
+  content: "/";
+  padding: 0 8px;
+  color: var(--lq-text-dim);
+}
+
+.ib-breadcrumbs__link {
+  color: var(--lq-accent);
+}
+
+.ib-breadcrumbs__link:hover {
+  text-decoration: underline;
+}
+
+.ib-breadcrumbs__item [aria-current="page"] {
+  font-weight: 700;
+}
+
+/* Small screens: the nav stacks above main as a static, full-width block. */
+@media (max-width: 767px) {
+  .ib-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ib-nav {
+    position: static;
+    height: auto;
+    margin: 16px;
+  }
+
+  .ib-main {
+    min-height: 0;
+  }
+}

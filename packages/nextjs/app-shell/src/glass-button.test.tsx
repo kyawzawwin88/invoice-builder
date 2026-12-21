@@ -1,23 +1,54 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { GlassButton } from "./glass-button";
 
-describe("GlassButton", () => {
-  it("renders a real link inside a glass surface when given href", () => {
-    const { container } = render(
-      <GlassButton href="/customers" current>
-        Customer
-      </GlassButton>,
-    );
+const glassOf = (element: HTMLElement) => element.closest(".liqui-glass");
+
+describe("GlassButton links", () => {
+  it("renders a real link on the default glass", () => {
+    render(<GlassButton href="/customers">Customer</GlassButton>);
     const link = screen.getByRole("link", { name: "Customer" });
     expect(link.getAttribute("href")).toBe("/customers");
-    expect(link.getAttribute("aria-current")).toBe("page");
-    expect(container.querySelector(".liqui-glass.ib-glass-button")?.contains(link)).toBe(true);
+    expect(link.hasAttribute("aria-current")).toBe(false);
+    expect(glassOf(link)).not.toBeNull();
   });
 
-  it("renders a button that does not mark a current page", () => {
-    render(<GlassButton type="submit">Logout</GlassButton>);
-    const button = screen.getByRole("button", { name: "Logout" });
+  it("marks the current page and fills it with the accent", () => {
+    render(<GlassButton href="/customers" current block>Customer</GlassButton>);
+    const link = screen.getByRole("link", { name: "Customer" });
+    expect(link.getAttribute("aria-current")).toBe("page");
+    expect(link.className).toContain("bg-[var(--lq-accent)]");
+    expect(link.className).toContain("w-full");
+  });
+});
+
+describe("GlassButton actions", () => {
+  it("submits with a native accent button", () => {
+    render(<GlassButton type="submit">Save</GlassButton>);
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button.tagName).toBe("BUTTON");
     expect(button.getAttribute("type")).toBe("submit");
-    expect(button.hasAttribute("aria-current")).toBe(false);
+    expect(button.className).toContain("bg-[var(--lq-accent)]");
+  });
+
+  it("keeps a glass submit button native, so it still submits its form", () => {
+    render(<GlassButton type="submit" variant="glass" block>Logout</GlassButton>);
+    const button = screen.getByRole("button", { name: "Logout" });
+    expect(button.tagName).toBe("BUTTON");
+    expect(button.getAttribute("type")).toBe("submit");
+    expect(glassOf(button)?.className).toContain("w-full");
+  });
+
+  it("uses the danger material when asked", () => {
+    render(<GlassButton type="submit" variant="danger">Delete</GlassButton>);
+    expect(screen.getByRole("button", { name: "Delete" }).className).toContain("bg-[var(--lq-danger)]");
+  });
+
+  it("renders other actions as the default glass Button", () => {
+    const onClick = vi.fn();
+    render(<GlassButton type="button" onClick={onClick}>Add</GlassButton>);
+    const button = screen.getByRole("button", { name: "Add" });
+    expect(glassOf(button)).toBe(button);
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
   });
 });

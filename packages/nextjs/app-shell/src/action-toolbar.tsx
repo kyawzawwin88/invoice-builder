@@ -1,33 +1,35 @@
-import { Toolbar } from "@base-ui/react/toolbar";
 import type { ComponentProps, ReactNode } from "react";
+import { Toolbar, ToolbarLink as LiquiToolbarLink } from "./liqui/toolbar";
+
+export { ToolbarButton } from "./liqui/toolbar";
 
 export interface ActionToolbarProps {
   /** Accessible name of the toolbar, for example the list title. */
   label: string;
-  /** `ToolbarLink` items. Arrow keys, Home and End move focus between them. */
+  /** `ToolbarLink` and `ToolbarButton` items. Arrow keys, Home and End move focus between them. */
   children: ReactNode;
 }
 
-/** Liquid glass toolbar for a data table's action links (DESIGN.md, list tables). Built on the Base UI Toolbar because the glass library has none. */
+/** The default liqui Toolbar for a data table's actions. */
 export function ActionToolbar({ label, children }: Readonly<ActionToolbarProps>) {
-  return (
-    <Toolbar.Root className="ib-action-toolbar" aria-label={label}>
-      {children}
-    </Toolbar.Root>
-  );
+  return <Toolbar aria-label={label}>{children}</Toolbar>;
 }
 
-export type ToolbarLinkProps = ComponentProps<typeof Toolbar.Link> & {
-  /** The list's one primary action: filled with the accent. */
+export type ToolbarLinkProps = ComponentProps<typeof LiquiToolbarLink> & {
+  /** The list's one primary action: the accent fill liqui gives a pressed toggle on a strip. */
   primary?: boolean;
 };
 
 /** One action link inside an `ActionToolbar`. Pass `render={<Link href="…" />}` for a router link. */
 export function ToolbarLink({ primary, ...props }: Readonly<ToolbarLinkProps>) {
-  return <Toolbar.Link className="ib-action-toolbar__link" data-primary={primary ? "true" : undefined} {...props} />;
-}
-
-/** One action button inside an `ActionToolbar`, for an action that runs here instead of opening a page. */
-export function ToolbarButton(props: Readonly<ComponentProps<typeof Toolbar.Button>>) {
-  return <Toolbar.Button className="ib-action-toolbar__link" {...props} />;
+  return (
+    <LiquiToolbarLink
+      className={
+        primary
+          ? "bg-[var(--lq-accent)] text-white hover:not-data-disabled:bg-[color-mix(in_srgb,white_14%,var(--lq-accent))]"
+          : undefined
+      }
+      {...props}
+    />
+  );
 }

@@ -1,12 +1,13 @@
-/* Ordered partial stylesheets; cascade order is the import order. */
-@import "./styles/tokens-theme.css";
-@import "./styles/shell-layout.css";
-@import "./styles/lists-forms.css";
-@import "./styles/detail-nav.css";
-@import "./styles/breadcrumbs.css";
-@import "./styles/app-switcher.css";
-@import "./styles/selection-dashboard.css";
-@import "./styles/glass-forms.css";
-@import "./styles/tabs.css";
-@import "./styles/drawer.css";
-@import "./styles/list-controls.css";
+/* The default liqui theme plus page layout.
+   Tailwind compiles the liqui components in src/liqui and the few layout utilities in this package;
+   nothing outside this package is scanned. The page layout sits in the components layer, so the
+   utilities on a liqui component always win over it. */
+@import "tailwindcss" source(none);
+@source "./";
+@source not "./**/*.test.*";
+@import "@liqui-design/glass/tokens.css";
+@import "./styles/base.css" layer(components);
+@import "./styles/shell.css" layer(components);
+@import "./styles/forms.css" layer(components);
+@import "./styles/tables.css" layer(components);
+@import "./styles/cards.css" layer(components);

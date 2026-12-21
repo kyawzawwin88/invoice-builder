@@ -65,7 +65,7 @@ export async function RecordsSection({ customerId, kinds, getService, saveAction
                       <RecordForm kind={kind} action={save} initial={record.values} recordId={record.id} idPrefix={`${kind.kind}-${record.id}`} submitLabel={`Save ${kind.noun}`} references={references} />
                     </details>
                     <form action={removeAction.bind(null, customerId, kind.kind, record.id)}>
-                      <GlassButton type="submit" aria-label={`Remove ${kind.noun} ${titleOf(record)}`}>
+                      <GlassButton type="submit" variant="danger" aria-label={`Remove ${kind.noun} ${titleOf(record)}`}>
                         Remove
                       </GlassButton>
                     </form>

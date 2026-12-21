@@ -21,7 +21,7 @@ export interface MetricCardProps {
  */
 export function MetricCard({ href, label, value, action }: Readonly<MetricCardProps>) {
   return (
-    <div className="ib-metric-card">
+    <div className="ib-card ib-metric-card">
       <a href={href} className="ib-metric-card__link">
         <span className="ib-metric-card__label">{label}</span>{" "}
         <span className="ib-metric-card__value">{value}</span>

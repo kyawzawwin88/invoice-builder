@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import { ContactForm } from "./contact-form";
 import { ContactsSection } from "./contacts-view";
 import { emptyContactValues, type Contact } from "./contacts";
@@ -11,7 +12,7 @@ describe("ContactsSection", () => {
   it("explains the billing email fallback when there are no contacts", () => {
     render(<ContactsSection contacts={[]} saveAction={noop} removeAction={noop} />);
     expect(screen.getByText(/Invoice emails go to the billing email/)).toBeTruthy();
-    expect((screen.getByLabelText("Invoice emails") as HTMLSelectElement).value).toBe("to");
+    expect(selectInput("Invoice emails").value).toBe("to");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -20,7 +21,8 @@ describe("ContactsSection", () => {
     expect(screen.getByText(/AP · ann@acme.test · To/)).toBeTruthy();
     expect(screen.getByText(/CFO · bob@acme.test · Not sent/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Remove Ann" })).toBeTruthy();
-    expect((screen.getByLabelText("Invoice emails", { selector: "#new-contact-recipient" }) as HTMLSelectElement).value).toBe("none");
+    const added = document.querySelector("#new-contact-recipient + input") as HTMLInputElement;
+    expect(added.value).toBe("none");
   });
 
   it("submits a removal with the contact id", async () => {
@@ -66,17 +68,13 @@ describe("ContactForm", () => {
     expect((await screen.findByRole("alert")).id).toBe("t-recipient-error");
   });
 
-  it("renders its controls and button on a liquid glass surface", () => {
-    const { container } = render(
-      <ContactForm action={async () => undefined} idPrefix="t" initial={ann} submitLabel="Save" />,
-    );
-    const controls = container.querySelectorAll("input, select");
+  it("renders its controls on the default glass and the button in the accent", () => {
+    render(<ContactForm action={async () => undefined} idPrefix="t" initial={ann} submitLabel="Save" />);
+    const controls = [...screen.getAllByRole("textbox"), ...screen.getAllByRole("combobox")];
     expect(controls.length).toBe(4);
     for (const control of controls) {
-      expect(control.closest(".liqui-glass.ib-glass-field")).not.toBeNull();
+      expect(control.closest(".liqui-glass")).not.toBeNull();
     }
-    expect(
-      screen.getByRole("button", { name: "Save" }).closest(".liqui-glass.ib-glass-button"),
-    ).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-[var(--lq-accent)]");
   });
 });

@@ -30,6 +30,15 @@ interface InvoiceEditorProps {
   renderAddCustomer: (onAdded: (customer: CustomerOption) => void) => ReactNode;
 }
 
+const NOT_SET = { value: "", label: "Not set" };
+
+function customerOptions(customers: readonly CustomerOption[]) {
+  return [
+    { value: "", label: "Select a customer" },
+    ...customers.map(({ id, name, archived }) => ({ value: id, label: archived ? `${name} (archived)` : name })),
+  ];
+}
+
 /**
  * Draft-invoice editor. Field values live in client state, so adding a customer in place never
  * resets them; picking or adding a customer copies that customer's defaults onto the invoice.
@@ -100,38 +109,27 @@ export function InvoiceEditor({
     <>
       <form action={formAction} noValidate>
         <div>
-          <label htmlFor="customerId">{LABELS.customerId}</label>
           <GlassSelect
+            label={LABELS.customerId}
+            options={customerOptions(customers)}
             id="customerId"
             name="customerId"
             value={values.customerId}
-            onChange={(event) => pick(event.target.value)}
+            onValueChange={pick}
             {...describe("customerId")}
-          >
-            <option value="">Select a customer</option>
-            {customers.map((customer) => (
-              <option key={customer.id} value={customer.id}>
-                {customer.archived ? `${customer.name} (archived)` : customer.name}
-              </option>
-            ))}
-          </GlassSelect>
+          />
           {error("customerId")}
         </div>
         <div>
-          <label htmlFor="currency">{LABELS.currency}</label>
           <GlassSelect
+            label={LABELS.currency}
+            options={CURRENCIES.map((code) => ({ value: code, label: code }))}
             id="currency"
             name="currency"
             value={values.currency}
-            onChange={(event) => change("currency", event.target.value)}
+            onValueChange={(value) => change("currency", value)}
             {...describe("currency")}
-          >
-            {CURRENCIES.map((code) => (
-              <option key={code} value={code}>
-                {code}
-              </option>
-            ))}
-          </GlassSelect>
+          />
           {error("currency")}
         </div>
         <div>
@@ -161,39 +159,27 @@ export function InvoiceEditor({
           {error("taxRate")}
         </div>
         <div>
-          <label htmlFor="language">{LABELS.language}</label>
           <GlassSelect
+            label={LABELS.language}
+            options={[NOT_SET, ...LANGUAGES.map((code) => ({ value: code, label: LANGUAGE_LABELS[code] }))]}
             id="language"
             name="language"
             value={values.language}
-            onChange={(event) => change("language", event.target.value)}
+            onValueChange={(value) => change("language", value)}
             {...describe("language")}
-          >
-            <option value="">Not set</option>
-            {LANGUAGES.map((code) => (
-              <option key={code} value={code}>
-                {LANGUAGE_LABELS[code]}
-              </option>
-            ))}
-          </GlassSelect>
+          />
           {error("language")}
         </div>
         <div>
-          <label htmlFor="reminderSchedule">{LABELS.reminderSchedule}</label>
           <GlassSelect
+            label={LABELS.reminderSchedule}
+            options={[NOT_SET, ...REMINDER_SCHEDULES.map((code) => ({ value: code, label: REMINDER_LABELS[code] }))]}
             id="reminderSchedule"
             name="reminderSchedule"
             value={values.reminderSchedule}
-            onChange={(event) => change("reminderSchedule", event.target.value)}
+            onValueChange={(value) => change("reminderSchedule", value)}
             {...describe("reminderSchedule")}
-          >
-            <option value="">Not set</option>
-            {REMINDER_SCHEDULES.map((code) => (
-              <option key={code} value={code}>
-                {REMINDER_LABELS[code]}
-              </option>
-            ))}
-          </GlassSelect>
+          />
           {error("reminderSchedule")}
         </div>
         <div>

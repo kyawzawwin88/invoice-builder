@@ -4,7 +4,7 @@ import { SYNC_FIELDS } from "./sync-mapping";
 import type { ProviderView, SyncProblem } from "./sync-service";
 import type { RunDoc } from "./sync-store";
 import { LABELS } from "./validation";
-import { GlassButton } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassSelect } from "@invoice-builder/nextjs-app-shell";
 
 type FormAction = (formData: FormData) => void | Promise<void>;
 
@@ -155,17 +155,17 @@ function Provider({ view, actions }: Readonly<{ view: ProviderView; actions: Syn
             <fieldset>
               <legend>Field mapping</legend>
               {SYNC_FIELDS.map((field) => (
-                <div key={field}>
-                  <label htmlFor={`${id}-map-${field}`}>{LABELS[field]}</label>
-                  <select id={`${id}-map-${field}`} name={`map-${field}`} defaultValue={view.mapping[field] ?? ""}>
-                    <option value="">Not synced</option>
-                    {Object.entries(view.fields).map(([key, name]) => (
-                      <option key={key} value={key}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <GlassSelect
+                  key={field}
+                  label={LABELS[field]}
+                  options={[
+                    { value: "", label: "Not synced" },
+                    ...Object.entries(view.fields).map(([value, name]) => ({ value, label: name })),
+                  ]}
+                  id={`${id}-map-${field}`}
+                  name={`map-${field}`}
+                  defaultValue={view.mapping[field] ?? ""}
+                />
               ))}
             </fieldset>
             <GlassButton type="submit">Save mapping</GlassButton>

@@ -128,13 +128,13 @@ export function CustomerForm({
   if (sections) {
     // The tab panels hold forms of their own, so they sit beside the customer form, not inside it.
     return (
-      <>
+      <div className="ib-form-stack">
         <form id={formId} action={formAction} noValidate>
           <div key={key}>{identity}</div>
         </form>
         <CustomerFormTabs key={key} values={values} errors={errors} helpers={helpers} sections={sections} />
         <div className="ib-form-fields">{actions}</div>
-      </>
+      </div>
     );
   }
   return (

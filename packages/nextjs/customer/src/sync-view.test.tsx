@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import { optionTexts, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import type { ProviderView } from "./sync-service";
 import type { RunDoc } from "./sync-store";
 import { CONFLICT_RULE, SyncPanel } from "./sync-view";
@@ -48,7 +49,7 @@ describe("SyncPanel", () => {
     expect(screen.queryByRole("button", { name: /Connect/ })).toBeNull();
   });
 
-  it("connected: Sync now, mapping, disconnect, and no retry before any run", () => {
+  it("connected: Sync now, mapping, disconnect, and no retry before any run", async () => {
     show([view({ connected: true })]);
     expect(screen.getByText("Connected")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sync now" })).toBeTruthy();
@@ -56,10 +57,9 @@ describe("SyncPanel", () => {
     expect(screen.getByRole("button", { name: "Save mapping" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Retry sync" })).toBeNull();
     expect(screen.getByText("No sync yet.")).toBeTruthy();
-    const name = screen.getByLabelText("Name") as HTMLSelectElement;
-    expect(name.value).toBe("n");
-    expect((screen.getByLabelText("Billing email") as HTMLSelectElement).value).toBe("");
-    expect(within(name).getAllByRole("option").map((option) => option.textContent)).toEqual(["Not synced", "Name", "Email"]);
+    expect(selectInput("Name").value).toBe("n");
+    expect(selectInput("Billing email").value).toBe("");
+    expect(await optionTexts("Name")).toEqual(["Not synced", "Name", "Email"]);
   });
 
   it("a succeeded run shows its counts and no Retry", () => {

@@ -47,7 +47,7 @@ export function ContactsSection({
                 />
               </details>
               <form action={removeAction.bind(null, contact.id)}>
-                <GlassButton type="submit" aria-label={`Remove ${contact.name}`}>
+                <GlassButton type="submit" variant="danger" aria-label={`Remove ${contact.name}`}>
                   Remove
                 </GlassButton>
               </form>

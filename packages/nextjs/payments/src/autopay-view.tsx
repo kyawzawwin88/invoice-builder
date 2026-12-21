@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import type { AutopayFormState, SetupFormState } from "./actions";
 import type { AutopayStatus } from "./service";
 import { CONSENT_TEXT } from "./validation";
-import { GlassButton } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassCheckbox, GlassInput } from "@invoice-builder/nextjs-app-shell";
 
 interface AutopaySectionProps {
   status: AutopayStatus;
@@ -41,7 +41,7 @@ export function AutopaySection({ status, setupAction, enableAction, disableActio
       ) : null}
       {status.enabled ? (
         <form action={disableAction}>
-          <GlassButton type="submit">Turn off autopay</GlassButton>
+          <GlassButton type="submit" variant="danger">Turn off autopay</GlassButton>
         </form>
       ) : null}
       <form action={setupFormAction}>
@@ -52,7 +52,7 @@ export function AutopaySection({ status, setupAction, enableAction, disableActio
       </form>
       <form action={formAction} noValidate>
         <label htmlFor="autopay-setupToken">Payment method token from the payment provider</label>
-        <input
+        <GlassInput
           id="autopay-setupToken"
           name="setupToken"
           type="text"
@@ -67,15 +67,12 @@ export function AutopaySection({ status, setupAction, enableAction, disableActio
             {errors.setupToken}
           </p>
         ) : null}
-        <label htmlFor="autopay-consent">
-          <input
-            id="autopay-consent"
-            name="consent"
-            type="checkbox"
-            {...(errors.consent ? { "aria-invalid": true, "aria-describedby": "autopay-consent-error" } : {})}
-          />{" "}
+        <GlassCheckbox
+          name="consent"
+          {...(errors.consent ? { "aria-invalid": true, "aria-describedby": "autopay-consent-error" } : {})}
+        >
           {CONSENT_TEXT}
-        </label>
+        </GlassCheckbox>
         {errors.consent ? (
           <p id="autopay-consent-error" role="alert">
             {errors.consent}

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { chooseOption, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import { SendInvoiceEmail } from "./send-invoice-email";
 
 const ann = { id: "k1", name: "Ann", email: "ann@acme.test", role: "AP", recipient: "to" as const };
@@ -10,9 +11,9 @@ describe("SendInvoiceEmail", () => {
       sent: { to: [String(args[1].get("recipient-k1"))], cc: ["bob@acme.test"] },
     }));
     render(<SendInvoiceEmail action={action} contacts={[ann, bob]} billingEmail="ap@acme.test" />);
-    expect((screen.getByLabelText(/Ann, AP/) as HTMLSelectElement).value).toBe("to");
-    expect((screen.getByLabelText(/Bob, CFO/) as HTMLSelectElement).value).toBe("cc");
-    fireEvent.change(screen.getByLabelText(/Bob, CFO/), { target: { value: "none" } });
+    expect(selectInput(/Ann, AP/).value).toBe("to");
+    expect(selectInput(/Bob, CFO/).value).toBe("cc");
+    await chooseOption(/Bob, CFO/, "Not sent");
     fireEvent.click(screen.getByRole("button", { name: "Send invoice email" }));
     expect((await screen.findByRole("status")).textContent).toBe("Sent to to, CC bob@acme.test");
   });

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { chooseOption, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import type { ImportState } from "./actions";
 import { ImportForm } from "./import-form";
 import type { CsvJobView } from "./csv-job-service";
@@ -51,9 +52,9 @@ describe("ImportForm", () => {
     setup(action);
     fireEvent.click(screen.getByRole("button", { name: "Upload" }));
     expect(await screen.findByRole("heading", { name: "Map columns" })).toBeTruthy();
-    expect((screen.getByLabelText("Name") as HTMLSelectElement).value).toBe("name");
+    expect(selectInput("Name").value).toBe("name");
     expect(screen.getByLabelText("Column 2")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Column 2"), { target: { value: "taxId" } });
+    await chooseOption("Column 2", "Tax ID");
     fireEvent.click(screen.getByRole("button", { name: "Import customers" }));
     await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
     const sent = (action.mock.calls[1] as unknown as [unknown, FormData])[1];

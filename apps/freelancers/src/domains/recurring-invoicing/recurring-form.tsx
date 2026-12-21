@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import type { ScheduleFormState } from "./schedule-form";
-import { GlassButton } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
 
 interface RecurringInvoiceFormProps {
   action: (state: ScheduleFormState, formData: FormData) => Promise<ScheduleFormState>;
@@ -27,7 +27,7 @@ export function RecurringInvoiceForm({ action }: Readonly<RecurringInvoiceFormPr
       ) : null}
       <form action={formAction} noValidate>
         <label htmlFor="recurring-amount">Amount (for example 42.00)</label>
-        <input
+        <GlassInput
           id="recurring-amount"
           name="amount"
           type="text"
@@ -37,9 +37,9 @@ export function RecurringInvoiceForm({ action }: Readonly<RecurringInvoiceFormPr
           {...(state?.error ? { "aria-describedby": "recurring-error" } : {})}
         />
         <label htmlFor="recurring-currency">Currency</label>
-        <input id="recurring-currency" name="currency" type="text" maxLength={3} defaultValue={values?.currency ?? "USD"} />
+        <GlassInput id="recurring-currency" name="currency" type="text" maxLength={3} defaultValue={values?.currency ?? "USD"} />
         <label htmlFor="recurring-interval">Repeats every (months)</label>
-        <input
+        <GlassInput
           id="recurring-interval"
           name="intervalMonths"
           type="number"
@@ -48,7 +48,7 @@ export function RecurringInvoiceForm({ action }: Readonly<RecurringInvoiceFormPr
           defaultValue={values?.intervalMonths ?? "1"}
         />
         <label htmlFor="recurring-first-due">First due date</label>
-        <input id="recurring-first-due" name="firstDue" type="date" defaultValue={values?.firstDue ?? ""} />
+        <GlassInput id="recurring-first-due" name="firstDue" type="date" defaultValue={values?.firstDue ?? ""} />
         <GlassButton type="submit" disabled={pending}>
           Save recurring invoice
         </GlassButton>

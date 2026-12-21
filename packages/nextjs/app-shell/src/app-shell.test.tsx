@@ -101,7 +101,7 @@ describe("AppShell admin layout (issue #78)", () => {
         </AppShell>,
       );
       const landmark = screen.getByRole("complementary", { name: "Invoice Builder" });
-      expect(within(landmark).getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+      expect(within(landmark).getByRole("group", { name: "Theme" })).toBeTruthy();
       unmount();
     }
   });
@@ -147,7 +147,7 @@ describe("AppShell admin layout structure (issue #78)", () => {
     const { container } = render(<AppShell appId="freelancers">content</AppShell>);
     expect(container.querySelector("script")?.innerHTML).toBe(THEME_SCRIPT);
     const nav = navTop().closest(".ib-nav") as HTMLElement;
-    expect(within(nav).getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(within(nav).getByRole("group", { name: "Theme" })).toBeTruthy();
   });
 
   it("renders the theme toggle once, last in the nav column and outside the top block, without a side nav", () => {
@@ -158,11 +158,11 @@ describe("AppShell admin layout structure (issue #78)", () => {
         </AppShell>,
       );
       const inner = container.querySelector(".ib-nav-inner") as HTMLElement;
-      expect(screen.getAllByRole("radiogroup", { name: "Theme" })).toHaveLength(1);
-      expect(navTop().querySelector(".ib-toggle-group")).toBeNull();
+      expect(screen.getAllByRole("group", { name: "Theme" })).toHaveLength(1);
+      expect(navTop().querySelector("[data-slot=toggle-group]")).toBeNull();
       expect(inner.lastElementChild?.classList.contains("ib-nav-bottom")).toBe(true);
-      expect(inner.lastElementChild?.querySelector(".ib-toggle-group")).not.toBeNull();
-      expect(container.querySelector(".ib-glass-separator")).toBeNull();
+      expect(inner.lastElementChild?.querySelector("[data-slot=toggle-group]")).not.toBeNull();
+      expect(container.querySelector("[role=separator]")).toBeNull();
       unmount();
     }
   });
@@ -173,11 +173,11 @@ describe("AppShell admin layout structure (issue #78)", () => {
         content
       </AppShell>,
     );
-    const toggle = screen.getByRole("radiogroup", { name: "Theme" });
+    const toggle = screen.getByRole("group", { name: "Theme" });
     const logout = screen.getByRole("button", { name: "Logout" });
     const follows = (a: Node, b: Node) =>
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(screen.getAllByRole("radiogroup", { name: "Theme" })).toHaveLength(1);
+    expect(screen.getAllByRole("group", { name: "Theme" })).toHaveLength(1);
     expect(navTop().contains(toggle)).toBe(false);
     expect(follows(screen.getByRole("link", { name: "Customer" }), toggle)).toBe(true);
     expect(follows(screen.getByRole("link", { name: "Invoice" }), toggle)).toBe(true);
@@ -189,6 +189,6 @@ describe("AppShell admin layout structure (issue #78)", () => {
 
   it("keeps the theme control on the app selection page", () => {
     render(<AppShell appId="freelancers" hideAppNav>content</AppShell>);
-    expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Theme" })).toBeTruthy();
   });
 });
