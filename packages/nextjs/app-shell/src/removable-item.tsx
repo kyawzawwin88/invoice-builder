@@ -2,8 +2,12 @@
 
 import { useRef, useState, useTransition, type ReactElement, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { useConfirm, type ConfirmRequest } from "./confirm-dialog";
 import { GlassMenu, type GlassMenuItem } from "./glass-menu";
 import { Toast } from "./toast";
+
+/** The title and explanation of the removal dialog; the menu supplies the Remove button. */
+export type RemoveQuestion = Pick<ConfirmRequest, "title" | "description">;
 
 export interface RemovableItemMenuProps {
   /** Text of the item; clicking it opens the menu. */
@@ -14,13 +18,15 @@ export interface RemovableItemMenuProps {
   removeAction: () => Promise<void>;
   /** Called when a removal is sent. */
   onRemove: () => void;
-  /** Return false to call the removal off. */
-  confirmRemove?: () => boolean;
+  /** Asked before the removal, in the Alert Dialog; it runs when the user presses Remove. */
+  confirmation: () => RemoveQuestion;
+  /** Called once the user confirms, just before the removal is sent. */
+  beforeRemove?: () => void;
   /** The button to open the menu from, instead of the small liqui Button. */
   trigger?: ReactElement;
 }
 
-function ItemMenu({ items, onRemove, ...menu }: Readonly<Omit<RemovableItemMenuProps, "removeAction" | "confirmRemove">>) {
+function ItemMenu({ items, onRemove, ...menu }: Readonly<Omit<RemovableItemMenuProps, "removeAction" | "confirmation" | "beforeRemove">>) {
   const { pending } = useFormStatus();
   return (
     <GlassMenu {...menu} disabled={pending} items={[...items, { label: "Remove", variant: "danger", onSelect: onRemove }]} />
@@ -28,22 +34,33 @@ function ItemMenu({ items, onRemove, ...menu }: Readonly<Omit<RemovableItemMenuP
 }
 
 /**
- * An item that opens a menu ending in **Remove**. The removal is a real form, so the server action's
+ * An item that opens a menu ending in **Remove**. Remove asks first; the removal is a real form, so the server action's
  * redirect keeps the open tab and the state of the section around it.
  */
-export function RemovableItemMenu({ removeAction, onRemove, confirmRemove, ...menu }: Readonly<RemovableItemMenuProps>) {
+export function RemovableItemMenu({
+  removeAction,
+  onRemove,
+  confirmation,
+  beforeRemove,
+  ...menu
+}: Readonly<RemovableItemMenuProps>) {
   const form = useRef<HTMLFormElement>(null);
+  const { confirm, dialog } = useConfirm();
 
-  function remove() {
-    if (confirmRemove?.() !== false) {
+  function ask() {
+    confirm({ ...confirmation(), confirmLabel: "Remove", tone: "danger" }, () => {
+      beforeRemove?.();
       form.current?.requestSubmit();
-    }
+    });
   }
 
   return (
-    <form ref={form} action={removeAction} onSubmit={onRemove}>
-      <ItemMenu {...menu} onRemove={remove} />
-    </form>
+    <>
+      <form ref={form} action={removeAction} onSubmit={onRemove}>
+        <ItemMenu {...menu} onRemove={ask} />
+      </form>
+      {dialog}
+    </>
   );
 }
 

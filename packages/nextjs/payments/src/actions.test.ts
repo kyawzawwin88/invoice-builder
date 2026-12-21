@@ -2,22 +2,21 @@ import { createPaymentsActions } from "./actions";
 
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
-  service: { beginSetup: vi.fn(), enable: vi.fn(), disable: vi.fn() },
+  service: { beginSetup: vi.fn(), enable: vi.fn(), resume: vi.fn(), disable: vi.fn() },
+  refresh: vi.fn(),
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
   createAuth: () => ({ requireSession: mocks.requireSession }),
 }));
+vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("next/navigation", () => ({
-  redirect: (to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  },
   notFound: () => {
     throw new Error("NOT_FOUND");
   },
 }));
 
-const { beginSetup, enableAutopay, disableAutopay } = createPaymentsActions(async () => mocks.service as never);
+const { beginSetup, enableAutopay, resumeAutopay, disableAutopay } = createPaymentsActions(async () => mocks.service as never);
 
 function form(setupToken: string, consent?: string) {
   const data = new FormData();
@@ -34,9 +33,10 @@ beforeEach(() => {
 });
 
 describe("enableAutopay", () => {
-  it("saves for the signed-in user and returns to the customer", async () => {
+  it("saves for the signed-in user and refreshes the page", async () => {
     mocks.service.enable.mockResolvedValue({ ok: true });
-    await expect(enableAutopay("c1", undefined, form("tok_a", "on"))).rejects.toThrow("REDIRECT:/customers/c1");
+    expect(await enableAutopay("c1", undefined, form("tok_a", "on"))).toEqual({ saved: true, values: { setupToken: "tok_a" } });
+    expect(mocks.refresh).toHaveBeenCalledOnce();
     expect(mocks.service.enable).toHaveBeenCalledWith("u1", "c1", { setupToken: "tok_a", consent: "on" });
   });
 
@@ -80,15 +80,20 @@ describe("beginSetup", () => {
   });
 });
 
-describe("disableAutopay", () => {
-  it("turns autopay off and returns to the customer", async () => {
-    mocks.service.disable.mockResolvedValue(true);
-    await expect(disableAutopay("c1")).rejects.toThrow("REDIRECT:/customers/c1");
-    expect(mocks.service.disable).toHaveBeenCalledWith("u1", "c1");
+describe.each([
+  ["disableAutopay", disableAutopay, "disable"],
+  ["resumeAutopay", resumeAutopay, "resume"],
+] as const)("%s", (_name, action, method) => {
+  it("switches autopay for the signed-in user and refreshes the page", async () => {
+    mocks.service[method].mockResolvedValue(true);
+    await action("c1");
+    expect(mocks.service[method]).toHaveBeenCalledWith("u1", "c1");
+    expect(mocks.refresh).toHaveBeenCalledOnce();
   });
 
   it("is not found when nothing is saved", async () => {
-    mocks.service.disable.mockResolvedValue(false);
-    await expect(disableAutopay("c1")).rejects.toThrow("NOT_FOUND");
+    mocks.service[method].mockResolvedValue(false);
+    await expect(action("c1")).rejects.toThrow("NOT_FOUND");
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
 });

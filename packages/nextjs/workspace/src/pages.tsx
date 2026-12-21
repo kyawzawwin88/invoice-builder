@@ -2,12 +2,9 @@ import { AppShell, MetricCard } from "@invoice-builder/nextjs-app-shell";
 import { currentPortalSession } from "@invoice-builder/nextjs-client-portal";
 import { PortalLinkInvalid, PortalPage as PortalView } from "@invoice-builder/nextjs-client-portal/views";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
-import { EMPTY_VALUES as EMPTY_INVOICE, valuesForCustomer } from "@invoice-builder/nextjs-invoice/views";
-import { notFound } from "next/navigation";
-import { InvoiceEditorWithCustomers } from "./invoice-editor";
-import { createPageContext, type IdParams, type SearchParams, type WorkspacePagesOptions } from "./page-context";
+import { createPageContext, type WorkspacePagesOptions } from "./page-context";
 import { createCustomerPages } from "./pages-customer";
-import { SendInvoiceEmail } from "./send-invoice-email";
+import { createInvoicePages } from "./pages-invoice";
 
 export type { WorkspacePagesOptions } from "./page-context";
 
@@ -48,57 +45,6 @@ export function createWorkspacePages(options: WorkspacePagesOptions) {
     );
   }
 
-  async function NewInvoicePage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
-    const user = await auth.requireSession();
-    const customers = await (await getCustomerService()).list(user.userId);
-    // `?customer=` comes from a customer's page; an unknown or archived one leaves the form blank.
-    const { customer: customerId } = await searchParams;
-    const customer = customers.find(({ id }) => id === customerId);
-    return (
-      <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
-        <h1>New invoice</h1>
-        <InvoiceEditorWithCustomers
-          action={actions.createInvoice}
-          addCustomerAction={actions.addCustomerInline}
-          initial={customer ? valuesForCustomer(customer) : EMPTY_INVOICE}
-          customers={customers}
-          submitLabel="Create draft"
-        />
-      </AppShell>
-    );
-  }
-
-  async function EditInvoicePage({ params }: Readonly<{ params: IdParams }>) {
-    const user = await auth.requireSession();
-    const { id } = await params;
-    const invoice = await (await getInvoiceService()).get(user.userId, id);
-    if (!invoice) {
-      notFound();
-    }
-    const customerService = await getCustomerService();
-    const customers = await customerService.list(user.userId, invoice.customerId);
-    const contactData = await customerService.getContacts(user.userId, invoice.customerId);
-    return (
-      <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
-        <h1>Edit invoice</h1>
-        <InvoiceEditorWithCustomers
-          action={actions.updateInvoice.bind(null, id)}
-          addCustomerAction={actions.addCustomerInline}
-          initial={invoice}
-          customers={customers}
-          submitLabel="Save draft"
-        />
-        {contactData ? (
-          <SendInvoiceEmail
-            action={actions.sendInvoiceEmail.bind(null, id)}
-            contacts={contactData.contacts}
-            billingEmail={contactData.billingEmail}
-          />
-        ) : null}
-      </AppShell>
-    );
-  }
-
   /** The client portal: no workspace session, only the portal visitor's own session. */
   async function PortalPage() {
     const session = await currentPortalSession(getPortalService);
@@ -114,7 +60,6 @@ export function createWorkspacePages(options: WorkspacePagesOptions) {
     PortalLinkInvalidPage: PortalLinkInvalid,
     DashboardPage,
     ...createCustomerPages(context),
-    NewInvoicePage,
-    EditInvoicePage,
+    ...createInvoicePages(context),
   };
 }

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import { chooseMenuItem } from "@invoice-builder/nextjs-app-shell/vitest-menu";
 import { refresh } from "@invoice-builder/nextjs-app-shell/vitest-navigation";
 import { chooseOption, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
@@ -47,7 +48,9 @@ describe("ContactsSection", () => {
     expect(screen.getByRole("heading", { name: "Add contact" })).toBeTruthy();
     expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("");
   });
+});
 
+describe("ContactsSection removal", () => {
   it.each([
     ["puts it back on Undo", undefined, null],
     ["says why Undo failed", { email: "Email is taken", form: "Try again" }, "Contact Bob was not put back: Email is taken Try again"],
@@ -59,6 +62,11 @@ describe("ContactsSection", () => {
     );
     const { rerender } = render(section([ann, bob]));
     await chooseMenuItem(screen.getByRole("button", { name: /bob@acme.test/ }), "Remove");
+    expect((await findConfirmDialog()).textContent).toContain("Remove Contact Bob?");
+    await pressInDialog("Cancel");
+    expect(removeAction).not.toHaveBeenCalled();
+    await chooseMenuItem(screen.getByRole("button", { name: /bob@acme.test/ }), "Remove");
+    await pressInDialog("Remove");
     await waitFor(() => expect(removeAction).toHaveBeenCalled());
     expect(removeAction.mock.calls[0][0]).toBe("c2");
     rerender(section([ann]));

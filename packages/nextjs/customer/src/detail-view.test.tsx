@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { escapeDialog, findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import { CustomerDetail } from "./detail-view";
 import { base, noop } from "./detail-view-test-support";
 
@@ -28,6 +29,21 @@ describe("CustomerDetail actions and notices", () => {
     expect(screen.getByRole("button", { name: "Unarchive customer" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Archive customer" })).toBeNull();
     expect(screen.getByRole("button", { name: "Delete customer" })).toBeTruthy();
+  });
+
+  it("deletes only after the user confirms", async () => {
+    const deleteAction = vi.fn(noop);
+    render(<CustomerDetail {...base} archived deleteAction={deleteAction} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete customer" }));
+    expect((await findConfirmDialog()).textContent).toContain("Delete Acme Ltd?");
+    await pressInDialog("Cancel");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Delete customer" }));
+    await escapeDialog();
+    expect(deleteAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete customer" }));
+    await pressInDialog("Delete");
+    await waitFor(() => expect(deleteAction).toHaveBeenCalledOnce());
   });
 
   it("explains a refused delete", () => {

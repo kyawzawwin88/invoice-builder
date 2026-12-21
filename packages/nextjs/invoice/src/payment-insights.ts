@@ -27,6 +27,8 @@ export type PaymentInsights =
       averageDaysToPay: number;
       /** 0 to 1. */
       onTimeRate: number;
+      lateCount: number;
+      lastPaidAt: Date;
       latePayer: boolean;
     };
 
@@ -57,6 +59,8 @@ export function paymentInsightsOf(
     paidCount: paid.length,
     averageDaysToPay: days / paid.length,
     onTimeRate,
+    lateCount: paid.length - onTime,
+    lastPaidAt: new Date(Math.max(...paid.map((invoice) => invoice.paidAt.getTime()))),
     latePayer: onTimeRate < LATE_ON_TIME_RATE || severelyOverdue,
   };
 }

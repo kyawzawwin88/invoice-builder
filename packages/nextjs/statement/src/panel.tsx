@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect } from "react";
 import type { StatementActionState } from "./actions";
 import type { StatementPanelData, StatementView } from "./service";
-import { GlassButton } from "@invoice-builder/nextjs-app-shell";
+import { ConfirmSubmitButton, GlassButton, type ConfirmRequest } from "@invoice-builder/nextjs-app-shell";
 
 type Tone = "neutral" | "success" | "critical";
 
@@ -33,6 +33,8 @@ const STATUS_LINES: Record<StatementView["status"], StatusLine> = {
     `${view.failureStage === "sending" ? "Sending" : "Generating"} the statement failed. ${view.failureMessage}.`,
 };
 
+const GENERATE_NOTE = "A statement PDF of the customer's open invoices and their total balance is generated.";
+
 type Action = () => Promise<StatementActionState>;
 
 interface StatementPanelProps {
@@ -48,16 +50,26 @@ interface ActionFormProps {
   label: string;
   busy: string;
   secondary?: boolean;
+  /** Asked before the action runs; without it the button acts at once. */
+  confirmation?: ConfirmRequest;
 }
 
 /** A button that runs one statement action and shows its error where the user is looking. */
-function ActionForm({ action, label, busy, secondary }: Readonly<ActionFormProps>) {
+function ActionForm({ action, label, busy, secondary, confirmation }: Readonly<ActionFormProps>) {
   const [state, formAction, pending] = useActionState<StatementActionState>(() => action(), undefined);
+  const variant = secondary ? "glass" : "accent";
+  const text = pending ? busy : label;
   return (
     <form action={formAction}>
-      <GlassButton type="submit" variant={secondary ? "glass" : "accent"} disabled={pending}>
-        {pending ? busy : label}
-      </GlassButton>
+      {confirmation ? (
+        <ConfirmSubmitButton variant={variant} disabled={pending} confirmation={confirmation}>
+          {text}
+        </ConfirmSubmitButton>
+      ) : (
+        <GlassButton type="submit" variant={variant} disabled={pending}>
+          {text}
+        </GlassButton>
+      )}
       {state ? <p role="alert">{state.error}</p> : null}
     </form>
   );
@@ -86,31 +98,42 @@ function StatementNote({ statement, data }: Readonly<{ statement: StatementView;
   );
 }
 
-type StatementActionsProps = Omit<StatementPanelProps, "data"> & { statement: StatementView; canEmail: boolean };
+type StatementActionsProps = Omit<StatementPanelProps, "data"> & { statement: StatementView; recipient: string | null };
 
 /** The actions the statement's status allows, with one primary: retry, then email, then a new statement. */
 function StatementActions(props: Readonly<StatementActionsProps>) {
-  const { statement, canEmail, generateAction, retryAction, sendAction, downloadHref } = props;
+  const { statement, recipient, generateAction, retryAction, sendAction, downloadHref } = props;
   const { status, hasPdf } = statement;
   if (status === "requested" || status === "sending") {
     return null;
   }
   const failed = status === "failed";
-  const emailNext = status === "generated" && canEmail;
+  const emailNext = status === "generated" && recipient !== null;
   return (
     <div className="ib-action-card__actions">
       {hasPdf ? <GlassButton href={downloadHref}>Download PDF</GlassButton> : null}
       {failed ? <ActionForm action={retryAction} label="Retry" busy="Retrying…" /> : null}
-      {!failed && canEmail ? (
+      {!failed && recipient !== null ? (
         <ActionForm
           action={sendAction}
           label={emailNext ? "Email statement" : "Send again"}
           busy="Sending…"
           secondary={!emailNext}
+          confirmation={{
+            title: "Email statement?",
+            description: `The statement is emailed to ${recipient}.`,
+            confirmLabel: "Send email",
+          }}
         />
       ) : null}
       {failed ? null : (
-        <ActionForm action={generateAction} label="Generate new statement" busy="Requesting…" secondary={emailNext} />
+        <ActionForm
+          action={generateAction}
+          label="Generate new statement"
+          busy="Requesting…"
+          secondary={emailNext}
+          confirmation={{ title: "Generate a new statement?", description: GENERATE_NOTE, confirmLabel: "Generate" }}
+        />
       )}
     </div>
   );
@@ -124,7 +147,12 @@ function StatementCard({ data, ...actions }: Readonly<StatementPanelProps>) {
         <p className="ib-action-card__text">
           No statement yet. A statement lists the customer&apos;s open invoices and their total balance.
         </p>
-        <ActionForm action={actions.generateAction} label="Generate statement" busy="Requesting…" />
+        <ActionForm
+          action={actions.generateAction}
+          label="Generate statement"
+          busy="Requesting…"
+          confirmation={{ title: "Generate statement?", description: GENERATE_NOTE, confirmLabel: "Generate" }}
+        />
       </div>
     );
   }
@@ -141,7 +169,7 @@ function StatementCard({ data, ...actions }: Readonly<StatementPanelProps>) {
         </div>
         <StatementNote statement={statement} data={data} />
       </div>
-      <StatementActions {...actions} statement={statement} canEmail={recipient !== null} />
+      <StatementActions {...actions} statement={statement} recipient={recipient} />
     </div>
   );
 }

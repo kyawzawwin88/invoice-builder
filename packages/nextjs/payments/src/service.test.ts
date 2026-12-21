@@ -77,6 +77,7 @@ describe("enable / disable / status", () => {
   it("turns autopay off and keeps the saved method", async () => {
     const { service } = await setup();
     expect(await service.disable("u1", "c1")).toBe(false);
+    expect(await service.resume("u1", "c1")).toBe(false);
     await service.enable("u1", "c1", consent);
     expect(await service.disable("u1", "c1")).toBe(true);
     expect(await service.status("u1", "c1")).toMatchObject({ hasMethod: true, enabled: false });

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import type { ComponentProps } from "react";
 import { TagsSection } from "./tags-view";
 
@@ -27,6 +28,9 @@ async function removeVip(props: Partial<Props> = {}) {
   const view = render(section({ ...props, removeAction }));
   await openMenu("VIP");
   fireEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
+  expect((await findConfirmDialog()).textContent).toContain("Remove tag VIP?");
+  expect(removeAction).not.toHaveBeenCalled();
+  await pressInDialog("Remove");
   await waitFor(() => expect(removeAction).toHaveBeenCalled());
   expect(removeAction.mock.calls[0][0]).toBe("VIP");
   expect(screen.queryByText("Tag VIP removed.")).toBeNull();

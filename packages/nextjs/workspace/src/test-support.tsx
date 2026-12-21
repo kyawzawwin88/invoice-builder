@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   paymentInsights: vi.fn(),
   latePayerIds: vi.fn(),
   getInvoice: vi.fn(),
+  getLineItems: vi.fn(),
   statementPanel: vi.fn(),
   portalLinks: vi.fn(),
   portalOverview: vi.fn(),
@@ -44,6 +45,7 @@ vi.mock("./services", () => ({
     }),
     getInvoiceService: async () => ({
       get: mocks.getInvoice,
+      lineItems: mocks.getLineItems,
       count: mocks.countInvoices,
       lastInvoiceDates: mocks.lastInvoiceDates,
       listForCustomer: mocks.listForCustomer,
@@ -76,15 +78,17 @@ vi.mock("@invoice-builder/nextjs-payments/views", () => ({
     status,
     setupAction,
     enableAction,
+    resumeAction,
     disableAction,
   }: {
     status: { enabled: boolean };
     setupAction: unknown;
     enableAction: unknown;
+    resumeAction: unknown;
     disableAction: unknown;
   }) => (
     <p>
-      autopay {String(status.enabled)} {String(setupAction)} {String(enableAction)} {String(disableAction)}
+      autopay {String(status.enabled)} {String(setupAction)} {String(enableAction)} {String(resumeAction)} {String(disableAction)}
     </p>
   ),
 }));
@@ -128,17 +132,19 @@ vi.mock("./invoice-editor", () => ({
   InvoiceEditorWithCustomers: ({
     action,
     initial,
+    initialLineItems,
     customers,
     submitLabel,
   }: {
     action: unknown;
     initial: { customerId: string };
+    initialLineItems?: unknown[];
     customers: { name: string }[];
     submitLabel: string;
   }) => (
     <p>
       editor {String(action)} [{initial.customerId}] {customers.map((c) => c.name).join(",")}{" "}
-      {submitLabel}
+      {submitLabel} rows:{initialLineItems?.length ?? "none"}
     </p>
   ),
 }));
@@ -221,6 +227,7 @@ beforeEach(() => {
     selectedApp: APPS.freelancers.id,
   });
   mocks.list.mockResolvedValue(customers);
+  mocks.getLineItems.mockResolvedValue([]);
   mocks.listSummaries.mockResolvedValue([]);
   mocks.latePayerIds.mockResolvedValue(new Set());
   mocks.paymentInsights.mockResolvedValue({ enough: false, paidCount: 0, latePayer: false });

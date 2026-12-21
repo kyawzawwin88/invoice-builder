@@ -1,4 +1,5 @@
 import {
+  ConfirmSubmitButton,
   GlassButton,
   GlassTabs,
   type GlassTabItem,
@@ -169,9 +170,18 @@ function Actions({
       )}
       {deleteAction ? (
         <form action={deleteAction}>
-          <GlassButton type="submit" variant="danger" aria-label="Delete customer">
+          <ConfirmSubmitButton
+            variant="danger"
+            aria-label="Delete customer"
+            confirmation={{
+              title: `Delete ${customer.name}?`,
+              description: "The customer is deleted for good.",
+              confirmLabel: "Delete",
+              tone: "danger",
+            }}
+          >
             Delete
-          </GlassButton>
+          </ConfirmSubmitButton>
         </form>
       ) : null}
     </div>

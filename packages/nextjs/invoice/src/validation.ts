@@ -1,4 +1,4 @@
-import type { LineItem } from "./line-items";
+import type { LineItem, StoredLineItem } from "./line-items";
 
 export const CURRENCIES = [
   "AUD", "CAD", "CHF", "CNY", "DKK", "EUR", "GBP", "HKD", "IDR", "INR", "JPY", "MMK",
@@ -39,9 +39,20 @@ export type FieldName = (typeof FIELD_NAMES)[number];
 export type FieldValues = Record<FieldName, string>;
 export type FieldErrors = Partial<Record<FieldName, string>>;
 
+/** Errors of one line-item row, by field. */
+export type LineItemRowErrors = Partial<Record<keyof LineItem, string>>;
+/** Row errors by the row's index in the submitted list; rows without errors are absent. */
+export type LineItemErrors = Record<number, LineItemRowErrors>;
+
 /** `values` and `lineItems` echo the submitted fields so the editor keeps them; `saved` marks a successful save. */
 export type InvoiceFormState =
-  | { errors?: FieldErrors; values: FieldValues; lineItems?: LineItem[]; saved?: boolean }
+  | {
+      errors?: FieldErrors;
+      lineItemErrors?: LineItemErrors;
+      values: FieldValues;
+      lineItems?: LineItem[];
+      saved?: boolean;
+    }
   | undefined;
 
 /** A customer the invoice can copy from; the route layer supplies these. */
@@ -168,5 +179,77 @@ export function validateInvoice(raw: FieldValues): Validation {
       language: v.language || null,
       reminderSchedule: v.reminderSchedule || null,
     },
+  };
+}
+
+export const MAX_DESCRIPTION_LENGTH = 500;
+const AMOUNT = /^\d+(\.\d{1,2})?$/;
+
+function validateRow({ description, quantity, unitPrice }: LineItem): LineItemRowErrors {
+  const errors: LineItemRowErrors = {};
+  const text = description.trim();
+  if (!text) {
+    errors.description = "Description is required";
+  } else if (text.length > MAX_DESCRIPTION_LENGTH) {
+    errors.description = `Description must be at most ${MAX_DESCRIPTION_LENGTH} characters`;
+  }
+  const qty = quantity.trim();
+  if (!AMOUNT.test(qty) || Number(qty) <= 0) {
+    errors.quantity = "Enter a quantity greater than 0 with at most 2 decimals";
+  }
+  if (!AMOUNT.test(unitPrice.trim())) {
+    errors.unitPrice = "Enter a unit price of 0 or more with at most 2 decimals";
+  }
+  return errors;
+}
+
+function isBlank({ description, quantity, unitPrice }: LineItem): boolean {
+  return !description.trim() && !quantity.trim() && !unitPrice.trim();
+}
+
+export type LineItemsValidation =
+  | { ok: true; value: StoredLineItem[] }
+  | { ok: false; errors: LineItemErrors };
+
+/** Drops rows whose three fields are blank, then checks every other row; errors are keyed by submitted row index. */
+export function validateLineItems(rows: readonly LineItem[]): LineItemsValidation {
+  const errors: LineItemErrors = {};
+  const value: StoredLineItem[] = [];
+  rows.forEach((row, index) => {
+    if (isBlank(row)) {
+      return;
+    }
+    const rowErrors = validateRow(row);
+    if (Object.keys(rowErrors).length > 0) {
+      errors[index] = rowErrors;
+    } else {
+      value.push({
+        description: row.description.trim(),
+        quantity: Number(row.quantity.trim()),
+        unitPrice: Number(row.unitPrice.trim()),
+      });
+    }
+  });
+  return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, value };
+}
+
+/** An invoice's details together with its validated line items. */
+export type DraftDetails = InvoiceDetails & { lineItems: StoredLineItem[] };
+
+export type DraftValidation =
+  | { ok: true; value: DraftDetails }
+  | { ok: false; errors: FieldErrors; lineItemErrors: LineItemErrors };
+
+/** Validates the fields and the rows together, so one failing part blocks the whole save and every error shows at once. */
+export function validateDraft(raw: FieldValues, rows: readonly LineItem[]): DraftValidation {
+  const details = validateInvoice(raw);
+  const items = validateLineItems(rows);
+  if (details.ok && items.ok) {
+    return { ok: true, value: { ...details.value, lineItems: items.value } };
+  }
+  return {
+    ok: false,
+    errors: details.ok ? {} : details.errors,
+    lineItemErrors: items.ok ? {} : items.errors,
   };
 }

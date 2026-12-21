@@ -14,6 +14,8 @@ describe("workspace customer detail page", () => {
       paidCount: 4,
       averageDaysToPay: 41,
       onTimeRate: 0.25,
+      lateCount: 3,
+      lastPaidAt: new Date("2026-03-05T00:00:00Z"),
       latePayer: true,
     });
     render((await pages.CustomerDetailPage({ params: Promise.resolve({ id: "ABC" }), searchParams: Promise.resolve({}) })) as ReactNode);
@@ -27,7 +29,7 @@ describe("workspace customer detail page", () => {
     mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.listForCustomer.mockResolvedValue([]);
     render((await pages.CustomerDetailPage({ params: Promise.resolve({ id: "ABC" }), searchParams: Promise.resolve({}) })) as ReactNode);
-    expect(screen.getByText(/Not enough data/)).toBeTruthy();
+    expect(screen.getByText("0 of 3 paid invoices needed")).toBeTruthy();
     expect(screen.queryByText("On-time rate")).toBeNull();
   });
 

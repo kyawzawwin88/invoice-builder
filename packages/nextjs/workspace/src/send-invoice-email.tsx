@@ -8,7 +8,7 @@ import {
 } from "@invoice-builder/nextjs-customer/views";
 import { useActionState } from "react";
 import type { SendInvoiceEmailState } from "./actions";
-import { GlassButton, GlassSelect } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassSelect, useConfirm } from "@invoice-builder/nextjs-app-shell";
 
 interface SendInvoiceEmailProps {
   action: (state: SendInvoiceEmailState, formData: FormData) => Promise<SendInvoiceEmailState>;
@@ -16,9 +16,23 @@ interface SendInvoiceEmailProps {
   billingEmail: string;
 }
 
+/** Who the email goes to as the form stands now: each contact's chosen To or CC, or the billing email without contacts. */
+function recipientsLine(form: HTMLFormElement, contacts: readonly Contact[], billingEmail: string) {
+  if (contacts.length === 0) {
+    return `The invoice is emailed to ${billingEmail}.`;
+  }
+  const chosen = new FormData(form);
+  const emails = (kind: string) =>
+    contacts.filter((contact) => chosen.get(recipientFieldName(contact.id)) === kind).map((contact) => contact.email);
+  const to = emails("to");
+  const cc = emails("cc");
+  return `The invoice is emailed to ${to.join(", ") || "no one"}${cc.length > 0 ? `, CC ${cc.join(", ")}` : ""}.`;
+}
+
 /** The invoice page's send step: To/CC per contact, starting from each contact's saved default. */
 export function SendInvoiceEmail({ action, contacts, billingEmail }: Readonly<SendInvoiceEmailProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
+  const { confirm, dialog } = useConfirm();
   return (
     <section aria-labelledby="send-invoice-email">
       <h2 id="send-invoice-email">Email invoice</h2>
@@ -44,10 +58,27 @@ export function SendInvoiceEmail({ action, contacts, billingEmail }: Readonly<Se
             {state.sent.cc.length > 0 ? `, CC ${state.sent.cc.join(", ")}` : ""}
           </output>
         ) : null}
-        <GlassButton type="submit" disabled={pending}>
+        <GlassButton
+          type="button"
+          variant="accent"
+          disabled={pending}
+          onClick={(event) => {
+            // The button sits inside this form, so there is always one to read.
+            const form = event.currentTarget.closest("form") as HTMLFormElement;
+            confirm(
+              {
+                title: "Send invoice email?",
+                description: recipientsLine(form, contacts, billingEmail),
+                confirmLabel: "Send email",
+              },
+              () => form.requestSubmit(),
+            );
+          }}
+        >
           Send invoice email
         </GlassButton>
       </form>
+      {dialog}
     </section>
   );
 }

@@ -60,7 +60,9 @@ describe("lineItemsOf", () => {
     expect(lineItemsOf({})).toEqual([]);
   });
 
-  it("returns stored rows", () => {
-    expect(lineItemsOf({ lineItems: [a] })).toEqual([a]);
+  it("maps stored numbers back to form text", () => {
+    expect(lineItemsOf({ lineItems: [{ description: "A", quantity: 2.5, unitPrice: 10 }] })).toEqual([
+      { description: "A", quantity: "2.5", unitPrice: "10" },
+    ]);
   });
 });
