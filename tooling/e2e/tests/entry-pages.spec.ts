@@ -13,11 +13,7 @@ for (const app of APPS) {
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in");
 
-      const nav = page.getByRole("navigation", { name: "Invoice Builder apps" });
-      await expect(nav.getByRole("link")).toHaveCount(APPS.length);
-      const current = nav.locator('[aria-current="page"]');
-      await expect(current).toHaveCount(1);
-      await expect(current).toHaveText(app.name);
+      await expect(page.getByRole("navigation")).toHaveCount(0);
 
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
@@ -31,6 +27,7 @@ for (const app of APPS) {
       expect(response?.status()).toBe(200);
       await expect(page).toHaveURL(`http://localhost:${app.port}/register`);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Create an account");
+      await expect(page.getByRole("navigation")).toHaveCount(0);
     });
   });
 }
