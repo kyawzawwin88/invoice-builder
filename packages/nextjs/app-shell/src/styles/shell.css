@@ -94,7 +94,7 @@
   padding: 24px;
 }
 
-/* The one exception to the default theme, in dark mode only: a more solid panel behind the page
+/* The one exception to the default theme, in dark mode only: a canvas tint behind the page
    content. Links over the bright part of the photo were hard to read without it. */
 :is([data-theme='dark'], .dark) .ib-content-inner {
   border-radius: inherit;
