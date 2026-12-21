@@ -122,3 +122,17 @@ describe("tables", () => {
     expect(rule(".ib-table thead .ib-th-sort", narrow)).toContain("min-height: 44px");
   });
 });
+
+describe("centered sign-in panel", () => {
+  it("overrides the content flex growth with higher specificity so the panel stays centered", () => {
+    expect(rule(".ib-content.ib-centered-panel")).toContain("flex: 0 1 auto");
+    expect(rule(".ib-centered-main")).toContain("justify-content: center");
+    expect(rule(".ib-centered-main")).toContain("align-items: center");
+  });
+
+  it("keeps the centered main at full viewport height on small screens", () => {
+    const small = css.match(/@media \(max-width: 767px\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(small).toContain(".ib-body .ib-main {");
+    expect(small).not.toMatch(/(^|\n)\s*\.ib-main \{/);
+  });
+});
