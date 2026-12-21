@@ -13,10 +13,19 @@ describe("workspace invoice pages", () => {
   });
 
   it("renders an empty editor with the signed-in user's customers", async () => {
-    render((await pages.NewInvoicePage()) as ReactNode);
+    render((await pages.NewInvoicePage({ searchParams: Promise.resolve({}) })) as ReactNode);
     expect(mocks.list).toHaveBeenCalledWith("u1");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("New invoice");
     expect(screen.getByText("editor create-action [] Acme,Beta Create draft")).toBeTruthy();
+  });
+
+  it.each([
+    ["c1", "[c1]"],
+    ["someone-else", "[]"],
+  ])("fills in the customer from ?customer=%s only when it is one of the user's", async (customer, initial) => {
+    mocks.list.mockResolvedValue([{ id: "c1", name: "Acme" }]);
+    render((await pages.NewInvoicePage({ searchParams: Promise.resolve({ customer }) })) as ReactNode);
+    expect(screen.getByText(`editor create-action ${initial} Acme Create draft`)).toBeTruthy();
   });
 
   it("renders the saved draft with the customers", async () => {
@@ -50,7 +59,7 @@ describe("workspace invoice pages", () => {
 
   it("does not render without a session", async () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
-    await expect(pages.NewInvoicePage()).rejects.toThrow("REDIRECT:/login");
+    await expect(pages.NewInvoicePage({ searchParams: Promise.resolve({}) })).rejects.toThrow("REDIRECT:/login");
     await expect(pages.EditInvoicePage({ params: Promise.resolve({ id: "abc" }) })).rejects.toThrow(
       "REDIRECT:/login",
     );

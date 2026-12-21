@@ -40,6 +40,73 @@
   font-weight: 700;
 }
 
+/* Four figures in one compact row; two by two on phones. */
+.ib-totals--strip {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 16px;
+  padding: 16px;
+}
+
+.ib-totals--strip dd {
+  font-size: 20px;
+}
+
+.ib-total--critical dd {
+  color: var(--lq-danger);
+}
+
+/* A section's title with its primary action at the end. */
+.ib-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-block: 20px 12px;
+}
+
+.ib-section-head h2 {
+  margin: 0;
+}
+
+/* One status line and one row of actions, side by side while they fit. */
+.ib-action-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+}
+
+.ib-action-card__text {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ib-action-card__text .ib-badge {
+  margin-right: 8px;
+}
+
+.ib-action-card__note {
+  margin: 4px 0 0;
+  color: var(--lq-text-dim);
+}
+
+.ib-action-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .ib-totals--strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .ib-address {
   white-space: pre-line;
 }

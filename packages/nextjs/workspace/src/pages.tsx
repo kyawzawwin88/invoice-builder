@@ -2,10 +2,10 @@ import { AppShell, MetricCard } from "@invoice-builder/nextjs-app-shell";
 import { currentPortalSession } from "@invoice-builder/nextjs-client-portal";
 import { PortalLinkInvalid, PortalPage as PortalView } from "@invoice-builder/nextjs-client-portal/views";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
-import { EMPTY_VALUES as EMPTY_INVOICE } from "@invoice-builder/nextjs-invoice/views";
+import { EMPTY_VALUES as EMPTY_INVOICE, valuesForCustomer } from "@invoice-builder/nextjs-invoice/views";
 import { notFound } from "next/navigation";
 import { InvoiceEditorWithCustomers } from "./invoice-editor";
-import { createPageContext, type IdParams, type WorkspacePagesOptions } from "./page-context";
+import { createPageContext, type IdParams, type SearchParams, type WorkspacePagesOptions } from "./page-context";
 import { createCustomerPages } from "./pages-customer";
 import { SendInvoiceEmail } from "./send-invoice-email";
 
@@ -48,16 +48,19 @@ export function createWorkspacePages(options: WorkspacePagesOptions) {
     );
   }
 
-  async function NewInvoicePage() {
+  async function NewInvoicePage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
     const user = await auth.requireSession();
     const customers = await (await getCustomerService()).list(user.userId);
+    // `?customer=` comes from a customer's page; an unknown or archived one leaves the form blank.
+    const { customer: customerId } = await searchParams;
+    const customer = customers.find(({ id }) => id === customerId);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
         <h1>New invoice</h1>
         <InvoiceEditorWithCustomers
           action={actions.createInvoice}
           addCustomerAction={actions.addCustomerInline}
-          initial={EMPTY_INVOICE}
+          initial={customer ? valuesForCustomer(customer) : EMPTY_INVOICE}
           customers={customers}
           submitLabel="Create draft"
         />

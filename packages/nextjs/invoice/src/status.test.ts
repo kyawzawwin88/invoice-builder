@@ -1,4 +1,4 @@
-import {
+import { daysPast,
   formatDay,
   formatMoney,
   openInvoicesOf,
@@ -40,5 +40,15 @@ describe("invoice status", () => {
   it("formats money and UTC dates", () => {
     expect(formatMoney(0, "USD")).toBe("$0.00");
     expect(formatDay(new Date("2026-03-01T23:30:00Z"))).toBe("Mar 1, 2026");
+  });
+});
+
+describe("daysPast", () => {
+  it.each([
+    ["2026-03-01T23:00:00Z", "2026-03-02T01:00:00Z", 1],
+    ["2026-03-01T01:00:00Z", "2026-03-01T23:00:00Z", 0],
+    ["2026-03-05T00:00:00Z", "2026-03-01T00:00:00Z", 0],
+  ])("counts calendar days from %s to %s", (due, now, days) => {
+    expect(daysPast(new Date(due), new Date(now))).toBe(days);
   });
 });

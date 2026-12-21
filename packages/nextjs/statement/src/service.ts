@@ -50,6 +50,8 @@ export interface StatementPanelData {
   statement: StatementView | null;
   /** Where "Send" would deliver; null disables sending. */
   recipient: string | null;
+  /** The last statement email of this customer, from any of their statements; null when never sent. */
+  lastSent: { at: Date; to: string } | null;
 }
 
 export type StatementResult = { ok: true } | { ok: false; error: string };
@@ -165,8 +167,16 @@ export function createStatementService({ store, loadSubject, publish, workerUrl,
   return {
     /** The latest statement of the customer and where it would be sent. */
     async panel(ownerId: string, customerId: string): Promise<StatementPanelData> {
-      const [subject, latest] = await Promise.all([loadSubject(ownerId, customerId), store.latest(ownerId, customerId)]);
-      return { statement: subject && latest ? present(latest) : null, recipient: subject?.recipient ?? null };
+      const [subject, latest, sent] = await Promise.all([
+        loadSubject(ownerId, customerId),
+        store.latest(ownerId, customerId),
+        store.lastSent(ownerId, customerId),
+      ]);
+      return {
+        statement: subject && latest ? present(latest) : null,
+        recipient: subject?.recipient ?? null,
+        lastSent: subject && sent?.sentAt && sent.sentTo ? { at: sent.sentAt, to: sent.sentTo } : null,
+      };
     },
 
     /** Snapshots the customer's open invoices into a new statement and asks the worker for its PDF. */

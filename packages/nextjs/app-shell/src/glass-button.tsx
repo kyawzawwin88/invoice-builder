@@ -20,7 +20,7 @@ export type GlassButtonProps = (
   /** Marks the current item: the accent fill, plus `aria-current="page"` on links. */
   current?: boolean;
   /**
-   * The liqui material. Submit buttons default to `accent`, everything else to `glass`. `neutral` is
+   * The liqui material; links take `glass` or `accent`. Submit buttons default to `accent`, everything else to `glass`. `neutral` is
    * the accent button in Graphite grey, for the primary action of sign-in and registration.
    */
   variant?: "glass" | "accent" | "danger" | "neutral";
@@ -64,8 +64,8 @@ function NativeGlass({ block, children }: Readonly<{ block?: boolean; children: 
 export function GlassButton({ current, variant, block, children, ...props }: Readonly<GlassButtonProps>) {
   const width = block ? "w-full" : undefined;
   if (props.href !== undefined) {
-    return current ? (
-      <a {...props} aria-current="page" style={SOLID_CORNER} className={cn(buttonVariants(), width)}>
+    return current || variant === "accent" ? (
+      <a {...props} aria-current={current ? "page" : undefined} style={SOLID_CORNER} className={cn(buttonVariants(), width)}>
         {children}
       </a>
     ) : (

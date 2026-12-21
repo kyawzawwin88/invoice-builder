@@ -15,6 +15,7 @@ import {
   LANGUAGE_LABELS,
   REMINDER_LABELS,
   REMINDER_SCHEDULES,
+  valuesForCustomer,
   type CustomerOption,
   type FieldName,
   type FieldValues,
@@ -57,17 +58,8 @@ export function InvoiceEditor({
   const errors = state?.errors ?? {};
 
   const select = useCallback((customer: CustomerOption) => {
-    setValues({
-      customerId: customer.id,
-      currency: customer.currency,
-      paymentTerms: customer.paymentTerms,
-      billingAddress: customer.billingAddress,
-      taxRate: customer.taxRate,
-      language: customer.language,
-      reminderSchedule: customer.reminderSchedule,
-    });
+    setValues(valuesForCustomer(customer));
   }, []);
-
 
   const added = useCallback(
     (customer: CustomerOption) => {
