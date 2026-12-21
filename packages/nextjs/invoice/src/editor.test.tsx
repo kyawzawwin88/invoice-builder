@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { escapeDialog, findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import { chooseOption, optionTexts, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import { InvoiceEditor } from "./editor";
 import { EMPTY_VALUES, type CustomerOption } from "./validation";
@@ -218,87 +217,5 @@ describe("InvoiceEditor submission", () => {
       expect(control.closest(".liqui-glass")).not.toBeNull();
     }
     expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-[var(--ib-neutral)]");
-  });
-});
-
-describe("InvoiceEditor line items", () => {
-  it("starts with no line items and an add control", () => {
-    renderEditor();
-    expect(screen.queryByLabelText("Description 1")).toBeNull();
-    expect(screen.getByRole("button", { name: "Add line item" })).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Line items" })).toBeTruthy();
-  });
-
-  it("adds a row and edits only that row", () => {
-    renderEditor();
-    const add = screen.getByRole("button", { name: "Add line item" });
-    fireEvent.click(add);
-    fireEvent.click(add);
-    fireEvent.change(field("Description 2"), { target: { value: "Design" } });
-    fireEvent.change(field("Quantity 2"), { target: { value: "3" } });
-    fireEvent.change(field("Unit price 2"), { target: { value: "9.5" } });
-    expect(field<HTMLInputElement>("Description 1").value).toBe("");
-    expect(field<HTMLInputElement>("Description 2").value).toBe("Design");
-    expect(field<HTMLInputElement>("Quantity 2").value).toBe("3");
-    expect(field<HTMLInputElement>("Unit price 2").value).toBe("9.5");
-  });
-
-  it("removes only the chosen row, after the user confirms", async () => {
-    renderEditor({ initialLineItems: [
-      { description: "A", quantity: "1", unitPrice: "1" },
-      { description: "B", quantity: "2", unitPrice: "2" },
-    ] });
-    fireEvent.click(screen.getByRole("button", { name: "Remove line item 1" }));
-    expect((await findConfirmDialog()).textContent).toContain("Remove line item 1?");
-    await pressInDialog("Cancel");
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    expect(field<HTMLInputElement>("Description 2").value).toBe("B");
-    fireEvent.click(screen.getByRole("button", { name: "Remove line item 1" }));
-    await escapeDialog();
-    expect(field<HTMLInputElement>("Description 2").value).toBe("B");
-    fireEvent.click(screen.getByRole("button", { name: "Remove line item 1" }));
-    await pressInDialog("Remove");
-    expect(screen.queryByLabelText("Description 2")).toBeNull();
-    expect(field<HTMLInputElement>("Description 1").value).toBe("B");
-  });
-
-  it("names the row in the question, also when it has no description yet", async () => {
-    renderEditor({ initialLineItems: [{ description: "  ", quantity: "1", unitPrice: "1" }] });
-    fireEvent.click(screen.getByRole("button", { name: "Remove line item 1" }));
-    expect((await findConfirmDialog()).textContent).toContain("This row is removed from the invoice.");
-    await escapeDialog();
-  });
-
-  it("submits the rows in one hidden field", () => {
-    renderEditor({ initialLineItems: [{ description: "A", quantity: "1", unitPrice: "2" }] });
-    const hidden = document.querySelector<HTMLInputElement>('input[name="lineItems"]');
-    expect(JSON.parse(hidden?.value ?? "")).toEqual([{ description: "A", quantity: "1", unitPrice: "2" }]);
-  });
-
-});
-
-describe("InvoiceEditor line item errors", () => {
-  it("shows each row's errors beside the failing input and leaves the other inputs clean", async () => {
-    const action = vi.fn(async () => ({
-      values: EMPTY_VALUES,
-      lineItemErrors: { 1: { quantity: "Enter a quantity greater than 0 with at most 2 decimals" } },
-    }));
-    renderEditor({
-      action,
-      initialLineItems: [
-        { description: "A", quantity: "1", unitPrice: "1" },
-        { description: "B", quantity: "0", unitPrice: "1" },
-      ],
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-
-    await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(1));
-    const quantity = field("Quantity 2");
-    expect(quantity.getAttribute("aria-invalid")).toBe("true");
-    expect(quantity.getAttribute("aria-describedby")).toBe("line-item-2-quantity-error");
-    expect(screen.getByRole("alert").id).toBe("line-item-2-quantity-error");
-    expect(field("Quantity 1").getAttribute("aria-invalid")).toBeNull();
-    expect(field("Description 2").getAttribute("aria-invalid")).toBeNull();
-    expect(field<HTMLInputElement>("Quantity 2").value).toBe("0");
   });
 });

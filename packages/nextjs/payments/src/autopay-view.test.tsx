@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { escapeDialog, findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import type { ComponentProps } from "react";
 import { AutopaySection } from "./autopay-view";
 
@@ -45,13 +46,14 @@ describe("AutopaySection", () => {
     [on, "Turn off autopay", "disableAction"],
     [saved, "Turn on autopay", "resumeAction"],
   ] as const)("asks before it switches autopay: %#", async (status, name, action) => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     const props = view(status);
     await click(name);
+    expect((await findConfirmDialog()).textContent).toContain(`${name}?`);
+    await escapeDialog();
     expect(props[action]).not.toHaveBeenCalled();
     await click(name);
+    await pressInDialog(name);
     expect(props[action]).toHaveBeenCalledOnce();
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining(`${name}?`));
   });
 });
 

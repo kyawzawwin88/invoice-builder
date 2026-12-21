@@ -1,7 +1,7 @@
 "use client";
 
-import { GlassButton, GlassDrawer } from "@invoice-builder/nextjs-app-shell";
-import { startTransition, useActionState, useCallback, useState, type FormEvent } from "react";
+import { GlassButton, GlassDrawer, useConfirm, type ConfirmRequest } from "@invoice-builder/nextjs-app-shell";
+import { startTransition, useActionState, useCallback, useState } from "react";
 import type { SetupFormState } from "./actions";
 import { AutopaySetupForm, type AutopaySetupFormProps } from "./autopay-setup-form";
 import type { AutopayStatus } from "./service";
@@ -14,16 +14,17 @@ interface AutopaySectionProps extends Pick<AutopaySetupFormProps, "enableAction"
   disableAction: () => Promise<void>;
 }
 
-const TURN_ON = "Turn on autopay? Recurring invoices that are already due will be charged too.";
-const TURN_OFF = "Turn off autopay? Recurring invoices for this customer will no longer be charged automatically.";
-
-function confirmFirst(question: string) {
-  return (event: FormEvent) => {
-    if (!window.confirm(question)) {
-      event.preventDefault();
-    }
-  };
-}
+const TURN_ON: ConfirmRequest = {
+  title: "Turn on autopay?",
+  description: "Recurring invoices that are already due will be charged too.",
+  confirmLabel: "Turn on autopay",
+};
+const TURN_OFF: ConfirmRequest = {
+  title: "Turn off autopay?",
+  description: "Recurring invoices for this customer will no longer be charged automatically.",
+  confirmLabel: "Turn off autopay",
+  tone: "danger",
+};
 
 function methodNote({ hasMethod, enabled }: AutopayStatus) {
   if (!hasMethod) {
@@ -34,23 +35,25 @@ function methodNote({ hasMethod, enabled }: AutopayStatus) {
     : "Nothing is charged to it while autopay is off.";
 }
 
-/** Turning autopay on or off; without a saved payment method there is nothing to turn on. */
+/** Turning autopay on or off, after the user confirms; without a saved payment method there is nothing to turn on. */
 function AutopaySwitch({ status, resumeAction, disableAction }: Readonly<Pick<AutopaySectionProps, "status" | "resumeAction" | "disableAction">>) {
+  const { confirm, dialog } = useConfirm();
   if (!status.hasMethod) {
     return null;
   }
-  return status.enabled ? (
-    <form action={disableAction} onSubmit={confirmFirst(TURN_OFF)}>
-      <button type="submit" className="ib-text-button ib-text-button--danger">
-        Turn off autopay
-      </button>
-    </form>
-  ) : (
-    <form action={resumeAction} onSubmit={confirmFirst(TURN_ON)}>
-      <GlassButton type="submit" variant="neutral">
-        Turn on autopay
-      </GlassButton>
-    </form>
+  return (
+    <>
+      {status.enabled ? (
+        <button type="button" className="ib-text-button ib-text-button--danger" onClick={() => confirm(TURN_OFF, () => startTransition(disableAction))}>
+          Turn off autopay
+        </button>
+      ) : (
+        <GlassButton type="button" variant="neutral" onClick={() => confirm(TURN_ON, () => startTransition(resumeAction))}>
+          Turn on autopay
+        </GlassButton>
+      )}
+      {dialog}
+    </>
   );
 }
 
