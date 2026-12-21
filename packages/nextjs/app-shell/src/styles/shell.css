@@ -81,6 +81,17 @@
   padding: 16px;
 }
 
+/* Sign-in: one panel centered in the viewport, no navigation column. */
+.ib-centered-main {
+  align-items: center;
+  justify-content: center;
+}
+
+.ib-centered-panel {
+  flex: 0 1 auto;
+  width: min(100%, 28rem);
+}
+
 .ib-content {
   display: flex;
   flex: 1 1 auto;

@@ -14,10 +14,14 @@ function currentApp(): (string | null)[] {
 }
 
 describe("shared auth pages", () => {
-  it("renders the sign-in form inside the shell for the given app", () => {
-    render(<LoginPage appId="freelancers" />);
+  it("renders only the centered sign-in panel, with no left navigation", () => {
+    const { container } = render(<LoginPage appId="freelancers" />);
     expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).toBeTruthy();
-    expect(currentApp()).toEqual(["Freelancers"]);
+    expect(screen.getByRole("main").classList.contains("ib-centered-main")).toBe(true);
+    expect(container.querySelector("aside, nav, .ib-nav")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Freelancers" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Invoice Builder" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /theme|log ?out/i })).toBeNull();
   });
 
   it("renders the registration form inside the shell for the given app", () => {
@@ -26,11 +30,8 @@ describe("shared auth pages", () => {
     expect(currentApp()).toEqual(["Cross-border businesses"]);
   });
 
-  it.each([
-    ["sign-in", <LoginPage appId="freelancers" key="l" />],
-    ["registration", <RegisterPage appId="freelancers" key="r" />],
-  ])("does not render the workspace navigation on the %s page", (_name, page) => {
-    render(page);
+  it("does not render the workspace navigation on the registration page", () => {
+    render(<RegisterPage appId="freelancers" />);
     expect(screen.queryByRole("navigation", { name: "Workspace" })).toBeNull();
   });
 });
