@@ -124,3 +124,63 @@ describe("invoice service line item reads", () => {
     });
   });
 });
+
+describe("invoice service totals", () => {
+  const priced = [row("A", "3", "0.10"), row("B", "1", "9.99")];
+  const withRate = { ...input, taxRate: "8.25" };
+
+  it("computes and stores totals on create and replaces them on update", async () => {
+    const service = newService();
+    const created = await service.create("tt-1", withRate, priced);
+    const id = created.ok ? created.id : "";
+    // 0.30 + 9.99 = 10.29; tax 0.8489 → 0.85
+    expect(await service.totals("tt-1", id)).toEqual({ subtotal: 1029, tax: 85, total: 1114 });
+    expect(await db.collection("invoices").findOne({ _id: new ObjectId(id) })).toMatchObject({
+      totals: { subtotal: 1029, tax: 85, total: 1114 },
+    });
+
+    await service.update("tt-1", id, { ...withRate, currency: "JPY" }, priced);
+    // 0.30 → 0, 9.99 → 10; tax 0.825 → 1
+    expect(await service.totals("tt-1", id)).toEqual({ subtotal: 10, tax: 1, total: 11 });
+  });
+
+  it("is all zero without rows or a rate", async () => {
+    const service = newService();
+    const created = await service.create("tt-2", input, []);
+    expect(await service.totals("tt-2", created.ok ? created.id : "")).toEqual({ subtotal: 0, tax: 0, total: 0 });
+  });
+
+  it("keeps the stored totals when an update is invalid", async () => {
+    const service = newService();
+    const created = await service.create("tt-3", input, [row("A", "2", "5")]);
+    const id = created.ok ? created.id : "";
+    await service.update("tt-3", id, input, [row("A", "bad", "5")]);
+    expect(await service.totals("tt-3", id)).toEqual({ subtotal: 1000, tax: 0, total: 1000 });
+  });
+
+  it("computes totals for a draft saved before totals existed, with or without rows", async () => {
+    const old = {
+      ownerId: "tt-4",
+      status: "draft",
+      customerId: "cust-1",
+      currency: "SGD",
+      paymentTerms: 14,
+      billingAddress: "x",
+      taxRate: 10,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const rows = await db.collection("invoices").insertOne({ ...old, lineItems: [{ description: "A", quantity: 2, unitPrice: 5 }] });
+    const bare = await db.collection("invoices").insertOne({ ...old });
+    const service = newService();
+    expect(await service.totals("tt-4", rows.insertedId.toHexString())).toEqual({ subtotal: 1000, tax: 100, total: 1100 });
+    expect(await service.totals("tt-4", bare.insertedId.toHexString())).toEqual({ subtotal: 0, tax: 0, total: 0 });
+  });
+
+  it("reads nothing for another owner's or malformed ids", async () => {
+    const service = newService();
+    const created = await service.create("tt-5", input, [row("A", "1", "1")]);
+    expect(await service.totals("someone-else", created.ok ? created.id : "")).toBeNull();
+    expect(await service.totals("tt-5", "not-an-id")).toBeNull();
+  });
+});

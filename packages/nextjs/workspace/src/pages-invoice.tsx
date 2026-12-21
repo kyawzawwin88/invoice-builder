@@ -39,6 +39,7 @@ export function createInvoicePages(context: PageContext) {
       notFound();
     }
     const lineItems = await invoiceService.lineItems(user.userId, id);
+    const totals = (await invoiceService.totals(user.userId, id)) ?? undefined;
     const customerService = await getCustomerService();
     const customers = await customerService.list(user.userId, invoice.customerId);
     const contactData = await customerService.getContacts(user.userId, invoice.customerId);
@@ -50,6 +51,7 @@ export function createInvoicePages(context: PageContext) {
           addCustomerAction={actions.addCustomerInline}
           initial={invoice}
           initialLineItems={lineItems}
+          initialTotals={totals}
           customers={customers}
           submitLabel="Save draft"
         />
