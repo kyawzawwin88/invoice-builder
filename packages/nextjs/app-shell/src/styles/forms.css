@@ -61,10 +61,15 @@
 }
 
 .ib-list-filters,
+.ib-tag-list,
 .ib-detail-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.ib-tag-list {
+  margin-block: 12px 16px;
 }
 
 .ib-detail-actions {
