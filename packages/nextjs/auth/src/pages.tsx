@@ -1,4 +1,4 @@
-import { AppSelection, AppShell, type AppId } from "@invoice-builder/nextjs-app-shell";
+import { AppSelection, AppShell, CenteredShell, type AppId } from "@invoice-builder/nextjs-app-shell";
 import { register, selectApp, signIn } from "./actions";
 import { createAuth } from "./next-auth";
 import { LoginForm, RegisterForm } from "./forms";
@@ -7,12 +7,14 @@ export interface AuthPageProps {
   appId: AppId;
 }
 
-/** Shared sign-in page: every app's `/login` route renders this with its own identity. */
-export function LoginPage({ appId }: Readonly<AuthPageProps>) {
+/** Shared sign-in page: only the login panel, centered, with no navigation. */
+// The panel is app-independent; `appId` stays in the props so every app route keeps its call shape.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function LoginPage(_props: Readonly<AuthPageProps>) {
   return (
-    <AppShell appId={appId}>
+    <CenteredShell>
       <LoginForm action={signIn} />
-    </AppShell>
+    </CenteredShell>
   );
 }
 
