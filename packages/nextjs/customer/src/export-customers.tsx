@@ -52,16 +52,6 @@ function ExportJob({ jobId, status, onDone }: Readonly<{ jobId: string; status: 
   return null;
 }
 
-/** A spinner inside the button: hidden from assistive technology, still while reduced motion is asked for. */
-function Spinner() {
-  return (
-    <span
-      aria-hidden="true"
-      className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
-    />
-  );
-}
-
 /** The export button of the customer list: the file is written in the background and then downloaded. */
 export function ExportCustomers({ start, status, query }: Readonly<ExportCustomersProps>) {
   const [jobId, setJobId] = useState<string | undefined>();
@@ -90,8 +80,7 @@ export function ExportCustomers({ start, status, query }: Readonly<ExportCustome
 
   return (
     <>
-      <ToolbarButton disabled={busy} aria-busy={busy} onClick={begin}>
-        {busy ? <Spinner /> : null}
+      <ToolbarButton loading={busy} onClick={begin}>
         Export customers to CSV
       </ToolbarButton>
       {jobId ? <ExportJob key={jobId} jobId={jobId} status={status} onDone={finish} /> : null}

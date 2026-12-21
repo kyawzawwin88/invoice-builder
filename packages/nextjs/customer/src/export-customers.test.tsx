@@ -115,6 +115,9 @@ describe("ExportCustomers failures", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("could not be found");
   });
 
+});
+
+describe("ExportCustomers busy button", () => {
   it("disables the button with an in-button indicator while starting, then re-enables it", async () => {
     let release: (value: StartResult) => void = () => {};
     const start = vi.fn(() => new Promise<StartResult>((resolve) => (release = resolve)));

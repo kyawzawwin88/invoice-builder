@@ -75,10 +75,10 @@ Use a 4 px spacing base, with 8 px between related controls, 16 px within compac
 
 ## Toast
 
-- Report the result of an action that happens in the background, such as a finished or failed CSV export, with the shared `Toast` from `@invoice-builder/nextjs-app-shell`. It is a `GlassSurface` fixed to the bottom end of the screen, styled with `--lq-*` tokens only: an `--lq-accent` bar for `tone="success"`, an `--lq-danger` bar for `tone="error"`.
+- Report the result of an action that happens in the background, such as a finished or failed CSV export, with the shared `Toast` from `@invoice-builder/nextjs-app-shell`. It is a `GlassSurface` fixed to the bottom end of the screen and rendered in a portal on `document.body`, so it never sits inside a toolbar or other glass, styled with `--lq-*` tokens only: an `--lq-accent` bar for `tone="success"`, an `--lq-danger` bar for `tone="error"`.
 - Success is `role="status"` (polite); error is `role="alert"` (immediate). Write the message in plain words and, for an error, say what to do next.
 - It dismisses itself after 6 seconds (`duration` changes it) and has a **Dismiss** button with a visible focus ring. The owner renders it while it has a result and stops rendering it in `onDismiss`. It has no motion of its own, and its button fade is off under `prefers-reduced-motion`.
-- A control that starts the action is disabled and `aria-busy` while the work runs, with an `aria-hidden` spinner inside the button; its accessible name does not change. Re-enable it when the work finishes or fails.
+- A control that starts the action is disabled and `aria-busy` while the work runs, with an `aria-hidden` spinner inside the button (`ToolbarButton loading`, owned by app-shell; apps use no Tailwind classes for it); its accessible name does not change. Re-enable it when the work finishes or fails.
 
 ## Workflow emphasis by app
 
