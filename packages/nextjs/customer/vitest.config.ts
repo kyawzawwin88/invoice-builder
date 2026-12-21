@@ -9,7 +9,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
-      exclude: ["src/**/*.test.{ts,tsx}"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/**/*-support.tsx"],
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
     },
   },

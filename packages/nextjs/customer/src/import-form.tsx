@@ -79,19 +79,14 @@ function MapColumnsStep({
   );
 }
 
-/** Upload, column mapping, and result of a customer CSV import, one step per screen. */
-export function ImportForm({ action, status }: Readonly<ImportFormProps>) {
-  const [state, formAction] = useActionState(action, undefined);
+type UploadStepState = Extract<ImportState, { step: "upload" }> | undefined;
+
+/** Takes the CSV file; a file turned away here replaces the server's earlier error, so one alert shows. */
+function UploadStep({
+  state,
+  formAction,
+}: Readonly<{ state: UploadStepState; formAction: (payload: FormData) => void }>) {
   const [rejected, setRejected] = useState(false);
-
-  if (state?.step === "job") {
-    return <ImportJob jobId={state.jobId} status={status} />;
-  }
-
-  if (state?.step === "map") {
-    return <MapColumnsStep state={state} formAction={formAction} />;
-  }
-
   return (
     <form action={formAction} noValidate onSubmit={(event) => rejected && event.preventDefault()}>
       <input type="hidden" name="step" value="upload" />
@@ -113,8 +108,23 @@ export function ImportForm({ action, status }: Readonly<ImportFormProps>) {
           Download sample CSV
         </a>
       </p>
-      {state?.error ? <p role="alert">{state.error}</p> : null}
+      {state?.error && !rejected ? <p role="alert">{state.error}</p> : null}
       <GlassButton type="submit">Upload</GlassButton>
     </form>
   );
+}
+
+/** Upload, column mapping, and result of a customer CSV import, one step per screen. */
+export function ImportForm({ action, status }: Readonly<ImportFormProps>) {
+  const [state, formAction] = useActionState(action, undefined);
+
+  if (state?.step === "job") {
+    return <ImportJob jobId={state.jobId} status={status} />;
+  }
+
+  if (state?.step === "map") {
+    return <MapColumnsStep state={state} formAction={formAction} />;
+  }
+
+  return <UploadStep state={state} formAction={formAction} />;
 }
