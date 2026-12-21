@@ -163,9 +163,17 @@ function Actions({
         </form>
       ) : (
         <form action={archiveAction}>
-          <GlassButton type="submit" variant="glass" aria-label="Archive customer">
+          <ConfirmSubmitButton
+            variant="glass"
+            aria-label="Archive customer"
+            confirmation={{
+              title: `Archive ${customer.name}?`,
+              description: "The customer is hidden from the default customer list. You can unarchive them later.",
+              confirmLabel: "Archive",
+            }}
+          >
             Archive
-          </GlassButton>
+          </ConfirmSubmitButton>
         </form>
       )}
       {deleteAction ? (
