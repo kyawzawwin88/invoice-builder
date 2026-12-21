@@ -1,0 +1,4 @@
+- [x] 1.1 Name, pause, resume and remove in the schedule store, scoped to owner and customer
+- [x] 1.2 Leave paused and removed schedules out of the charge run
+- [x] 1.3 List beside form with Edit and Remove
+- [x] 1.4 Tests for several schedules per customer and for no double charge

@@ -76,6 +76,45 @@ describe("recurring service", () => {
     expect(saved[0]).toMatchObject({ id: expect.any(String), ownerId: "owner-e", customerId: mine.customerId });
   });
 
+  it("charges every schedule of one customer once, and never a paused, removed or already charged one", async () => {
+    const service = createRecurringService(env, now, owns);
+    const owner = "owner-many";
+    const mine = { ...schedule, customerId: "9".repeat(24) };
+    const add = async (name: string) => ((await service.addSchedule(owner, { ...mine, name })) as { id: string }).id;
+    const [hosting, support, paused, removed] = [await add("Hosting"), await add("Support"), await add("Paused"), await add("Removed")];
+    expect(await service.updateSchedule(owner, paused, { ...mine, paused: true })).toEqual({ ok: true, id: paused });
+    await service.removeSchedule(owner, mine.customerId, removed);
+    const payments = await createPaymentsRuntime("freelancers", async () => true).getPaymentsService(env);
+    await payments.enable(owner, mine.customerId, { setupToken: "tok_visa", consent: "on" });
+    const charged = () =>
+      localCharges()
+        .map((charge) => charge.idempotencyKey)
+        .filter((key) => [hosting, support, paused, removed].some((id) => key.startsWith(id)));
+
+    expect(await service.runDue(owner)).toMatchObject({ succeeded: 2 });
+    expect(charged()).toEqual([`${hosting}:2026-03`, `${support}:2026-03`]);
+
+    // Setting the date back to a period that was charged does not charge it again.
+    await service.updateSchedule(owner, hosting, { ...mine, amountMinor: 9900, paused: false });
+    await service.runDue(owner);
+    expect(charged()).toHaveLength(2);
+    const [first] = await service.listSchedules(owner, mine.customerId);
+    expect(first.id).toBe(paused);
+  });
+
+  it("refuses to edit a schedule with bad values or one that is gone, and ignores a second removal", async () => {
+    const service = createRecurringService(env, now, owns);
+    const gone = { ok: false, error: "This recurring invoice no longer exists" };
+    expect(await service.updateSchedule(OWNER, "a".repeat(24), { ...schedule, amountMinor: 0, paused: false })).toEqual({
+      ok: false,
+      error: expect.stringMatching(/amount/),
+    });
+    expect(await service.updateSchedule(OWNER, "a".repeat(24), { ...schedule, paused: false })).toEqual(gone);
+    expect(await service.updateSchedule(OWNER, "not-an-id", { ...schedule, paused: false })).toEqual(gone);
+    await expect(service.removeSchedule(OWNER, CUSTOMER, "a".repeat(24))).resolves.toBeUndefined();
+    await expect(service.removeSchedule(OWNER, CUSTOMER, "not-an-id")).resolves.toBeUndefined();
+  });
+
   it("uses the machine clock by default", async () => {
     const defaults = { MONGODB_URI: env.MONGODB_URI };
     expect(await createRecurringService(defaults, undefined, owns).runDue("nobody")).toEqual({

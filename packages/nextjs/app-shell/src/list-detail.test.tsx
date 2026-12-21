@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { chooseMenuItem } from "../vitest.menu";
-import { ListDetail } from "./list-detail";
+import { ListDetail, type ListDetailProps } from "./list-detail";
 import { css, rule } from "./styles-test-helpers";
 
 vi.mock("next/navigation", () => import("../vitest.navigation"));
@@ -17,7 +17,7 @@ const items: Item[] = [
 const removeAction = vi.fn(async (id: string) => void id);
 const restore = vi.fn(async (item: Item): Promise<string | undefined> => void item);
 
-function page(list: readonly Item[] = items, form = true) {
+function page(list: readonly Item[] = items, form = true, removal: Partial<ListDetailProps<Item>> = { restore }) {
   return (
     <ListDetail
       tab="things"
@@ -28,7 +28,7 @@ function page(list: readonly Item[] = items, form = true) {
       newLabel="New thing"
       renderItem={(item) => item.text}
       removeAction={removeAction}
-      restore={restore}
+      {...removal}
       nameOf={(item) => `Thing ${item.id}`}
       titleOf={(item) => (item ? `Edit ${item.id}` : "Add thing")}
       valuesOf={(item) => ({ text: item?.text ?? "" })}
@@ -182,6 +182,20 @@ describe("ListDetail removal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(restore).toHaveBeenCalledExactlyOnceWith(items[0]);
+  });
+
+  it("asks first and offers no Undo for an item that cannot be put back", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const removal = { removeQuestion: (item: Item) => `Stop ${item.id}?` };
+    const { rerender } = render(page(items, true, removal));
+    await chooseMenuItem(row(/Alpha/), "Remove");
+    expect(confirm).toHaveBeenCalledWith("Stop a?");
+    expect(removeAction).not.toHaveBeenCalled();
+    await chooseMenuItem(row(/Alpha/), "Remove");
+    await waitFor(() => expect(removeAction).toHaveBeenCalled());
+    rerender(page(left, true, removal));
+    expect(screen.getByRole("status").textContent).toBe("Thing a removed.");
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
   it("keeps the item when the user will not lose unsaved changes", async () => {

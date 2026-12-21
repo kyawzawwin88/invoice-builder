@@ -2,6 +2,7 @@
 
 import { createAutopayActions, createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
 import { createAuth } from "@invoice-builder/nextjs-auth";
+import { refresh } from "next/cache";
 import { app } from "../domains/recurring-invoicing/entry";
 import { createRecurringService } from "../domains/recurring-invoicing/runtime";
 import { readScheduleForm, toScheduleInput, type ScheduleFormState } from "../domains/recurring-invoicing/schedule-form";
@@ -121,16 +122,32 @@ export async function disableAutopay(...args: Parameters<typeof autopay.disableA
   return autopay.disableAutopay(...args);
 }
 
-/** Sets up a recurring invoice for one of the signed-in user's customers. */
-export async function createRecurringInvoice(customerId: string, _state: ScheduleFormState, formData: FormData): Promise<ScheduleFormState> {
+/** Adds a recurring invoice for one of the signed-in user's customers, or edits the one in `scheduleId`. */
+export async function saveRecurringInvoice(customerId: string, _state: ScheduleFormState, formData: FormData): Promise<ScheduleFormState> {
   const user = await createAuth().requireSession();
   const values = readScheduleForm(formData);
   const parsed = toScheduleInput(customerId, values);
   if (!parsed.ok) {
     return { error: parsed.error, values };
   }
-  const added = await createRecurringService().addSchedule(user.userId, parsed.input);
-  return added.ok ? { saved: true, values } : { error: added.error, values };
+  const scheduleId = formData.get("scheduleId");
+  const service = createRecurringService();
+  const result =
+    typeof scheduleId === "string"
+      ? await service.updateSchedule(user.userId, scheduleId, { ...parsed.input, paused: values.status === "paused" })
+      : await service.addSchedule(user.userId, parsed.input);
+  if (!result.ok) {
+    return { error: result.error, values };
+  }
+  refresh();
+  return { saved: true, values };
+}
+
+/** Ends a recurring invoice. Past charges and invoices stay. */
+export async function removeRecurringInvoice(customerId: string, scheduleId: string): Promise<void> {
+  const user = await createAuth().requireSession();
+  await createRecurringService().removeSchedule(user.userId, customerId, scheduleId);
+  refresh();
 }
 
 export async function sendPortalLink(...args: Parameters<typeof actions.sendPortalLink>) {

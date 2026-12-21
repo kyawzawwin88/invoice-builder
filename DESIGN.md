@@ -134,7 +134,7 @@ Use the same visual system across apps. Let navigation labels, relevant fields, 
 ## List beside a form
 
 - For a short list whose items are edited in place, such as a customer's contacts and notes, use the shared `ListDetail` from `@invoice-builder/nextjs-app-shell`: the list on the left, one form on the right. Below 768 px the form goes under the list, and editing an item moves focus and scroll to the form.
-- Each row is a plain `<button>` on the flat `--lq-control` surface. It opens a menu with **Edit**, which fills the form, and **Remove**, which removes the item and offers **Undo**. The form has no Remove button. The selected row has a 2 px accent ring and `aria-current="true"`. A **New …** button above the list goes back to the blank form; with no items, show the empty text and the blank form only.
+- Each row is a plain `<button>` on the flat `--lq-control` surface. It opens a menu with **Edit**, which fills the form, and **Remove**, which removes the item and offers **Undo**. When a removal cannot be undone, such as a recurring invoice, pass `removeQuestion` instead of `restore`: it asks first. The form has no Remove button. The selected row has a 2 px accent ring and `aria-current="true"`. A **New …** button above the list goes back to the blank form; with no items, show the empty text and the blank form only.
 - The selection lives in the URL (`?tab=contacts&contact=<id>`), so refresh and Back keep it. Ask before discarding unsaved changes when the user edits or removes an item. Refresh the list after a save.
 
 ## Drawer
