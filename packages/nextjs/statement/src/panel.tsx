@@ -4,8 +4,9 @@ import { formatDay, formatMoney } from "@invoice-builder/nextjs-invoice/status";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect } from "react";
 import type { StatementActionState } from "./actions";
+import { useFailureToast } from "./failure-toast";
 import type { StatementPanelData, StatementView } from "./service";
-import { ConfirmSubmitButton, GlassButton, type ConfirmRequest } from "@invoice-builder/nextjs-app-shell";
+import { ConfirmSubmitButton, GlassButton, Toast, type ConfirmRequest } from "@invoice-builder/nextjs-app-shell";
 
 type Tone = "neutral" | "success" | "critical";
 
@@ -29,8 +30,8 @@ const STATUS_LINES: Record<StatementView["status"], StatusLine> = {
   generated: (_view, data) => `Ready to download or email. ${lastSentLine(data)}`,
   sending: () => "Sending the statement email.",
   sent: (_view, data) => lastSentLine(data),
-  failed: (view) =>
-    `${view.failureStage === "sending" ? "Sending" : "Generating"} the statement failed. ${view.failureMessage}.`,
+  // The reason is in the Toast; this line only says what to do next.
+  failed: () => "Press Retry to try again.",
 };
 
 const GENERATE_NOTE = "A statement PDF of the customer's open invoices and their total balance is generated.";
@@ -54,9 +55,9 @@ interface ActionFormProps {
   confirmation?: ConfirmRequest;
 }
 
-/** A button that runs one statement action and shows its error where the user is looking. */
+/** A button that runs one statement action; the panel reports its error. */
 function ActionForm({ action, label, busy, secondary, confirmation }: Readonly<ActionFormProps>) {
-  const [state, formAction, pending] = useActionState<StatementActionState>(() => action(), undefined);
+  const [, formAction, pending] = useActionState<StatementActionState>(() => action(), undefined);
   const variant = secondary ? "glass" : "accent";
   const text = pending ? busy : label;
   return (
@@ -70,7 +71,6 @@ function ActionForm({ action, label, busy, secondary, confirmation }: Readonly<A
           {text}
         </GlassButton>
       )}
-      {state ? <p role="alert">{state.error}</p> : null}
     </form>
   );
 }
@@ -157,13 +157,12 @@ function StatementCard({ data, ...actions }: Readonly<StatementPanelProps>) {
     );
   }
   const badge = LABELS[statement.status];
-  const failed = statement.status === "failed";
   return (
     <div className="ib-card ib-action-card">
       <div className="ib-action-card__text">
         <div>
           <span className={`ib-badge ib-badge--${badge.tone}`}>{badge.label}</span>{" "}
-          <span role={failed ? "alert" : "status"} aria-live={failed ? "assertive" : "polite"}>
+          <span role="status">
             {STATUS_LINES[statement.status](statement, data)}
           </span>
         </div>
@@ -176,10 +175,12 @@ function StatementCard({ data, ...actions }: Readonly<StatementPanelProps>) {
 
 /**
  * The customer's statement of open invoices: generate, download, email, and retry what failed.
- * Status is announced through a live region, and the page refreshes itself while work is in flight.
+ * Status is announced through a live region, failures through an error Toast, and the page refreshes
+ * itself while work is in flight.
  */
 export function StatementPanel(props: Readonly<StatementPanelProps>) {
   const router = useRouter();
+  const { toast, track, dismiss } = useFailureToast(props.data.statement);
   const status = props.data.statement?.status;
   const inFlight = status === "requested" || status === "sending";
 
@@ -194,7 +195,17 @@ export function StatementPanel(props: Readonly<StatementPanelProps>) {
   return (
     <section aria-labelledby="customer-statement">
       <h2 id="customer-statement">Statement</h2>
-      <StatementCard {...props} />
+      <StatementCard
+        {...props}
+        generateAction={track(props.generateAction)}
+        retryAction={track(props.retryAction)}
+        sendAction={track(props.sendAction)}
+      />
+      {toast ? (
+        <Toast key={toast.key} tone="error" onDismiss={dismiss}>
+          {toast.text}
+        </Toast>
+      ) : null}
     </section>
   );
 }
