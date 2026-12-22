@@ -55,14 +55,16 @@ function observe(state: State, failure: StoredFailure | null): State {
 
 /**
  * An action settled with an error. It is already on screen only when the stored state reported the
- * same reason after the action started; a failure stored before that is an earlier attempt's.
+ * same reason after the action started; a failure stored before that is an earlier attempt's. A new
+ * Toast still takes the stored wording for the same reason, as a repeated send failure stores nothing new.
  */
 function reject(state: State, error: string, idAtStart: string | null): State {
   const { failure } = state;
-  if (failure && failure.reason === error && failure.id !== idAtStart) {
+  const stored = failure?.reason === error ? failure : null;
+  if (stored && stored.id !== idAtStart) {
     return state;
   }
-  return { ...show(state, error), unconfirmed: error };
+  return { ...show(state, stored?.text ?? error), unconfirmed: error };
 }
 
 /**

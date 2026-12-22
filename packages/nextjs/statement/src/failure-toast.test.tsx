@@ -107,10 +107,10 @@ describe("statement Toast, repeated and dismissed failures", () => {
     await press("Retry");
     await panel.settle(REASON);
     panel.refresh(failed());
-    expect(alerts()).toEqual([REASON]);
+    expect(alerts()).toEqual([STORED]);
     expect(screen.getByRole("alert")).not.toBe(first);
     await wait(4000);
-    expect(alerts()).toEqual([REASON]);
+    expect(alerts()).toEqual([STORED]);
     await wait(2000);
     expect(alerts()).toEqual([]);
   });
@@ -123,7 +123,24 @@ describe("statement Toast, repeated and dismissed failures", () => {
     expect(screen.getByText("Failed")).toBeTruthy();
     await press("Retry");
     await panel.settle(REASON);
-    expect(alerts()).toEqual([REASON]);
+    expect(alerts()).toEqual([STORED]);
+  });
+
+  it("shows one new Toast when a retried generation cannot be queued again", async () => {
+    const reason = "The statement could not be queued for generation";
+    const generation = (at: string) =>
+      failed({ failureStage: "generation", failureMessage: reason, requestedAt: new Date(at) });
+    const stored = `Generating the statement failed. ${reason}.`;
+    const panel = setup(generation("2026-03-01T10:00:00Z"));
+    const first = screen.getByRole("alert");
+    await press("Retry");
+    await panel.settle(reason);
+    const second = screen.getByRole("alert");
+    expect(second).not.toBe(first);
+    expect(alerts()).toEqual([stored]);
+    panel.refresh(generation("2026-03-01T11:00:00Z"));
+    expect(alerts()).toEqual([stored]);
+    expect(screen.getByRole("alert")).toBe(second);
   });
 
   it("shows a new Toast when a retried generation fails again", async () => {
