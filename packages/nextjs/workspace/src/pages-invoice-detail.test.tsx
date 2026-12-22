@@ -1,0 +1,61 @@
+import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { createTestPages, mocks } from "./test-support";
+
+vi.mock("./send-invoice-email", () => ({
+  SendInvoiceEmail: ({ action, contacts, billingEmail }: { action: unknown; contacts: unknown[]; billingEmail: string }) => (
+    <p>
+      send {String(action)} {contacts.length} {billingEmail}
+    </p>
+  ),
+}));
+
+const pages = createTestPages("freelancers");
+
+const invoice = {
+  id: "i1",
+  customerId: "c1",
+  currency: "USD",
+  paymentTerms: 30,
+  billingAddress: "1 Main St",
+  taxRate: null,
+  createdAt: new Date("2026-03-04T00:00:00Z"),
+  lineItems: [],
+  totals: { subtotal: 0, tax: 0, total: 0 },
+};
+
+const page = (id = "i1") => pages.InvoiceDetailPage({ params: Promise.resolve({ id }) });
+const show = async () => render((await page()) as ReactNode);
+
+describe("workspace invoice detail page", () => {
+  it("shows the user's invoice with the customer's name and the send-by-email control", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue(invoice);
+    await show();
+    expect(mocks.getInvoiceDetail).toHaveBeenCalledTimes(1);
+    expect(mocks.getInvoiceDetail).toHaveBeenCalledWith("u1", "i1");
+    expect(mocks.getContacts).toHaveBeenCalledWith("u1", "c1");
+    expect(screen.getByText("Acme")).toBeTruthy();
+    expect(screen.getByText("send send:i1 0 ap@acme.test")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Edit invoice" }).getAttribute("href")).toBe("/invoices/i1/edit");
+  });
+
+  it("names a missing customer as unknown and offers no email", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue(invoice);
+    mocks.getContacts.mockResolvedValue(null);
+    await show();
+    expect(screen.getByText("Unknown customer")).toBeTruthy();
+    expect(screen.queryByText(/^send /)).toBeNull();
+  });
+
+  it("is not found for an unknown, malformed or other owner's id", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue(null);
+    await expect(page("not-an-id")).rejects.toThrow("NOT_FOUND");
+    expect(mocks.getContacts).not.toHaveBeenCalled();
+  });
+
+  it("does not render without a session", async () => {
+    mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
+    await expect(page()).rejects.toThrow("REDIRECT:/login");
+    expect(mocks.getInvoiceDetail).not.toHaveBeenCalled();
+  });
+});

@@ -112,6 +112,16 @@
   color: inherit;
 }
 
+/* The read-only invoice has no remove buttons, so the totals end at the table's cell padding. */
+.ib-invoice-detail .ib-invoice-totals {
+  margin: 12px 16px 24px auto;
+  max-width: 280px;
+}
+
+.ib-invoice-detail .ib-table tbody th {
+  overflow-wrap: anywhere;
+}
+
 @container (max-width: 720px) {
   .ib-invoice-form__top {
     grid-template-columns: minmax(0, 1fr);

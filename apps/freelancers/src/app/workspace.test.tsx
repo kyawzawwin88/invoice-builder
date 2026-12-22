@@ -10,6 +10,7 @@ import Route4 from "./customers/[id]/edit/page";
 import Route5 from "./invoices/new/page";
 import Route9 from "./invoices/page";
 import Route6 from "./invoices/[id]/edit/page";
+import RouteInvoiceDetail from "./invoices/[id]/page";
 import { POST as statementCallbackPost } from "./api/webhooks/statements/route";
 import { GET as statementPdfGet } from "./customers/[id]/statement/pdf/route";
 import RoutePortal from "./portal/page";
@@ -37,7 +38,7 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
   for (const name of ['createCustomer', 'importCustomers', 'csvJobStatus', 'startCustomerExport', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'sendPortalLink', 'revokePortalLink', 'payPortalInvoice', 'signOutOfPortal']) {
     mocks.actions[name] = vi.fn(async (...args: unknown[]) => `${name}:${args.join(",")}`);
   }
-  for (const name of ['PortalPage', 'PortalLinkInvalidPage', 'DashboardPage', 'CustomersPage', 'ImportCustomersPage', 'SyncCustomersPage', 'NewCustomerPage', 'CustomerDetailPage', 'EditCustomerPage', 'NewInvoicePage', 'EditInvoicePage', 'InvoicesPage']) {
+  for (const name of ['PortalPage', 'PortalLinkInvalidPage', 'DashboardPage', 'CustomersPage', 'ImportCustomersPage', 'SyncCustomersPage', 'NewCustomerPage', 'CustomerDetailPage', 'EditCustomerPage', 'NewInvoicePage', 'EditInvoicePage', 'InvoicesPage', 'InvoiceDetailPage']) {
     mocks.pages[name] = `page:${name}`;
   }
   mocks.createWorkspaceActions.mockReturnValue(mocks.actions);
@@ -98,6 +99,7 @@ describe("freelancers workspace wiring", () => {
   it("serves each route with the matching shared page", () => {
     const routes = [Route0, Route1, Route2, Route3, Route4, Route5, Route6, Route7, Route8, Route9];
     expect(routes).toEqual(['page:DashboardPage', 'page:CustomersPage', 'page:NewCustomerPage', 'page:CustomerDetailPage', 'page:EditCustomerPage', 'page:NewInvoicePage', 'page:EditInvoicePage', 'page:ImportCustomersPage', 'page:SyncCustomersPage', 'page:InvoicesPage']);
+    expect(RouteInvoiceDetail).toBe("page:InvoiceDetailPage");
   });
 
   it("serves the client portal pages", () => {

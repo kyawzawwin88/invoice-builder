@@ -25,7 +25,7 @@ function Row({ row }: Readonly<{ row: InvoiceListItem }>) {
   return (
     <tr>
       <th scope="row" data-label="Customer">
-        <a href={`/invoices/${row.id}/edit`}>{row.customerName}</a>
+        <a href={`/invoices/${row.id}`}>{row.customerName}</a>
       </th>
       <td data-label="Invoice number">{row.number ?? "—"}</td>
       <td data-label="Date">{formatDay(row.date)}</td>

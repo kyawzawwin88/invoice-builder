@@ -38,7 +38,7 @@ describe("workspace invoice list page", () => {
   it("names a customer that is no longer listed as unknown rather than hiding the invoice", async () => {
     mocks.listInvoices.mockResolvedValue([invoice("i1", "gone")]);
     await show();
-    expect(screen.getByRole("link", { name: "Unknown customer" }).getAttribute("href")).toBe("/invoices/i1/edit");
+    expect(screen.getByRole("link", { name: "Unknown customer" }).getAttribute("href")).toBe("/invoices/i1");
   });
 
   it("shows the empty state and links to the new-invoice form", async () => {
@@ -62,8 +62,8 @@ describe("workspace invoice list page", () => {
     ]);
     await show({ q: ["acme", "beta"], status: "overdue" });
     expect(screen.getAllByRole("link", { name: "Acme" }).map((link) => link.getAttribute("href"))).toEqual([
-      "/invoices/i1/edit",
-      "/invoices/i4/edit",
+      "/invoices/i1",
+      "/invoices/i4",
     ]);
     expect(screen.queryByRole("link", { name: "Beta" })).toBeNull();
     expect(screen.getByText(/Showing/).textContent).toContain("Showing 2 of 4");

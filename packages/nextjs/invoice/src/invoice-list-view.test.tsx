@@ -34,7 +34,7 @@ describe("InvoiceList", () => {
       "Total",
       "Status",
     ]);
-    expect(screen.getByRole("link", { name: "Acme" }).getAttribute("href")).toBe("/invoices/a1/edit");
+    expect(screen.getByRole("link", { name: "Acme" }).getAttribute("href")).toBe("/invoices/a1");
   });
 
   it("badges each status with its own tone", () => {

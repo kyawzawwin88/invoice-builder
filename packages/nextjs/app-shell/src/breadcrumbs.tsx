@@ -19,8 +19,6 @@ export function Breadcrumbs() {
             <li key={crumb.label} className="ib-breadcrumbs__item">
               {index === last ? (
                 <span aria-current="page">{crumb.label}</span>
-              ) : crumb.href === undefined ? (
-                <span>{crumb.label}</span>
               ) : (
                 <a className="ib-breadcrumbs__link" href={crumb.href}>
                   {crumb.label}

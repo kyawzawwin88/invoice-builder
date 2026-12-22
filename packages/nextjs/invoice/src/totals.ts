@@ -78,6 +78,19 @@ export function formatMoney(minorUnits: number, currency: string): string {
   }).format(minorUnits / 10 ** digits);
 }
 
+/**
+ * A unit price, which is stored in major units, as text in the invoice currency. It keeps up to the
+ * 2 decimals that can be typed, so a fraction of a zero-decimal currency is never rounded away.
+ */
+export function formatUnitPrice(unitPrice: number, currency: string): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: currencyDigits(currency),
+    maximumFractionDigits: 2,
+  }).format(unitPrice);
+}
+
 /** The mark that goes before a unit price, such as "$"; currencies without a symbol give their code. */
 export function currencySymbol(currency: string): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency })

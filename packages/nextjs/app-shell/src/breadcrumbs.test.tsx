@@ -40,12 +40,11 @@ describe("Breadcrumbs", () => {
     expect(links.some((l) => l.hasAttribute("aria-current"))).toBe(false);
   });
 
-  it("shows an ancestor without a page as plain text", () => {
+  it("links Invoice as an ancestor of the invoice routes", () => {
     usePathname.mockReturnValue("/invoices/new");
     render(<Breadcrumbs />);
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Dashboard", "Invoice", "New"]);
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Dashboard"]);
-    expect(screen.getByText("Invoice").hasAttribute("aria-current")).toBe(false);
+    expect(screen.getByRole("link", { name: "Invoice" }).getAttribute("href")).toBe("/invoices");
     expect(screen.getByText("New").getAttribute("aria-current")).toBe("page");
   });
 

@@ -34,10 +34,12 @@ describe("buildBreadcrumbs", () => {
     ]);
   });
 
-  it("shows a route without a page unlinked and omits its id steps", () => {
+  it("links Invoice and an invoice's own page on the invoice routes", () => {
+    expect(labels("/invoices/i1")).toEqual(["Dashboard", "Invoice", "Details"]);
     expect(buildBreadcrumbs("/invoices/i1/edit")).toEqual([
       { label: "Dashboard", href: "/dashboard" },
-      { label: "Invoice" },
+      { label: "Invoice", href: "/invoices" },
+      { label: "Details", href: "/invoices/i1" },
       { label: "Edit", href: "/invoices/i1/edit" },
     ]);
   });

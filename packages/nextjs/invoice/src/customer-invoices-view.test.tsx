@@ -32,7 +32,7 @@ describe("CustomerInvoices", () => {
   it("lists invoices in the given order with dates, status, amount and a link that opens the invoice", () => {
     show();
     const [first, second] = screen.getAllByRole("row").slice(1);
-    expect(within(first).getByRole("link", { name: "Mar 1, 2026" }).getAttribute("href")).toBe("/invoices/b2/edit");
+    expect(within(first).getByRole("link", { name: "Mar 1, 2026" }).getAttribute("href")).toBe("/invoices/b2");
     expect(cells(first)).toEqual(["Mar 2, 2026", "Apr 1, 2026", "12 days overdue", "€40.00"]);
     expect(within(first).getByText("12 days overdue").className).toContain("ib-badge--critical");
     expect(cells(second)).toEqual(["–", "–", "Draft", "€0.00"]);

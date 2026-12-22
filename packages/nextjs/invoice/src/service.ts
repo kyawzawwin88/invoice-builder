@@ -4,6 +4,7 @@ import {
   type PaidSample,
   type PaymentInsights,
 } from "./payment-insights";
+import { detailOf, type InvoiceDetailData } from "./detail";
 import { daysPast, type InvoiceRow, type InvoiceStatus } from "./status";
 import type { InvoiceStore, PaymentRecord } from "./store";
 import { lineItemsOf, type LineItem } from "./line-items";
@@ -48,6 +49,8 @@ export interface InvoiceService {
   /** Changes the status, stamping the paid date on the change into paid and clearing it on any other status; false when not found. */
   setStatus(ownerId: string, id: string, status: InvoiceStatus): Promise<boolean>;
   get(ownerId: string, id: string): Promise<FieldValues | null>;
+  /** Everything the read-only page shows, from one owner-scoped read; null when not found. */
+  detail(ownerId: string, id: string): Promise<InvoiceDetailData | null>;
   /** The draft's rows as form text; empty for a draft saved before line items existed or one that is not found. */
   lineItems(ownerId: string, id: string): Promise<LineItem[]>;
   /** The draft's stored totals, or the totals of its rows when it was saved before totals existed; null when not found. */
@@ -134,6 +137,11 @@ function insights(store: InvoiceStore, now: Clock) {
 
 function drafts(store: InvoiceStore) {
   return {
+    async detail(ownerId: string, id: string) {
+      const doc = await store.findOwned(id, ownerId);
+      return doc ? detailOf(doc) : null;
+    },
+
     async get(ownerId: string, id: string): Promise<FieldValues | null> {
       const doc = await store.findOwned(id, ownerId);
       if (!doc) {

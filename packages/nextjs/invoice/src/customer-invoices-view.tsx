@@ -69,7 +69,7 @@ function InvoiceTable({ invoices, currency }: Readonly<Pick<CustomerInvoicesProp
             {invoices.map((invoice) => (
               <tr key={invoice.id} className="ib-row-link">
                 <th scope="row">
-                  <a href={`/invoices/${invoice.id}/edit`}>{formatDay(invoice.createdAt)}</a>
+                  <a href={`/invoices/${invoice.id}`}>{formatDay(invoice.createdAt)}</a>
                 </th>
                 <td data-label="Issue date">{dayOrDash(invoice.issuedAt)}</td>
                 <td data-label="Due date">{dayOrDash(invoice.dueDate)}</td>
