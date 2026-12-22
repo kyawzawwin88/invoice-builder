@@ -3,3 +3,4 @@ export { createInvoiceRuntime, invoiceDbName, type InvoiceRuntime } from "./runt
 export type { InvoiceService, OwnsCustomer } from "./service";
 export type { PaymentInsights } from "./payment-insights";
 export type { InvoiceListRow } from "./list";
+export { filterInvoices, parseInvoiceQuery } from "./list";
