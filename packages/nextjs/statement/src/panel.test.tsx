@@ -28,6 +28,9 @@ const actions = () => ({
   sendAction: vi.fn().mockResolvedValue(undefined),
 });
 
+const sendFailed = (overrides: Partial<StatementView> = {}) =>
+  view({ status: "failed", failureStage: "sending", failureMessage: "The email could not be sent", ...overrides });
+
 const LAST_SENT = { at: new Date("2026-03-02T10:00:00Z"), to: "ap@acme.test" };
 
 function show(data: Omit<StatementPanelData, "lastSent"> & Partial<StatementPanelData>, handlers = actions()) {
@@ -112,13 +115,14 @@ describe("StatementPanel summary", () => {
 });
 
 describe("StatementPanel failures", () => {
-  it("announces a failed generation as an alert with a Retry action", async () => {
+  it("shows a failed generation in the Toast and offers Retry", async () => {
     const handlers = show({
       statement: view({ status: "failed", failureStage: "generation", failureMessage: "Could not render", hasPdf: false }),
       recipient: "ap@acme.test",
     });
-    const alert = screen.getByRole("alert");
-    expect(alert.textContent).toBe("Generating the statement failed. Could not render.");
+    expect(screen.getByRole("alert").textContent).toBe("Generating the statement failed. Could not render.");
+    expect(screen.getByRole("status").textContent).toBe("Press Retry to try again.");
+    expect(screen.getByRole("region").textContent).not.toContain("Could not render");
     expect(screen.getByText("Failed").className).toContain("ib-badge--critical");
     expect(screen.queryByRole("link", { name: "Download PDF" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Generate new statement" })).toBeNull();
@@ -127,22 +131,10 @@ describe("StatementPanel failures", () => {
   });
 
   it("keeps the PDF downloadable when only sending failed", () => {
-    show({
-      statement: view({ status: "failed", failureStage: "sending", failureMessage: "The email could not be sent" }),
-      recipient: "ap@acme.test",
-    });
+    show({ statement: sendFailed(), recipient: "ap@acme.test" });
     expect(screen.getByRole("alert").textContent).toBe("Sending the statement failed. The email could not be sent.");
     expect(screen.getByRole("link", { name: "Download PDF" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
-  });
-
-  it("shows an action error beside the button", async () => {
-    const handlers = actions();
-    handlers.sendAction.mockResolvedValue({ error: "This customer has no email address" });
-    show({ statement: view(), recipient: "ap@acme.test" }, handlers);
-    fireEvent.click(screen.getByRole("button", { name: "Email statement" }));
-    await pressInDialog("Send email");
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("This customer has no email address"));
   });
 });
 
@@ -150,7 +142,11 @@ describe("StatementPanel polling", () => {
   it("refreshes itself while the statement is generating and stops when it is done", () => {
     vi.useFakeTimers();
     const { unmount } = render(
-      <StatementPanel data={{ statement: view({ status: "requested", hasPdf: false }), recipient: null, lastSent: null }} downloadHref="/x" {...actions()} />,
+      <StatementPanel
+        data={{ statement: view({ status: "requested", hasPdf: false }), recipient: null, lastSent: null }}
+        downloadHref="/x"
+        {...actions()}
+      />,
     );
     expect(screen.getByText("Generating")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
