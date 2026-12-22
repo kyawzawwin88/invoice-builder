@@ -52,9 +52,12 @@ describe("InvoiceList", () => {
     expect(screen.queryByRole("link", { name: "Clear filters" })).toBeNull();
   });
 
-  const form = () => screen.getByRole("search") as HTMLFormElement;
-  const submitted = () => Object.fromEntries(new FormData(form()));
+});
 
+const form = () => screen.getByRole("search") as HTMLFormElement;
+const submitted = () => Object.fromEntries(new FormData(form()));
+
+describe("InvoiceList search and status controls", () => {
   it("submits search and status together to /invoices and shows the URL's values", () => {
     render(<InvoiceList rows={[row({ status: "overdue" })]} total={3} query={{ q: "acme", status: "overdue" }} />);
     expect(form().getAttribute("action")).toBe("/invoices");
@@ -87,6 +90,14 @@ describe("InvoiceList", () => {
     await waitFor(() => expect(submitted()).toEqual({ q: "acme", status: "paid" }));
   });
 
+  it("resets the controls when the URL's selection changes without a reload", () => {
+    const { rerender } = render(<InvoiceList rows={[row()]} total={1} query={{ q: "acme" }} />);
+    rerender(<InvoiceList rows={[row()]} total={1} query={{ q: "" }} />);
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
+  });
+});
+
+describe("InvoiceList filtered results", () => {
   it("says how many are shown and which filters apply, with one link to clear them", () => {
     render(<InvoiceList rows={[row()]} total={3} query={{ q: "acme", status: "due-soon" }} />);
     expect(screen.getByText(/Showing/).textContent).toBe("Showing 1 of 3 · Due soon · Search “acme” Clear filters");
@@ -107,11 +118,5 @@ describe("InvoiceList", () => {
     expect(screen.getAllByRole("link", { name: "Clear filters" })).toHaveLength(1);
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByText("No invoices yet")).toBeNull();
-  });
-
-  it("resets the controls when the URL's selection changes without a reload", () => {
-    const { rerender } = render(<InvoiceList rows={[row()]} total={1} query={{ q: "acme" }} />);
-    rerender(<InvoiceList rows={[row()]} total={1} query={{ q: "" }} />);
-    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
   });
 });

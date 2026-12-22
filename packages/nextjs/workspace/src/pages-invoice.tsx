@@ -1,38 +1,30 @@
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
-import { AppShell, ToolbarLink } from "@invoice-builder/nextjs-app-shell";
-import { EMPTY_VALUES as EMPTY_INVOICE, InvoiceList, valuesForCustomer } from "@invoice-builder/nextjs-invoice/views";
-import { filterInvoices, parseInvoiceQuery } from "@invoice-builder/nextjs-invoice";
-import Link from "next/link";
+import { AppShell } from "@invoice-builder/nextjs-app-shell";
+import { EMPTY_VALUES as EMPTY_INVOICE, valuesForCustomer } from "@invoice-builder/nextjs-invoice/views";
 import { notFound } from "next/navigation";
 import { InvoiceEditorWithCustomers } from "./invoice-editor";
 import type { IdParams, PageContext, SearchParams } from "./page-context";
+import { createInvoiceListPage } from "./pages-invoice-list";
 import { SendInvoiceEmail } from "./send-invoice-email";
+
+/** The owner's invoice with what its edit page shows, or null when the user has no such invoice. */
+async function loadInvoiceForEdit({ getCustomerService, getInvoiceService }: PageContext, userId: string, id: string) {
+  const invoiceService = await getInvoiceService();
+  const invoice = await invoiceService.get(userId, id);
+  if (!invoice) {
+    return null;
+  }
+  const lineItems = await invoiceService.lineItems(userId, id);
+  const totals = (await invoiceService.totals(userId, id)) ?? undefined;
+  const customerService = await getCustomerService();
+  const customers = await customerService.list(userId, invoice.customerId);
+  const contactData = await customerService.getContacts(userId, invoice.customerId);
+  return { invoice, lineItems, totals, customers, contactData };
+}
 
 /** The invoice pages: list, new and edit. */
 export function createInvoicePages(context: PageContext) {
-  const { app, auth, sideNav, actions, getCustomerService, getInvoiceService } = context;
-
-  /** The user's invoices in this app, searched and filtered from the URL, newest first; a customer the user no longer lists reads "Unknown customer". */
-  async function InvoicesPage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
-    const user = await auth.requireSession();
-    const query = parseInvoiceQuery(await searchParams);
-    const [invoices, customers] = await Promise.all([
-      getInvoiceService().then((service) => service.list(user.userId)),
-      getCustomerService().then((service) => service.listSummaries(user.userId)),
-    ]);
-    const names = new Map(customers.map(({ id, name }) => [id, name]));
-    const rows = invoices.map((invoice) => ({ ...invoice, customerName: names.get(invoice.customerId) ?? "Unknown customer" }));
-    return (
-      <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
-        <InvoiceList
-          rows={filterInvoices(rows, query)}
-          total={rows.length}
-          query={query}
-          actions={<ToolbarLink primary render={<Link href="/invoices/new" />}>New invoice</ToolbarLink>}
-        />
-      </AppShell>
-    );
-  }
+  const { app, auth, sideNav, actions, getCustomerService } = context;
 
   async function NewInvoicePage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
     const user = await auth.requireSession();
@@ -57,16 +49,11 @@ export function createInvoicePages(context: PageContext) {
   async function EditInvoicePage({ params }: Readonly<{ params: IdParams }>) {
     const user = await auth.requireSession();
     const { id } = await params;
-    const invoiceService = await getInvoiceService();
-    const invoice = await invoiceService.get(user.userId, id);
-    if (!invoice) {
+    const data = await loadInvoiceForEdit(context, user.userId, id);
+    if (!data) {
       notFound();
     }
-    const lineItems = await invoiceService.lineItems(user.userId, id);
-    const totals = (await invoiceService.totals(user.userId, id)) ?? undefined;
-    const customerService = await getCustomerService();
-    const customers = await customerService.list(user.userId, invoice.customerId);
-    const contactData = await customerService.getContacts(user.userId, invoice.customerId);
+    const { invoice, lineItems, totals, customers, contactData } = data;
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
         <h1>Edit invoice</h1>
@@ -90,5 +77,5 @@ export function createInvoicePages(context: PageContext) {
     );
   }
 
-  return { InvoicesPage, NewInvoicePage, EditInvoicePage };
+  return { ...createInvoiceListPage(context), NewInvoicePage, EditInvoicePage };
 }
