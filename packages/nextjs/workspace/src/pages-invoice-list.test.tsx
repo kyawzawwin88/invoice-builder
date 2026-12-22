@@ -14,7 +14,9 @@ const invoice = (id: string, customerId: string, extra: Record<string, unknown> 
   ...extra,
 });
 
-const show = async () => render((await pages.InvoicesPage()) as ReactNode);
+const page = (params: Record<string, string | string[]> = {}) =>
+  pages.InvoicesPage({ searchParams: Promise.resolve(params) });
+const show = async (params?: Record<string, string | string[]>) => render((await page(params)) as ReactNode);
 
 describe("workspace invoice list page", () => {
   it("lists the signed-in user's invoices with the customer's name", async () => {
@@ -47,9 +49,29 @@ describe("workspace invoice list page", () => {
     }
   });
 
+  it("filters by the URL's search and status, newest first, and counts against all of the user's invoices", async () => {
+    mocks.listSummaries.mockResolvedValue([
+      { id: "c1", name: "Acme" },
+      { id: "c2", name: "Beta" },
+    ]);
+    mocks.listInvoices.mockResolvedValue([
+      invoice("i1", "c1", { status: "overdue", number: "INV-2" }),
+      invoice("i2", "c2", { status: "overdue" }),
+      invoice("i3", "c1"),
+      invoice("i4", "c1", { status: "overdue", number: "INV-1" }),
+    ]);
+    await show({ q: ["acme", "beta"], status: "overdue" });
+    expect(screen.getAllByRole("link", { name: "Acme" }).map((link) => link.getAttribute("href"))).toEqual([
+      "/invoices/i1/edit",
+      "/invoices/i4/edit",
+    ]);
+    expect(screen.queryByRole("link", { name: "Beta" })).toBeNull();
+    expect(screen.getByText(/Showing/).textContent).toContain("Showing 2 of 4");
+  });
+
   it("does not render without a session", async () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
-    await expect(pages.InvoicesPage()).rejects.toThrow("REDIRECT:/login");
+    await expect(page()).rejects.toThrow("REDIRECT:/login");
     expect(mocks.listInvoices).not.toHaveBeenCalled();
   });
 });

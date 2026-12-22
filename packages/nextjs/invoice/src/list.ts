@@ -1,4 +1,4 @@
-import type { InvoiceStatus } from "./status";
+import { STATUS_BADGES, type InvoiceStatus } from "./status";
 import type { InvoiceDoc } from "./store";
 import { storedTotals, type InvoiceTotals } from "./totals";
 
@@ -31,4 +31,48 @@ export function listRowOf(doc: InvoiceDoc): InvoiceListRow {
 /** Newest date first; Array sort is stable, so equal dates keep the store's newest-created-first order. */
 export function newestFirst(a: Pick<InvoiceListRow, "date">, b: Pick<InvoiceListRow, "date">): number {
   return b.date.getTime() - a.date.getTime();
+}
+
+export const MAX_SEARCH_LENGTH = 100;
+
+export interface InvoiceListQuery {
+  /** Search text for the customer name or invoice number; empty means no search. */
+  q: string;
+  status?: InvoiceStatus;
+}
+
+type Param = string | string[] | undefined;
+
+const first = (value: Param) => (Array.isArray(value) ? value[0] : value);
+
+/** Whitelists the URL query; a repeated parameter uses its first value and an unknown status is ignored. */
+export function parseInvoiceQuery(params: Readonly<Record<string, Param>>): InvoiceListQuery {
+  const status = first(params.status);
+  return {
+    q: (first(params.q) ?? "").trim().slice(0, MAX_SEARCH_LENGTH),
+    status: (Object.keys(STATUS_BADGES) as InvoiceStatus[]).find((key) => key === status),
+  };
+}
+
+/** Rows matching both the search (customer name or assigned number, ignoring case) and the status, in the order given. */
+export function filterInvoices<Row extends Pick<InvoiceListRow, "number" | "status"> & { customerName: string }>(
+  rows: readonly Row[],
+  { q, status }: InvoiceListQuery,
+): Row[] {
+  const needle = q.toLowerCase();
+  return rows.filter(
+    (row) =>
+      (!status || row.status === status) &&
+      [row.customerName, row.number ?? ""].some((field) => field.toLowerCase().includes(needle)),
+  );
+}
+
+export function isFiltered({ q, status }: InvoiceListQuery): boolean {
+  return Boolean(q || status);
+}
+
+/** The list URL for a query; inactive values are omitted. */
+export function invoiceListHref({ q, status }: InvoiceListQuery): string {
+  const params = new URLSearchParams({ ...(q && { q }), ...(status && { status }) }).toString();
+  return params ? `/invoices?${params}` : "/invoices";
 }

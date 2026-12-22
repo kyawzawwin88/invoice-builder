@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { GlassButton, ListTable } from "@invoice-builder/nextjs-app-shell";
-import type { InvoiceListRow } from "./list";
+import { isFiltered, type InvoiceListQuery, type InvoiceListRow } from "./list";
+import { FilterForm, FilterSummary } from "./list-filters";
 import { formatDay, STATUS_BADGES } from "./status";
 import { formatMoney } from "./totals";
 
@@ -10,7 +11,11 @@ export interface InvoiceListItem extends InvoiceListRow {
 }
 
 interface InvoiceListProps {
+  /** The invoices that match the query. */
   rows: readonly InvoiceListItem[];
+  /** How many invoices the user has before filtering. */
+  total: number;
+  query: InvoiceListQuery;
   /** Action links shown beside the title, composed by the route. */
   actions?: ReactNode;
 }
@@ -34,38 +39,61 @@ function Row({ row }: Readonly<{ row: InvoiceListItem }>) {
   );
 }
 
-/** Presentational invoice list: it renders the rows the route composed, in the order given, and holds no rules. */
-export function InvoiceList({ rows, actions }: Readonly<InvoiceListProps>) {
+function InvoiceTable({ rows }: Readonly<{ rows: readonly InvoiceListItem[] }>) {
   return (
-    <ListTable title="Invoices" actions={actions}>
+    <table className="ib-table">
+      <caption className="ib-visually-hidden">Invoices, newest first</caption>
+      <thead>
+        <tr>
+          <th scope="col">Customer</th>
+          <th scope="col">Invoice number</th>
+          <th scope="col">Date</th>
+          <th scope="col" className="ib-num">
+            Total
+          </th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <Row key={row.id} row={row} />
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function NoInvoices() {
+  return (
+    <section className="ib-empty">
+      <h2>No invoices yet</h2>
+      <p>Create an invoice to bill one of your customers.</p>
+      <GlassButton href="/invoices/new" variant="accent">
+        New invoice
+      </GlassButton>
+    </section>
+  );
+}
+
+/** Presentational invoice list: it renders the rows the route composed, in the order given, and holds no rules. */
+export function InvoiceList({ rows, total, query, actions }: Readonly<InvoiceListProps>) {
+  if (total === 0) {
+    return (
+      <ListTable title="Invoices" actions={actions}>
+        <NoInvoices />
+      </ListTable>
+    );
+  }
+  return (
+    <ListTable title="Invoices" actions={actions} toolbar={<FilterForm query={query} />}>
+      {isFiltered(query) ? <FilterSummary query={query} shown={rows.length} total={total} /> : null}
       {rows.length === 0 ? (
         <section className="ib-empty">
-          <h2>No invoices yet</h2>
-          <p>Create an invoice to bill one of your customers.</p>
-          <GlassButton href="/invoices/new" variant="accent">
-            New invoice
-          </GlassButton>
+          <h2>No invoices match</h2>
+          <p>Change the search or status, or clear the filters.</p>
         </section>
       ) : (
-        <table className="ib-table">
-          <caption className="ib-visually-hidden">Invoices, newest first</caption>
-          <thead>
-            <tr>
-              <th scope="col">Customer</th>
-              <th scope="col">Invoice number</th>
-              <th scope="col">Date</th>
-              <th scope="col" className="ib-num">
-                Total
-              </th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <Row key={row.id} row={row} />
-            ))}
-          </tbody>
-        </table>
+        <InvoiceTable rows={rows} />
       )}
     </ListTable>
   );
