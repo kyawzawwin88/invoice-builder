@@ -114,6 +114,17 @@ describe("freelancers workspace wiring", () => {
     await expect((appActions.beginAutopaySetup as (...args: unknown[]) => Promise<string>)("a")).resolves.toBe("beginSetup:a");
   });
 
+  it("builds the shared route handlers for this app's id and serves them from the route files", () => {
+    expect(routesCall).toEqual([app.id]);
+    expect(statementCallbackPost).toBe("post:statement-callback");
+    expect(statementPdfGet).toBe("get:statement-pdf");
+    expect(customerCsvCallbackPost).toBe("post:customer-csv-callback");
+    expect(syncCallbackGet).toBe("get:sync-callback");
+    expect(portalLoginGet).toBe("get:portal-login");
+  });
+});
+
+describe("freelancers recurring invoice section", () => {
   it("shows the customer's saved recurring invoices on the customer page, for the signed-in user", async () => {
     mocks.requireSession.mockResolvedValue({ userId: "u1" });
     mocks.listSchedules.mockResolvedValue([
@@ -131,6 +142,9 @@ describe("freelancers workspace wiring", () => {
     ]);
   });
 
+});
+
+describe("freelancers recurring invoice actions", () => {
   it("sets up a recurring invoice for the signed-in user, or says what is wrong", async () => {
     mocks.requireSession.mockResolvedValue({ userId: "u1" });
     const form = (fields: Record<string, string>) => {
@@ -178,14 +192,5 @@ describe("freelancers workspace wiring", () => {
     await appActions.removeRecurringInvoice("c1", "s1");
     expect(mocks.removeSchedule).toHaveBeenCalledWith("u1", "c1", "s1");
     expect(mocks.refresh).toHaveBeenCalledTimes(2);
-  });
-
-  it("builds the shared route handlers for this app's id and serves them from the route files", () => {
-    expect(routesCall).toEqual([app.id]);
-    expect(statementCallbackPost).toBe("post:statement-callback");
-    expect(statementPdfGet).toBe("get:statement-pdf");
-    expect(customerCsvCallbackPost).toBe("post:customer-csv-callback");
-    expect(syncCallbackGet).toBe("get:sync-callback");
-    expect(portalLoginGet).toBe("get:portal-login");
   });
 });

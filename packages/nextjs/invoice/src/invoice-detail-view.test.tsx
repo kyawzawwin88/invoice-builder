@@ -71,6 +71,9 @@ describe("InvoiceDetail", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+});
+
+describe("InvoiceDetail with absent or zero-decimal values", () => {
   it("renders an invoice without number, tax rate, dates or line items", () => {
     const absent = { number: undefined, issuedAt: undefined, dueDate: undefined, paidAt: undefined };
     show({ ...full, ...absent, taxRate: null, lineItems: [], totals: { subtotal: 0, tax: 0, total: 0 } });
