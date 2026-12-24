@@ -166,6 +166,34 @@ function paymentReads(invoices: Invoices) {
   };
 }
 
+function issueWrites(invoices: Invoices) {
+  return {
+    /**
+     * Issues the draft only as it was checked: same version, same number state and no snapshot
+     * yet. Values in a `$set` document are stored as written. False, with nothing written, otherwise.
+     */
+    async writeIssue(
+      { _id, ownerId, updatedAt, number }: InvoiceDoc,
+      assignment: Assignment,
+      snapshot: IssuedSnapshot,
+      at: Date,
+    ): Promise<boolean> {
+      const result = await invoices.updateOne(
+        { _id, ownerId, status: "draft", snapshot: { $exists: false }, number: number ?? null, updatedAt },
+        {
+          $set: {
+            status: "issued",
+            ...assignment,
+            snapshot,
+            updatedAt: new Date(Math.max(at.getTime(), updatedAt.getTime() + 1)),
+          },
+        },
+      );
+      return result.matchedCount === 1;
+    },
+  };
+}
+
 function invoiceWrites(invoices: Invoices) {
   return {
     async insert(doc: NewInvoiceDoc): Promise<string> {
@@ -191,30 +219,6 @@ function invoiceWrites(invoices: Invoices) {
       return result.matchedCount === 1;
     },
 
-    /**
-     * Issues the draft only as it was checked: same version, same number state and no snapshot
-     * yet. Values in a `$set` document are stored as written. False, with nothing written, otherwise.
-     */
-    async writeIssue(
-      { _id, ownerId, updatedAt, number }: InvoiceDoc,
-      assignment: Assignment,
-      snapshot: IssuedSnapshot,
-      at: Date,
-    ): Promise<boolean> {
-      const result = await invoices.updateOne(
-        { _id, ownerId, status: "draft", snapshot: { $exists: false }, number: number ?? null, updatedAt },
-        {
-          $set: {
-            status: "issued",
-            ...assignment,
-            snapshot,
-            updatedAt: new Date(Math.max(at.getTime(), updatedAt.getTime() + 1)),
-          },
-        },
-      );
-      return result.matchedCount === 1;
-    },
-
     async updateOwned(
       id: string,
       ownerId: string,
@@ -233,7 +237,7 @@ function invoiceWrites(invoices: Invoices) {
 /** Every read and write is scoped to the owner, so another user's invoice looks missing. */
 export function createInvoiceStore(db: Db) {
   const invoices = db.collection<NewInvoiceDoc>("invoices");
-  return { ...createNumberStore(db), ...createRecurringStore(db), ...invoiceReads(invoices), ...paymentReads(invoices), ...invoiceWrites(invoices) };
+  return { ...createNumberStore(db), ...createRecurringStore(db), ...invoiceReads(invoices), ...paymentReads(invoices), ...invoiceWrites(invoices), ...issueWrites(invoices) };
 }
 
 export type InvoiceStore = ReturnType<typeof createInvoiceStore>;
