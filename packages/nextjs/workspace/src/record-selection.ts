@@ -63,7 +63,12 @@ export function selectableRecords(appId: string, selection: RecordSelection, own
     for (const { id, customerId, values } of records) {
       const converted = lines && lineOf(lines, values, found.get(`${customerId}:${values[lines.refField]}`));
       const option = { id, ...describe(values), ...converted };
-      byCustomer.set(customerId, [...(byCustomer.get(customerId) ?? []), option]);
+      const options = byCustomer.get(customerId);
+      if (options) {
+        options.push(option);
+      } else {
+        byCustomer.set(customerId, [option]);
+      }
     }
     return byCustomer;
   };

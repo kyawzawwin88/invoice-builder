@@ -159,3 +159,10 @@ describe("InvoiceEditor line item errors", () => {
     expect(field<HTMLInputElement>("Quantity 2").value).toBe("0");
   });
 });
+
+describe("InvoiceEditor converted line that was cleared", () => {
+  it("treats a cleared converted row as blank", () => {
+    renderEditor({ initialLineItems: [{ description: "", quantity: "", unitPrice: "", sourceId: "r1" }] });
+    expect(screen.queryByRole("button", { name: "Remove line item 1" })).toBeNull();
+  });
+});
