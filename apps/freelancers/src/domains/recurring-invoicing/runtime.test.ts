@@ -75,7 +75,9 @@ describe("recurring service", () => {
     expect(saved.map(({ amountMinor }) => amountMinor)).toEqual([990, 4200]);
     expect(saved[0]).toMatchObject({ id: expect.any(String), ownerId: "owner-e", customerId: mine.customerId });
   });
+});
 
+describe("recurring service: paused, removed and edited schedules", () => {
   it("charges every schedule of one customer once, and never a paused, removed or already charged one", async () => {
     const service = createRecurringService(env, now, owns);
     const owner = "owner-many";
@@ -126,7 +128,9 @@ describe("recurring service", () => {
       draftsFailed: 0,
     });
   });
+});
 
+describe("recurring service: owners", () => {
   it("takes a schedule only for a customer the owner has, as the customer pages decide it", async () => {
     const service = createRecurringService(env, now);
     mocks.get.mockResolvedValueOnce(null);
