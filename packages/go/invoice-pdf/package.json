@@ -1,0 +1,11 @@
+{
+  "name": "@invoice-builder/go-invoice-pdf",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Go renderer of issued invoice PDFs. These scripts let turbo run the Go checks.",
+  "scripts": {
+    "lint": "go vet ./...",
+    "typecheck": "go build ./...",
+    "test": "go test -cover ./..."
+  }
+}
