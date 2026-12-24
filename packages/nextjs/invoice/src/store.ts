@@ -1,5 +1,6 @@
 import { ObjectId, type Db } from "mongodb";
 import type { StoredLineItem } from "./line-items";
+import { createNumberStore, draftEditPipeline } from "./number-store";
 import type { InvoiceStatus } from "./status";
 import type { InvoiceTotals } from "./totals";
 import type { DraftDetails, InvoiceDetails } from "./validation";
@@ -51,6 +52,8 @@ export function createInvoiceStore(db: Db) {
   const invoices = db.collection<NewInvoiceDoc>("invoices");
 
   return {
+    ...createNumberStore(db),
+
     async insert(doc: NewInvoiceDoc): Promise<string> {
       const { insertedId } = await invoices.insertOne(doc);
       return insertedId.toHexString();
@@ -162,10 +165,7 @@ export function createInvoiceStore(db: Db) {
       if (!OBJECT_ID.test(id)) {
         return false;
       }
-      const result = await invoices.updateOne(
-        { _id: new ObjectId(id), ownerId },
-        { $set: { ...details, updatedAt } },
-      );
+      const result = await invoices.updateOne({ _id: new ObjectId(id), ownerId }, draftEditPipeline(details, updatedAt));
       return result.matchedCount === 1;
     },
   };

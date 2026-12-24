@@ -4,6 +4,7 @@ import {
   type PaidSample,
   type PaymentInsights,
 } from "./payment-insights";
+import { assignNumber, type AssignmentResult } from "./assign-number";
 import { detailOf, fieldValuesOf, type InvoiceDetailData } from "./detail";
 import { daysPast, type InvoiceRow, type InvoiceStatus } from "./status";
 import type { InvoiceStore, PaymentRecord } from "./store";
@@ -57,6 +58,11 @@ export interface InvoiceService {
   totals(ownerId: string, id: string): Promise<InvoiceTotals | null>;
   /** Whether the stored draft can be issued, with every reason it cannot; changes nothing. */
   issuanceCheck(ownerId: string, id: string): Promise<IssuanceCheck>;
+  /**
+   * Gives a ready draft its number, issue date and due date, once; repeating it returns the same
+   * values. Refused with the issuance check's reason. The status does not change.
+   */
+  assignNumber(ownerId: string, id: string): Promise<AssignmentResult>;
   update(
     ownerId: string,
     id: string,
@@ -176,6 +182,7 @@ export function createInvoiceService(
     ...insights(store, now),
     ...drafts(store),
     issuanceCheck: (ownerId, id) => checkIssuance(store, ownsCustomer, ownerId, id),
+    assignNumber: (ownerId, id) => assignNumber(store, ownsCustomer, now, ownerId, id),
 
     async create(ownerId, raw, lineItems = []) {
       const checked = validateDraft(raw, lineItems);
