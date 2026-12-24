@@ -150,6 +150,35 @@ describe("the stored record decides the kind", () => {
   });
 });
 
+describe("an edit of the other kind", () => {
+  const edit = {
+    customerId: CUSTOMER,
+    amountMinor: 100,
+    currency: "USD",
+    intervalMonths: 2,
+    nextDueAt: new Date("2026-05-01T00:00:00Z"),
+    paused: false,
+  };
+  const record = (id: string) => collection().findOne({ _id: new ObjectId(id) });
+
+  it("without defaults changes nothing on a template", async () => {
+    await save(templateForm());
+    const [{ id }] = await list();
+    const before = await record(id);
+    expect(await service().updateSchedule(OWNER, id, edit)).toEqual({ ok: false, error: GONE });
+    expect(await record(id)).toEqual(before);
+  });
+
+  it("with defaults changes nothing on a schedule without them", async () => {
+    await save(templateForm());
+    const [{ defaults }] = await list();
+    const id = await addPlain();
+    const before = await record(id);
+    expect(await service().updateSchedule(OWNER, id, { ...edit, defaults })).toEqual({ ok: false, error: GONE });
+    expect(await record(id)).toEqual(before);
+  });
+});
+
 describe("schedules stored without defaults", () => {
   it("lists, edits, charges, pauses, resumes and removes as before", async () => {
     const customer = "d".repeat(24);

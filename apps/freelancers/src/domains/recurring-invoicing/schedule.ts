@@ -153,14 +153,15 @@ export function createScheduleStore(db: Db) {
     async update(ownerId: string, id: string, { customerId, paused, defaults, ...edit }: ScheduleEdit, now: Date): Promise<boolean> {
       const kept = { ...KEPT, _id: new ObjectId(id), ownerId, customerId };
       const saved = await schedules.findOne(kept);
-      if (!saved) {
+      // An edit of the other kind would move the amount away from what it was computed or typed from.
+      if (!saved || Boolean(saved.defaults) !== Boolean(defaults)) {
         return false;
       }
       const resumed = Boolean(saved.pausedAt) && !paused;
       const nextDueAt = resumed ? skipMissed(edit.nextDueAt, edit.intervalMonths, now) : edit.nextDueAt;
       const pausedAt = paused ? (saved.pausedAt ?? now) : null;
-      // Only a template takes defaults, in the same write as its amount.
-      const template = saved.defaults && defaults ? { defaults } : {};
+      // A template takes its defaults in the same write as its amount.
+      const template = defaults ? { defaults } : {};
       const result = await schedules.updateOne(kept, { $set: { ...edit, ...template, nextDueAt, pausedAt } });
       return result.matchedCount === 1;
     },

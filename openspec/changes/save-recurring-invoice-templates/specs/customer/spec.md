@@ -47,3 +47,7 @@ A schedule saved without defaults SHALL list, charge, pause, resume and be remov
 #### Scenario: Edit a plain schedule
 - **WHEN** the user edits a schedule saved without defaults
 - **THEN** it keeps the typed amount and gets no defaults
+
+#### Scenario: Edit of the other kind
+- **WHEN** an edit without defaults names a template, or an edit with defaults names a schedule saved without them
+- **THEN** the edit is refused and the stored record is unchanged
