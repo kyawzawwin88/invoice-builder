@@ -45,15 +45,22 @@ describe("POST /api/webhooks/autopay-run", () => {
   });
 
   it("runs every owner's due charges for a validly signed call", async () => {
-    mocks.runAllDue.mockResolvedValue({ succeeded: 3, failed: 1, skipped: 0, pending: 0, owners: 2, failedOwners: 0 });
+    mocks.runAllDue.mockResolvedValue({ succeeded: 3, failed: 1, skipped: 0, pending: 0, draftsCreated: 1, draftsFailed: 0, owners: 2, failedOwners: 0 });
     const response = await call({ "Upstash-Signature": sign("current-key", "{}") });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ ok: true, succeeded: 3, owners: 2 });
   });
 
   it("answers 500 when an owner's run failed, so QStash delivers again", async () => {
-    mocks.runAllDue.mockResolvedValue({ succeeded: 0, failed: 0, skipped: 0, pending: 0, owners: 1, failedOwners: 1 });
+    mocks.runAllDue.mockResolvedValue({ succeeded: 0, failed: 0, skipped: 0, pending: 0, draftsCreated: 0, draftsFailed: 0, owners: 1, failedOwners: 1 });
     expect((await call({ "Upstash-Signature": sign("current-key", "{}") })).status).toBe(500);
+  });
+
+  it("answers 500 when a draft could not be created, and reports the draft counts", async () => {
+    mocks.runAllDue.mockResolvedValue({ draftsCreated: 2, draftsFailed: 1, owners: 1, failedOwners: 0 });
+    const response = await call({ "Upstash-Signature": sign("current-key", "{}") });
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({ ok: false, draftsCreated: 2, draftsFailed: 1 });
   });
 
   it("refuses calls with no signature or a wrong one, and runs nothing", async () => {

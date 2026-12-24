@@ -1,4 +1,4 @@
-- [ ] 1.1 Recurring source, unique partial index and idempotent draft creation in the invoice package
-- [ ] 1.2 Create the draft in the scheduled run before autopay, and advance templates by the design's rules
-- [ ] 1.3 Report draft counts and failures from both run routes
-- [ ] 1.4 Tests for retries, concurrent runs, autopay off, pending charges, failures and schedules without defaults
+- [x] 1.1 Recurring source, unique partial index and idempotent draft creation in the invoice package
+- [x] 1.2 Create the draft in the scheduled run before autopay, and advance templates by the design's rules
+- [x] 1.3 Report draft counts and failures from both run routes
+- [x] 1.4 Tests for retries, concurrent runs, autopay off, pending charges, failures and schedules without defaults

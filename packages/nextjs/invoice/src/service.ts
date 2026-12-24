@@ -13,7 +13,8 @@ import { checkIssuance, type IssuanceCheck, type OwnsCustomer } from "./issuance
 import { lineItemsOf, type LineItem } from "./line-items";
 import { listRowOf, newestFirst, type InvoiceListRow } from "./list";
 import { storedTotals, type InvoiceTotals } from "./totals";
-import { draftWrites, type CreateResult, type UpdateResult } from "./draft-writes";
+import { draftWrites, type CreateResult, type SeriesDraftResult, type UpdateResult } from "./draft-writes";
+import type { RecurringSource } from "./recurring-store";
 import type { ListSelectable } from "./record-selection";
 import type { FieldValues } from "./validation";
 
@@ -28,6 +29,8 @@ export const noCustomerName: CustomerName = async () => null;
 
 export interface InvoiceService {
   create(ownerId: string, raw: FieldValues, lineItems?: readonly LineItem[], recordIds?: readonly string[]): Promise<CreateResult>;
+  /** The one draft of a recurring series and billing period, created if it does not exist yet. */
+  createForSeries(ownerId: string, source: RecurringSource, raw: FieldValues, lineItems: readonly LineItem[]): Promise<SeriesDraftResult>;
   /** Creation date of each customer's most recent invoice, drafts included. */
   lastInvoiceDates(ownerId: string): Promise<Map<string, Date>>;
   /** The owner's invoices for one customer, newest first. */

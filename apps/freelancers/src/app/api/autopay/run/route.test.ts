@@ -12,10 +12,10 @@ vi.mock("../../../../domains/recurring-invoicing/runtime", () => ({
 describe("POST /api/autopay/run", () => {
   it("runs the signed-in user's due autopay charges and returns the summary", async () => {
     mocks.requireSession.mockResolvedValue({ userId: "u1" });
-    mocks.runDue.mockResolvedValue({ succeeded: 2, failed: 0, skipped: 0, pending: 0 });
+    mocks.runDue.mockResolvedValue({ succeeded: 2, failed: 0, skipped: 0, pending: 0, draftsCreated: 2, draftsFailed: 0 });
     const response = await POST();
     expect(mocks.runDue).toHaveBeenCalledWith("u1");
-    expect(await response.json()).toEqual({ succeeded: 2, failed: 0, skipped: 0, pending: 0 });
+    expect(await response.json()).toEqual({ succeeded: 2, failed: 0, skipped: 0, pending: 0, draftsCreated: 2, draftsFailed: 0 });
   });
 
   it("charges nothing without a session", async () => {

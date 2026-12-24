@@ -1,8 +1,10 @@
-import { createPaymentsRuntime, type OwnsCustomer } from "@invoice-builder/nextjs-payments";
+import { createInvoiceRuntime } from "@invoice-builder/nextjs-invoice";
+import { createPaymentsRuntime, type InvoiceCharge, type OwnsCustomer } from "@invoice-builder/nextjs-payments";
 import { createWorkspaceServices } from "@invoice-builder/nextjs-workspace";
 import { MongoClient } from "mongodb";
-import { runDueAutopay, type AutopayRunSummary } from "./autopay-run";
-import { createScheduleStore, validateSchedule, type Schedule, type ScheduleEdit, type ScheduleInput } from "./schedule";
+import { emptySummary, runDueAutopay, type AutopayRunSummary, type DraftSeries } from "./autopay-run";
+import { templateText } from "./schedule-form";
+import { createScheduleStore, periodOf, validateSchedule, type Schedule, type ScheduleEdit, type ScheduleInput } from "./schedule";
 import { app } from "./entry";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -86,18 +88,30 @@ function createScheduleMethods(env: Env, now: () => Date, owns: OwnsCustomer) {
   };
 }
 
-/** Recurring invoices of the freelancers app: a schedule, and the run that charges what is due. */
+/** The series' defaults go through the invoice rules as if the owner had typed them. */
+export function createSeriesDraft(env: Env, owns: OwnsCustomer): DraftSeries {
+  const invoices = createInvoiceRuntime(app.id, owns);
+  return async (ownerId, { id, customerId, currency, nextDueAt, defaults }) => {
+    const { fields, lineItems } = templateText(customerId, currency, defaults);
+    const source = { seriesId: id, period: periodOf(nextDueAt) };
+    return (await invoices.getInvoiceService(env)).createForSeries(ownerId, source, fields, lineItems);
+  };
+}
+
+/** Recurring invoices of the freelancers app: a schedule, and the run that drafts and charges what is due. */
 export function createRecurringService(
   env: Env = process.env,
   now = () => new Date(),
   owns: OwnsCustomer = ownsCustomer,
 ) {
+  const draft = createSeriesDraft(env, owns);
   const recurring = {
     ...createScheduleMethods(env, now, owns),
 
     async runDue(ownerId: string): Promise<AutopayRunSummary> {
       const service = await payments.getPaymentsService(env);
-      return runDueAutopay(ownerId, now(), await schedules(env), (owner, request) => service.charge(owner, request));
+      const charge = (owner: string, request: InvoiceCharge) => service.charge(owner, request);
+      return runDueAutopay(ownerId, now(), await schedules(env), charge, draft);
     },
 
     /**
@@ -105,15 +119,14 @@ export function createRecurringService(
      * owner's failure does not stop the others; the totals say how many failed.
      */
     async runAllDue(): Promise<ScheduledRunSummary> {
-      const total: ScheduledRunSummary = { succeeded: 0, failed: 0, skipped: 0, pending: 0, owners: 0, failedOwners: 0 };
+      const total: ScheduledRunSummary = { ...emptySummary(), owners: 0, failedOwners: 0 };
       for (const ownerId of await (await schedules(env)).dueOwners(now())) {
         total.owners++;
         try {
           const summary = await recurring.runDue(ownerId);
-          total.succeeded += summary.succeeded;
-          total.failed += summary.failed;
-          total.skipped += summary.skipped;
-          total.pending += summary.pending;
+          for (const key of Object.keys(summary) as (keyof AutopayRunSummary)[]) {
+            total[key] += summary[key];
+          }
         } catch {
           total.failedOwners++;
         }

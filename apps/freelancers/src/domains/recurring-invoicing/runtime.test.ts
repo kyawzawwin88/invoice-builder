@@ -53,12 +53,12 @@ describe("recurring service", () => {
     const payments = await createPaymentsRuntime("freelancers", async () => true).getPaymentsService(env);
 
     // Autopay not yet on: nothing is charged and the schedule stays due.
-    expect(await service.runDue(OWNER)).toEqual({ succeeded: 0, failed: 0, skipped: 1, pending: 0 });
+    expect(await service.runDue(OWNER)).toEqual({ succeeded: 0, failed: 0, skipped: 1, pending: 0, draftsCreated: 0, draftsFailed: 0 });
     expect(localCharges()).toHaveLength(0);
 
     await payments.enable(OWNER, CUSTOMER, { setupToken: "tok_visa", consent: "on" });
-    expect(await service.runDue(OWNER)).toEqual({ succeeded: 1, failed: 0, skipped: 0, pending: 0 });
-    expect(await service.runDue(OWNER)).toEqual({ succeeded: 0, failed: 0, skipped: 0, pending: 0 });
+    expect(await service.runDue(OWNER)).toEqual({ succeeded: 1, failed: 0, skipped: 0, pending: 0, draftsCreated: 0, draftsFailed: 0 });
+    expect(await service.runDue(OWNER)).toEqual({ succeeded: 0, failed: 0, skipped: 0, pending: 0, draftsCreated: 0, draftsFailed: 0 });
     expect(localCharges()).toHaveLength(1);
     expect(localCharges()[0]).toMatchObject({ amountMinor: 4200, currency: "USD" });
     expect(localCharges()[0].idempotencyKey).toBe(`${(added as { id: string }).id}:2026-03`);
@@ -122,6 +122,8 @@ describe("recurring service", () => {
       failed: 0,
       skipped: 0,
       pending: 0,
+      draftsCreated: 0,
+      draftsFailed: 0,
     });
   });
 
