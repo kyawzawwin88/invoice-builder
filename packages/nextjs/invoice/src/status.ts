@@ -48,12 +48,17 @@ export function totalsOf(rows: readonly InvoiceRow[]): Totals {
   };
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const DAY_MS = 24 * 60 * 60 * 1000;
 const utcDay = (date: Date) => Math.floor(date.getTime() / DAY_MS);
 
 /** Calendar days (UTC, as dates are shown) from the due date to now; 0 when it is not past. */
 export function daysPast(dueDate: Date, now: Date): number {
   return Math.max(0, utcDay(now) - utcDay(dueDate));
+}
+
+/** The date `days` UTC calendar days after `from`, at the same time of day. */
+export function dueDateOf(from: Date, days: number): Date {
+  return new Date(from.getTime() + days * DAY_MS);
 }
 
 export function formatMoney(amount: number, currency: string): string {

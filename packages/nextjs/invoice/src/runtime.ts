@@ -27,6 +27,7 @@ async function connect(appId: string, env: InvoiceEnv): Promise<Runtime> {
   }
   const client = await new MongoClient(env.MONGODB_URI).connect();
   const store = createInvoiceStore(client.db(invoiceDbName(appId, env)));
+  await store.ensureIndexes();
   return { client, store };
 }
 
