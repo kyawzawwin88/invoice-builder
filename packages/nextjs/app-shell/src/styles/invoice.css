@@ -33,6 +33,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Converting the chosen records: the button, then what it did. */
+.ib-record-convert {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.ib-record-convert p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .ib-field-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

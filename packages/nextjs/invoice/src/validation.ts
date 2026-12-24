@@ -1,4 +1,4 @@
-import type { LineItem, StoredLineItem } from "./line-items";
+import { isBlankLine, type LineItem, type LineItemField, type StoredLineItem } from "./line-items";
 
 export const CURRENCIES = [
   "AUD", "CAD", "CHF", "CNY", "DKK", "EUR", "GBP", "HKD", "IDR", "INR", "JPY", "MMK",
@@ -43,7 +43,7 @@ export type FieldValues = Record<FieldName, string>;
 export type FieldErrors = Partial<Record<FieldName, string>>;
 
 /** Errors of one line-item row, by field. */
-export type LineItemRowErrors = Partial<Record<keyof LineItem, string>>;
+export type LineItemRowErrors = Partial<Record<LineItemField, string>>;
 /** Row errors by the row's index in the submitted list; rows without errors are absent. */
 export type LineItemErrors = Record<number, LineItemRowErrors>;
 
@@ -237,10 +237,6 @@ function validateRow({ description, quantity, unitPrice }: LineItem): LineItemRo
   return errors;
 }
 
-function isBlank({ description, quantity, unitPrice }: LineItem): boolean {
-  return !description.trim() && !quantity.trim() && !unitPrice.trim();
-}
-
 export type LineItemsValidation =
   | { ok: true; value: StoredLineItem[] }
   | { ok: false; errors: LineItemErrors };
@@ -250,7 +246,7 @@ export function validateLineItems(rows: readonly LineItem[]): LineItemsValidatio
   const errors: LineItemErrors = {};
   const value: StoredLineItem[] = [];
   rows.forEach((row, index) => {
-    if (isBlank(row)) {
+    if (isBlankLine(row)) {
       return;
     }
     const rowErrors = validateRow(row);
@@ -261,6 +257,7 @@ export function validateLineItems(rows: readonly LineItem[]): LineItemsValidatio
         description: row.description.trim(),
         quantity: Number(row.quantity.trim()),
         unitPrice: Number(row.unitPrice.trim()),
+        ...(row.sourceId && { sourceId: row.sourceId }),
       });
     }
   });

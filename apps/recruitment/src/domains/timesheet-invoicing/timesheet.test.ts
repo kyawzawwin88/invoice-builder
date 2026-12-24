@@ -18,3 +18,25 @@ describe("TIMESHEET", () => {
     expect(TIMESHEET_SELECTION.describe(values)).toEqual({ label: "Week 1", detail: "2026-12-01 to 2026-12-07 · 37.50 hours" });
   });
 });
+
+describe("TIMESHEET_SELECTION lines", () => {
+  const lines = TIMESHEET_SELECTION.lines!;
+  const values = { placement: "p1", periodStart: "2026-12-01", periodEnd: "2026-12-07", hours: "37.50" };
+  const placement = { candidateName: "Ada", role: "Nurse", rate: "42.50" };
+
+  it("bills the hours at the placement's rate and names the candidate, role and period", () => {
+    expect(lines).toMatchObject({ refField: "placement", refKind: "placement" });
+    expect(lines.line(values, placement)).toEqual({
+      description: "Ada, Nurse: 2026-12-01 to 2026-12-07",
+      quantity: "37.50",
+      unitPrice: "42.50",
+    });
+  });
+
+  it("gives no line without a placement or a rate above zero", () => {
+    expect(lines.line(values, undefined)).toEqual({ problem: "its placement is missing" });
+    for (const rate of ["0", "", "abc", "-1"]) {
+      expect(lines.line(values, { ...placement, rate })).toEqual({ problem: lines.rejectedText.unitPrice });
+    }
+  });
+});

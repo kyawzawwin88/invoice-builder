@@ -1,6 +1,6 @@
 "use client";
 
-import { GlassCheckbox } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassCheckbox } from "@invoice-builder/nextjs-app-shell";
 import { useState } from "react";
 import { RECORD_IDS_FIELD, type SelectionOption, type SelectionText } from "./record-selection";
 
@@ -16,6 +16,9 @@ interface CardProps extends RecordSelectionProps {
   /** Ids the last save was refused for. */
   invalidIds?: readonly string[];
   saved?: boolean;
+  /** What the last conversion or customer change did. */
+  status: { message: string; count: number };
+  onConvert: (chosen: readonly SelectionOption[]) => void;
 }
 
 const TITLE_ID = "record-selection-title";
@@ -70,6 +73,20 @@ function Option({ option, checked, unavailable, onToggle }: OptionProps) {
   );
 }
 
+type ConversionProps = Readonly<Pick<CardProps, "status"> & { label: string; onClick: () => void }>;
+
+/** The convert button with its status; the live region is there before any message. */
+function Conversion({ label, status, onClick }: ConversionProps) {
+  return (
+    <div className="ib-record-convert">
+      <GlassButton type="button" onClick={onClick}>
+        {label}
+      </GlassButton>
+      <output>{status.message ? <p key={status.count}>{status.message}</p> : null}</output>
+    </div>
+  );
+}
+
 /** The customer's selectable records as a labelled group of checkboxes; the ids travel as one JSON field. */
 export function RecordSelectionCard(props: Readonly<CardProps>) {
   const { customerId, initial, invalidIds = [], saved } = props;
@@ -103,6 +120,13 @@ export function RecordSelectionCard(props: Readonly<CardProps>) {
           ))}
         </div>
       )}
+      {props.convert ? (
+        <Conversion
+          label={props.convert.buttonLabel}
+          status={props.status}
+          onClick={() => props.onConvert(listed.filter((option) => chosen.includes(option.id)))}
+        />
+      ) : null}
     </section>
   );
 }

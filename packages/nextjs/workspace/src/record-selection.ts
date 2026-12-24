@@ -1,25 +1,69 @@
 import { createRecordsRuntime, type OwnsCustomer, type RecordValues } from "@invoice-builder/nextjs-customer-records";
-import type { ListSelectable, RecordSelectionProps, SelectionOption, SelectionText } from "@invoice-builder/nextjs-invoice";
+import {
+  validateLineItems,
+  type ConvertText,
+  type LineItem,
+  type LineItemField,
+  type ListSelectable,
+  type RecordSelectionProps,
+  type SelectionOption,
+  type SelectionText,
+} from "@invoice-builder/nextjs-invoice";
 
 /** Which of an app's customer records its invoices can include, and how the editor words it. */
-export interface RecordSelection extends SelectionText {
+export interface RecordSelection extends Omit<SelectionText, "convert"> {
   /** The record kind to choose from. */
   kind: string;
   /** A record is selectable only while this field holds this value. */
   match: { field: string; value: string };
-  describe: (values: RecordValues) => Omit<SelectionOption, "id">;
+  describe: (values: RecordValues) => Pick<SelectionOption, "label" | "detail">;
+  /** How a selected record becomes a draft line; omitted by an app that converts none. */
+  lines?: LineConversion;
 }
 
-/** The port the invoice domain checks and lists selectable records through: one owner-scoped query. */
+export interface LineConversion {
+  /** The record field that references another record of the same customer, and that record's kind. */
+  refField: string;
+  refKind: string;
+  /** `referenced` is undefined when the owner's customer has no such record. */
+  line: (values: RecordValues, referenced: RecordValues | undefined) => Omit<LineItem, "sourceId"> | { problem: string };
+  /** The message for a line the row rules reject, by the rejected field. */
+  rejectedText: Readonly<Record<LineItemField, string>>;
+  text: ConvertText;
+}
+
+/** The line of one record, held to the same rules as a typed row. */
+function lineOf({ line, rejectedText }: LineConversion, values: RecordValues, referenced: RecordValues | undefined) {
+  const built = line(values, referenced);
+  if ("problem" in built) {
+    return built;
+  }
+  const checked = validateLineItems([built]);
+  if (checked.ok) {
+    return { line: built };
+  }
+  const rejected = Object.keys(checked.errors[0]) as LineItemField[];
+  return { problem: rejected.map((field) => rejectedText[field]).join(", ") };
+}
+
+/** The port the invoice domain checks and lists selectable records through, by owner-scoped queries. */
 export function selectableRecords(appId: string, selection: RecordSelection, owns: OwnsCustomer): ListSelectable {
   // Matching reads no kind definitions, so none are passed.
   const { getRecordService } = createRecordsRuntime(appId, [], owns);
-  const { kind, match, describe } = selection;
+  const { kind, match, describe, lines } = selection;
   return async (ownerId, customerIds) => {
-    const records = await (await getRecordService()).listMatching(ownerId, customerIds, kind, match.field, match.value);
+    const service = await getRecordService();
+    const [records, referenced] = await Promise.all([
+      service.listMatching(ownerId, customerIds, kind, match.field, match.value),
+      lines ? service.listAcross(ownerId, customerIds, lines.refKind) : [],
+    ]);
+    // Keyed with the customer, so another customer's record counts as missing.
+    const found = new Map(referenced.map((other) => [`${other.customerId}:${other.id}`, other.values]));
     const byCustomer = new Map<string, SelectionOption[]>();
     for (const { id, customerId, values } of records) {
-      byCustomer.set(customerId, [...(byCustomer.get(customerId) ?? []), { id, ...describe(values) }]);
+      const converted = lines && lineOf(lines, values, found.get(`${customerId}:${values[lines.refField]}`));
+      const option = { id, ...describe(values), ...converted };
+      byCustomer.set(customerId, [...(byCustomer.get(customerId) ?? []), option]);
     }
     return byCustomer;
   };
@@ -38,5 +82,6 @@ export async function selectionProps(
   }
   const { title, noCustomerText, emptyText, staleText, invalidText, unavailableText } = selection;
   const options = Object.fromEntries(await list(ownerId, customers.map(({ id }) => id)));
-  return { title, noCustomerText, emptyText, staleText, invalidText, unavailableText, options, initial };
+  const convert = selection.lines && { convert: selection.lines.text };
+  return { title, noCustomerText, emptyText, staleText, invalidText, unavailableText, ...convert, options, initial };
 }

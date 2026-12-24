@@ -1,4 +1,4 @@
-import type { StoredLineItem } from "./line-items";
+import { withoutSources, type StoredLineItem } from "./line-items";
 import type { InvoiceDoc } from "./store";
 import { storedTotals, type InvoiceTotals } from "./totals";
 import type { FieldValues } from "./validation";
@@ -48,7 +48,7 @@ export function detailOf(doc: InvoiceDoc): InvoiceDetailData {
     ...(doc.issuedAt && { issuedAt: doc.issuedAt }),
     ...(doc.dueDate && { dueDate: doc.dueDate }),
     ...(doc.paidAt && { paidAt: doc.paidAt }),
-    lineItems: shown.lineItems ?? [],
+    lineItems: withoutSources(shown.lineItems ?? []),
     totals: storedTotals(shown),
   };
 }

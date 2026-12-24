@@ -32,5 +32,7 @@ describe("record runtime of one app", () => {
     }
     const found = await service.listMatching("u", ["c1", "c2"], "project", "status", "Active");
     expect(found.map(({ customerId, values }) => `${customerId}:${values.name}`)).toEqual(["c1:uc1", "c2:uc2"]);
+    const all = await service.listAcross("u", ["c1", "c2"], "project");
+    expect(all.map(({ values }) => values.name)).toEqual(["uc1", "uc2", "uc1"]);
   });
 });

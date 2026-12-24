@@ -186,3 +186,16 @@ describe("invoice service totals", () => {
     expect(await service.totals("tt-5", "not-an-id")).toBeNull();
   });
 });
+
+describe("source marker of a converted line", () => {
+  it("is stored and reopened with the draft, and left out of what is shown", async () => {
+    const service = newService();
+    const marked = { ...row("Converted", "2", "10"), sourceId: "$record" };
+    const created = await service.create("li-source", input, [marked]);
+    const id = created.ok ? created.id : "";
+    await service.update("li-source", id, input, [marked]);
+
+    expect(await service.lineItems("li-source", id)).toEqual([marked]);
+    expect((await service.detail("li-source", id))!.lineItems).toEqual([{ description: "Converted", quantity: 2, unitPrice: 10 }]);
+  });
+});
