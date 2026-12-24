@@ -5,6 +5,7 @@ import { useActionState, useCallback, useState, type ReactNode } from "react";
 import { EditorFields } from "./editor-fields";
 import { withBlankRow, type LineItem } from "./line-items";
 import { LineItemsEditor } from "./line-items-editor";
+import { RecordSelectionCard, type RecordSelectionProps } from "./record-selection-card";
 import { shownErrors, trackStoredRows } from "./issuance-notices";
 import { previewTotals, type InvoiceTotals } from "./totals";
 import { useEditorValues } from "./use-editor-values";
@@ -25,9 +26,18 @@ interface InvoiceEditorProps {
   /** What still stops the stored draft from being issued; omitted for a new invoice. */
   initialIssues?: IssuanceIssues;
   customers: CustomerOption[];
+  /** The customer's records that can go on the invoice; omitted by apps that select none. */
+  selection?: RecordSelectionProps;
   submitLabel: string;
   /** Renders the add-customer form; it calls `onAdded` with each customer it creates. */
   renderAddCustomer: (onAdded: (customer: CustomerOption) => void) => ReactNode;
+}
+
+/** The stored totals until the currency, tax rate or rows change, then a preview of the new ones. */
+function useShownTotals(lineItems: readonly LineItem[], { currency, taxRate }: FieldValues, stored?: InvoiceTotals) {
+  const inputs = JSON.stringify([currency, taxRate, lineItems]);
+  const [savedInputs] = useState(inputs);
+  return stored && inputs === savedInputs ? stored : previewTotals(lineItems, currency, taxRate);
 }
 
 /**
@@ -41,6 +51,7 @@ export function InvoiceEditor({
   initialTotals,
   initialIssues,
   customers: initialCustomers,
+  selection,
   submitLabel,
   renderAddCustomer,
 }: Readonly<InvoiceEditorProps>) {
@@ -50,12 +61,7 @@ export function InvoiceEditor({
   const closeDrawer = useCallback(() => setAdding(false), []);
   const { values, customers, added, pick, change } = useEditorValues(initial, initialCustomers, closeDrawer);
   const shown = shownErrors(state, initialIssues, lineItems);
-  const inputs = JSON.stringify([values.currency, values.taxRate, lineItems]);
-  const [savedInputs] = useState(inputs);
-  const totals =
-    initialTotals && inputs === savedInputs
-      ? initialTotals
-      : previewTotals(lineItems, values.currency, values.taxRate);
+  const totals = useShownTotals(lineItems, values, initialTotals);
 
   return (
     <>
@@ -68,6 +74,9 @@ export function InvoiceEditor({
           onChange={change}
           onAddCustomer={() => setAdding(true)}
         />
+        {selection ? (
+          <RecordSelectionCard {...selection} customerId={values.customerId} invalidIds={state?.invalidRecordIds} saved={state?.saved} />
+        ) : null}
         <LineItemsEditor
           items={lineItems}
           errors={shown.lineItemErrors}

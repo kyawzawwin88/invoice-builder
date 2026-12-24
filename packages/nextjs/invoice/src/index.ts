@@ -8,3 +8,5 @@ export type { PaymentInsights } from "./payment-insights";
 export type { InvoiceListRow } from "./list";
 export type { InvoiceDetailData } from "./detail";
 export { filterInvoices, parseInvoiceQuery } from "./list";
+export type { ListSelectable, SelectionOption, SelectionText } from "./record-selection";
+export type { RecordSelectionProps } from "./record-selection-card";

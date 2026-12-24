@@ -5,6 +5,7 @@ import {
   type InvoiceService,
   type OwnsCustomer,
 } from "./service";
+import type { ListSelectable } from "./record-selection";
 import { createInvoiceStore, type InvoiceStore } from "./store";
 
 export type InvoiceEnv = Readonly<Record<string, string | undefined>>;
@@ -36,7 +37,11 @@ async function connect(appId: string, env: InvoiceEnv): Promise<Runtime> {
  * `ownsCustomer`, wired by the page layer because domains must not import each other; without
  * it every customer is rejected.
  */
-export function createInvoiceRuntime(appId: string, ownsCustomer: OwnsCustomer = ownsNoCustomer) {
+export function createInvoiceRuntime(
+  appId: string,
+  ownsCustomer: OwnsCustomer = ownsNoCustomer,
+  listSelectable?: ListSelectable,
+) {
   const RUNTIME = Symbol.for(`invoice-builder.${appId}.invoice.runtime`);
   const holder = globalThis as unknown as Holder;
 
@@ -45,7 +50,7 @@ export function createInvoiceRuntime(appId: string, ownsCustomer: OwnsCustomer =
     async getInvoiceService(env: InvoiceEnv = process.env): Promise<InvoiceService> {
       const pending = (holder[RUNTIME] ??= connect(appId, env));
       try {
-        return createInvoiceService((await pending).store, ownsCustomer);
+        return createInvoiceService((await pending).store, ownsCustomer, undefined, listSelectable);
       } catch (error) {
         delete holder[RUNTIME];
         throw error;

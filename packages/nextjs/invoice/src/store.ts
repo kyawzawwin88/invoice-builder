@@ -1,4 +1,4 @@
-import { ObjectId, type Db } from "mongodb";
+import { ObjectId, type Collection, type Db } from "mongodb";
 import type { StoredLineItem } from "./line-items";
 import { createNumberStore, draftEditPipeline } from "./number-store";
 import type { InvoiceStatus } from "./status";
@@ -23,6 +23,8 @@ export interface InvoiceDoc extends Omit<InvoiceDetails, SellerField>, Partial<P
   number?: string | null;
   /** Server-computed amounts in minor units; absent on drafts saved before totals existed. */
   totals?: InvoiceTotals;
+  /** Ids of the records chosen for the invoice; absent means none. */
+  selectedRecordIds?: string[];
 }
 
 /** The fields the payment rule reads from an issued invoice. */
@@ -47,18 +49,10 @@ type NewInvoiceDoc = Omit<InvoiceDoc, "_id">;
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 
-/** Every read and write is scoped to the owner, so another user's invoice looks missing. */
-export function createInvoiceStore(db: Db) {
-  const invoices = db.collection<NewInvoiceDoc>("invoices");
+type Invoices = Collection<NewInvoiceDoc>;
 
+function invoiceReads(invoices: Invoices) {
   return {
-    ...createNumberStore(db),
-
-    async insert(doc: NewInvoiceDoc): Promise<string> {
-      const { insertedId } = await invoices.insertOne(doc);
-      return insertedId.toHexString();
-    },
-
     async findOwned(id: string, ownerId: string): Promise<InvoiceDoc | null> {
       if (!OBJECT_ID.test(id)) {
         return null;
@@ -98,7 +92,11 @@ export function createInvoiceStore(db: Db) {
         .toArray();
       return groups.map((group) => ({ customerId: group._id, createdAt: group.createdAt }));
     },
+  };
+}
 
+function paymentReads(invoices: Invoices) {
+  return {
     /** Issued invoices of one of the owner's customers. Another owner's invoices never match. */
     async paymentRecords(ownerId: string, customerId: string): Promise<PaymentRecord[]> {
       return (await invoices
@@ -137,6 +135,15 @@ export function createInvoiceStore(db: Db) {
         ])
         .toArray();
     },
+  };
+}
+
+function invoiceWrites(invoices: Invoices) {
+  return {
+    async insert(doc: NewInvoiceDoc): Promise<string> {
+      const { insertedId } = await invoices.insertOne(doc);
+      return insertedId.toHexString();
+    },
 
     /**
      * Sets the status. `paidAt` is stamped on the change into paid, kept when already paid, and
@@ -159,7 +166,7 @@ export function createInvoiceStore(db: Db) {
     async updateOwned(
       id: string,
       ownerId: string,
-      details: DraftDetails & { totals: InvoiceTotals },
+      details: DraftDetails & { totals: InvoiceTotals; selectedRecordIds?: string[] },
       updatedAt: Date,
     ): Promise<boolean> {
       if (!OBJECT_ID.test(id)) {
@@ -169,6 +176,12 @@ export function createInvoiceStore(db: Db) {
       return result.matchedCount === 1;
     },
   };
+}
+
+/** Every read and write is scoped to the owner, so another user's invoice looks missing. */
+export function createInvoiceStore(db: Db) {
+  const invoices = db.collection<NewInvoiceDoc>("invoices");
+  return { ...createNumberStore(db), ...invoiceReads(invoices), ...paymentReads(invoices), ...invoiceWrites(invoices) };
 }
 
 export type InvoiceStore = ReturnType<typeof createInvoiceStore>;

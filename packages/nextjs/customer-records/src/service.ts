@@ -5,18 +5,18 @@ import { validateValues } from "./validation";
 export type OwnsCustomer = (ownerId: string, customerId: string) => Promise<boolean>;
 export type SaveResult = { ok: true } | { ok: false; error: string };
 
+/** Ids of this customer's records for every kind a reference field of `kind` points to. */
+async function referenceIds(store: RecordStore, ownerId: string, customerId: string, kind: RecordKind) {
+  const refKinds = new Set(kind.fields.flatMap((field) => (field.type === "reference" ? [field.refKind] : [])));
+  const entries = await Promise.all(
+    [...refKinds].map(async (refKind) => [refKind, (await store.list(ownerId, customerId, refKind)).map(({ id }) => id)] as const),
+  );
+  return Object.fromEntries(entries);
+}
+
 /** The records of the kinds an app tracks, for customers the signed-in owner has. */
 export function createRecordService(store: RecordStore, kinds: readonly RecordKind[], owns: OwnsCustomer) {
   const find = (kind: string) => kinds.find((candidate) => candidate.kind === kind);
-
-  /** Ids of this customer's records for every kind a reference field of `kind` points to. */
-  async function referenceIds(ownerId: string, customerId: string, kind: RecordKind) {
-    const refKinds = new Set(kind.fields.flatMap((field) => (field.type === "reference" ? [field.refKind] : [])));
-    const entries = await Promise.all(
-      [...refKinds].map(async (refKind) => [refKind, (await store.list(ownerId, customerId, refKind)).map(({ id }) => id)] as const),
-    );
-    return Object.fromEntries(entries);
-  }
 
   return {
     /** Every kind's records for one customer; `null` when the owner does not have the customer. */
@@ -30,13 +30,16 @@ export function createRecordService(store: RecordStore, kinds: readonly RecordKi
       return Object.fromEntries(entries);
     },
 
+    /** The owner's records of `kind` with `field` set to `value`, across the given customers. */
+    listMatching: (...query: Parameters<RecordStore["listMatching"]>) => store.listMatching(...query),
+
     /** Adds a record, or replaces the values of the record `id`. */
     async save(ownerId: string, customerId: string, kindName: string, id: string | null, values: RecordValues): Promise<SaveResult> {
       const kind = find(kindName);
       if (!kind || !(await owns(ownerId, customerId))) {
         return { ok: false, error: "Choose one of your customers" };
       }
-      const checked = validateValues(kind, values, await referenceIds(ownerId, customerId, kind));
+      const checked = validateValues(kind, values, await referenceIds(store, ownerId, customerId, kind));
       if (!checked.ok) {
         return checked;
       }

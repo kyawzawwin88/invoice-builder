@@ -23,7 +23,10 @@ vi.mock("@invoice-builder/nextjs-customer", () => ({
     }),
   })),
 }));
-vi.mock("@invoice-builder/nextjs-customer-records", () => ({ createCustomerRecords: mocks.customerRecords }));
+vi.mock("@invoice-builder/nextjs-customer-records", () => ({
+  createCustomerRecords: mocks.customerRecords,
+  createRecordsRuntime: () => ({ getRecordService: vi.fn() }),
+}));
 vi.mock("@invoice-builder/nextjs-invoice", () => ({
   createInvoiceRuntime: mocks.invoiceRuntime.mockImplementation(() => ({
     getInvoiceService: async () => ({ listForCustomer: mocks.listForCustomer, setStatus: mocks.setStatus }),
@@ -51,12 +54,20 @@ describe("createWorkspaceServices", () => {
   it("scopes both runtimes to the injected app id", async () => {
     const services = await createWorkspaceServices("small-business");
     expect(mocks.customerRuntime).toHaveBeenCalledWith("small-business");
-    expect(mocks.invoiceRuntime).toHaveBeenCalledWith("small-business", expect.any(Function));
+    expect(mocks.invoiceRuntime).toHaveBeenCalledWith("small-business", expect.any(Function), undefined);
     await expect(services.getInvoiceService()).resolves.toHaveProperty("listForCustomer");
     await expect(services.getStatementService()).resolves.toBe("statement-service");
     expect(mocks.statementRuntime).toHaveBeenCalledWith("small-business", expect.any(Function));
     await expect(services.getCustomerService()).resolves.toHaveProperty("get");
     await expect(services.getSyncService()).resolves.toBe("sync-service");
+  });
+
+  it("wires the app's record selection into the invoice domain, and none without one", () => {
+    const selection = { kind: "work", match: { field: "status", value: "Done" } };
+    const services = createWorkspaceServices("recruitment", selection as never);
+    expect(services.listSelectable).toEqual(expect.any(Function));
+    expect(mocks.invoiceRuntime.mock.calls.at(-1)?.[2]).toBe(services.listSelectable);
+    expect(createWorkspaceServices("freelancers").listSelectable).toBeUndefined();
   });
 
   it("gives payments the same customer ownership check as invoices", async () => {

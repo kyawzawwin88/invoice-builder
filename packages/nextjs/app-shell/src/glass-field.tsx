@@ -105,7 +105,10 @@ export function GlassSelect({
 
 export interface GlassCheckboxProps {
   id?: string;
-  name: string;
+  name?: string;
+  /** Set both to control the box. */
+  checked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
   /** The label text; the whole line toggles the box. */
   children: ReactNode;
   "aria-invalid"?: Invalid;

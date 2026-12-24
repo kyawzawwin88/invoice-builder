@@ -1,6 +1,7 @@
 import { createPortalRuntime } from "@invoice-builder/nextjs-client-portal";
 import { createCustomerRuntime } from "@invoice-builder/nextjs-customer";
 import { createCustomerRecords, type RecordKind } from "@invoice-builder/nextjs-customer-records";
+import { selectableRecords, type RecordSelection } from "./record-selection";
 import { createNotifier } from "@invoice-builder/nextjs-notification";
 import { createPaymentsRuntime } from "@invoice-builder/nextjs-payments";
 import { createInvoiceRuntime, type OwnsCustomer } from "@invoice-builder/nextjs-invoice";
@@ -10,11 +11,12 @@ import { createStatementRuntime, type LoadSubject } from "@invoice-builder/nextj
  * The customer and invoice services of one app. The domains must not import each other, so this
  * is where the invoice domain learns which customers an owner has.
  */
-export function createWorkspaceServices(appId: string) {
+export function createWorkspaceServices(appId: string, selection?: RecordSelection) {
   const customers = createCustomerRuntime(appId);
   const ownsCustomer: OwnsCustomer = async (ownerId, customerId) =>
     (await (await customers.getCustomerService()).get(ownerId, customerId)) !== null;
-  const invoices = createInvoiceRuntime(appId, ownsCustomer);
+  const listSelectable = selection && selectableRecords(appId, selection, ownsCustomer);
+  const invoices = createInvoiceRuntime(appId, ownsCustomer, listSelectable);
   /**
    * What a statement needs to know about a customer. A customer the owner does not own yields
    * null, which is what keeps every statement action inside the owner's own customers. The
@@ -59,6 +61,7 @@ export function createWorkspaceServices(appId: string) {
     getCsvJobService: customers.getCsvJobService,
     getSyncService: customers.getSyncService,
     getInvoiceService: invoices.getInvoiceService,
+    listSelectable,
     /** The records of the given kinds, kept only on customers the owner has. */
     customerRecords: (kinds: readonly RecordKind[]) => createCustomerRecords(appId, kinds, ownsCustomer),
     /** Resolved on first send, so an app without email settings still runs everything else. */

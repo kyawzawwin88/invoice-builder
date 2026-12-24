@@ -3,6 +3,7 @@ import { SideNav, getApp, type AppId, type NavSection } from "@invoice-builder/n
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { createRecordsSections, type RecordActions, type RecordKind } from "@invoice-builder/nextjs-customer-records";
 import type { AutopayActions, WorkspaceActions } from "./actions";
+import type { RecordSelection } from "./record-selection";
 import { createWorkspaceServices } from "./services";
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -17,22 +18,24 @@ export interface WorkspacePagesOptions {
   autopay?: AutopayActions;
   /** The record kinds the app tracks on a customer, with its own `"use server"` actions; none shows no records. */
   records?: RecordActions & { kinds: readonly RecordKind[] };
+  /** The customer records its invoices can include; the app passes the same to its actions. */
+  recordSelection?: RecordSelection;
   /** App-specific sections shown on the customer page after autopay, such as the app's own billing setup. */
   customerSections?: (customerId: string) => ReactNode;
 }
 
 /** What every page of one app shares: its session checks, services, actions and side navigation. */
-export function createPageContext({ appId, signOut, records, ...options }: WorkspacePagesOptions) {
+export function createPageContext({ appId, signOut, records, recordSelection, ...options }: WorkspacePagesOptions) {
   // Authenticated pages only: login and register render AppShell without the side navigation.
   const sideNav = (current?: NavSection) => <SideNav current={current} signOut={signOut} />;
-  const services = createWorkspaceServices(appId);
+  const services = createWorkspaceServices(appId, recordSelection);
   const recordsSection =
     records &&
     createRecordsSections(records.kinds, services.customerRecords(records.kinds).getRecordService, {
       saveAction: records.saveRecord,
       removeAction: records.removeRecord,
     });
-  return { ...options, ...services, recordsSection, auth: createAuth(), app: getApp(appId), sideNav };
+  return { ...options, ...services, recordSelection, recordsSection, auth: createAuth(), app: getApp(appId), sideNav };
 }
 
 export type PageContext = ReturnType<typeof createPageContext>;
