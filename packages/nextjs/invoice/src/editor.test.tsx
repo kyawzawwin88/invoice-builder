@@ -191,6 +191,14 @@ describe("InvoiceEditor submission", () => {
     expect(action.mock.calls[0]?.[1].get("customerId")).toBe("c1");
   });
 
+  it("says why a save was refused once the invoice left draft, with a link to it", async () => {
+    renderEditor({ action: vi.fn(async () => ({ values: EMPTY_VALUES, lockedHref: "/invoices/a1" })) });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("not saved because it is no longer a draft");
+    expect(screen.getByRole("link", { name: "View invoice" }).getAttribute("href")).toBe("/invoices/a1");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("shows server errors beside fields and keeps the entered values", async () => {
     const action = vi.fn(async () => ({
       values: EMPTY_VALUES,

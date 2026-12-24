@@ -6,6 +6,7 @@ const day = (value: string) => new Date(`${value}T00:00:00Z`);
 
 const full: InvoiceDetailData = {
   id: "a1",
+  draft: true,
   customerId: "c1",
   number: "INV-7",
   currency: "USD",
@@ -120,5 +121,10 @@ describe("InvoiceDetail issuance", () => {
       "Line item 2: Enter a quantity",
     ]);
     expect(value("Seller name")).toBe("–");
+  });
+
+  it("offers no edit link on an invoice that is not a draft", () => {
+    show({ ...full, draft: false });
+    expect(screen.queryByRole("link", { name: "Edit invoice" })).toBeNull();
   });
 });

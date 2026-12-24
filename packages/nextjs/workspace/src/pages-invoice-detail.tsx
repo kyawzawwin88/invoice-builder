@@ -1,7 +1,7 @@
 import { AppShell } from "@invoice-builder/nextjs-app-shell";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
 import { issuesOf } from "@invoice-builder/nextjs-invoice";
-import { InvoiceDetail, IssueInvoice } from "@invoice-builder/nextjs-invoice/views";
+import { DeleteInvoice, InvoiceDetail, IssueInvoice } from "@invoice-builder/nextjs-invoice/views";
 import { notFound } from "next/navigation";
 import type { IdParams, PageContext } from "./page-context";
 import { SendInvoiceEmail } from "./send-invoice-email";
@@ -36,6 +36,7 @@ export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustom
               variant={check.ok ? "glass" : "accent"}
             />
           ) : null}
+          <DeleteInvoice action={actions.deleteInvoice.bind(null, id)} draft={invoice.draft} />
         </InvoiceDetail>
       </AppShell>
     );

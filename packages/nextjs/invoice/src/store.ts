@@ -69,6 +69,12 @@ type NewInvoiceDoc = Omit<InvoiceDoc, "_id">;
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 
+/** Only an invoice matching this may be issued, edited or deleted. */
+const DRAFT = { status: "draft" as const, snapshot: { $exists: false } };
+
+/** `DRAFT` for a document already read, to say why a write was or would be refused. */
+export const isDraft = ({ status, snapshot }: InvoiceDoc) => status === "draft" && snapshot === undefined;
+
 type Invoices = Collection<NewInvoiceDoc>;
 
 /** An issued invoice belongs to the customer on its snapshot, any other to its live field. */
@@ -179,7 +185,7 @@ function issueWrites(invoices: Invoices) {
       at: Date,
     ): Promise<boolean> {
       const result = await invoices.updateOne(
-        { _id, ownerId, status: "draft", snapshot: { $exists: false }, number: number ?? null, updatedAt },
+        { _id, ownerId, ...DRAFT, number: number ?? null, updatedAt },
         {
           $set: {
             status: "issued",
@@ -219,6 +225,7 @@ function invoiceWrites(invoices: Invoices) {
       return result.matchedCount === 1;
     },
 
+    /** Writes nothing and returns false unless the owner's invoice is still a draft. */
     async updateOwned(
       id: string,
       ownerId: string,
@@ -228,8 +235,18 @@ function invoiceWrites(invoices: Invoices) {
       if (!OBJECT_ID.test(id)) {
         return false;
       }
-      const result = await invoices.updateOne({ _id: new ObjectId(id), ownerId }, draftEditPipeline(details, updatedAt));
+      const filter = { _id: new ObjectId(id), ownerId, ...DRAFT };
+      const result = await invoices.updateOne(filter, draftEditPipeline(details, updatedAt));
       return result.matchedCount === 1;
+    },
+
+    /** Removes the owner's invoice only while it is a draft. False, with nothing removed, otherwise. */
+    async deleteOwned(id: string, ownerId: string): Promise<boolean> {
+      if (!OBJECT_ID.test(id)) {
+        return false;
+      }
+      const result = await invoices.deleteOne({ _id: new ObjectId(id), ownerId, ...DRAFT });
+      return result.deletedCount === 1;
     },
   };
 }

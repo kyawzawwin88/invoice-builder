@@ -63,6 +63,8 @@ export type InvoiceFormState =
       lineItems?: LineItem[];
       invalidRecordIds?: string[];
       saved?: boolean;
+      /** The save was refused because the invoice is no longer a draft; holds its page's path. */
+      lockedHref?: string;
       /** The stored draft's outstanding issuance errors, as of this save attempt. */
       issues?: IssuanceIssues;
     }

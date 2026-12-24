@@ -83,8 +83,10 @@ describe("workspace edit invoice page review link", () => {
     expect((await open(check))?.getAttribute("href")).toBe("/invoices/abc");
   });
 
-  it("is not shown for an invoice that is no longer a draft", async () => {
-    expect(await open({ ok: false, reason: "not-draft" })).toBeNull();
+  it("sends an invoice that is no longer a draft to its detail page, reading nothing more", async () => {
+    await expect(open({ ok: false, reason: "not-draft" })).rejects.toThrow("REDIRECT:/invoices/abc");
+    expect(mocks.list).not.toHaveBeenCalled();
+    expect(mocks.getLineItems).not.toHaveBeenCalled();
   });
 });
 

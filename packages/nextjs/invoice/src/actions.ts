@@ -36,6 +36,32 @@ function createIssueAction(getService: GetInvoiceService, auth: ReturnType<typeo
   };
 }
 
+/** Why nothing was deleted; a deleted draft leaves the page instead. */
+export type DeleteState = { refused: "not-draft" | "failed" } | undefined;
+
+/** Deletes the signed-in user's draft and returns to the list. */
+function createDeleteAction(getService: GetInvoiceService, auth: ReturnType<typeof createAuth>) {
+  return async function deleteInvoice(id: string): Promise<DeleteState> {
+    const user = await auth.requireSession();
+    const service = await getService();
+    let result;
+    try {
+      result = await service.delete(user.userId, id);
+    } catch (error) {
+      console.error("Deleting an invoice failed", error);
+      return { refused: "failed" };
+    }
+    if (result.ok) {
+      redirect("/invoices");
+    }
+    if ("notFound" in result) {
+      notFound();
+    }
+    refresh();
+    return { refused: "not-draft" };
+  };
+}
+
 /**
  * Plain functions, not server actions: each app re-exports them from its own `"use server"`
  * module so Next.js sees them as actions of that app.
@@ -71,6 +97,10 @@ export function createInvoiceActions(getService: GetInvoiceService) {
     if (!result.ok && "notFound" in result) {
       notFound();
     }
+    // No refresh: the edit page would redirect and drop the message.
+    if (!result.ok && "notDraft" in result) {
+      return { values, lineItems, lockedHref: `/invoices/${encodeURIComponent(id)}` };
+    }
     const issues = issuesOf(await service.issuanceCheck(user.userId, id));
     if (result.ok) {
       return { values, lineItems, saved: true, issues };
@@ -79,7 +109,12 @@ export function createInvoiceActions(getService: GetInvoiceService) {
     return { errors, lineItemErrors, invalidRecordIds, values, lineItems, issues };
   }
 
-  return { createInvoice, updateInvoice, issueInvoice: createIssueAction(getService, auth) };
+  return {
+    createInvoice,
+    updateInvoice,
+    issueInvoice: createIssueAction(getService, auth),
+    deleteInvoice: createDeleteAction(getService, auth),
+  };
 }
 
 export type InvoiceActions = ReturnType<typeof createInvoiceActions>;

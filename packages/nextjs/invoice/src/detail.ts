@@ -1,11 +1,13 @@
 import { withoutSources, type StoredLineItem } from "./line-items";
-import type { InvoiceDoc } from "./store";
+import { isDraft, type InvoiceDoc } from "./store";
 import { storedTotals, type InvoiceTotals } from "./totals";
 import type { FieldValues } from "./validation";
 
 /** One invoice as its read-only page shows it; the customer's name is added by the page that composes both domains. */
 export interface InvoiceDetailData {
   id: string;
+  /** Whether the invoice can still be edited or deleted. */
+  draft: boolean;
   customerId: string;
   /** The name as issued; absent without a snapshot, when the page looks it up. */
   customerName?: string;
@@ -35,6 +37,7 @@ export function detailOf(doc: InvoiceDoc): InvoiceDetailData {
   const shown = { ...doc, ...doc.snapshot };
   return {
     id: doc._id.toHexString(),
+    draft: isDraft(doc),
     customerId: shown.customerId,
     ...(doc.snapshot && { customerName: doc.snapshot.customerName }),
     ...(shown.sellerName && { sellerName: shown.sellerName }),

@@ -47,6 +47,7 @@ describe("invoice detail", () => {
     const id = await insert({ number: "INV-1", lineItems, totals, ...dates });
     expect(await service.detail("u1", id)).toEqual({
       id,
+      draft: true,
       customerId: "c1",
       number: "INV-1",
       currency: "USD",
@@ -64,6 +65,7 @@ describe("invoice detail", () => {
     const id = await insert({ taxRate: undefined });
     expect(await service.detail("u1", id)).toEqual({
       id,
+      draft: true,
       customerId: "c1",
       currency: "USD",
       paymentTerms: 30,

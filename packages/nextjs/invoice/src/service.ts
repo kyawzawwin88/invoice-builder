@@ -13,12 +13,12 @@ import { checkIssuance, type IssuanceCheck, type OwnsCustomer } from "./issuance
 import { lineItemsOf, type LineItem } from "./line-items";
 import { listRowOf, newestFirst, type InvoiceListRow } from "./list";
 import { storedTotals, type InvoiceTotals } from "./totals";
-import { draftWrites, type CreateResult, type SeriesDraftResult, type UpdateResult } from "./draft-writes";
+import { draftWrites, type CreateResult, type DeleteResult, type SeriesDraftResult, type UpdateResult } from "./draft-writes";
 import type { RecurringSource } from "./recurring-store";
 import type { ListSelectable } from "./record-selection";
 import type { FieldValues } from "./validation";
 
-export type { CreateResult, UpdateResult };
+export type { CreateResult, DeleteResult, UpdateResult };
 export type { CustomerName, IssueResult, OwnsCustomer };
 
 /** Fail-closed port: no customer is owned until a real check is wired in. */
@@ -67,6 +67,9 @@ export interface InvoiceService {
    * values. Refused with the issuance check's reason.
    */
   issue(ownerId: string, id: string): Promise<IssueResult>;
+  /** Removes a draft permanently; anything else is refused and kept. */
+  delete(ownerId: string, id: string): Promise<DeleteResult>;
+  /** Saves an edit of a draft; anything else is refused and unchanged. */
   update(
     ownerId: string,
     id: string,

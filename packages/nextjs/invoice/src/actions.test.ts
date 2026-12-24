@@ -15,7 +15,7 @@ const submitted = (customerId: string) => ({
 
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
-  service: { create: vi.fn(), update: vi.fn(), issue: vi.fn(), issuanceCheck: vi.fn() },
+  service: { create: vi.fn(), update: vi.fn(), issue: vi.fn(), issuanceCheck: vi.fn(), delete: vi.fn() },
   refresh: vi.fn(),
 }));
 
@@ -32,7 +32,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { createInvoice, updateInvoice, issueInvoice } = createInvoiceActions(async () => mocks.service as never);
+const { createInvoice, updateInvoice, issueInvoice, deleteInvoice } = createInvoiceActions(async () => mocks.service as never);
 
 function form(customerId: string) {
   const data = new FormData();
@@ -138,6 +138,19 @@ describe("updateInvoice", () => {
     mocks.service.update.mockResolvedValue({ ok: false, notFound: true });
     await expect(updateInvoice("abc", undefined, form("x"))).rejects.toThrow("NOT_FOUND");
   });
+});
+
+describe("updateInvoice refusals", () => {
+  it("says an invoice is no longer a draft, without re-rendering the edit page", async () => {
+    mocks.service.update.mockResolvedValue({ ok: false, notDraft: true });
+    await expect(updateInvoice("abc", undefined, form("c2"))).resolves.toEqual({
+      values: submitted("c2"),
+      lineItems: [],
+      lockedHref: "/invoices/abc",
+    });
+    expect(mocks.service.issuanceCheck).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
 
   it("does nothing without a session", async () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
@@ -179,5 +192,40 @@ describe("issueInvoice", () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(issueInvoice("abc")).rejects.toThrow("REDIRECT:/login");
     expect(mocks.service.issue).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteInvoice", () => {
+  it("deletes the signed-in user's draft and returns to the list", async () => {
+    mocks.service.delete.mockResolvedValue({ ok: true });
+    await expect(deleteInvoice("abc")).rejects.toThrow("REDIRECT:/invoices");
+    expect(mocks.service.delete).toHaveBeenCalledWith("u1", "abc");
+  });
+
+  it("reports an invoice that is no longer a draft and re-renders the page", async () => {
+    mocks.service.delete.mockResolvedValue({ ok: false, notDraft: true });
+    await expect(deleteInvoice("abc")).resolves.toEqual({ refused: "not-draft" });
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("responds 404 when the invoice is missing or not owned", async () => {
+    mocks.service.delete.mockResolvedValue({ ok: false, notFound: true });
+    await expect(deleteInvoice("abc")).rejects.toThrow("NOT_FOUND");
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("reports and logs a delete that failed", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = new Error("down");
+    mocks.service.delete.mockRejectedValue(error);
+    await expect(deleteInvoice("abc")).resolves.toEqual({ refused: "failed" });
+    expect(log).toHaveBeenCalledWith("Deleting an invoice failed", error);
+    log.mockRestore();
+  });
+
+  it("does nothing without a session", async () => {
+    mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
+    await expect(deleteInvoice("abc")).rejects.toThrow("REDIRECT:/login");
+    expect(mocks.service.delete).not.toHaveBeenCalled();
   });
 });

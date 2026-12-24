@@ -64,11 +64,8 @@ describe("invoice service", () => {
       lineItemErrors: {},
     });
     expect(await db.collection("invoices").countDocuments()).toBe(before);
-    expect(await service.update("user-1", "x", bad)).toEqual({
-      ok: false,
-      errors: { customerId: "Choose a customer" },
-      lineItemErrors: {},
-    });
+    // No such invoice: the id is answered before the fields are looked at.
+    expect(await service.update("user-1", "x", bad)).toEqual({ ok: false, notFound: true });
   });
 
   it("updates fields, keeping owner and creation time, without touching the customer", async () => {
