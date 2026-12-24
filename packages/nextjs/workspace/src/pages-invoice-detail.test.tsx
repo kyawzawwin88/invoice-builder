@@ -39,22 +39,6 @@ describe("workspace invoice detail page", () => {
     expect(screen.getByRole("link", { name: "Edit invoice" }).getAttribute("href")).toBe("/invoices/i1/edit");
   });
 
-  it("offers to issue a ready draft", async () => {
-    mocks.getInvoiceDetail.mockResolvedValue(invoice);
-    await show();
-    expect(screen.getByRole("button", { name: "Issue invoice" })).toBeTruthy();
-  });
-
-  it("shows an issued invoice's number and due date and offers no issue action", async () => {
-    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, number: "INV-0001", dueDate: new Date("2026-04-03T00:00:00Z") });
-    mocks.issuanceCheck.mockResolvedValue({ ok: false, reason: "not-draft" });
-    await show();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Invoice INV-0001");
-    expect(screen.getByText("Due").nextElementSibling?.textContent).toContain("2026");
-    expect(screen.queryByRole("button", { name: "Issue invoice" })).toBeNull();
-    expect(screen.getByText(/^send .* accent$/)).toBeTruthy();
-  });
-
   it("shows the name an issued invoice was issued with", async () => {
     mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, customerName: "Acme as issued" });
     await show();
@@ -91,5 +75,23 @@ describe("workspace invoice detail page", () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(page()).rejects.toThrow("REDIRECT:/login");
     expect(mocks.getInvoiceDetail).not.toHaveBeenCalled();
+  });
+});
+
+describe("workspace invoice detail page issue step", () => {
+  it("offers to issue a ready draft", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue(invoice);
+    await show();
+    expect(screen.getByRole("button", { name: "Issue invoice" })).toBeTruthy();
+  });
+
+  it("shows an issued invoice's number and due date and offers no issue action", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, number: "INV-0001", dueDate: new Date("2026-04-03T00:00:00Z") });
+    mocks.issuanceCheck.mockResolvedValue({ ok: false, reason: "not-draft" });
+    await show();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Invoice INV-0001");
+    expect(screen.getByText("Due").nextElementSibling?.textContent).toContain("2026");
+    expect(screen.queryByRole("button", { name: "Issue invoice" })).toBeNull();
+    expect(screen.getByText(/^send .* accent$/)).toBeTruthy();
   });
 });
