@@ -63,10 +63,8 @@ export function InvoiceEditor({
         <EditorFields
           values={values}
           errors={shown.errors}
-          customers={customers}
-          onPick={pick}
           onChange={change}
-          onAddCustomer={() => setAdding(true)}
+          picker={{ customers, onPick: pick, onAddCustomer: () => setAdding(true) }}
         />
         <LineItemsEditor
           items={lineItems}

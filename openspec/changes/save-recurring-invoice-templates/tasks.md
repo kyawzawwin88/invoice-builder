@@ -1,0 +1,4 @@
+- [x] 1.1 Export the invoice rules and fields; make the customer picker optional
+- [x] 1.2 Store template defaults and compute the amount on the server
+- [x] 1.3 Template form with prefill and errors by field
+- [x] 1.4 Tests for each acceptance criterion and schedules without defaults

@@ -70,3 +70,32 @@ describe("toScheduleItem", () => {
     expect(item).toMatchObject({ title: "Hosting", summary: "USD 42.50 · Every 3 months", paused: true, values: { status: "paused" } });
   });
 });
+
+describe("toScheduleItem for a template", () => {
+  it("shows the amount with the currency's decimals and gives the defaults back as form text", () => {
+    const item = toScheduleItem({
+      id: "s1",
+      ownerId: "u1",
+      customerId: "c1",
+      amountMinor: 1100,
+      currency: "JPY",
+      intervalMonths: 1,
+      nextDueAt: new Date("2026-03-15T00:00:00Z"),
+      defaults: {
+        sellerName: "",
+        sellerBillingAddress: "",
+        paymentTerms: 0,
+        billingAddress: "A",
+        taxRate: null,
+        language: null,
+        reminderSchedule: null,
+        lineItems: [{ description: "Work", quantity: 1, unitPrice: 1100 }],
+      },
+    });
+    expect(item.summary).toBe("JPY 1100 · Every month · Next Mar 15, 2026");
+    expect(item.template).toMatchObject({
+      fields: { paymentTerms: "0", taxRate: "", language: "", reminderSchedule: "", currency: "JPY" },
+      lineItems: [{ description: "Work", quantity: "1", unitPrice: "1100" }],
+    });
+  });
+});

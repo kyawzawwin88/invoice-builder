@@ -1,4 +1,14 @@
-import type { Schedule, ScheduleInput } from "./schedule";
+import {
+  EMPTY_VALUES,
+  currencyDigits,
+  lineItemsOf,
+  withBlankRow,
+  type FieldErrors,
+  type FieldValues,
+  type LineItem,
+  type LineItemErrors,
+} from "@invoice-builder/nextjs-invoice/views";
+import type { Schedule, ScheduleErrors, ScheduleInput, TemplateDefaults } from "./schedule";
 
 export interface ScheduleFormValues {
   name: string;
@@ -10,9 +20,27 @@ export interface ScheduleFormValues {
   status: string;
 }
 
+/** A template's errors by field; `lineItems` is about the rows as a whole. */
+export type TemplateErrors = FieldErrors & ScheduleErrors & { lineItems?: string };
+
+/** `error` is about the whole save; `errors` and `lineItemErrors` belong to a template's fields. */
 export type ScheduleFormState =
-  | { saved?: true; error?: string; values: ScheduleFormValues }
+  | {
+      saved?: true;
+      error?: string;
+      errors?: TemplateErrors;
+      lineItemErrors?: LineItemErrors;
+      values: ScheduleFormValues;
+    }
   | undefined;
+
+/** The invoice defaults of a template as form text. */
+export interface TemplateText {
+  fields: FieldValues;
+  lineItems: LineItem[];
+}
+
+export const EMPTY_TEMPLATE: TemplateText = { fields: EMPTY_VALUES, lineItems: withBlankRow([]) };
 
 /** One saved schedule as the page lists it, with the values its form starts from. */
 export interface ScheduleItem {
@@ -21,6 +49,8 @@ export interface ScheduleItem {
   summary: string;
   paused: boolean;
   values: ScheduleFormValues;
+  /** Present on a series template; a schedule without it keeps the amount form. */
+  template?: TemplateText;
 }
 
 export const EMPTY_SCHEDULE: ScheduleFormValues = {
@@ -32,9 +62,30 @@ export const EMPTY_SCHEDULE: ScheduleFormValues = {
   status: "active",
 };
 
+function templateText(customerId: string, currency: string, defaults: TemplateDefaults): TemplateText {
+  const { paymentTerms, taxRate, language, reminderSchedule, sellerName, sellerBillingAddress, billingAddress } = defaults;
+  return {
+    fields: {
+      customerId,
+      currency,
+      sellerName,
+      sellerBillingAddress,
+      billingAddress,
+      paymentTerms: String(paymentTerms),
+      taxRate: taxRate === null ? "" : String(taxRate),
+      language: language ?? "",
+      reminderSchedule: reminderSchedule ?? "",
+    },
+    lineItems: lineItemsOf(defaults),
+  };
+}
+
 /** The amount keeps its currency code, because one customer can have schedules in several currencies. */
-export function toScheduleItem({ id, name, amountMinor, currency, intervalMonths, nextDueAt, pausedAt }: Schedule): ScheduleItem {
-  const amount = (amountMinor / 100).toFixed(2);
+export function toScheduleItem(schedule: Schedule): ScheduleItem {
+  const { id, name, customerId, amountMinor, currency, intervalMonths, nextDueAt, pausedAt, defaults } = schedule;
+  // A schedule without defaults keeps the two decimals it was typed with.
+  const digits = defaults ? currencyDigits(currency) : 2;
+  const amount = (amountMinor / 10 ** digits).toFixed(digits);
   const paused = Boolean(pausedAt);
   const frequency = intervalMonths === 1 ? "Every month" : `Every ${intervalMonths} months`;
   const next = `Next ${nextDueAt.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}`;
@@ -51,6 +102,7 @@ export function toScheduleItem({ id, name, amountMinor, currency, intervalMonths
       nextDue: nextDueAt.toISOString().slice(0, 10),
       status: paused ? "paused" : "active",
     },
+    ...(defaults ? { template: templateText(customerId, currency, defaults) } : {}),
   };
 }
 
