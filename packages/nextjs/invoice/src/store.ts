@@ -1,6 +1,7 @@
 import { ObjectId, type Collection, type Db } from "mongodb";
 import type { StoredLineItem } from "./line-items";
 import { createNumberStore, draftEditPipeline, type Assignment } from "./number-store";
+import { createPaymentStore, type Payment } from "./payment-store";
 import { createRecurringStore, type RecurringSource } from "./recurring-store";
 import type { InvoiceStatus } from "./status";
 import type { InvoiceTotals } from "./totals";
@@ -43,6 +44,8 @@ export interface InvoiceDoc extends Omit<InvoiceDetails, SellerField>, Partial<P
   selectedRecordIds?: string[];
   /** What was issued; absent on drafts and on invoices issued before snapshots. */
   snapshot?: IssuedSnapshot;
+  /** Manual payments recorded against the issued invoice; absent means none. */
+  payments?: Payment[];
   /** Present on a draft generated from a recurring series. */
   recurringSource?: RecurringSource;
 }
@@ -254,7 +257,7 @@ function invoiceWrites(invoices: Invoices) {
 /** Every read and write is scoped to the owner, so another user's invoice looks missing. */
 export function createInvoiceStore(db: Db) {
   const invoices = db.collection<NewInvoiceDoc>("invoices");
-  return { ...createNumberStore(db), ...createRecurringStore(db), ...invoiceReads(invoices), ...paymentReads(invoices), ...invoiceWrites(invoices), ...issueWrites(invoices) };
+  return { ...createNumberStore(db), ...createRecurringStore(db), ...invoiceReads(invoices), ...paymentReads(invoices), ...createPaymentStore(db), ...invoiceWrites(invoices), ...issueWrites(invoices) };
 }
 
 export type InvoiceStore = ReturnType<typeof createInvoiceStore>;

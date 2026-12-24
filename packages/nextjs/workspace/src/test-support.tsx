@@ -220,6 +220,7 @@ export const createTestPages = (
       updateInvoice: bind("update"),
       issueInvoice: bind("issue"),
       deleteInvoice: bind("delete"),
+      recordPayment: bind("payment"),
       saveContact: vi.fn(),
       removeContact: vi.fn(),
       saveNote: vi.fn(),
