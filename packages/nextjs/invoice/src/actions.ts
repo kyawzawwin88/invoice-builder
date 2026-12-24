@@ -1,6 +1,7 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { notFound, redirect } from "next/navigation";
 import type { InvoiceService } from "./service";
+import { issuesOf } from "./issuance";
 import { readLineItems } from "./line-items";
 import { readFields, type InvoiceFormState } from "./validation";
 
@@ -36,14 +37,16 @@ export function createInvoiceActions(getService: GetInvoiceService) {
     const user = await auth.requireSession();
     const values = readFields(formData);
     const lineItems = readLineItems(formData);
-    const result = await (await getService()).update(user.userId, id, values, lineItems);
-    if (result.ok) {
-      return { values, lineItems, saved: true };
-    }
-    if ("notFound" in result) {
+    const service = await getService();
+    const result = await service.update(user.userId, id, values, lineItems);
+    if (!result.ok && "notFound" in result) {
       notFound();
     }
-    return { errors: result.errors, lineItemErrors: result.lineItemErrors, values, lineItems };
+    const issues = issuesOf(await service.issuanceCheck(user.userId, id));
+    if (result.ok) {
+      return { values, lineItems, saved: true, issues };
+    }
+    return { errors: result.errors, lineItemErrors: result.lineItemErrors, values, lineItems, issues };
   }
 
   return { createInvoice, updateInvoice };

@@ -58,6 +58,17 @@ describe("workspace edit invoice page", () => {
     expect(screen.getByText(/total:108/)).toBeTruthy();
   });
 
+  it("gives the editor the stored draft's outstanding issuance errors", async () => {
+    mocks.getInvoice.mockResolvedValue({ customerId: "c1" });
+    const errors = { sellerName: "Seller name is required" };
+    mocks.issuanceCheck.mockResolvedValue({ ok: false, reason: "incomplete", errors, lineItemErrors: {} });
+    render((await pages.EditInvoicePage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);
+    expect(mocks.issuanceCheck).toHaveBeenCalledWith("u1", "abc");
+    expect(screen.getByText(/issues:sellerName$/)).toBeTruthy();
+  });
+});
+
+describe("workspace edit invoice page email step", () => {
   it("offers the email step with the customer's contacts", async () => {
     mocks.getInvoice.mockResolvedValue({ customerId: "c1" });
     render((await pages.EditInvoicePage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);

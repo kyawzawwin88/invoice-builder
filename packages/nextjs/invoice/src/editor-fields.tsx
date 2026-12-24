@@ -56,6 +56,37 @@ function Row({ errors, name, children }: Readonly<{ errors: FieldErrors; name: F
   );
 }
 
+/** Who is billing; optional on a draft. */
+function SellerFields({ values, errors, onChange }: Readonly<EditorFieldsProps>) {
+  return (
+    <>
+      <Row errors={errors} name="sellerName">
+        <label htmlFor="sellerName">{LABELS.sellerName}</label>
+        <GlassInput
+          id="sellerName"
+          name="sellerName"
+          type="text"
+          autoComplete="organization"
+          value={values.sellerName}
+          onChange={(event) => onChange("sellerName", event.target.value)}
+          {...describe(errors, "sellerName")}
+        />
+      </Row>
+      <Row errors={errors} name="sellerBillingAddress">
+        <label htmlFor="sellerBillingAddress">{LABELS.sellerBillingAddress}</label>
+        <GlassTextarea
+          id="sellerBillingAddress"
+          name="sellerBillingAddress"
+          rows={4}
+          value={values.sellerBillingAddress}
+          onChange={(event) => onChange("sellerBillingAddress", event.target.value)}
+          {...describe(errors, "sellerBillingAddress")}
+        />
+      </Row>
+    </>
+  );
+}
+
 /** Who the invoice is for, and where it goes. */
 function CustomerFields({ values, errors, customers, onPick, onChange, onAddCustomer }: Readonly<EditorFieldsProps>) {
   return (
@@ -162,9 +193,11 @@ function DeliveryFields({ values, errors, onChange }: Readonly<EditorFieldsProps
   );
 }
 
-function Panel({ id, title, children }: Readonly<{ id: string; title: string; children: ReactNode }>) {
+type PanelProps = Readonly<{ id: string; title: string; className?: string; children: ReactNode }>;
+
+function Panel({ id, title, className = "", children }: PanelProps) {
   return (
-    <section className="ib-card ib-panel" aria-labelledby={id}>
+    <section className={`ib-card ib-panel ${className}`.trim()} aria-labelledby={id}>
       <div className="ib-panel__head">
         <h2 id={id}>{title}</h2>
       </div>
@@ -173,10 +206,15 @@ function Panel({ id, title, children }: Readonly<{ id: string; title: string; ch
   );
 }
 
-/** The customer and the invoice's details, side by side while they fit. */
+/** The seller, then the customer and the invoice's details side by side while they fit. */
 export function EditorFields(props: Readonly<EditorFieldsProps>) {
   return (
     <div className="ib-invoice-form__top">
+      <Panel id="invoice-seller-title" title="From" className="ib-invoice-form__seller">
+        <div className="ib-field-grid">
+          <SellerFields {...props} />
+        </div>
+      </Panel>
       <Panel id="invoice-customer-title" title="Bill to">
         <div className="ib-field-grid ib-field-grid--single">
           <CustomerFields {...props} />

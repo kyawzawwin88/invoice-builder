@@ -20,10 +20,14 @@ interface LineItemsEditorProps {
   items: readonly LineItem[];
   /** Errors of the last save, keyed by row index. */
   errors?: LineItemErrors;
+  /** Why the stored draft cannot be issued when it has no line items. */
+  missingError?: string;
   currency: string;
   totals: InvoiceTotals;
   onChange: (items: LineItem[]) => void;
 }
+
+const MISSING_ERROR_ID = "line-items-error";
 
 function isBlank(item: LineItem): boolean {
   return Object.values(item).every((text: string) => text.trim() === "");
@@ -36,6 +40,14 @@ function removeQuestion(item: LineItem, row: number) {
     confirmLabel: "Remove",
     tone: "danger",
   } as const;
+}
+
+function MissingError({ message }: Readonly<{ message?: string }>) {
+  return message ? (
+    <p id={MISSING_ERROR_ID} role="alert">
+      {message}
+    </p>
+  ) : null;
 }
 
 function ColumnHeads() {
@@ -55,7 +67,7 @@ function ColumnHeads() {
 }
 
 /** The invoice's lines as one table with its totals; the rows travel with the form as one JSON field. */
-export function LineItemsEditor({ items, errors = {}, currency, totals, onChange }: Readonly<LineItemsEditorProps>) {
+export function LineItemsEditor({ items, errors = {}, missingError, currency, totals, onChange }: Readonly<LineItemsEditorProps>) {
   const { confirm, dialog } = useConfirm();
 
   const rowAdded = useRef(false);
@@ -82,6 +94,7 @@ export function LineItemsEditor({ items, errors = {}, currency, totals, onChange
       <div className="ib-panel__head">
         <h2 id="line-items-title">Line items</h2>
       </div>
+      <MissingError message={missingError} />
       <input type="hidden" name={LINE_ITEMS_FIELD} value={JSON.stringify(items)} />
       <table className="ib-line-items">
         <ColumnHeads />
@@ -92,6 +105,7 @@ export function LineItemsEditor({ items, errors = {}, currency, totals, onChange
             row={index + 1}
             currency={currency}
             errors={errors[index] ?? {}}
+            describedBy={index === 0 && missingError ? MISSING_ERROR_ID : undefined}
             onEdit={(change) => onChange(updateLineItem(items, index, change))}
             onEnter={(field) => (index === items.length - 1 ? addRow() : focusCell(index + 2, field))}
             onRemove={

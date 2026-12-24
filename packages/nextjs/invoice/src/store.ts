@@ -4,7 +4,9 @@ import type { InvoiceStatus } from "./status";
 import type { InvoiceTotals } from "./totals";
 import type { DraftDetails, InvoiceDetails } from "./validation";
 
-export interface InvoiceDoc extends InvoiceDetails {
+type SellerField = "sellerName" | "sellerBillingAddress";
+
+export interface InvoiceDoc extends Omit<InvoiceDetails, SellerField>, Partial<Pick<InvoiceDetails, SellerField>> {
   _id: ObjectId;
   ownerId: string;
   status: InvoiceStatus;

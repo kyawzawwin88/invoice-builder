@@ -7,6 +7,8 @@ import { startMongo } from "./test-support";
 const APP_ID = "small-business";
 const { closeInvoiceRuntime, getInvoiceService } = createInvoiceRuntime(APP_ID);
 const DRAFT = {
+  sellerName: "",
+  sellerBillingAddress: "",
   customerId: "c1",
   currency: "USD",
   paymentTerms: "30",

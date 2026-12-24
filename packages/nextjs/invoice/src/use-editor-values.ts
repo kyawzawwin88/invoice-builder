@@ -16,7 +16,8 @@ export function useEditorValues(
   const [customers, setCustomers] = useState(initialCustomers);
 
   const select = useCallback((customer: CustomerOption) => {
-    setValues(valuesForCustomer(customer));
+    // The seller is ours, not the customer's, so it survives the pick.
+    setValues((current) => valuesForCustomer(customer, current));
   }, []);
 
   const added = useCallback(

@@ -9,6 +9,7 @@ export const DEFAULT_CURRENCY = "USD";
 export const DEFAULT_PAYMENT_TERMS = 30;
 export const MAX_PAYMENT_TERMS = 365;
 export const MAX_ADDRESS_LENGTH = 1000;
+export const MAX_SELLER_NAME_LENGTH = 200;
 export const MAX_TAX_RATE = 100;
 
 /** Languages an invoice can be set to; stored as a code only, nothing is translated. */
@@ -26,6 +27,8 @@ export const REMINDER_LABELS: Record<(typeof REMINDER_SCHEDULES)[number], string
 };
 
 export const FIELD_NAMES = [
+  "sellerName",
+  "sellerBillingAddress",
   "customerId",
   "currency",
   "paymentTerms",
@@ -44,6 +47,13 @@ export type LineItemRowErrors = Partial<Record<keyof LineItem, string>>;
 /** Row errors by the row's index in the submitted list; rows without errors are absent. */
 export type LineItemErrors = Record<number, LineItemRowErrors>;
 
+/** What still stops a stored draft from being issued; `lineItems` is the error for having none. */
+export interface IssuanceIssues {
+  errors: FieldErrors & { lineItems?: string };
+  /** Keyed by the row's index in the stored draft. */
+  lineItemErrors: LineItemErrors;
+}
+
 /** `values` and `lineItems` echo the submitted fields so the editor keeps them; `saved` marks a successful save. */
 export type InvoiceFormState =
   | {
@@ -52,6 +62,8 @@ export type InvoiceFormState =
       values: FieldValues;
       lineItems?: LineItem[];
       saved?: boolean;
+      /** The stored draft's outstanding issuance errors, as of this save attempt. */
+      issues?: IssuanceIssues;
     }
   | undefined;
 
@@ -70,9 +82,10 @@ export interface CustomerOption {
   archived?: boolean;
 }
 
-/** A new invoice for the customer, filled with that customer's defaults. */
-export function valuesForCustomer(customer: CustomerOption): FieldValues {
+/** `current` (a blank invoice by default) with the customer and that customer's defaults copied onto it. */
+export function valuesForCustomer(customer: CustomerOption, current: FieldValues = EMPTY_VALUES): FieldValues {
   return {
+    ...current,
     customerId: customer.id,
     currency: customer.currency,
     paymentTerms: customer.paymentTerms,
@@ -84,6 +97,8 @@ export function valuesForCustomer(customer: CustomerOption): FieldValues {
 }
 
 export interface InvoiceDetails {
+  sellerName: string;
+  sellerBillingAddress: string;
   customerId: string;
   currency: string;
   paymentTerms: number;
@@ -95,6 +110,8 @@ export interface InvoiceDetails {
 }
 
 export const LABELS: Record<FieldName, string> = {
+  sellerName: "Seller name",
+  sellerBillingAddress: "Seller billing address",
   customerId: "Customer",
   currency: "Currency",
   paymentTerms: "Payment terms (days net)",
@@ -105,6 +122,8 @@ export const LABELS: Record<FieldName, string> = {
 };
 
 export const EMPTY_VALUES: FieldValues = {
+  sellerName: "",
+  sellerBillingAddress: "",
   customerId: "",
   currency: DEFAULT_CURRENCY,
   paymentTerms: String(DEFAULT_PAYMENT_TERMS),
@@ -127,13 +146,25 @@ export type Validation =
   | { ok: true; value: InvoiceDetails }
   | { ok: false; errors: FieldErrors };
 
+/** The seller may be left empty on a draft; issuance requires it. */
+function sellerErrors({ sellerName, sellerBillingAddress }: FieldValues): FieldErrors {
+  const errors: FieldErrors = {};
+  if (sellerName.length > MAX_SELLER_NAME_LENGTH) {
+    errors.sellerName = `Seller name must be at most ${MAX_SELLER_NAME_LENGTH} characters`;
+  }
+  if (sellerBillingAddress.length > MAX_ADDRESS_LENGTH) {
+    errors.sellerBillingAddress = `Seller billing address must be at most ${MAX_ADDRESS_LENGTH} characters`;
+  }
+  return errors;
+}
+
 /** Trims every value and applies the draft-invoice rules; the single place those rules live. */
 export function validateInvoice(raw: FieldValues): Validation {
   const v = {} as FieldValues;
   for (const name of FIELD_NAMES) {
     v[name] = raw[name].trim();
   }
-  const errors: FieldErrors = {};
+  const errors = sellerErrors(v);
 
   if (!v.customerId) {
     errors.customerId = "Choose a customer";
@@ -171,6 +202,8 @@ export function validateInvoice(raw: FieldValues): Validation {
   return {
     ok: true,
     value: {
+      sellerName: v.sellerName,
+      sellerBillingAddress: v.sellerBillingAddress,
       customerId: v.customerId,
       currency: v.currency,
       paymentTerms: Number(v.paymentTerms),
