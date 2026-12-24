@@ -35,6 +35,13 @@ describe("resend adapter", () => {
     await expect(send).rejects.not.toThrow("secret-key");
   });
 
+  it("says the provider is unreachable, without the network error, the key or a cause", async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new TypeError("fetch failed secret-key https://api.resend.com/emails"));
+    const error = await createResendNotifier("secret-key", "f@me.test", fetchImpl).send(message).catch((caught) => caught);
+    expect(error.message).toBe("The email provider could not be reached");
+    expect(error.cause).toBeUndefined();
+  });
+
   it("uses the global fetch by default", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
     await createResendNotifier("k", "f@me.test").send(message);
@@ -83,6 +90,15 @@ describe("mailpit adapter", () => {
     expect(fetchSpy.mock.calls[0][0]).toBe("http://localhost:8025/api/v1/send");
     expect(JSON.parse(fetchSpy.mock.calls[0][1]?.body as string).Attachments).toEqual([]);
     fetchSpy.mockRestore();
+  });
+
+  it("says the local server is unreachable, naming MAILPIT_URL but not its value or a cause", async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new TypeError("fetch failed http://secret.test"));
+    const error = await createMailpitNotifier("http://secret.test", "f@me.test", fetchImpl).send(message).catch((caught) => caught);
+    expect(error.message).toBe(
+      "The local mail server could not be reached. Check that Mailpit is running and that MAILPIT_URL is correct",
+    );
+    expect(error.cause).toBeUndefined();
   });
 
   it("fails with the status only", async () => {
@@ -163,5 +179,23 @@ describe("createNotifier", () => {
   it("builds the production adapter when configured", () => {
     const notifier = createNotifier({ NOTIFICATION_RESEND_API_KEY: "k", NOTIFICATION_FROM: "f@me.test" });
     expect(typeof notifier.send).toBe("function");
+  });
+
+  it("refuses an unknown transport without repeating it or making a request", () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const env = { NOTIFICATION_TRANSPORT: "mailput", NOTIFICATION_RESEND_API_KEY: "k", NOTIFICATION_FROM: "f@me.test" };
+    const create = () => createNotifier(env);
+    expect(create).toThrow("Email sending is not configured: NOTIFICATION_TRANSPORT must be recording, mailpit or resend");
+    expect(create).not.toThrow(/mailput/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
+  it.each(["resend", "", undefined])("uses the Resend adapter when the transport is %j", async (transport) => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
+    const env = { NOTIFICATION_TRANSPORT: transport, NOTIFICATION_RESEND_API_KEY: "k", NOTIFICATION_FROM: "f@me.test" };
+    await createNotifier(env).send(message);
+    expect(fetchSpy.mock.calls[0][0]).toBe("https://api.resend.com/emails");
+    fetchSpy.mockRestore();
   });
 });
