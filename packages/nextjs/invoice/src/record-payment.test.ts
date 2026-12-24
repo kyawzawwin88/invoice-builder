@@ -112,6 +112,17 @@ describe("refusing a payment", () => {
     expect(await stored(id)).toEqual(before);
   });
 
+  it("states the balance for an amount too large to hold exactly, and stores nothing", async () => {
+    const id = await invoice();
+    const before = await stored(id);
+    expect(await pay(id, payment("99999999999999999"))).toEqual({
+      ok: false,
+      reason: "invalid",
+      errors: { amount: "The amount is more than the remaining balance of $100.00" },
+    });
+    expect(await stored(id)).toEqual(before);
+  });
+
   it("returns field errors and stores nothing", async () => {
     const id = await invoice();
     const before = await stored(id);

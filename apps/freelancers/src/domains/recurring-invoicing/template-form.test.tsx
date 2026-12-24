@@ -32,6 +32,11 @@ const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElemen
 const submit = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
 const type = (label: RegExp, value: string) => fireEvent.change(field(label), { target: { value } });
 
+const editRetainer = () => chooseMenuItem(screen.getByRole("button", { name: /Retainer/ }), "Edit");
+const startNew = () => act(async () => fireEvent.click(screen.getByRole("button", { name: "New recurring invoice" })));
+/** Opens the saved series from the URL, for a test that is not about its menu. */
+const selectSaved = () => window.history.replaceState(null, "", "/customers/1?schedule=s1");
+
 beforeEach(() => window.history.replaceState(null, "", "/customers/1"));
 
 describe("template form", () => {
@@ -60,10 +65,9 @@ describe("template form", () => {
     type(/Repeats every/, "3");
     type(/First due date/, "2026-05-01");
     type(/Quantity 1/, "abc");
-    await chooseOption("Currency", "JPY");
     await submit("Add recurring invoice");
     const data = save.mock.calls[0][1];
-    expect([data.get("name"), data.get("currency"), data.get("status"), data.get("scheduleId")]).toEqual(["Typed", "JPY", "active", null]);
+    expect([data.get("name"), data.get("status"), data.get("scheduleId")]).toEqual(["Typed", "active", null]);
     expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toEqual([
       "Bad name",
       "Bad address",
@@ -73,7 +77,16 @@ describe("template form", () => {
     ]);
     expect(field(/^Name/).getAttribute("aria-describedby")).toBe("recurring-new-name-error");
     expect([field(/^Name/).value, field(/^Billing address/).value, field(/Quantity 1/).value]).toEqual(["Typed", "Typed address", "abc"]);
-    expect([field(/Repeats every/).value, field(/First due date/).value, selectInput("Currency").value]).toEqual(["3", "2026-05-01", "JPY"]);
+    expect([field(/Repeats every/).value, field(/First due date/).value]).toEqual(["3", "2026-05-01"]);
+  });
+
+  it("posts a chosen currency and keeps it after a refusal", async () => {
+    const save = vi.fn<SaveSchedule>(async () => ({ values: EMPTY_SCHEDULE, error: "Choose one of your customers" }));
+    render(page(save));
+    await chooseOption("Currency", "JPY");
+    await submit("Add recurring invoice");
+    expect(save.mock.calls[0][1].get("currency")).toBe("JPY");
+    expect(selectInput("Currency").value).toBe("JPY");
   });
 
   it("goes back to the customer's defaults after a new series is saved", async () => {
@@ -83,16 +96,20 @@ describe("template form", () => {
     expect(field(/^Name/).value).toBe("");
     expect(screen.getByRole("status").textContent).toContain("saved");
   });
-
 });
 
 describe("template form for a saved series", () => {
-  it("edits a saved series under its id and shows the refreshed values", async () => {
-    const save = vi.fn<SaveSchedule>(async () => ({ saved: true, values: saved.values }));
-    const { rerender } = render(page(save, [saved]));
-    await chooseMenuItem(screen.getByRole("button", { name: /Retainer/ }), "Edit");
+  it("fills the form from the series chosen in its menu", async () => {
+    render(page(async () => undefined, [saved]));
+    await editRetainer();
     expect(field(/Description 1/).value).toBe("Hosting");
     expect(field(/Seller name/).value).toBe("Kim");
+  });
+
+  it("edits a saved series under its id and shows the refreshed values", async () => {
+    const save = vi.fn<SaveSchedule>(async () => ({ saved: true, values: saved.values }));
+    selectSaved();
+    const { rerender } = render(page(save, [saved]));
     await chooseOption("Status", "Paused");
     type(/Quantity 1/, "3");
     await submit("Save recurring invoice");
@@ -103,16 +120,20 @@ describe("template form for a saved series", () => {
     expect(field(/^Name/).value).toBe("Renamed");
   });
 
-  it("asks before leaving a saved series only when something was changed", async () => {
+  it("asks before leaving a saved series that was changed", async () => {
+    selectSaved();
     render(page(async () => undefined, [saved]));
-    await chooseMenuItem(screen.getByRole("button", { name: /Retainer/ }), "Edit");
     type(/Quantity 1/, "5");
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "New recurring invoice" })));
+    await startNew();
     expect((await findConfirmDialog()).textContent).toContain("Discard unsaved changes?");
     await pressInDialog("Discard");
     expect(screen.getByRole("heading", { name: "Add recurring invoice" })).toBeTruthy();
-    await chooseMenuItem(screen.getByRole("button", { name: /Retainer/ }), "Edit");
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "New recurring invoice" })));
+  });
+
+  it("leaves an unchanged saved series without asking", async () => {
+    render(page(async () => undefined, [saved]));
+    await editRetainer();
+    await startNew();
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 

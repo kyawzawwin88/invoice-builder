@@ -44,6 +44,14 @@ describe("parseMinorUnits", () => {
   });
 
   it.each([
+    ["90071992547409.92", 2],
+    ["9007199254740993", 0],
+    ["9".repeat(400), 2],
+  ])("reads %j, too large to hold exactly, as infinite", (text, digits) => {
+    expect(parseMinorUnits(text, digits)).toBe(Infinity);
+  });
+
+  it.each([
     ["10.50", 0],
     ["10.", 0],
     ["10.505", 2],
@@ -61,8 +69,6 @@ describe("parseMinorUnits", () => {
     ["", 2],
     ["   ", 2],
     ["abc", 2],
-    ["90071992547409.92", 2],
-    ["9007199254740993", 0],
   ])("refuses %j with %i decimals", (text, digits) => {
     expect(parseMinorUnits(text, digits)).toBeNull();
   });
@@ -156,6 +162,13 @@ describe("validatePayment", () => {
     expect(errorsOf({ amount: "100.01", reference: "" })).toEqual({
       amount: "The amount is more than the remaining balance of $100.00",
       reference: "Reference is required",
+    });
+  });
+
+  it.each(["99999999999999999", "9".repeat(400)])("calls the amount %j above the balance and never accepts it", (amount) => {
+    expect(validatePayment({ ...valid, amount }, invoice(), NOW)).toEqual({
+      ok: false,
+      errors: { amount: "The amount is more than the remaining balance of $100.00" },
     });
   });
 

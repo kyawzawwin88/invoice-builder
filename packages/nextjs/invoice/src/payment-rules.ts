@@ -35,7 +35,10 @@ export function remainingBalanceOf(doc: InvoiceDoc): number {
 
 export const isPayableStatus = (status: InvoiceStatus) => OPEN_STATUSES.includes(status);
 
-/** A plain decimal as whole minor units, without float arithmetic; null for anything else. */
+/**
+ * A plain decimal as whole minor units, without float arithmetic; null for anything else. One too
+ * large to hold exactly is `Infinity`: still above any balance, and never to be stored.
+ */
 export function parseMinorUnits(text: string, digits: number): number | null {
   const match = /^(\d+)(?:\.(\d+))?$/.exec(text.trim());
   const fraction = match?.[2] ?? "";
@@ -43,7 +46,7 @@ export function parseMinorUnits(text: string, digits: number): number | null {
     return null;
   }
   const units = Number(match[1] + fraction.padEnd(digits, "0"));
-  return Number.isSafeInteger(units) ? units : null;
+  return Number.isSafeInteger(units) ? units : Infinity;
 }
 
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
@@ -99,7 +102,7 @@ export function validatePayment(values: PaymentValues, doc: InvoiceDoc, now: Dat
     reference: referenceError(reference),
   };
   const badAmount = amount === null || amount <= 0;
-  if (!badAmount && date && !fields.date && !fields.reference) {
+  if (!badAmount && Number.isSafeInteger(amount) && date && !fields.date && !fields.reference) {
     return { ok: true, value: { amount, date, reference } };
   }
   const errors = { amount: amountError(amount, currency, remainingBalanceOf(doc)), ...fields };
