@@ -48,7 +48,7 @@ export function createDeleteCustomer(auth: Auth, { getCustomerService, getInvoic
 
 export function createSendInvoiceEmail(auth: Auth, { getCustomerService, getInvoiceService, getNotifier }: WorkspaceServices) {
   /**
-   * Emails an invoice to the customer's contacts, with the values its page shows. Customers, invoices and notifications are
+   * Emails a draft invoice to the customer's contacts. Customers, invoices and notifications are
    * separate, so this action reads each and ties them together. The form's per-contact choices
    * override the saved To/CC defaults for this send only.
    */
@@ -58,14 +58,13 @@ export function createSendInvoiceEmail(auth: Auth, { getCustomerService, getInvo
     formData: FormData,
   ): Promise<SendInvoiceEmailState> {
     const user = await auth.requireSession();
-    const invoice = await (await getInvoiceService()).detail(user.userId, invoiceId);
+    const invoice = await (await getInvoiceService()).get(user.userId, invoiceId);
     const customer = invoice
       ? await (await getCustomerService()).getContacts(user.userId, invoice.customerId)
       : null;
     if (!invoice || !customer) {
       notFound();
     }
-    const name = invoice.customerName ?? customer.name;
     const chosen = new Map<string, string>();
     for (const contact of customer.contacts) {
       const value = formData.get(recipientFieldName(contact.id));
@@ -80,8 +79,8 @@ export function createSendInvoiceEmail(auth: Auth, { getCustomerService, getInvo
     try {
       await getNotifier().send({
         ...resolved.recipients,
-        subject: `Invoice for ${name}`,
-        text: invoiceEmailText(name, invoice),
+        subject: `Invoice for ${customer.name}`,
+        text: invoiceEmailText(customer.name, invoice),
       });
     } catch (error) {
       return { error: error instanceof Error ? error.message : "The email could not be sent" };

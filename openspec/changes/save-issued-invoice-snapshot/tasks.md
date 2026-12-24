@@ -2,7 +2,7 @@
 
 - [x] 1.1 `issued` status in the status groups, statement contract and PDF label
 - [x] 1.2 Issue operation, snapshot write and customer name port
-- [x] 1.3 Snapshot-backed list, detail, customer grouping and email
+- [x] 1.3 Snapshot-backed list, detail, and customer grouping
 - [x] 1.4 Unit tests at 100% coverage
 
 ## 2. Checks
