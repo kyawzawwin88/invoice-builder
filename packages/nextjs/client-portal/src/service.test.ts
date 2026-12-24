@@ -149,6 +149,9 @@ describe("links and sessions", () => {
     expect(started?.expiresAt.getTime()).toBe(clock.now.getTime() + 1000);
   });
 
+});
+
+describe("link and session revocation", () => {
   it("rejects an unknown, an expired and a revoked link", async () => {
     const { service, sent, tokenOf, clock } = await setup();
     expect(await service.startSession("never-issued")).toBeNull();

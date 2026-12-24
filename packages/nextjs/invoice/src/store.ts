@@ -127,7 +127,7 @@ function paymentReads(invoices: Invoices) {
       return (await invoices
         .find(
           { ownerId, ...forCustomer(customerId), status: { $in: ISSUED_STATUSES } },
-          { projection: { _id: 0, customerId: 1, status: 1, issuedAt: 1, dueDate: 1, paidAt: 1 } },
+          { projection: { _id: 0, customerId: CUSTOMER_ID, status: 1, issuedAt: 1, dueDate: 1, paidAt: 1 } },
         )
         .toArray()) as PaymentRecord[];
     },
@@ -188,6 +188,23 @@ function invoiceWrites(invoices: Invoices) {
       return result.matchedCount === 1;
     },
 
+    async updateOwned(
+      id: string,
+      ownerId: string,
+      details: DraftDetails & { totals: InvoiceTotals; selectedRecordIds?: string[] },
+      updatedAt: Date,
+    ): Promise<boolean> {
+      if (!OBJECT_ID.test(id)) {
+        return false;
+      }
+      const result = await invoices.updateOne({ _id: new ObjectId(id), ownerId }, draftEditPipeline(details, updatedAt));
+      return result.matchedCount === 1;
+    },
+  };
+}
+
+function issueWrites(invoices: Invoices) {
+  return {
     /**
      * Issues the draft only as it was checked: same version, same number state and no snapshot
      * yet. Values in a `$set` document are stored as written. False, with nothing written, otherwise.
@@ -211,26 +228,19 @@ function invoiceWrites(invoices: Invoices) {
       );
       return result.matchedCount === 1;
     },
-
-    async updateOwned(
-      id: string,
-      ownerId: string,
-      details: DraftDetails & { totals: InvoiceTotals; selectedRecordIds?: string[] },
-      updatedAt: Date,
-    ): Promise<boolean> {
-      if (!OBJECT_ID.test(id)) {
-        return false;
-      }
-      const result = await invoices.updateOne({ _id: new ObjectId(id), ownerId }, draftEditPipeline(details, updatedAt));
-      return result.matchedCount === 1;
-    },
   };
 }
 
 /** Every read and write is scoped to the owner, so another user's invoice looks missing. */
 export function createInvoiceStore(db: Db) {
   const invoices = db.collection<NewInvoiceDoc>("invoices");
-  return { ...createNumberStore(db), ...invoiceReads(invoices), ...paymentReads(invoices), ...invoiceWrites(invoices) };
+  return {
+    ...createNumberStore(db),
+    ...invoiceReads(invoices),
+    ...paymentReads(invoices),
+    ...invoiceWrites(invoices),
+    ...issueWrites(invoices),
+  };
 }
 
 export type InvoiceStore = ReturnType<typeof createInvoiceStore>;

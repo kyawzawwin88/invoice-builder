@@ -70,6 +70,9 @@ describe("createWorkspaceServices", () => {
     expect(createWorkspaceServices("freelancers").listSelectable).toBeUndefined();
   });
 
+});
+
+describe("createWorkspaceServices ownership ports", () => {
   it("gives payments the same customer ownership check as invoices", async () => {
     const services = createWorkspaceServices("freelancers");
     await expect(services.getPaymentsService()).resolves.toHaveProperty("payInvoice");
@@ -110,74 +113,74 @@ describe("createWorkspaceServices", () => {
     mocks.get.mockResolvedValueOnce(null);
     expect(await customerName("u1", "gone")).toBeNull();
   });
+});
 
-  describe("client portal", () => {
-    const portPorts = () => {
-      const services = createWorkspaceServices("freelancers");
-      return { services, ports: mocks.portalRuntime.mock.calls.at(-1)?.[1] };
-    };
+describe("createWorkspaceServices client portal", () => {
+  const portPorts = () => {
+    const services = createWorkspaceServices("freelancers");
+    return { services, ports: mocks.portalRuntime.mock.calls.at(-1)?.[1] };
+  };
 
-    it("is scoped to the app and reads the same customer subject as the statement", async () => {
-      const { services, ports } = portPorts();
-      await expect(services.getPortalService()).resolves.toBe("portal-service");
-      expect(mocks.portalRuntime).toHaveBeenLastCalledWith("freelancers", expect.any(Object));
-      expect(ports.loadSubject).toBe(mocks.statementRuntime.mock.calls.at(-1)?.[1]);
-    });
-
-    it("pays through the payments service and marks the invoice paid through the invoice service", async () => {
-      const { ports } = portPorts();
-      mocks.payInvoice.mockResolvedValue({ status: "succeeded" });
-      mocks.setStatus.mockResolvedValue(true);
-      const request = { customerId: "c1", invoiceId: "i1", amountMinor: 100, currency: "USD", setupToken: "tok_a" };
-      expect(await ports.payInvoice("u1", request)).toEqual({ status: "succeeded" });
-      expect(mocks.payInvoice).toHaveBeenCalledWith("u1", request);
-      expect(await ports.markPaid("u1", "i1")).toBe(true);
-      expect(mocks.setStatus).toHaveBeenCalledWith("u1", "i1", "paid");
-    });
+  it("is scoped to the app and reads the same customer subject as the statement", async () => {
+    const { services, ports } = portPorts();
+    await expect(services.getPortalService()).resolves.toBe("portal-service");
+    expect(mocks.portalRuntime).toHaveBeenLastCalledWith("freelancers", expect.any(Object));
+    expect(ports.loadSubject).toBe(mocks.statementRuntime.mock.calls.at(-1)?.[1]);
   });
 
-  describe("statement subject", () => {
-    const rows = [{ id: "i1", status: "overdue", createdAt: new Date(), amount: 0 }];
-    const subjectLoader = () => {
-      createWorkspaceServices("freelancers");
-      return mocks.statementRuntime.mock.calls.at(-1)?.[1] as (o: string, c: string) => Promise<unknown>;
-    };
-    beforeEach(() => {
-      mocks.getDetail.mockResolvedValue({ values: { defaultCurrency: "EUR" }, archived: false });
-      mocks.listForCustomer.mockResolvedValue(rows);
-    });
+  it("pays through the payments service and marks the invoice paid through the invoice service", async () => {
+    const { ports } = portPorts();
+    mocks.payInvoice.mockResolvedValue({ status: "succeeded" });
+    mocks.setStatus.mockResolvedValue(true);
+    const request = { customerId: "c1", invoiceId: "i1", amountMinor: 100, currency: "USD", setupToken: "tok_a" };
+    expect(await ports.payInvoice("u1", request)).toEqual({ status: "succeeded" });
+    expect(mocks.payInvoice).toHaveBeenCalledWith("u1", request);
+    expect(await ports.markPaid("u1", "i1")).toBe(true);
+    expect(mocks.setStatus).toHaveBeenCalledWith("u1", "i1", "paid");
+  });
+});
 
-    it("is null for a customer the owner does not have, so nothing is read for it", async () => {
-      mocks.getDetail.mockResolvedValue(null);
-      mocks.getContacts.mockResolvedValue(null);
-      expect(await subjectLoader()("u1", "other")).toBeNull();
-      expect(mocks.listForCustomer).not.toHaveBeenCalled();
-    });
+describe("createWorkspaceServices statement subject", () => {
+  const rows = [{ id: "i1", status: "overdue", createdAt: new Date(), amount: 0 }];
+  const subjectLoader = () => {
+    createWorkspaceServices("freelancers");
+    return mocks.statementRuntime.mock.calls.at(-1)?.[1] as (o: string, c: string) => Promise<unknown>;
+  };
+  beforeEach(() => {
+    mocks.getDetail.mockResolvedValue({ values: { defaultCurrency: "EUR" }, archived: false });
+    mocks.listForCustomer.mockResolvedValue(rows);
+  });
 
-    it("reads invoices by the lowercase id and picks the contact invoiced To as the recipient", async () => {
-      mocks.getContacts.mockResolvedValue({
-        name: "Acme",
-        billingEmail: "billing@acme.test",
-        contacts: [
-          { id: "1", name: "Cc", email: "cc@acme.test", role: "", recipient: "cc" },
-          { id: "2", name: "To", email: "to@acme.test", role: "", recipient: "to" },
-        ],
-      });
-      expect(await subjectLoader()("u1", "ABC")).toEqual({
-        customerName: "Acme",
-        currency: "EUR",
-        invoices: rows,
-        recipient: "to@acme.test",
-      });
-      expect(mocks.getDetail).toHaveBeenCalledWith("u1", "ABC");
-      expect(mocks.listForCustomer).toHaveBeenCalledWith("u1", "abc");
-    });
+  it("is null for a customer the owner does not have, so nothing is read for it", async () => {
+    mocks.getDetail.mockResolvedValue(null);
+    mocks.getContacts.mockResolvedValue(null);
+    expect(await subjectLoader()("u1", "other")).toBeNull();
+    expect(mocks.listForCustomer).not.toHaveBeenCalled();
+  });
 
-    it("falls back to the customer's own email, then to no recipient", async () => {
-      mocks.getContacts.mockResolvedValue({ name: "Acme", billingEmail: "billing@acme.test", contacts: [] });
-      expect(await subjectLoader()("u1", "abc")).toMatchObject({ recipient: "billing@acme.test" });
-      mocks.getContacts.mockResolvedValue({ name: "Acme", billingEmail: "", contacts: [] });
-      expect(await subjectLoader()("u1", "abc")).toMatchObject({ recipient: null });
+  it("reads invoices by the lowercase id and picks the contact invoiced To as the recipient", async () => {
+    mocks.getContacts.mockResolvedValue({
+      name: "Acme",
+      billingEmail: "billing@acme.test",
+      contacts: [
+        { id: "1", name: "Cc", email: "cc@acme.test", role: "", recipient: "cc" },
+        { id: "2", name: "To", email: "to@acme.test", role: "", recipient: "to" },
+      ],
     });
+    expect(await subjectLoader()("u1", "ABC")).toEqual({
+      customerName: "Acme",
+      currency: "EUR",
+      invoices: rows,
+      recipient: "to@acme.test",
+    });
+    expect(mocks.getDetail).toHaveBeenCalledWith("u1", "ABC");
+    expect(mocks.listForCustomer).toHaveBeenCalledWith("u1", "abc");
+  });
+
+  it("falls back to the customer's own email, then to no recipient", async () => {
+    mocks.getContacts.mockResolvedValue({ name: "Acme", billingEmail: "billing@acme.test", contacts: [] });
+    expect(await subjectLoader()("u1", "abc")).toMatchObject({ recipient: "billing@acme.test" });
+    mocks.getContacts.mockResolvedValue({ name: "Acme", billingEmail: "", contacts: [] });
+    expect(await subjectLoader()("u1", "abc")).toMatchObject({ recipient: null });
   });
 });

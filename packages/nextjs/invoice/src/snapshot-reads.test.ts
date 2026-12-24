@@ -100,7 +100,7 @@ describe("reading an issued invoice", () => {
     expect(await on.hasInvoicesForCustomer("u1", "c1")).toBe(true);
     expect(await on.hasInvoicesForCustomer("u1", "c2")).toBe(true);
     const store = createInvoiceStore(db);
-    expect(await store.paymentRecords("u1", "c1")).toHaveLength(1);
+    expect(await store.paymentRecords("u1", "c1")).toMatchObject([{ customerId: "c1" }]);
     expect(await store.paymentRecords("u1", "c2")).toEqual([]);
     expect(await store.paymentRecordsByCustomer("u1")).toMatchObject([{ customerId: "c1" }]);
   });
