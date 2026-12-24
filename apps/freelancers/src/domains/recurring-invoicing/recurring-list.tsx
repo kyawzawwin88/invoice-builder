@@ -2,17 +2,20 @@
 
 import { ListDetail } from "@invoice-builder/nextjs-app-shell";
 import { RecurringInvoiceForm, type SaveSchedule } from "./recurring-form";
-import { EMPTY_SCHEDULE, type ScheduleItem } from "./schedule-form";
+import { EMPTY_SCHEDULE, type ScheduleItem, type TemplateText } from "./schedule-form";
+import { TemplateForm, templateFormValues } from "./template-form";
 
 interface RecurringInvoicesProps {
   /** Next due first. */
   items: readonly ScheduleItem[];
+  /** What a new series starts from. */
+  blank: TemplateText;
   saveAction: SaveSchedule;
   removeAction: (scheduleId: string) => Promise<void>;
 }
 
 /** The customer's recurring invoices, beside one form that edits the selected one or adds another. */
-export function RecurringInvoices({ items, saveAction, removeAction }: Readonly<RecurringInvoicesProps>) {
+export function RecurringInvoices({ items, blank, saveAction, removeAction }: Readonly<RecurringInvoicesProps>) {
   return (
     <section aria-labelledby="recurring">
       <h2 id="recurring">Recurring invoices</h2>
@@ -37,9 +40,17 @@ export function RecurringInvoices({ items, saveAction, removeAction }: Readonly<
         removeQuestion={() => "It will not be charged again. Past charges stay."}
         nameOf={({ title }) => `“${title}”`}
         titleOf={(item) => (item ? `Edit ${item.title}` : "Add recurring invoice")}
-        valuesOf={(item) => ({ ...(item?.values ?? EMPTY_SCHEDULE) })}
+        valuesOf={(item) =>
+          item && !item.template ? { ...item.values } : templateFormValues(item?.values ?? EMPTY_SCHEDULE, item?.template ?? blank)
+        }
       >
-        {(item) => <RecurringInvoiceForm action={saveAction} item={item} />}
+        {(item) =>
+          item && !item.template ? (
+            <RecurringInvoiceForm action={saveAction} item={item} />
+          ) : (
+            <TemplateForm action={saveAction} item={item} blank={blank} />
+          )
+        }
       </ListDetail>
     </section>
   );

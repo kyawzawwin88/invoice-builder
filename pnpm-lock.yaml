@@ -280,6 +280,9 @@ importers:
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../../packages/nextjs/auth
+      '@invoice-builder/nextjs-invoice':
+        specifier: workspace:*
+        version: link:../../packages/nextjs/invoice
       '@invoice-builder/nextjs-payments':
         specifier: workspace:*
         version: link:../../packages/nextjs/payments

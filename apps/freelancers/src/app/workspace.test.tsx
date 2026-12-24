@@ -24,6 +24,8 @@ const mocks = vi.hoisted(() => ({
   listSchedules: vi.fn(),
   updateSchedule: vi.fn(),
   removeSchedule: vi.fn(),
+  getSchedule: vi.fn(),
+  listCustomers: vi.fn(),
   refresh: vi.fn(),
   createWorkspaceActions: vi.fn(),
   createAutopayActions: vi.fn(),
@@ -55,6 +57,7 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
     portalLogin: { GET: "get:portal-login" },
   });
   return {
+    createWorkspaceServices: () => ({ getCustomerService: async () => ({ list: mocks.listCustomers }) }),
     createWorkspaceActions: mocks.createWorkspaceActions,
     createAutopayActions: mocks.createAutopayActions,
     createWorkspacePages: mocks.createWorkspacePages,
@@ -71,10 +74,13 @@ vi.mock("../domains/recurring-invoicing/runtime", () => ({
     listSchedules: mocks.listSchedules,
     updateSchedule: mocks.updateSchedule,
     removeSchedule: mocks.removeSchedule,
+    getSchedule: mocks.getSchedule,
   }),
+  GONE: "gone",
 }));
 
 import { app } from "../domains/recurring-invoicing/entry";
+import { templateForm } from "../domains/recurring-invoicing/template-test-support";
 import { render, screen } from "@testing-library/react";
 import { RecurringInvoiceSection } from "./recurring-section";
 
@@ -127,6 +133,9 @@ describe("freelancers workspace wiring", () => {
 describe("freelancers recurring invoice section", () => {
   it("shows the customer's saved recurring invoices on the customer page, for the signed-in user", async () => {
     mocks.requireSession.mockResolvedValue({ userId: "u1" });
+    mocks.listCustomers.mockResolvedValue([
+      { id: "c1", currency: "EUR", paymentTerms: "14", taxRate: "", language: "", reminderSchedule: "", billingAddress: "2 Side Rd" },
+    ]);
     mocks.listSchedules.mockResolvedValue([
       { id: "s1", amountMinor: 4250, currency: "USD", intervalMonths: 1, nextDueAt: new Date("2026-03-15T00:00:00Z") },
       { id: "s2", amountMinor: 9900, currency: "EUR", intervalMonths: 3, nextDueAt: new Date("2026-04-01T00:00:00Z") },
@@ -136,53 +145,51 @@ describe("freelancers recurring invoice section", () => {
     expect(element.type).toBe(RecurringInvoiceSection);
     render(await RecurringInvoiceSection(element.props));
     expect(mocks.listSchedules).toHaveBeenCalledWith("u1", "c1");
+    expect(mocks.listCustomers).toHaveBeenCalledWith("u1", "c1");
+    expect((screen.getByLabelText("Billing address") as HTMLTextAreaElement).value).toBe("2 Side Rd");
     expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
       "Recurring invoice ActiveUSD 42.50 · Every month · Next Mar 15, 2026",
       "Recurring invoice ActiveEUR 99.00 · Every 3 months · Next Apr 1, 2026",
     ]);
   });
 
+  it("starts a new series empty when the signed-in user has no such customer", async () => {
+    mocks.requireSession.mockResolvedValue({ userId: "u1" });
+    mocks.listSchedules.mockResolvedValue([]);
+    mocks.listCustomers.mockResolvedValue([]);
+    render(await RecurringInvoiceSection({ customerId: "c9" }));
+    expect((screen.getByLabelText("Billing address") as HTMLTextAreaElement).value).toBe("");
+  });
 });
 
 describe("freelancers recurring invoice actions", () => {
   it("sets up a recurring invoice for the signed-in user, or says what is wrong", async () => {
     mocks.requireSession.mockResolvedValue({ userId: "u1" });
-    const form = (fields: Record<string, string>) => {
-      const data = new FormData();
-      for (const [name, value] of Object.entries(fields)) {
-        data.set(name, value);
-      }
-      return data;
-    };
-    const good = { name: "Hosting", status: "active", amount: "42.5", currency: "usd", intervalMonths: "1", nextDue: "2026-03-15" };
+    mocks.refresh.mockClear();
+    const CUSTOMER = "c".repeat(24);
 
     mocks.addSchedule.mockResolvedValueOnce({ ok: true, id: "s1" });
-    const saved = await appActions.saveRecurringInvoice("c1", undefined, form(good));
-    expect(saved).toMatchObject({ saved: true });
-    expect(mocks.addSchedule).toHaveBeenCalledWith("u1", {
-      customerId: "c1",
-      name: "Hosting",
-      amountMinor: 4250,
-      currency: "USD",
-      intervalMonths: 1,
-      nextDueAt: new Date("2026-03-15T00:00:00Z"),
-    });
+    expect(await appActions.saveRecurringInvoice(CUSTOMER, undefined, templateForm())).toMatchObject({ saved: true });
+    expect(mocks.addSchedule).toHaveBeenCalledWith("u1", expect.objectContaining({ customerId: CUSTOMER, amountMinor: 8614 }));
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
 
     mocks.addSchedule.mockResolvedValueOnce({ ok: false, error: "Choose one of your customers" });
-    expect(await appActions.saveRecurringInvoice("c9", undefined, form(good))).toMatchObject({
+    expect(await appActions.saveRecurringInvoice("9".repeat(24), undefined, templateForm())).toMatchObject({
       error: "Choose one of your customers",
     });
 
     mocks.addSchedule.mockClear();
-    expect(await appActions.saveRecurringInvoice("c1", undefined, form({ ...good, amount: "abc" }))).toMatchObject({
-      error: expect.stringMatching(/amount/i),
+    expect(await appActions.saveRecurringInvoice(CUSTOMER, undefined, templateForm({ taxRate: "abc" }))).toMatchObject({
+      errors: { taxRate: expect.any(String) },
     });
     expect(mocks.addSchedule).not.toHaveBeenCalled();
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("edits or removes a recurring invoice of the signed-in user and refreshes the page", async () => {
     mocks.requireSession.mockResolvedValue({ userId: "u1" });
     mocks.updateSchedule.mockResolvedValue({ ok: true, id: "s1" });
+    mocks.getSchedule.mockResolvedValue({ id: "s1" });
     mocks.refresh.mockClear();
     const data = new FormData();
     const fields = { scheduleId: "s1", name: "Hosting", amount: "42", currency: "USD", intervalMonths: "1", nextDue: "2026-03-15", status: "paused" };

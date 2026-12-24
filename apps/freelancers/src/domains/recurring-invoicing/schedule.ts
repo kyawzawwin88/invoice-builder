@@ -1,7 +1,11 @@
-import { ObjectId, type Db } from "mongodb";
+import type { DraftDetails } from "@invoice-builder/nextjs-invoice/views";
+import { ObjectId, type Collection, type Db } from "mongodb";
+
+/** What the series' invoices contain; the currency and customer live on the schedule itself. */
+export type TemplateDefaults = Omit<DraftDetails, "customerId" | "currency">;
 
 /**
- * The smallest recurring invoice: a customer, an amount and how often it falls due. The schedule
+ * One recurring series: a customer, an amount and how often it falls due. The schedule
  * id doubles as the invoice id in the charge key, together with the billing period.
  */
 export interface ScheduleDoc {
@@ -17,6 +21,11 @@ export interface ScheduleDoc {
   pausedAt?: Date | null;
   /** Set once removed. The record stays, because past charges refer to its id. */
   removedAt?: Date;
+  /**
+   * Present on a series template, whose amount is the total of these. Absent on a schedule saved
+   * with a typed amount only, which never gains them.
+   */
+  defaults?: TemplateDefaults;
 }
 
 export interface Schedule extends ScheduleDoc {
@@ -48,49 +57,66 @@ export function skipMissed(due: Date, intervalMonths: number, now: Date): Date {
   return next;
 }
 
-export type ScheduleInput = Pick<ScheduleDoc, "customerId" | "amountMinor" | "currency" | "intervalMonths" | "nextDueAt" | "name">;
+export type ScheduleInput = Pick<ScheduleDoc, "customerId" | "amountMinor" | "currency" | "intervalMonths" | "nextDueAt" | "name" | "defaults">;
 
 /** An edit of a saved schedule; the customer never changes. */
 export type ScheduleEdit = ScheduleInput & { paused: boolean };
 
 const MAX_NAME = 80;
 
-export function validateSchedule(input: ScheduleInput): string | null {
+/** Every schedule problem, keyed by the form field that carries the value. */
+export interface ScheduleErrors {
+  customerId?: string;
+  amount?: string;
+  currency?: string;
+  intervalMonths?: string;
+  name?: string;
+  nextDue?: string;
+}
+
+export function scheduleErrors(input: ScheduleInput): ScheduleErrors {
+  const errors: ScheduleErrors = {};
   if (!/^[0-9a-f]{24}$/.test(input.customerId)) {
-    return "Choose one of your customers";
+    errors.customerId = "Choose one of your customers";
   }
   if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) {
-    return "The amount must be a positive whole number of minor units";
+    errors.amount = "The amount must be a positive whole number of minor units";
   }
   if (!/^[A-Z]{3}$/.test(input.currency)) {
-    return "The currency must be a three-letter code";
+    errors.currency = "The currency must be a three-letter code";
   }
   if (!Number.isInteger(input.intervalMonths) || input.intervalMonths < 1 || input.intervalMonths > 12) {
-    return "The interval must be 1 to 12 months";
+    errors.intervalMonths = "The interval must be 1 to 12 months";
   }
   if ((input.name ?? "").length > MAX_NAME) {
-    return `The name can have up to ${MAX_NAME} characters`;
+    errors.name = `The name can have up to ${MAX_NAME} characters`;
   }
-  return Number.isNaN(input.nextDueAt.getTime()) ? "The first due date is not a date" : null;
+  if (Number.isNaN(input.nextDueAt.getTime())) {
+    errors.nextDue = "The first due date is not a date";
+  }
+  return errors;
+}
+
+/** The first problem, or null. */
+export function validateSchedule(input: ScheduleInput): string | null {
+  return Object.values(scheduleErrors(input))[0] ?? null;
 }
 
 /** Matches a missing field too, so schedules saved before pausing and removal existed stay active. */
 const KEPT = { removedAt: null };
 const ACTIVE = { ...KEPT, pausedAt: null };
 
-/** Recurring schedules live in this app's own database and every access is scoped to the owner. */
-export function createScheduleStore(db: Db) {
-  const schedules = db.collection("recurring_schedules");
-
+/** The owner-scoped reads, and the one across owners that the scheduled run starts from. */
+function createScheduleReads(schedules: Collection) {
   async function find(filter: Record<string, unknown>): Promise<Schedule[]> {
     const docs = await schedules.find(filter).sort({ nextDueAt: 1, _id: 1 }).toArray();
     return docs.map(({ _id, ...doc }) => ({ ...(doc as unknown as ScheduleDoc), id: _id.toHexString() }));
   }
 
   return {
-    async add(ownerId: string, input: ScheduleInput): Promise<string> {
-      const { insertedId } = await schedules.insertOne({ ownerId, ...input });
-      return insertedId.toHexString();
+    /** One of the customer's schedules, or undefined when it is gone or not the owner's. */
+    async get(ownerId: string, customerId: string, id: string): Promise<Schedule | undefined> {
+      return (await find({ ...KEPT, _id: new ObjectId(id), ownerId, customerId }))[0];
     },
 
     /** Every owner with a schedule due at or before `now`; the scheduled run charges for each in turn. */
@@ -108,8 +134,23 @@ export function createScheduleStore(db: Db) {
       return find({ ...KEPT, ownerId, customerId });
     },
 
+  };
+}
+
+/** Recurring schedules live in this app's own database and every access is scoped to the owner. */
+export function createScheduleStore(db: Db) {
+  const schedules = db.collection("recurring_schedules");
+
+  return {
+    ...createScheduleReads(schedules),
+
+    async add(ownerId: string, input: ScheduleInput): Promise<string> {
+      const { insertedId } = await schedules.insertOne({ ownerId, ...input });
+      return insertedId.toHexString();
+    },
+
     /** Saves an edit. A resumed schedule skips the periods it was paused for, so they are never charged. */
-    async update(ownerId: string, id: string, { customerId, paused, ...edit }: ScheduleEdit, now: Date): Promise<boolean> {
+    async update(ownerId: string, id: string, { customerId, paused, defaults, ...edit }: ScheduleEdit, now: Date): Promise<boolean> {
       const kept = { ...KEPT, _id: new ObjectId(id), ownerId, customerId };
       const saved = await schedules.findOne(kept);
       if (!saved) {
@@ -118,7 +159,9 @@ export function createScheduleStore(db: Db) {
       const resumed = Boolean(saved.pausedAt) && !paused;
       const nextDueAt = resumed ? skipMissed(edit.nextDueAt, edit.intervalMonths, now) : edit.nextDueAt;
       const pausedAt = paused ? (saved.pausedAt ?? now) : null;
-      const result = await schedules.updateOne(kept, { $set: { ...edit, nextDueAt, pausedAt } });
+      // Only a template takes defaults, in the same write as its amount.
+      const template = saved.defaults && defaults ? { defaults } : {};
+      const result = await schedules.updateOne(kept, { $set: { ...edit, ...template, nextDueAt, pausedAt } });
       return result.matchedCount === 1;
     },
 

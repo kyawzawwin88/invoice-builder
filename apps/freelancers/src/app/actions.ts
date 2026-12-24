@@ -5,7 +5,8 @@ import { createAuth } from "@invoice-builder/nextjs-auth";
 import { refresh } from "next/cache";
 import { app } from "../domains/recurring-invoicing/entry";
 import { createRecurringService } from "../domains/recurring-invoicing/runtime";
-import { readScheduleForm, toScheduleInput, type ScheduleFormState } from "../domains/recurring-invoicing/schedule-form";
+import { saveRecurring } from "../domains/recurring-invoicing/save-recurring";
+import type { ScheduleFormState } from "../domains/recurring-invoicing/schedule-form";
 
 const actions = createWorkspaceActions(app.id);
 const autopay = createAutopayActions(app.id);
@@ -129,22 +130,11 @@ export async function disableAutopay(...args: Parameters<typeof autopay.disableA
 /** Adds a recurring invoice for one of the signed-in user's customers, or edits the one in `scheduleId`. */
 export async function saveRecurringInvoice(customerId: string, _state: ScheduleFormState, formData: FormData): Promise<ScheduleFormState> {
   const user = await createAuth().requireSession();
-  const values = readScheduleForm(formData);
-  const parsed = toScheduleInput(customerId, values);
-  if (!parsed.ok) {
-    return { error: parsed.error, values };
+  const state = await saveRecurring(createRecurringService(), user.userId, customerId, formData);
+  if (state?.saved) {
+    refresh();
   }
-  const scheduleId = formData.get("scheduleId");
-  const service = createRecurringService();
-  const result =
-    typeof scheduleId === "string"
-      ? await service.updateSchedule(user.userId, scheduleId, { ...parsed.input, paused: values.status === "paused" })
-      : await service.addSchedule(user.userId, parsed.input);
-  if (!result.ok) {
-    return { error: result.error, values };
-  }
-  refresh();
-  return { saved: true, values };
+  return state;
 }
 
 /** Ends a recurring invoice. Past charges and invoices stay. */

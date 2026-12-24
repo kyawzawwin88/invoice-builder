@@ -11,6 +11,7 @@ type Holder = Record<symbol, Promise<MongoClient> | undefined>;
 
 const RUNTIME = Symbol.for(`invoice-builder.${app.id}.recurring.runtime`);
 const SCHEDULE_ID = /^[0-9a-f]{24}$/;
+export const GONE = "This recurring invoice no longer exists";
 const payments = createPaymentsRuntime(app.id);
 
 async function connect(env: Env): Promise<MongoClient> {
@@ -42,13 +43,9 @@ export interface ScheduledRunSummary extends AutopayRunSummary {
   failedOwners: number;
 }
 
-/** Recurring invoices of the freelancers app: a schedule, and the run that charges what is due. */
-export function createRecurringService(
-  env: Env = process.env,
-  now = () => new Date(),
-  owns: OwnsCustomer = ownsCustomer,
-) {
-  const recurring = {
+/** Setting up, editing and reading the owner's own schedules. */
+function createScheduleMethods(env: Env, now: () => Date, owns: OwnsCustomer) {
+  return {
     async addSchedule(ownerId: string, input: ScheduleInput): Promise<Saved> {
       const error = validateSchedule(input);
       if (error) {
@@ -67,7 +64,12 @@ export function createRecurringService(
         return { ok: false, error };
       }
       const found = SCHEDULE_ID.test(id) && (await (await schedules(env)).update(ownerId, id, edit, now()));
-      return found ? { ok: true, id } : { ok: false, error: "This recurring invoice no longer exists" };
+      return found ? { ok: true, id } : { ok: false, error: GONE };
+    },
+
+    /** One of the customer's schedules as stored, which says whether it is a template. */
+    async getSchedule(ownerId: string, customerId: string, id: string): Promise<Schedule | undefined> {
+      return SCHEDULE_ID.test(id) ? (await schedules(env)).get(ownerId, customerId, id) : undefined;
     },
 
     /** Stops future charges. Removing one that is already gone changes nothing. */
@@ -81,6 +83,17 @@ export function createRecurringService(
     async listSchedules(ownerId: string, customerId: string): Promise<Schedule[]> {
       return (await schedules(env)).listForCustomer(ownerId, customerId);
     },
+  };
+}
+
+/** Recurring invoices of the freelancers app: a schedule, and the run that charges what is due. */
+export function createRecurringService(
+  env: Env = process.env,
+  now = () => new Date(),
+  owns: OwnsCustomer = ownsCustomer,
+) {
+  const recurring = {
+    ...createScheduleMethods(env, now, owns),
 
     async runDue(ownerId: string): Promise<AutopayRunSummary> {
       const service = await payments.getPaymentsService(env);
