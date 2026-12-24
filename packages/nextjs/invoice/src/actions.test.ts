@@ -50,7 +50,7 @@ describe("createInvoice", () => {
     await expect(createInvoice(undefined, form("c1"))).rejects.toThrow(
       "REDIRECT:/invoices/abc/edit",
     );
-    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("c1"), []);
+    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("c1"), [], []);
   });
 
   it("returns errors and the entered values", async () => {
@@ -69,13 +69,26 @@ describe("createInvoice", () => {
     const data = form("x");
     data.set("lineItems", JSON.stringify(rows));
     await expect(createInvoice(undefined, data)).resolves.toMatchObject({ lineItemErrors, lineItems: rows });
-    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("x"), rows);
+    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("x"), rows, []);
   });
 
   it("does nothing without a session", async () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(createInvoice(undefined, form("x"))).rejects.toThrow("REDIRECT:/login");
     expect(mocks.service.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("record selection", () => {
+  it("passes the submitted ids on create and update and returns the refused ones", async () => {
+    mocks.service.create.mockResolvedValue({ ok: false, errors: {}, lineItemErrors: {}, invalidRecordIds: ["r1"] });
+    mocks.service.update.mockResolvedValue({ ok: false, errors: {}, lineItemErrors: {}, invalidRecordIds: ["r2"] });
+    const data = form("c1");
+    data.set("selectedRecordIds", JSON.stringify(["r1", "r2"]));
+    await expect(createInvoice(undefined, data)).resolves.toMatchObject({ invalidRecordIds: ["r1"] });
+    await expect(updateInvoice("abc", undefined, data)).resolves.toMatchObject({ invalidRecordIds: ["r2"] });
+    expect(mocks.service.create).toHaveBeenCalledWith("u1", submitted("c1"), [], ["r1", "r2"]);
+    expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("c1"), [], ["r1", "r2"]);
   });
 });
 
@@ -87,7 +100,7 @@ describe("updateInvoice", () => {
       lineItems: [],
       saved: true,
     });
-    expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("c2"), []);
+    expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("c2"), [], []);
   });
 
   it("returns errors and the entered values", async () => {
@@ -106,7 +119,7 @@ describe("updateInvoice", () => {
     const data = form("x");
     data.set("lineItems", JSON.stringify(rows));
     await expect(updateInvoice("abc", undefined, data)).resolves.toMatchObject({ lineItemErrors, lineItems: rows });
-    expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("x"), rows);
+    expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("x"), rows, []);
   });
 
   it("returns the stored draft's outstanding errors after a saved and a refused edit", async () => {

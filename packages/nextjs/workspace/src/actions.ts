@@ -7,20 +7,17 @@ import {
   exportCustomers,
   parseListQuery,
   type StartResult,
-  type Recipients,
-  recipientFieldName,
-  resolveRecipients,
 } from "@invoice-builder/nextjs-customer";
 import type { RecordActions, RecordKind } from "@invoice-builder/nextjs-customer-records";
 import { createInvoiceActions } from "@invoice-builder/nextjs-invoice";
 import { createPaymentsActions } from "@invoice-builder/nextjs-payments";
 import { createStatementActions } from "@invoice-builder/nextjs-statement";
 import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { createDeleteCustomer, createSendInvoiceEmail, type SendInvoiceEmailState } from "./customer-invoice-actions";
+import type { RecordSelection } from "./record-selection";
 import { createWorkspaceServices } from "./services";
 
-/** `sent` lists who the email went to; `error` says why nothing was sent. */
-export type SendInvoiceEmailState = { sent: Recipients } | { error: string } | undefined;
+export type { SendInvoiceEmailState };
 
 type WorkspaceServices = ReturnType<typeof createWorkspaceServices>;
 
@@ -43,88 +40,14 @@ function createCustomerExport(auth: ReturnType<typeof createAuth>, services: Wor
   };
 }
 
-/** The plain-text body of the invoice email. */
-function invoiceEmailText(customerName: string, invoice: { currency: string; paymentTerms: string | number; billingAddress: string }) {
-  return [
-    `Hello,`,
-    ``,
-    `Here is your invoice for ${customerName}.`,
-    `Currency: ${invoice.currency}`,
-    `Payment terms: ${invoice.paymentTerms} days`,
-    ``,
-    invoice.billingAddress,
-  ].join("\n");
-}
-
 /**
  * Every customer and invoice action of one app. Plain functions, not server actions: the app
  * re-exports them from its own `"use server"` module.
  */
-export function createWorkspaceActions(appId: string) {
+export function createWorkspaceActions(appId: string, selection?: RecordSelection) {
   const auth = createAuth();
-  const services = createWorkspaceServices(appId);
-  const { getCsvJobService, getCustomerService, getInvoiceService, getNotifier, getPortalService, getStatementService, getSyncService } = services;
-
-  /**
-   * Customers and invoices are separate domains; this action ties them together.
-   * A customer with invoices is never hard deleted: the user is sent back to archive it instead.
-   */
-  async function deleteCustomer(id: string): Promise<never> {
-    const user = await auth.requireSession();
-    const invoices = await getInvoiceService();
-    // Invoices store the lowercase hex id; the customer lookup accepts either case.
-    const result = await (
-      await getCustomerService()
-    ).remove(user.userId, id, () => invoices.hasInvoicesForCustomer(user.userId, id.toLowerCase()));
-    if (result === "notFound") {
-      notFound();
-    }
-    if (result === "hasInvoices") {
-      redirect(`/customers/${id}?delete=refused`);
-    }
-    redirect("/customers");
-  }
-
-  /**
-   * Emails a draft invoice to the customer's contacts. Customers, invoices and notifications are
-   * separate, so this action reads each and ties them together. The form's per-contact choices
-   * override the saved To/CC defaults for this send only.
-   */
-  async function sendInvoiceEmail(
-    invoiceId: string,
-    _state: SendInvoiceEmailState,
-    formData: FormData,
-  ): Promise<SendInvoiceEmailState> {
-    const user = await auth.requireSession();
-    const invoice = await (await getInvoiceService()).get(user.userId, invoiceId);
-    const customer = invoice
-      ? await (await getCustomerService()).getContacts(user.userId, invoice.customerId)
-      : null;
-    if (!invoice || !customer) {
-      notFound();
-    }
-    const chosen = new Map<string, string>();
-    for (const contact of customer.contacts) {
-      const value = formData.get(recipientFieldName(contact.id));
-      if (typeof value === "string") {
-        chosen.set(contact.id, value);
-      }
-    }
-    const resolved = resolveRecipients(customer.billingEmail, customer.contacts, chosen);
-    if (!resolved.ok) {
-      return { error: resolved.error };
-    }
-    try {
-      await getNotifier().send({
-        ...resolved.recipients,
-        subject: `Invoice for ${customer.name}`,
-        text: invoiceEmailText(customer.name, invoice),
-      });
-    } catch (error) {
-      return { error: error instanceof Error ? error.message : "The email could not be sent" };
-    }
-    return { sent: resolved.recipients };
-  }
+  const services = createWorkspaceServices(appId, selection);
+  const { getCsvJobService, getCustomerService, getInvoiceService, getPortalService, getStatementService, getSyncService } = services;
 
   return {
     ...createCustomerActions(getCustomerService, getCsvJobService),
@@ -133,8 +56,8 @@ export function createWorkspaceActions(appId: string) {
     ...createStatementActions(getStatementService, auth),
     ...createInvoiceActions(getInvoiceService),
     ...createPortalActions(getPortalService, auth),
-    deleteCustomer,
-    sendInvoiceEmail,
+    deleteCustomer: createDeleteCustomer(auth, services),
+    sendInvoiceEmail: createSendInvoiceEmail(auth, services),
   };
 }
 

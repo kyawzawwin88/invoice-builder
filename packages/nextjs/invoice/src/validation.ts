@@ -61,6 +61,7 @@ export type InvoiceFormState =
       lineItemErrors?: LineItemErrors;
       values: FieldValues;
       lineItems?: LineItem[];
+      invalidRecordIds?: string[];
       saved?: boolean;
       /** The stored draft's outstanding issuance errors, as of this save attempt. */
       issues?: IssuanceIssues;

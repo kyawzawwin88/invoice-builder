@@ -13,6 +13,20 @@ export function createRecordStore(db: Db) {
       return docs.map((doc) => ({ id: doc._id.toHexString(), kind, values: doc.values as RecordValues }));
     },
 
+    /** One query for the records of several of the owner's customers whose `field` holds `value`. */
+    async listMatching(ownerId: string, customerIds: readonly string[], kind: string, field: string, value: string) {
+      const docs = await records
+        .find({ ownerId, kind, customerId: { $in: [...customerIds] }, [`values.${field}`]: value })
+        .sort({ _id: 1 })
+        .toArray();
+      return docs.map((doc) => ({
+        id: doc._id.toHexString(),
+        kind,
+        customerId: doc.customerId as string,
+        values: doc.values as RecordValues,
+      }));
+    },
+
     async add(ownerId: string, customerId: string, kind: string, values: RecordValues): Promise<string> {
       const { insertedId } = await records.insertOne({ ...scope(ownerId, customerId, kind), values });
       return insertedId.toHexString();

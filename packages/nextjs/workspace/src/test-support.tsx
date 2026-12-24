@@ -27,6 +27,8 @@ const mocks = vi.hoisted(() => ({
   customerRecords: vi.fn(),
   countCustomers: vi.fn(),
   countInvoices: vi.fn(),
+  selectedRecordIds: vi.fn(),
+  listSelectable: vi.fn(),
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
@@ -37,7 +39,8 @@ vi.mock("@invoice-builder/nextjs-auth", () => ({
 }));
 vi.mock("@invoice-builder/nextjs-auth/actions", () => ({ selectApp: vi.fn() }));
 vi.mock("./services", () => ({
-  createWorkspaceServices: () => ({
+  createWorkspaceServices: (_appId: string, selection?: unknown) => ({
+    listSelectable: selection && mocks.listSelectable,
     getCustomerService: async () => ({
       get: mocks.get,
       getDetail: mocks.getDetail,
@@ -51,6 +54,7 @@ vi.mock("./services", () => ({
       get: mocks.getInvoice,
       detail: mocks.getInvoiceDetail,
       lineItems: mocks.getLineItems,
+      selectedRecordIds: mocks.selectedRecordIds,
       totals: mocks.getTotals,
       issuanceCheck: mocks.issuanceCheck,
       count: mocks.countInvoices,
@@ -143,6 +147,7 @@ vi.mock("./invoice-editor", () => ({
     initialLineItems,
     initialTotals,
     initialIssues,
+    selection,
     customers,
     submitLabel,
   }: {
@@ -151,6 +156,7 @@ vi.mock("./invoice-editor", () => ({
     initialLineItems?: unknown[];
     initialTotals?: { total: number };
     initialIssues?: { errors: Record<string, string> };
+    selection?: { title: string; initial: string[]; options: Record<string, unknown> };
     customers: { name: string }[];
     submitLabel: string;
   }) => (
@@ -158,6 +164,7 @@ vi.mock("./invoice-editor", () => ({
       editor {String(action)} [{initial.customerId}] {customers.map((c) => c.name).join(",")}{" "}
       {submitLabel} rows:{initialLineItems?.length ?? "none"} total:{initialTotals?.total ?? "none"}
       {initialIssues ? ` issues:${Object.keys(initialIssues.errors).join(",")}` : ""}
+      {selection ? ` selection:${selection.title}:${selection.initial.join(",")}:${Object.keys(selection.options).join(",")}` : ""}
     </p>
   ),
 }));
@@ -186,12 +193,14 @@ export const createTestPages = (
   autopay?: Parameters<typeof createWorkspacePages>[0]["autopay"],
   records?: Parameters<typeof createWorkspacePages>[0]["records"],
   customerSections?: Parameters<typeof createWorkspacePages>[0]["customerSections"],
+  recordSelection?: Parameters<typeof createWorkspacePages>[0]["recordSelection"],
 ) =>
   createWorkspacePages({
     appId,
     autopay,
     records,
     customerSections,
+    recordSelection,
     signOut: vi.fn(),
     actions: {
       createCustomer: "create-customer",
@@ -241,6 +250,7 @@ beforeEach(() => {
   });
   mocks.list.mockResolvedValue(customers);
   mocks.getLineItems.mockResolvedValue([]);
+  mocks.selectedRecordIds.mockResolvedValue([]);
   mocks.getTotals.mockResolvedValue(null);
   mocks.issuanceCheck.mockResolvedValue({ ok: true });
   mocks.listSummaries.mockResolvedValue([]);

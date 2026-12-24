@@ -11,29 +11,19 @@ import type { InvoiceStore, PaymentRecord } from "./store";
 import { checkIssuance, type IssuanceCheck, type OwnsCustomer } from "./issuance";
 import { lineItemsOf, type LineItem } from "./line-items";
 import { listRowOf, newestFirst, type InvoiceListRow } from "./list";
-import { computeTotals, storedTotals, type InvoiceTotals } from "./totals";
-import { validateDraft, type DraftDetails, type FieldErrors, type FieldValues, type LineItemErrors } from "./validation";
+import { storedTotals, type InvoiceTotals } from "./totals";
+import { draftWrites, type CreateResult, type UpdateResult } from "./draft-writes";
+import type { ListSelectable } from "./record-selection";
+import type { FieldValues } from "./validation";
 
-type Invalid = { ok: false; errors: FieldErrors; lineItemErrors: LineItemErrors };
-export type CreateResult = { ok: true; id: string } | Invalid;
-export type UpdateResult =
-  | { ok: true }
-  | Invalid
-  | { ok: false; notFound: true };
-
+export type { CreateResult, UpdateResult };
 export type { OwnsCustomer };
 
 /** Fail-closed port: no customer is owned until a real check is wired in. */
 export const ownsNoCustomer: OwnsCustomer = async () => false;
 
-const NOT_OWNED: Invalid = {
-  ok: false,
-  errors: { customerId: "Choose one of your customers" },
-  lineItemErrors: {},
-};
-
 export interface InvoiceService {
-  create(ownerId: string, raw: FieldValues, lineItems?: readonly LineItem[]): Promise<CreateResult>;
+  create(ownerId: string, raw: FieldValues, lineItems?: readonly LineItem[], recordIds?: readonly string[]): Promise<CreateResult>;
   /** Creation date of each customer's most recent invoice, drafts included. */
   lastInvoiceDates(ownerId: string): Promise<Map<string, Date>>;
   /** The owner's invoices for one customer, newest first. */
@@ -54,6 +44,8 @@ export interface InvoiceService {
   detail(ownerId: string, id: string): Promise<InvoiceDetailData | null>;
   /** The draft's rows as form text; empty for a draft saved before line items existed or one that is not found. */
   lineItems(ownerId: string, id: string): Promise<LineItem[]>;
+  /** The record ids chosen on the draft; empty when none were stored or it is not found. */
+  selectedRecordIds(ownerId: string, id: string): Promise<string[]>;
   /** The draft's stored totals, or the totals of its rows when it was saved before totals existed; null when not found. */
   totals(ownerId: string, id: string): Promise<InvoiceTotals | null>;
   /** Whether the stored draft can be issued, with every reason it cannot; changes nothing. */
@@ -68,6 +60,7 @@ export interface InvoiceService {
     id: string,
     raw: FieldValues,
     lineItems?: readonly LineItem[],
+    recordIds?: readonly string[],
   ): Promise<UpdateResult>;
 }
 
@@ -160,6 +153,10 @@ function drafts(store: InvoiceStore) {
       return doc ? lineItemsOf(doc) : [];
     },
 
+    async selectedRecordIds(ownerId: string, id: string) {
+      return (await store.findOwned(id, ownerId))?.selectedRecordIds ?? [];
+    },
+
     async totals(ownerId: string, id: string) {
       const doc = await store.findOwned(id, ownerId);
       return doc ? storedTotals(doc) : null;
@@ -167,56 +164,22 @@ function drafts(store: InvoiceStore) {
   };
 }
 
-/** The validated draft plus the totals the server computes from it; nothing the client sends is trusted for them. */
-function withTotals(draft: DraftDetails) {
-  return { ...draft, totals: computeTotals(draft.lineItems, draft.currency, draft.taxRate) };
-}
-
 export function createInvoiceService(
   store: InvoiceStore,
   ownsCustomer: OwnsCustomer,
   now: Clock = () => new Date(),
+  listSelectable?: ListSelectable,
 ): InvoiceService {
   return {
     ...summaries(store, now),
     ...insights(store, now),
     ...drafts(store),
+    ...draftWrites(store, { ownsCustomer, listSelectable }, now),
     issuanceCheck: (ownerId, id) => checkIssuance(store, ownsCustomer, ownerId, id),
     assignNumber: (ownerId, id) => assignNumber(store, ownsCustomer, now, ownerId, id),
 
-    async create(ownerId, raw, lineItems = []) {
-      const checked = validateDraft(raw, lineItems);
-      if (!checked.ok) {
-        return checked;
-      }
-      if (!(await ownsCustomer(ownerId, checked.value.customerId))) {
-        return NOT_OWNED;
-      }
-      const at = now();
-      const id = await store.insert({
-        ...withTotals(checked.value),
-        ownerId,
-        status: "draft",
-        createdAt: at,
-        updatedAt: at,
-      });
-      return { ok: true, id };
-    },
-
     async setStatus(ownerId, id, status) {
       return store.setStatusOwned(id, ownerId, status, now());
-    },
-
-    async update(ownerId, id, raw, lineItems = []) {
-      const checked = validateDraft(raw, lineItems);
-      if (!checked.ok) {
-        return checked;
-      }
-      if (!(await ownsCustomer(ownerId, checked.value.customerId))) {
-        return NOT_OWNED;
-      }
-      const found = await store.updateOwned(id, ownerId, withTotals(checked.value), now());
-      return found ? { ok: true } : { ok: false, notFound: true };
     },
   };
 }

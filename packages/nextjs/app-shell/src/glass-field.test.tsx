@@ -101,3 +101,18 @@ describe("GlassCheckbox", () => {
     expect(box.getAttribute("aria-checked")).toBe("true");
   });
 });
+
+describe("controlled GlassCheckbox", () => {
+  it("shows the given state and reports each change", () => {
+    const onCheckedChange = vi.fn();
+    render(
+      <GlassCheckbox checked={false} onCheckedChange={onCheckedChange}>
+        Week 1
+      </GlassCheckbox>,
+    );
+    const box = screen.getByRole("checkbox", { name: "Week 1" });
+    fireEvent.click(box);
+    expect(onCheckedChange.mock.calls[0][0]).toBe(true);
+    expect(box.getAttribute("aria-checked")).toBe("false");
+  });
+});
