@@ -32,8 +32,9 @@ const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElemen
 const submit = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
 const type = (label: RegExp, value: string) => fireEvent.change(field(label), { target: { value } });
 
-const editRetainer = () => chooseMenuItem(screen.getByRole("button", { name: /Retainer/ }), "Edit");
-const startNew = () => act(async () => fireEvent.click(screen.getByRole("button", { name: "New recurring invoice" })));
+// Text queries: a role query computes every element's accessibility state, which costs far more.
+const editRetainer = () => chooseMenuItem(screen.getByText("Retainer").closest("button")!, "Edit");
+const startNew = () => act(async () => fireEvent.click(screen.getByText("New recurring invoice")));
 /** Opens the saved series from the URL, for a test that is not about its menu. */
 const selectSaved = () => window.history.replaceState(null, "", "/customers/1?schedule=s1");
 
@@ -128,6 +129,17 @@ describe("template form for a saved series", () => {
     expect((await findConfirmDialog()).textContent).toContain("Discard unsaved changes?");
     await pressInDialog("Discard");
     expect(screen.getByRole("heading", { name: "Add recurring invoice" })).toBeTruthy();
+  });
+
+  it("does not ask again after a change was discarded", async () => {
+    selectSaved();
+    render(page(async () => undefined, [saved]));
+    type(/Quantity 1/, "5");
+    await startNew();
+    await pressInDialog("Discard");
+    await editRetainer();
+    await startNew();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("leaves an unchanged saved series without asking", async () => {
