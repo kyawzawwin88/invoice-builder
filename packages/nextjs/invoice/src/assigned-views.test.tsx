@@ -1,11 +1,9 @@
 // @vitest-environment node
-import { MongoClient } from "mongodb";
 import { renderToStaticMarkup } from "react-dom/server";
 import { InvoiceDetail } from "./invoice-detail-view";
 import { InvoiceList } from "./invoice-list-view";
 import { filterInvoices, parseInvoiceQuery } from "./list";
-import { createInvoiceService } from "./service";
-import { createInvoiceStore } from "./store";
+import { createInvoiceRuntime } from "./runtime";
 import { startMongo } from "./test-support";
 
 const values = {
@@ -20,22 +18,35 @@ const values = {
   reminderSchedule: "",
 };
 
+const lines = [{ description: "Design", quantity: "1", unitPrice: "10" }];
+
+/** Creates and assigns a draft through the app runtime, then reads what the pages read. */
+async function assigned(uri: string) {
+  const runtime = createInvoiceRuntime("small-business", async () => true);
+  try {
+    const service = await runtime.getInvoiceService({ MONGODB_URI: uri, MONGODB_DB: "views" });
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    const created = await service.create("u1", values, lines);
+    const id = created.ok ? created.id : "";
+    vi.setSystemTime(new Date("2026-03-04T00:00:00Z"));
+    await service.assignNumber("u1", id);
+    return { rows: await service.list("u1"), detail: (await service.detail("u1", id))! };
+  } finally {
+    await runtime.closeInvoiceRuntime();
+  }
+}
+
 describe("an assigned invoice", () => {
   it("shows its number and dates in the list, search and detail page", async () => {
     const server = await startMongo();
-    const client = await new MongoClient(server.getUri()).connect();
-    const at = new Date("2026-03-04T00:00:00Z");
-    let clock = new Date("2026-01-01T00:00:00Z");
-    const service = createInvoiceService(createInvoiceStore(client.db("views")), async () => true, () => clock);
-    const created = await service.create("u1", values, [{ description: "Design", quantity: "1", unitPrice: "10" }]);
-    const id = created.ok ? created.id : "";
-    clock = at;
-    await service.assignNumber("u1", id);
-    const rows = (await service.list("u1")).map((row) => ({ ...row, customerName: "Acme" }));
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const read = await assigned(server.getUri()).finally(async () => {
+      vi.useRealTimers();
+      await server.stop();
+    });
+    const rows = read.rows.map((row) => ({ ...row, customerName: "Acme" }));
     const found = filterInvoices(rows, parseInvoiceQuery({ q: "inv-0001" }));
-    const detail = (await service.detail("u1", id))!;
-    await client.close();
-    await server.stop();
+    const { detail } = read;
 
     const list = renderToStaticMarkup(<InvoiceList rows={found} total={1} query={{ q: "inv-0001" }} />);
     expect(list).toContain("INV-0001");
