@@ -4,9 +4,10 @@ import {
   type PaidSample,
   type PaymentInsights,
 } from "./payment-insights";
-import { detailOf, type InvoiceDetailData } from "./detail";
+import { detailOf, fieldValuesOf, type InvoiceDetailData } from "./detail";
 import { daysPast, type InvoiceRow, type InvoiceStatus } from "./status";
 import type { InvoiceStore, PaymentRecord } from "./store";
+import { checkIssuance, type IssuanceCheck, type OwnsCustomer } from "./issuance";
 import { lineItemsOf, type LineItem } from "./line-items";
 import { listRowOf, newestFirst, type InvoiceListRow } from "./list";
 import { computeTotals, storedTotals, type InvoiceTotals } from "./totals";
@@ -19,8 +20,7 @@ export type UpdateResult =
   | Invalid
   | { ok: false; notFound: true };
 
-/** Whether the customer belongs to the owner; the route layer supplies it so domains stay independent. */
-export type OwnsCustomer = (ownerId: string, customerId: string) => Promise<boolean>;
+export type { OwnsCustomer };
 
 /** Fail-closed port: no customer is owned until a real check is wired in. */
 export const ownsNoCustomer: OwnsCustomer = async () => false;
@@ -55,6 +55,8 @@ export interface InvoiceService {
   lineItems(ownerId: string, id: string): Promise<LineItem[]>;
   /** The draft's stored totals, or the totals of its rows when it was saved before totals existed; null when not found. */
   totals(ownerId: string, id: string): Promise<InvoiceTotals | null>;
+  /** Whether the stored draft can be issued, with every reason it cannot; changes nothing. */
+  issuanceCheck(ownerId: string, id: string): Promise<IssuanceCheck>;
   update(
     ownerId: string,
     id: string,
@@ -142,20 +144,9 @@ function drafts(store: InvoiceStore) {
       return doc ? detailOf(doc) : null;
     },
 
-    async get(ownerId: string, id: string): Promise<FieldValues | null> {
+    async get(ownerId: string, id: string) {
       const doc = await store.findOwned(id, ownerId);
-      if (!doc) {
-        return null;
-      }
-      return {
-        customerId: doc.customerId,
-        currency: doc.currency,
-        paymentTerms: String(doc.paymentTerms),
-        billingAddress: doc.billingAddress,
-        taxRate: doc.taxRate == null ? "" : String(doc.taxRate),
-        language: doc.language ?? "",
-        reminderSchedule: doc.reminderSchedule ?? "",
-      };
+      return doc ? fieldValuesOf(doc) : null;
     },
 
     async lineItems(ownerId: string, id: string) {
@@ -184,6 +175,7 @@ export function createInvoiceService(
     ...summaries(store, now),
     ...insights(store, now),
     ...drafts(store),
+    issuanceCheck: (ownerId, id) => checkIssuance(store, ownsCustomer, ownerId, id),
 
     async create(ownerId, raw, lineItems = []) {
       const checked = validateDraft(raw, lineItems);

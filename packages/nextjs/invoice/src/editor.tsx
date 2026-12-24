@@ -5,12 +5,14 @@ import { useActionState, useCallback, useState, type ReactNode } from "react";
 import { EditorFields } from "./editor-fields";
 import { withBlankRow, type LineItem } from "./line-items";
 import { LineItemsEditor } from "./line-items-editor";
+import { shownErrors, trackStoredRows } from "./issuance-notices";
 import { previewTotals, type InvoiceTotals } from "./totals";
 import { useEditorValues } from "./use-editor-values";
 import {
   type CustomerOption,
   type FieldValues,
   type InvoiceFormState,
+  type IssuanceIssues,
 } from "./validation";
 
 interface InvoiceEditorProps {
@@ -20,6 +22,8 @@ interface InvoiceEditorProps {
   initialLineItems?: LineItem[];
   /** The draft's stored totals; shown until the currency, tax rate or rows change. */
   initialTotals?: InvoiceTotals;
+  /** What still stops the stored draft from being issued; omitted for a new invoice. */
+  initialIssues?: IssuanceIssues;
   customers: CustomerOption[];
   submitLabel: string;
   /** Renders the add-customer form; it calls `onAdded` with each customer it creates. */
@@ -35,16 +39,17 @@ export function InvoiceEditor({
   initial,
   initialLineItems = [],
   initialTotals,
+  initialIssues,
   customers: initialCustomers,
   submitLabel,
   renderAddCustomer,
 }: Readonly<InvoiceEditorProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
-  const [lineItems, setLineItems] = useState(() => withBlankRow(initialLineItems));
+  const [lineItems, setLineItems] = useState(() => withBlankRow(trackStoredRows(initialLineItems)));
   const [adding, setAdding] = useState(false);
   const closeDrawer = useCallback(() => setAdding(false), []);
   const { values, customers, added, pick, change } = useEditorValues(initial, initialCustomers, closeDrawer);
-  const errors = state?.errors ?? {};
+  const shown = shownErrors(state, initialIssues, lineItems);
   const inputs = JSON.stringify([values.currency, values.taxRate, lineItems]);
   const [savedInputs] = useState(inputs);
   const totals =
@@ -57,7 +62,7 @@ export function InvoiceEditor({
       <form action={formAction} noValidate className="ib-invoice-form">
         <EditorFields
           values={values}
-          errors={errors}
+          errors={shown.errors}
           customers={customers}
           onPick={pick}
           onChange={change}
@@ -65,7 +70,8 @@ export function InvoiceEditor({
         />
         <LineItemsEditor
           items={lineItems}
-          errors={state?.lineItemErrors}
+          errors={shown.lineItemErrors}
+          missingError={shown.errors.lineItems}
           currency={values.currency}
           totals={totals}
           onChange={setLineItems}

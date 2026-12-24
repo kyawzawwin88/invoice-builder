@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 import type { InvoiceDetailData } from "./detail";
+import { issueMessages } from "./issuance-notices";
 import type { StoredLineItem } from "./line-items";
 import { formatDay } from "./status";
 import { computeTotals, formatMoney, formatUnitPrice } from "./totals";
 import { TotalsSummary } from "./totals-summary";
+import type { IssuanceIssues } from "./validation";
 
 const dayOrDash = (date?: Date) => (date ? formatDay(date) : "–");
 
@@ -30,6 +32,8 @@ function billingFields(invoice: InvoiceDetailData, customerName: string): Field[
   const number: Field[] = invoice.number ? [["Invoice number", invoice.number]] : [];
   return [
     ...number,
+    ["Seller name", invoice.sellerName ?? "–"],
+    ["Seller billing address", invoice.sellerBillingAddress ?? "–", "ib-address"],
     ["Customer", customerName],
     ["Billing address", invoice.billingAddress, "ib-address"],
     ["Currency", invoice.currency],
@@ -102,22 +106,41 @@ function LineTable({ lineItems, currency }: Readonly<Pick<InvoiceDetailData, "li
   );
 }
 
+/** Everything still stopping the draft from being issued. */
+function Outstanding({ issues }: Readonly<{ issues: IssuanceIssues }>) {
+  return (
+    <section className="ib-card ib-panel" aria-labelledby="issuance-errors">
+      <div className="ib-panel__head">
+        <h2 id="issuance-errors">Before you can issue</h2>
+      </div>
+      <ul>
+        {issueMessages(issues).map((message) => (
+          <li key={message}>{message}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 interface InvoiceDetailProps {
   invoice: InvoiceDetailData;
   /** Looked up by the page that composes the customer and invoice domains. */
   customerName: string;
+  /** Outstanding issuance errors; omitted when there are none or the invoice is not a draft. */
+  issues?: IssuanceIssues;
   /** Further actions on this invoice, composed by the route; shown after the totals. */
   children?: ReactNode;
 }
 
 /** Presentational, read-only view of one invoice; it holds no rules. */
-export function InvoiceDetail({ invoice, customerName, children }: Readonly<InvoiceDetailProps>) {
+export function InvoiceDetail({ invoice, customerName, issues, children }: Readonly<InvoiceDetailProps>) {
   return (
     <div className="ib-invoice-detail">
       <div className="ib-section-head">
         <h1>{invoice.number ? `Invoice ${invoice.number}` : "Invoice"}</h1>
         <GlassButton href={`/invoices/${invoice.id}/edit`}>Edit invoice</GlassButton>
       </div>
+      {issues ? <Outstanding issues={issues} /> : null}
       <Details id="billing-details" title="Billing details" fields={billingFields(invoice, customerName)} />
       <Details id="invoice-dates" title="Dates" fields={dateFields(invoice)} />
       <section aria-labelledby="line-items">

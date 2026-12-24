@@ -1,4 +1,5 @@
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
+import { issuesOf } from "@invoice-builder/nextjs-invoice";
 import { AppShell } from "@invoice-builder/nextjs-app-shell";
 import { EMPTY_VALUES as EMPTY_INVOICE, valuesForCustomer } from "@invoice-builder/nextjs-invoice/views";
 import { notFound } from "next/navigation";
@@ -17,10 +18,11 @@ async function loadInvoiceForEdit({ getCustomerService, getInvoiceService }: Pag
   }
   const lineItems = await invoiceService.lineItems(userId, id);
   const totals = (await invoiceService.totals(userId, id)) ?? undefined;
+  const issues = issuesOf(await invoiceService.issuanceCheck(userId, id));
   const customerService = await getCustomerService();
   const customers = await customerService.list(userId, invoice.customerId);
   const contactData = await customerService.getContacts(userId, invoice.customerId);
-  return { invoice, lineItems, totals, customers, contactData };
+  return { invoice, lineItems, totals, issues, customers, contactData };
 }
 
 /** The invoice pages: list, detail, new and edit. */
@@ -54,7 +56,7 @@ export function createInvoicePages(context: PageContext) {
     if (!data) {
       notFound();
     }
-    const { invoice, lineItems, totals, customers, contactData } = data;
+    const { invoice, lineItems, totals, issues, customers, contactData } = data;
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
         <h1>Edit invoice</h1>
@@ -64,6 +66,7 @@ export function createInvoicePages(context: PageContext) {
           initial={invoice}
           initialLineItems={lineItems}
           initialTotals={totals}
+          initialIssues={issues}
           customers={customers}
           submitLabel="Save draft"
         />

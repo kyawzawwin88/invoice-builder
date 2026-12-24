@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { createTestPages, mocks } from "./test-support";
 
@@ -37,6 +37,16 @@ describe("workspace invoice detail page", () => {
     expect(screen.getByText("Acme")).toBeTruthy();
     expect(screen.getByText("send send:i1 0 ap@acme.test")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Edit invoice" }).getAttribute("href")).toBe("/invoices/i1/edit");
+  });
+
+  it("lists what still blocks issuing the draft", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue(invoice);
+    const errors = { sellerName: "Seller name is required" };
+    mocks.issuanceCheck.mockResolvedValue({ ok: false, reason: "incomplete", errors, lineItemErrors: {} });
+    await show();
+    expect(mocks.issuanceCheck).toHaveBeenCalledWith("u1", "i1");
+    const blockers = screen.getByRole("region", { name: "Before you can issue" });
+    expect(within(blockers).getByRole("listitem").textContent).toBe("Seller name is required");
   });
 
   it("names a missing customer as unknown and offers no email", async () => {

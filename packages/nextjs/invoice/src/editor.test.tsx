@@ -212,7 +212,7 @@ describe("InvoiceEditor submission", () => {
   it("renders every control on the default glass and the submit button in the neutral grey", () => {
     renderEditor();
     const controls = [...screen.getAllByRole("textbox"), ...screen.getAllByRole("combobox")];
-    expect(controls.length).toBe(10);
+    expect(controls.length).toBe(12);
     for (const control of controls) {
       expect(control.closest(".liqui-glass")).not.toBeNull();
     }

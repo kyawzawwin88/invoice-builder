@@ -100,3 +100,25 @@ describe("InvoiceDetail with absent or zero-decimal values", () => {
     expect(value("Total")).toBe("¥3,242");
   });
 });
+
+describe("InvoiceDetail issuance", () => {
+  it("shows the seller in the billing details", () => {
+    show({ ...full, sellerName: "Ada Studio", sellerBillingAddress: "9 Quay" });
+    expect(["Seller name", "Seller billing address"].map(value)).toEqual(["Ada Studio", "9 Quay"]);
+    expect(screen.queryByText("Before you can issue")).toBeNull();
+  });
+
+  it("lists every outstanding error beside the edit action", () => {
+    const issues = {
+      errors: { sellerName: "Seller name is required" },
+      lineItemErrors: { 1: { quantity: "Enter a quantity" } },
+    };
+    render(<InvoiceDetail invoice={full} customerName="Acme" issues={issues} />);
+    const list = screen.getByRole("region", { name: "Before you can issue" });
+    expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Seller name is required",
+      "Line item 2: Enter a quantity",
+    ]);
+    expect(value("Seller name")).toBe("–");
+  });
+});

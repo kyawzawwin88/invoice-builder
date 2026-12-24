@@ -12,6 +12,8 @@ interface LineItemRowProps {
   row: number;
   currency: string;
   errors: LineItemRowErrors;
+  /** An error outside the row that the description field answers for. */
+  describedBy?: string;
   onEdit: (change: Partial<LineItem>) => void;
   /** Enter in one of the row's fields; it never submits the invoice. */
   onEnter: (key: keyof LineItem) => void;
@@ -25,6 +27,7 @@ interface CellProps extends Pick<LineItemRowProps, "item" | "row" | "errors" | "
   placeholder: string;
   className?: string;
   start?: ReactNode;
+  describedBy?: string;
 }
 
 function cellId(row: number, field: keyof LineItem): string {
@@ -36,8 +39,9 @@ export function focusCell(row: number, field: keyof LineItem) {
   document.querySelector<HTMLInputElement>(`[data-cell="${cellId(row, field)}"]`)?.focus();
 }
 
-function Cell({ item, row, errors, onEdit, onEnter, field, label, placeholder, className, start }: Readonly<CellProps>) {
+function Cell({ item, row, errors, onEdit, onEnter, field, label, placeholder, className, start, describedBy }: Readonly<CellProps>) {
   const id = cellId(row, field);
+  const errorId = errors[field] ? `${id}-error` : describedBy;
 
   function handleKeyDown(event: KeyboardEvent) {
     if (event.key === "Enter" && !event.nativeEvent.isComposing) {
@@ -59,7 +63,7 @@ function Cell({ item, row, errors, onEdit, onEnter, field, label, placeholder, c
         value={item[field]}
         onChange={(event) => onEdit({ [field]: event.target.value })}
         onKeyDown={handleKeyDown}
-        {...(errors[field] && { "aria-invalid": true, "aria-describedby": `${id}-error` })}
+        {...(errorId && { "aria-invalid": true, "aria-describedby": errorId })}
       />
     </td>
   );
@@ -90,12 +94,12 @@ function RemoveIcon() {
 }
 
 /** One line of the invoice: three fields, the amount they make and a remove button, with any errors below. */
-export function LineItemRow({ currency, onRemove, ...cell }: Readonly<LineItemRowProps>) {
+export function LineItemRow({ currency, onRemove, describedBy, ...cell }: Readonly<LineItemRowProps>) {
   const { item, row } = cell;
   return (
     <tbody>
       <tr>
-        <Cell {...cell} field="description" label="Description" placeholder="Description" className="ib-line-items__description" />
+        <Cell {...cell} field="description" describedBy={describedBy} label="Description" placeholder="Description" className="ib-line-items__description" />
         <Cell {...cell} field="quantity" label="Quantity" placeholder="Qty" className="ib-line-items__quantity ib-num" />
         <Cell
           {...cell}

@@ -13,6 +13,8 @@ let db: Db;
 const owns = async () => true;
 
 const input: FieldValues = {
+  sellerName: "",
+  sellerBillingAddress: "",
   customerId: "cust-1",
   currency: "SGD",
   paymentTerms: "14",

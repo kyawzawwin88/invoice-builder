@@ -11,6 +11,8 @@ import {
 } from "./validation";
 
 const valid: FieldValues = {
+  sellerName: "",
+  sellerBillingAddress: "",
   customerId: " c1 ",
   currency: "SGD",
   paymentTerms: "14",
@@ -27,6 +29,8 @@ describe("readFields", () => {
     data.set("billingAddress", new File(["x"], "x.txt"));
     expect(Object.keys(readFields(data))).toEqual([...FIELD_NAMES]);
     expect(readFields(data)).toEqual({
+      sellerName: "",
+      sellerBillingAddress: "",
       customerId: "c1",
       currency: "",
       paymentTerms: "",
@@ -43,6 +47,8 @@ describe("validateInvoice", () => {
     expect(validateInvoice(valid)).toEqual({
       ok: true,
       value: {
+        sellerName: "",
+        sellerBillingAddress: "",
         customerId: "c1",
         currency: "SGD",
         paymentTerms: 14,
@@ -78,7 +84,9 @@ describe("validateInvoice", () => {
       });
     }
   });
+});
 
+describe("validateInvoice preset values", () => {
   it("rejects a language or reminder schedule outside its list and accepts every preset", () => {
     expect(validateInvoice({ ...valid, language: "xx", reminderSchedule: "weekly" })).toEqual({
       ok: false,
@@ -101,7 +109,9 @@ describe("validateInvoice", () => {
       expect(validateInvoice({ ...valid, currency }).ok).toBe(true);
     }
   });
+});
 
+describe("validateInvoice rejections", () => {
   it("requires a customer and a billing address", () => {
     expect(validateInvoice(EMPTY_VALUES)).toEqual({
       ok: false,
@@ -235,6 +245,26 @@ describe("validateDraft", () => {
       ok: false,
       errors: { customerId: "Choose a customer" },
       lineItemErrors: { 0: { description: "Description is required" } },
+    });
+  });
+});
+
+describe("seller details", () => {
+  const seller = (sellerName: string, sellerBillingAddress: string) =>
+    validateInvoice({ ...EMPTY_VALUES, customerId: "c1", billingAddress: "x", sellerName, sellerBillingAddress });
+
+  it("are optional and trimmed", () => {
+    expect(seller("  ", " ")).toMatchObject({ ok: true, value: { sellerName: "", sellerBillingAddress: "" } });
+  });
+
+  it("are limited in length", () => {
+    expect(seller("a".repeat(200), "a".repeat(1000)).ok).toBe(true);
+    expect(seller("a".repeat(201), "a".repeat(1001))).toEqual({
+      ok: false,
+      errors: {
+        sellerName: "Seller name must be at most 200 characters",
+        sellerBillingAddress: "Seller billing address must be at most 1000 characters",
+      },
     });
   });
 });

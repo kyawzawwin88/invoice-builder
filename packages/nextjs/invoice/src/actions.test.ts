@@ -2,6 +2,8 @@ import { createInvoiceActions } from "./actions";
 
 /** What `readFields` yields when only the customer id is submitted. */
 const submitted = (customerId: string) => ({
+  sellerName: "",
+  sellerBillingAddress: "",
   customerId,
   currency: "",
   paymentTerms: "",
@@ -13,7 +15,7 @@ const submitted = (customerId: string) => ({
 
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
-  service: { create: vi.fn(), update: vi.fn() },
+  service: { create: vi.fn(), update: vi.fn(), issuanceCheck: vi.fn() },
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
@@ -39,6 +41,7 @@ function form(customerId: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireSession.mockResolvedValue({ userId: "u1", email: "a@b.co" });
+  mocks.service.issuanceCheck.mockResolvedValue({ ok: true });
 });
 
 describe("createInvoice", () => {
@@ -104,6 +107,16 @@ describe("updateInvoice", () => {
     data.set("lineItems", JSON.stringify(rows));
     await expect(updateInvoice("abc", undefined, data)).resolves.toMatchObject({ lineItemErrors, lineItems: rows });
     expect(mocks.service.update).toHaveBeenCalledWith("u1", "abc", submitted("x"), rows);
+  });
+
+  it("returns the stored draft's outstanding errors after a saved and a refused edit", async () => {
+    const issues = { errors: { sellerName: "Seller name is required" }, lineItemErrors: {} };
+    mocks.service.issuanceCheck.mockResolvedValue({ ok: false, reason: "incomplete", ...issues });
+    mocks.service.update.mockResolvedValue({ ok: true });
+    await expect(updateInvoice("abc", undefined, form("c2"))).resolves.toMatchObject({ saved: true, issues });
+    mocks.service.update.mockResolvedValue({ ok: false, errors: { customerId: "bad" } });
+    await expect(updateInvoice("abc", undefined, form("c2"))).resolves.toMatchObject({ issues });
+    expect(mocks.service.issuanceCheck).toHaveBeenCalledWith("u1", "abc");
   });
 
   it("responds 404 when the invoice is missing or not owned", async () => {

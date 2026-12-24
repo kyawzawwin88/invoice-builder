@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   latePayerIds: vi.fn(),
   getInvoice: vi.fn(),
   getInvoiceDetail: vi.fn(),
+  issuanceCheck: vi.fn(),
   getLineItems: vi.fn(),
   getTotals: vi.fn(),
   statementPanel: vi.fn(),
@@ -51,6 +52,7 @@ vi.mock("./services", () => ({
       detail: mocks.getInvoiceDetail,
       lineItems: mocks.getLineItems,
       totals: mocks.getTotals,
+      issuanceCheck: mocks.issuanceCheck,
       count: mocks.countInvoices,
       lastInvoiceDates: mocks.lastInvoiceDates,
       list: mocks.listInvoices,
@@ -140,6 +142,7 @@ vi.mock("./invoice-editor", () => ({
     initial,
     initialLineItems,
     initialTotals,
+    initialIssues,
     customers,
     submitLabel,
   }: {
@@ -147,12 +150,14 @@ vi.mock("./invoice-editor", () => ({
     initial: { customerId: string };
     initialLineItems?: unknown[];
     initialTotals?: { total: number };
+    initialIssues?: { errors: Record<string, string> };
     customers: { name: string }[];
     submitLabel: string;
   }) => (
     <p>
       editor {String(action)} [{initial.customerId}] {customers.map((c) => c.name).join(",")}{" "}
       {submitLabel} rows:{initialLineItems?.length ?? "none"} total:{initialTotals?.total ?? "none"}
+      {initialIssues ? ` issues:${Object.keys(initialIssues.errors).join(",")}` : ""}
     </p>
   ),
 }));
@@ -237,6 +242,7 @@ beforeEach(() => {
   mocks.list.mockResolvedValue(customers);
   mocks.getLineItems.mockResolvedValue([]);
   mocks.getTotals.mockResolvedValue(null);
+  mocks.issuanceCheck.mockResolvedValue({ ok: true });
   mocks.listSummaries.mockResolvedValue([]);
   mocks.listInvoices.mockResolvedValue([]);
   mocks.latePayerIds.mockResolvedValue(new Set());
