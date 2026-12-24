@@ -41,6 +41,9 @@ describe("workspace invoice list page", () => {
     expect(screen.getByRole("link", { name: "Unknown customer" }).getAttribute("href")).toBe("/invoices/i1");
   });
 
+});
+
+describe("workspace invoice list page filtering and states", () => {
   it("shows and searches the name an issued invoice was issued with", async () => {
     mocks.listSummaries.mockResolvedValue([{ id: "c1", name: "Renamed" }]);
     mocks.listInvoices.mockResolvedValue([invoice("i1", "c1", { status: "issued", customerName: "Acme" })]);

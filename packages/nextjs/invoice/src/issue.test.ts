@@ -120,6 +120,9 @@ describe("issue", () => {
     expect(await counter()).toBe(1);
   });
 
+});
+
+describe("issue racing a change", () => {
   it("checks an edited draft again, so the snapshot is the checked content", async () => {
     const id = await draft();
     const { store } = intercepted(async (attempt) => attempt === 1 && edit(id, { billingAddress: "2 New Rd" }));

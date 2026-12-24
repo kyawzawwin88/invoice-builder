@@ -130,7 +130,7 @@ function paymentReads(invoices: Invoices) {
       return (await invoices
         .find(
           { ownerId, ...forCustomer(customerId), status: { $in: ISSUED_STATUSES } },
-          { projection: { _id: 0, customerId: 1, status: 1, issuedAt: 1, dueDate: 1, paidAt: 1 } },
+          { projection: { _id: 0, customerId: CUSTOMER_ID, status: 1, issuedAt: 1, dueDate: 1, paidAt: 1 } },
         )
         .toArray()) as PaymentRecord[];
     },
