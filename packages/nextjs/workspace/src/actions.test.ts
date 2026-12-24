@@ -60,7 +60,7 @@ vi.mock("./services", () => ({
       hasInvoicesForCustomer: mocks.hasInvoicesForCustomer,
       lastInvoiceDates: mocks.lastInvoiceDates,
       latePayerIds: mocks.latePayerIds,
-      get: mocks.getInvoice,
+      detail: mocks.getInvoice,
     }),
     getNotifier: () => ({ send: mocks.send }),
     getStatementService: "statement-service-getter",
@@ -206,6 +206,13 @@ describe("sendInvoiceEmail", () => {
     mocks.getInvoice.mockResolvedValue(invoice);
     mocks.getContacts.mockResolvedValue(customer);
     mocks.send.mockResolvedValue(undefined);
+  });
+
+  it("names the customer of an issued invoice as issued", async () => {
+    mocks.getInvoice.mockResolvedValue({ ...invoice, customerName: "Acme as issued" });
+    mocks.getContacts.mockResolvedValue(customer);
+    await sendInvoiceEmail("inv1", undefined, form());
+    expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ subject: "Invoice for Acme as issued" }));
   });
 
   it("sends a plain message to the saved To and CC contacts of the invoice's customer", async () => {

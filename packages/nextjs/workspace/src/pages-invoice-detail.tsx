@@ -21,7 +21,7 @@ export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustom
     const customer = await (await getCustomerService()).getContacts(user.userId, invoice.customerId);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
-        <InvoiceDetail invoice={invoice} customerName={customer?.name ?? "Unknown customer"} issues={issues}>
+        <InvoiceDetail invoice={invoice} customerName={invoice.customerName ?? customer?.name ?? "Unknown customer"} issues={issues}>
           {customer ? (
             <SendInvoiceEmail
               action={actions.sendInvoiceEmail.bind(null, id)}

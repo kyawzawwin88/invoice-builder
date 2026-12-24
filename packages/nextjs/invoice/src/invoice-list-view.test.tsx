@@ -79,13 +79,13 @@ describe("InvoiceList search and status controls", () => {
     expect(submitted()).toEqual({ q: "acme", status: "" });
     fireEvent.click(status);
     const options = await screen.findAllByRole("option");
-    expect(options.map((option) => option.textContent)).toEqual(["All statuses", "Draft", "Due soon", "Overdue", "Paid"]);
+    expect(options.map((option) => option.textContent)).toEqual(["All statuses", "Draft", "Issued", "Due soon", "Overdue", "Paid"]);
     await act(async () => {
-      fireEvent.pointerEnter(options[4]);
-      fireEvent.pointerMove(options[4]);
-      fireEvent.pointerDown(options[4], { pointerType: "mouse" });
-      fireEvent.mouseUp(options[4]);
-      fireEvent.click(options[4], { detail: 1 });
+      fireEvent.pointerEnter(options[5]);
+      fireEvent.pointerMove(options[5]);
+      fireEvent.pointerDown(options[5], { pointerType: "mouse" });
+      fireEvent.mouseUp(options[5]);
+      fireEvent.click(options[5], { detail: 1 });
     });
     await waitFor(() => expect(submitted()).toEqual({ q: "acme", status: "paid" }));
   });

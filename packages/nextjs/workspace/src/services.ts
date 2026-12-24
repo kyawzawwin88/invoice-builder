@@ -4,19 +4,21 @@ import { createCustomerRecords, type RecordKind } from "@invoice-builder/nextjs-
 import { selectableRecords, type RecordSelection } from "./record-selection";
 import { createNotifier } from "@invoice-builder/nextjs-notification";
 import { createPaymentsRuntime } from "@invoice-builder/nextjs-payments";
-import { createInvoiceRuntime, type OwnsCustomer } from "@invoice-builder/nextjs-invoice";
+import { createInvoiceRuntime, type CustomerName, type OwnsCustomer } from "@invoice-builder/nextjs-invoice";
 import { createStatementRuntime, type LoadSubject } from "@invoice-builder/nextjs-statement";
 
 /**
  * The customer and invoice services of one app. The domains must not import each other, so this
- * is where the invoice domain learns which customers an owner has.
+ * is where the invoice domain learns which customers an owner has and what they are called.
  */
 export function createWorkspaceServices(appId: string, selection?: RecordSelection) {
   const customers = createCustomerRuntime(appId);
   const ownsCustomer: OwnsCustomer = async (ownerId, customerId) =>
     (await (await customers.getCustomerService()).get(ownerId, customerId)) !== null;
+  const customerName: CustomerName = async (ownerId, customerId) =>
+    (await (await customers.getCustomerService()).get(ownerId, customerId))?.name ?? null;
   const listSelectable = selection && selectableRecords(appId, selection, ownsCustomer);
-  const invoices = createInvoiceRuntime(appId, ownsCustomer, listSelectable);
+  const invoices = createInvoiceRuntime(appId, ownsCustomer, listSelectable, customerName);
   /**
    * What a statement needs to know about a customer. A customer the owner does not own yields
    * null, which is what keeps every statement action inside the owner's own customers. The

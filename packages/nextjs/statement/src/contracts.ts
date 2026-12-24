@@ -28,7 +28,7 @@ export const requestedEventSchema = z.object({
     z.object({
       id,
       createdAt: z.string().min(1).max(40),
-      status: z.enum(["due-soon", "overdue"]),
+      status: z.enum(["issued", "due-soon", "overdue"]),
       amount: z.number().nonnegative(),
     }),
   ),

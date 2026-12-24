@@ -223,6 +223,14 @@ describe("pay", () => {
     expect(paid).toEqual(["u1:i-open"]);
   });
 
+  it("treats an issued invoice as open", async () => {
+    const subject = { ...subjects["u1:c1"]!, invoices: [row("i-new", "issued", 3)] };
+    const { service, paid } = await setup({ loadSubject: async () => subject });
+    expect((await service.overview(mine))?.statement.invoices).toMatchObject([{ id: "i-new", status: "issued" }]);
+    expect(await service.pay(mine, "i-new", "tok_visa")).toEqual({ ok: true });
+    expect(paid).toEqual(["u1:i-new"]);
+  });
+
   it("denies another customer's and another workspace's invoice as not found, before any charge", async () => {
     const { service, payInvoice, paid } = await setup();
     expect(await service.pay(mine, "i-c2", "tok_visa")).toEqual({ ok: false, notFound: true });

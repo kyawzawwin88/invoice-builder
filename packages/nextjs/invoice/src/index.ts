@@ -1,6 +1,7 @@
 export { createInvoiceActions, type InvoiceActions } from "./actions";
 export { createInvoiceRuntime, invoiceDbName, type InvoiceRuntime } from "./runtime";
-export type { InvoiceService, OwnsCustomer } from "./service";
+export type { CustomerName, InvoiceService, IssueResult, OwnsCustomer } from "./service";
+export type { IssuedSnapshot } from "./store";
 export { issuesOf, type IssuanceCheck } from "./issuance";
 export type { AssignmentResult } from "./assign-number";
 export type { IssuanceIssues } from "./validation";

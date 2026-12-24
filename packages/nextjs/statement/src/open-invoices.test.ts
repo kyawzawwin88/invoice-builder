@@ -16,6 +16,11 @@ describe("openInvoiceContent", () => {
     expect(content.balance).toBe(150.25);
   });
 
+  it("counts an issued invoice as open", () => {
+    const content = openInvoiceContent([row("new", "issued", 4)]);
+    expect(content).toEqual({ invoices: [{ id: "new", createdAt: expect.any(String), status: "issued", amount: 4 }], balance: 4 });
+  });
+
   it("is empty with a zero balance when nothing is open", () => {
     expect(openInvoiceContent([row("p", "paid", 5)])).toEqual({ invoices: [], balance: 0 });
   });

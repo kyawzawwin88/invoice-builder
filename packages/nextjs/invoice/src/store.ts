@@ -1,11 +1,26 @@
 import { ObjectId, type Collection, type Db } from "mongodb";
 import type { StoredLineItem } from "./line-items";
-import { createNumberStore, draftEditPipeline } from "./number-store";
+import { createNumberStore, draftEditPipeline, type Assignment } from "./number-store";
 import type { InvoiceStatus } from "./status";
 import type { InvoiceTotals } from "./totals";
 import type { DraftDetails, InvoiceDetails } from "./validation";
 
 type SellerField = "sellerName" | "sellerBillingAddress";
+
+/** What was issued. It is written once, and pages show it instead of the draft fields and the live customer. */
+export interface IssuedSnapshot {
+  sellerName: string;
+  sellerBillingAddress: string;
+  customerId: string;
+  customerName: string;
+  billingAddress: string;
+  currency: string;
+  /** Days net. */
+  paymentTerms: number;
+  taxRate: number | null;
+  lineItems: StoredLineItem[];
+  totals: InvoiceTotals;
+}
 
 export interface InvoiceDoc extends Omit<InvoiceDetails, SellerField>, Partial<Pick<InvoiceDetails, SellerField>> {
   _id: ObjectId;
@@ -25,6 +40,8 @@ export interface InvoiceDoc extends Omit<InvoiceDetails, SellerField>, Partial<P
   totals?: InvoiceTotals;
   /** Ids of the records chosen for the invoice; absent means none. */
   selectedRecordIds?: string[];
+  /** What was issued; absent on drafts and on invoices issued before snapshots. */
+  snapshot?: IssuedSnapshot;
 }
 
 /** The fields the payment rule reads from an issued invoice. */
@@ -43,13 +60,19 @@ export interface CustomerPaymentRecords {
 }
 
 /** Issued invoices only: drafts are not part of anyone's payment behaviour. */
-const ISSUED_STATUSES: InvoiceStatus[] = ["due-soon", "overdue", "paid"];
+const ISSUED_STATUSES: InvoiceStatus[] = ["issued", "due-soon", "overdue", "paid"];
 
 type NewInvoiceDoc = Omit<InvoiceDoc, "_id">;
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 
 type Invoices = Collection<NewInvoiceDoc>;
+
+/** An issued invoice belongs to the customer on its snapshot, any other to its live field. */
+const forCustomer = (customerId: string) => ({
+  $or: [{ "snapshot.customerId": customerId }, { snapshot: { $exists: false }, customerId }],
+});
+const CUSTOMER_ID = { $ifNull: ["$snapshot.customerId", "$customerId"] };
 
 function invoiceReads(invoices: Invoices) {
   return {
@@ -68,7 +91,7 @@ function invoiceReads(invoices: Invoices) {
     /** The owner's invoices for one customer, newest first. */
     async listForCustomer(ownerId: string, customerId: string): Promise<InvoiceDoc[]> {
       return (await invoices
-        .find({ ownerId, customerId })
+        .find({ ownerId, ...forCustomer(customerId) })
         .sort({ createdAt: -1, _id: -1 })
         .toArray()) as InvoiceDoc[];
     },
@@ -79,7 +102,9 @@ function invoiceReads(invoices: Invoices) {
     },
 
     async existsForCustomer(ownerId: string, customerId: string): Promise<boolean> {
-      return (await invoices.countDocuments({ ownerId, customerId }, { limit: 1 })) > 0;
+      // Either id keeps the customer: the live one is still on the draft fields.
+      const either = [{ customerId }, { "snapshot.customerId": customerId }];
+      return (await invoices.countDocuments({ ownerId, $or: either }, { limit: 1 })) > 0;
     },
 
     /** Creation time of the newest invoice per customer, for this owner only. */
@@ -87,7 +112,7 @@ function invoiceReads(invoices: Invoices) {
       const groups = await invoices
         .aggregate<{ _id: string; createdAt: Date }>([
           { $match: { ownerId } },
-          { $group: { _id: "$customerId", createdAt: { $max: "$createdAt" } } },
+          { $group: { _id: CUSTOMER_ID, createdAt: { $max: "$createdAt" } } },
         ])
         .toArray();
       return groups.map((group) => ({ customerId: group._id, createdAt: group.createdAt }));
@@ -101,7 +126,7 @@ function paymentReads(invoices: Invoices) {
     async paymentRecords(ownerId: string, customerId: string): Promise<PaymentRecord[]> {
       return (await invoices
         .find(
-          { ownerId, customerId, status: { $in: ISSUED_STATUSES } },
+          { ownerId, ...forCustomer(customerId), status: { $in: ISSUED_STATUSES } },
           { projection: { _id: 0, customerId: 1, status: 1, issuedAt: 1, dueDate: 1, paidAt: 1 } },
         )
         .toArray()) as PaymentRecord[];
@@ -118,7 +143,7 @@ function paymentReads(invoices: Invoices) {
           {
             $project: {
               _id: 0,
-              customerId: 1,
+              customerId: CUSTOMER_ID,
               status: 1,
               issuedAt: { $ifNull: ["$issuedAt", null] },
               dueDate: { $ifNull: ["$dueDate", null] },
@@ -160,6 +185,30 @@ function invoiceWrites(invoices: Invoices) {
       const result = await invoices.updateOne({ _id: new ObjectId(id), ownerId }, [
         { $set: { status, paidAt, updatedAt: at } },
       ]);
+      return result.matchedCount === 1;
+    },
+
+    /**
+     * Issues the draft only as it was checked: same version, same number state and no snapshot
+     * yet. Values in a `$set` document are stored as written. False, with nothing written, otherwise.
+     */
+    async writeIssue(
+      { _id, ownerId, updatedAt, number }: InvoiceDoc,
+      assignment: Assignment,
+      snapshot: IssuedSnapshot,
+      at: Date,
+    ): Promise<boolean> {
+      const result = await invoices.updateOne(
+        { _id, ownerId, status: "draft", snapshot: { $exists: false }, number: number ?? null, updatedAt },
+        {
+          $set: {
+            status: "issued",
+            ...assignment,
+            snapshot,
+            updatedAt: new Date(Math.max(at.getTime(), updatedAt.getTime() + 1)),
+          },
+        },
+      );
       return result.matchedCount === 1;
     },
 

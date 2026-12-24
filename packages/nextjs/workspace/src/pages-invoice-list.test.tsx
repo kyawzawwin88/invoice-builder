@@ -41,6 +41,14 @@ describe("workspace invoice list page", () => {
     expect(screen.getByRole("link", { name: "Unknown customer" }).getAttribute("href")).toBe("/invoices/i1");
   });
 
+  it("shows and searches the name an issued invoice was issued with", async () => {
+    mocks.listSummaries.mockResolvedValue([{ id: "c1", name: "Renamed" }]);
+    mocks.listInvoices.mockResolvedValue([invoice("i1", "c1", { status: "issued", customerName: "Acme" })]);
+    await show({ q: "acme", status: "issued" });
+    expect(screen.getByRole("link", { name: "Acme" }).getAttribute("href")).toBe("/invoices/i1");
+    expect(screen.queryByText("Renamed")).toBeNull();
+  });
+
   it("shows the empty state and links to the new-invoice form", async () => {
     await show();
     expect(screen.getByText("No invoices yet")).toBeTruthy();

@@ -36,7 +36,7 @@ func TestMoneyAndLabel(t *testing.T) {
 	if got := money("EUR", 1250); got != "EUR 1250.00" {
 		t.Fatal(got)
 	}
-	if label("overdue") != "Overdue" || label("x") != "x" {
+	if label("overdue") != "Overdue" || label("issued") != "Issued" || label("x") != "x" {
 		t.Fatal("label mapping")
 	}
 }

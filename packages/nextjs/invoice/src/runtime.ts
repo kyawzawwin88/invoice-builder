@@ -1,7 +1,9 @@
 import { MongoClient } from "mongodb";
 import {
   createInvoiceService,
+  noCustomerName,
   ownsNoCustomer,
+  type CustomerName,
   type InvoiceService,
   type OwnsCustomer,
 } from "./service";
@@ -35,12 +37,13 @@ async function connect(appId: string, env: InvoiceEnv): Promise<Runtime> {
 /**
  * The invoice runtime of one app; the app id is injected, never hard-coded here. Writes need
  * `ownsCustomer`, wired by the page layer because domains must not import each other; without
- * it every customer is rejected.
+ * it every customer is rejected. Issuing also needs `customerName`, or every draft is refused.
  */
 export function createInvoiceRuntime(
   appId: string,
   ownsCustomer: OwnsCustomer = ownsNoCustomer,
   listSelectable?: ListSelectable,
+  customerName: CustomerName = noCustomerName,
 ) {
   const RUNTIME = Symbol.for(`invoice-builder.${appId}.invoice.runtime`);
   const holder = globalThis as unknown as Holder;
@@ -50,7 +53,7 @@ export function createInvoiceRuntime(
     async getInvoiceService(env: InvoiceEnv = process.env): Promise<InvoiceService> {
       const pending = (holder[RUNTIME] ??= connect(appId, env));
       try {
-        return createInvoiceService((await pending).store, ownsCustomer, undefined, listSelectable);
+        return createInvoiceService((await pending).store, ownsCustomer, undefined, listSelectable, customerName);
       } catch (error) {
         delete holder[RUNTIME];
         throw error;

@@ -25,7 +25,7 @@ type Statement struct {
 	Invoices     []Invoice
 }
 
-var statusLabels = map[string]string{"due-soon": "Due soon", "overdue": "Overdue"}
+var statusLabels = map[string]string{"issued": "Issued", "due-soon": "Due soon", "overdue": "Overdue"}
 
 func money(currency string, amount float64) string {
 	return fmt.Sprintf("%s %.2f", currency, amount)

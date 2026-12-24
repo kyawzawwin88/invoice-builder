@@ -3,7 +3,7 @@ import { openInvoicesOf, type InvoiceRow } from "@invoice-builder/nextjs-invoice
 export interface StatementLine {
   id: string;
   createdAt: string;
-  status: "due-soon" | "overdue";
+  status: "issued" | "due-soon" | "overdue";
   amount: number;
 }
 
@@ -15,7 +15,7 @@ export interface StatementContent {
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
 /**
- * The open invoices (due soon or overdue; never drafts or paid) oldest first, and their
+ * The open invoices (issued, due soon or overdue; never drafts or paid) oldest first, and their
  * total balance. Amounts are 0 until invoice issuing exists, so the balance is 0 today.
  */
 export function openInvoiceContent(rows: readonly InvoiceRow[]): StatementContent {
