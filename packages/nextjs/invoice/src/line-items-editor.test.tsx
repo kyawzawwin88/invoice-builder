@@ -55,14 +55,14 @@ describe("InvoiceEditor line items", () => {
     expect(row?.textContent).toBe("€€28.50");
   });
 
-  it("goes back to one blank row when the last one is removed", async () => {
-    renderEditor({ initialLineItems: [{ description: "A", quantity: "1", unitPrice: "1" }] });
-    fireEvent.click(screen.getByRole("button", { name: "Remove line item 1" }));
-    await findConfirmDialog();
-    await pressInDialog("Remove");
-    expect(field<HTMLInputElement>("Description 1").value).toBe("");
+  it("submits the rows in one hidden field", () => {
+    renderEditor({ initialLineItems: [{ description: "A", quantity: "1", unitPrice: "2" }] });
+    const hidden = document.querySelector<HTMLInputElement>('input[name="lineItems"]');
+    expect(JSON.parse(hidden?.value ?? "")).toEqual([{ description: "A", quantity: "1", unitPrice: "2" }]);
   });
+});
 
+describe("InvoiceEditor adding rows and moving between them", () => {
   it("adds a row and puts the cursor in it, from the button or with Enter on the last row", () => {
     renderEditor();
     fireEvent.click(screen.getByRole("button", { name: "Add line item" }));
@@ -100,6 +100,16 @@ describe("InvoiceEditor line items", () => {
     expect(field<HTMLInputElement>("Quantity 2").value).toBe("3");
     expect(field<HTMLInputElement>("Unit price 2").value).toBe("9.5");
   });
+});
+
+describe("InvoiceEditor removing rows", () => {
+  it("goes back to one blank row when the last one is removed", async () => {
+    renderEditor({ initialLineItems: [{ description: "A", quantity: "1", unitPrice: "1" }] });
+    fireEvent.click(screen.getByRole("button", { name: "Remove line item 1" }));
+    await findConfirmDialog();
+    await pressInDialog("Remove");
+    expect(field<HTMLInputElement>("Description 1").value).toBe("");
+  });
 
   it("removes only the chosen row, after the user confirms", async () => {
     renderEditor({ initialLineItems: [
@@ -126,12 +136,6 @@ describe("InvoiceEditor line items", () => {
     expect((await findConfirmDialog()).textContent).toContain("This row is removed from the invoice.");
     await escapeDialog();
   });
-
-  it("submits the rows in one hidden field", () => {
-    renderEditor({ initialLineItems: [{ description: "A", quantity: "1", unitPrice: "2" }] });
-    const hidden = document.querySelector<HTMLInputElement>('input[name="lineItems"]');
-    expect(JSON.parse(hidden?.value ?? "")).toEqual([{ description: "A", quantity: "1", unitPrice: "2" }]);
-  });
 });
 
 describe("InvoiceEditor line item errors", () => {
@@ -157,5 +161,12 @@ describe("InvoiceEditor line item errors", () => {
     expect(field("Quantity 1").getAttribute("aria-invalid")).toBeNull();
     expect(field("Description 2").getAttribute("aria-invalid")).toBeNull();
     expect(field<HTMLInputElement>("Quantity 2").value).toBe("0");
+  });
+});
+
+describe("InvoiceEditor converted line that was cleared", () => {
+  it("treats a cleared converted row as blank", () => {
+    renderEditor({ initialLineItems: [{ description: "", quantity: "", unitPrice: "", sourceId: "r1" }] });
+    expect(screen.queryByRole("button", { name: "Remove line item 1" })).toBeNull();
   });
 });

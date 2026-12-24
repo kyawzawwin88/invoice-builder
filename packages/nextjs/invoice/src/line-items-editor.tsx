@@ -6,6 +6,7 @@ import { LineItemRow, focusCell } from "./line-item-row";
 import {
   LINE_ITEMS_FIELD,
   addLineItem,
+  isBlankLine,
   removeLineItem,
   updateLineItem,
   withBlankRow,
@@ -28,10 +29,6 @@ interface LineItemsEditorProps {
 }
 
 const MISSING_ERROR_ID = "line-items-error";
-
-function isBlank(item: LineItem): boolean {
-  return Object.values(item).every((text: string) => text.trim() === "");
-}
 
 function removeQuestion(item: LineItem, row: number) {
   return {
@@ -109,7 +106,7 @@ export function LineItemsEditor({ items, errors = {}, missingError, currency, to
             onEdit={(change) => onChange(updateLineItem(items, index, change))}
             onEnter={(field) => (index === items.length - 1 ? addRow() : focusCell(index + 2, field))}
             onRemove={
-              items.length === 1 && isBlank(item)
+              items.length === 1 && isBlankLine(item)
                 ? undefined
                 : () => confirm(removeQuestion(item, index + 1), () => remove(index))
             }
