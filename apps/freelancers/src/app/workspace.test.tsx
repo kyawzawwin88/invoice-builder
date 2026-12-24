@@ -10,6 +10,7 @@ import Route4 from "./customers/[id]/edit/page";
 import Route5 from "./invoices/new/page";
 import Route9 from "./invoices/page";
 import Route6 from "./invoices/[id]/edit/page";
+import RouteInvoiceDetail from "./invoices/[id]/page";
 import { POST as statementCallbackPost } from "./api/webhooks/statements/route";
 import { GET as statementPdfGet } from "./customers/[id]/statement/pdf/route";
 import RoutePortal from "./portal/page";
@@ -37,7 +38,7 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
   for (const name of ['createCustomer', 'importCustomers', 'csvJobStatus', 'startCustomerExport', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'sendPortalLink', 'revokePortalLink', 'payPortalInvoice', 'signOutOfPortal']) {
     mocks.actions[name] = vi.fn(async (...args: unknown[]) => `${name}:${args.join(",")}`);
   }
-  for (const name of ['PortalPage', 'PortalLinkInvalidPage', 'DashboardPage', 'CustomersPage', 'ImportCustomersPage', 'SyncCustomersPage', 'NewCustomerPage', 'CustomerDetailPage', 'EditCustomerPage', 'NewInvoicePage', 'EditInvoicePage', 'InvoicesPage']) {
+  for (const name of ['PortalPage', 'PortalLinkInvalidPage', 'DashboardPage', 'CustomersPage', 'ImportCustomersPage', 'SyncCustomersPage', 'NewCustomerPage', 'CustomerDetailPage', 'EditCustomerPage', 'NewInvoicePage', 'EditInvoicePage', 'InvoicesPage', 'InvoiceDetailPage']) {
     mocks.pages[name] = `page:${name}`;
   }
   mocks.createWorkspaceActions.mockReturnValue(mocks.actions);
@@ -98,6 +99,7 @@ describe("freelancers workspace wiring", () => {
   it("serves each route with the matching shared page", () => {
     const routes = [Route0, Route1, Route2, Route3, Route4, Route5, Route6, Route7, Route8, Route9];
     expect(routes).toEqual(['page:DashboardPage', 'page:CustomersPage', 'page:NewCustomerPage', 'page:CustomerDetailPage', 'page:EditCustomerPage', 'page:NewInvoicePage', 'page:EditInvoicePage', 'page:ImportCustomersPage', 'page:SyncCustomersPage', 'page:InvoicesPage']);
+    expect(RouteInvoiceDetail).toBe("page:InvoiceDetailPage");
   });
 
   it("serves the client portal pages", () => {
@@ -112,6 +114,17 @@ describe("freelancers workspace wiring", () => {
     await expect((appActions.beginAutopaySetup as (...args: unknown[]) => Promise<string>)("a")).resolves.toBe("beginSetup:a");
   });
 
+  it("builds the shared route handlers for this app's id and serves them from the route files", () => {
+    expect(routesCall).toEqual([app.id]);
+    expect(statementCallbackPost).toBe("post:statement-callback");
+    expect(statementPdfGet).toBe("get:statement-pdf");
+    expect(customerCsvCallbackPost).toBe("post:customer-csv-callback");
+    expect(syncCallbackGet).toBe("get:sync-callback");
+    expect(portalLoginGet).toBe("get:portal-login");
+  });
+});
+
+describe("freelancers recurring invoice section", () => {
   it("shows the customer's saved recurring invoices on the customer page, for the signed-in user", async () => {
     mocks.requireSession.mockResolvedValue({ userId: "u1" });
     mocks.listSchedules.mockResolvedValue([
@@ -129,6 +142,9 @@ describe("freelancers workspace wiring", () => {
     ]);
   });
 
+});
+
+describe("freelancers recurring invoice actions", () => {
   it("sets up a recurring invoice for the signed-in user, or says what is wrong", async () => {
     mocks.requireSession.mockResolvedValue({ userId: "u1" });
     const form = (fields: Record<string, string>) => {
@@ -176,14 +192,5 @@ describe("freelancers workspace wiring", () => {
     await appActions.removeRecurringInvoice("c1", "s1");
     expect(mocks.removeSchedule).toHaveBeenCalledWith("u1", "c1", "s1");
     expect(mocks.refresh).toHaveBeenCalledTimes(2);
-  });
-
-  it("builds the shared route handlers for this app's id and serves them from the route files", () => {
-    expect(routesCall).toEqual([app.id]);
-    expect(statementCallbackPost).toBe("post:statement-callback");
-    expect(statementPdfGet).toBe("get:statement-pdf");
-    expect(customerCsvCallbackPost).toBe("post:customer-csv-callback");
-    expect(syncCallbackGet).toBe("get:sync-callback");
-    expect(portalLoginGet).toBe("get:portal-login");
   });
 });

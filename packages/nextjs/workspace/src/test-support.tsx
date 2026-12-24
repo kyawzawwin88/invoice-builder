@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   paymentInsights: vi.fn(),
   latePayerIds: vi.fn(),
   getInvoice: vi.fn(),
+  getInvoiceDetail: vi.fn(),
   getLineItems: vi.fn(),
   getTotals: vi.fn(),
   statementPanel: vi.fn(),
@@ -47,6 +48,7 @@ vi.mock("./services", () => ({
     }),
     getInvoiceService: async () => ({
       get: mocks.getInvoice,
+      detail: mocks.getInvoiceDetail,
       lineItems: mocks.getLineItems,
       totals: mocks.getTotals,
       count: mocks.countInvoices,

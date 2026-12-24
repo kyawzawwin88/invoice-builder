@@ -1,0 +1,102 @@
+import { render, screen, within } from "@testing-library/react";
+import type { InvoiceDetailData } from "./detail";
+import { InvoiceDetail } from "./invoice-detail-view";
+
+const day = (value: string) => new Date(`${value}T00:00:00Z`);
+
+const full: InvoiceDetailData = {
+  id: "a1",
+  customerId: "c1",
+  number: "INV-7",
+  currency: "USD",
+  paymentTerms: 14,
+  billingAddress: "1 Main St\nSpringfield",
+  taxRate: 8,
+  createdAt: day("2026-03-01"),
+  issuedAt: day("2026-03-02"),
+  dueDate: day("2026-03-16"),
+  paidAt: day("2026-03-10"),
+  lineItems: [{ description: "Design", quantity: 2.5, unitPrice: 40 }],
+  totals: { subtotal: 10000, tax: 800, total: 10800 },
+};
+
+const show = (invoice: InvoiceDetailData, children?: React.ReactNode) =>
+  render(
+    <InvoiceDetail invoice={invoice} customerName="Acme">
+      {children}
+    </InvoiceDetail>,
+  );
+
+/** The value shown beside a label in the billing details, dates or totals. */
+const value = (label: string) => screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
+
+describe("InvoiceDetail", () => {
+  it("shows the billing details and every date", () => {
+    show(full);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Invoice INV-7");
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Billing details",
+      "Dates",
+      "Line items",
+    ]);
+    const labels = ["Invoice number", "Customer", "Billing address", "Currency", "Payment terms", "Tax rate"];
+    expect(labels.map(value)).toEqual(["INV-7", "Acme", "1 Main St\nSpringfield", "USD", "14 days", "8%"]);
+    expect(["Created", "Issued", "Due", "Paid"].map(value)).toEqual([
+      "Mar 1, 2026",
+      "Mar 2, 2026",
+      "Mar 16, 2026",
+      "Mar 10, 2026",
+    ]);
+  });
+
+  it("shows the line items in an accessible table with their amounts and the totals", () => {
+    show(full);
+    const table = screen.getByRole("table", { name: "Line items" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "Description",
+      "Qty",
+      "Unit price",
+      "Amount",
+    ]);
+    expect(within(table).getByRole("rowheader").textContent).toBe("Design");
+    expect(within(table).getAllByRole("cell").map((c) => c.textContent)).toEqual(["2.5", "$40.00", "$100.00"]);
+    expect(["Subtotal", "Tax", "Total"].map(value)).toEqual(["$100.00", "$8.00", "$108.00"]);
+  });
+
+  it("offers the edit page and the actions it is given, and no editable fields", () => {
+    show(full, <p>composed actions</p>);
+    expect(screen.getByRole("link", { name: "Edit invoice" }).getAttribute("href")).toBe("/invoices/a1/edit");
+    expect(screen.getByText("composed actions")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+});
+
+describe("InvoiceDetail with absent or zero-decimal values", () => {
+  it("renders an invoice without number, tax rate, dates or line items", () => {
+    const absent = { number: undefined, issuedAt: undefined, dueDate: undefined, paidAt: undefined };
+    show({ ...full, ...absent, taxRate: null, lineItems: [], totals: { subtotal: 0, tax: 0, total: 0 } });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Invoice");
+    expect(screen.queryByText("Invoice number")).toBeNull();
+    expect(["Tax rate", "Issued", "Due", "Paid"].map(value)).toEqual(["–", "–", "–", "–"]);
+    expect(screen.getByText("This invoice has no line items.")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(value("Total")).toBe("$0.00");
+  });
+
+  it("formats a zero-decimal currency without rounding a typed fraction of a unit price", () => {
+    show({
+      ...full,
+      currency: "JPY",
+      lineItems: [
+        { description: "Hours", quantity: 2, unitPrice: 1500 },
+        { description: "Units", quantity: 3, unitPrice: 0.5 },
+      ],
+      totals: { subtotal: 3002, tax: 240, total: 3242 },
+    });
+    const cells = screen.getAllByRole("cell").map((c) => c.textContent);
+    expect(cells).toEqual(["2", "¥1,500", "¥3,000", "3", "¥0.5", "¥2"]);
+    expect(value("Total")).toBe("¥3,242");
+  });
+});

@@ -3,6 +3,7 @@ import { AppShell } from "@invoice-builder/nextjs-app-shell";
 import { EMPTY_VALUES as EMPTY_INVOICE, valuesForCustomer } from "@invoice-builder/nextjs-invoice/views";
 import { notFound } from "next/navigation";
 import { InvoiceEditorWithCustomers } from "./invoice-editor";
+import { createInvoiceDetailPage } from "./pages-invoice-detail";
 import type { IdParams, PageContext, SearchParams } from "./page-context";
 import { createInvoiceListPage } from "./pages-invoice-list";
 import { SendInvoiceEmail } from "./send-invoice-email";
@@ -22,7 +23,7 @@ async function loadInvoiceForEdit({ getCustomerService, getInvoiceService }: Pag
   return { invoice, lineItems, totals, customers, contactData };
 }
 
-/** The invoice pages: list, new and edit. */
+/** The invoice pages: list, detail, new and edit. */
 export function createInvoicePages(context: PageContext) {
   const { app, auth, sideNav, actions, getCustomerService } = context;
 
@@ -77,5 +78,5 @@ export function createInvoicePages(context: PageContext) {
     );
   }
 
-  return { ...createInvoiceListPage(context), NewInvoicePage, EditInvoicePage };
+  return { ...createInvoiceListPage(context), ...createInvoiceDetailPage(context), NewInvoicePage, EditInvoicePage };
 }
