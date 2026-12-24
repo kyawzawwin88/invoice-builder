@@ -33,6 +33,9 @@ export function createRecordService(store: RecordStore, kinds: readonly RecordKi
     /** The owner's records of `kind` with `field` set to `value`, across the given customers. */
     listMatching: (...query: Parameters<RecordStore["listMatching"]>) => store.listMatching(...query),
 
+    /** The owner's records of `kind` across the given customers. */
+    listAcross: (...query: Parameters<RecordStore["listAcross"]>) => store.listAcross(...query),
+
     /** Adds a record, or replaces the values of the record `id`. */
     async save(ownerId: string, customerId: string, kindName: string, id: string | null, values: RecordValues): Promise<SaveResult> {
       const kind = find(kindName);

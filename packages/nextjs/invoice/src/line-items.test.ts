@@ -1,9 +1,11 @@
 import {
   addLineItem,
+  isBlankLine,
   lineItemsOf,
   readLineItems,
   removeLineItem,
   updateLineItem,
+  withoutSources,
   type LineItem,
 } from "./line-items";
 
@@ -63,6 +65,34 @@ describe("lineItemsOf", () => {
   it("maps stored numbers back to form text", () => {
     expect(lineItemsOf({ lineItems: [{ description: "A", quantity: 2.5, unitPrice: 10 }] })).toEqual([
       { description: "A", quantity: "2.5", unitPrice: "10" },
+    ]);
+  });
+});
+
+describe("source marker", () => {
+  it("is read from the form and from a stored line", () => {
+    expect(readLineItems(formWith(JSON.stringify([{ ...a, sourceId: "r1" }])))).toEqual([{ ...a, sourceId: "r1" }]);
+    expect(lineItemsOf({ lineItems: [{ description: "A", quantity: 1, unitPrice: 2, sourceId: "r1" }] })).toEqual([
+      { ...a, sourceId: "r1" },
+    ]);
+  });
+
+  it.each([
+    ["a number", 7],
+    ["an object", { $ne: null }],
+    ["empty", ""],
+    ["too long", "x".repeat(101)],
+  ])("is dropped without losing the row when it is %s", (_name, sourceId) => {
+    expect(readLineItems(formWith(JSON.stringify([{ ...a, sourceId }])))).toEqual([a]);
+  });
+
+  it("does not make a row count as typed", () => {
+    expect(isBlankLine({ description: " ", quantity: "", unitPrice: "", sourceId: "r1" })).toBe(true);
+  });
+
+  it("is taken off lines that are shown or issued", () => {
+    expect(withoutSources([{ description: "A", quantity: 1, unitPrice: 2, sourceId: "r1" }])).toEqual([
+      { description: "A", quantity: 1, unitPrice: 2 },
     ]);
   });
 });

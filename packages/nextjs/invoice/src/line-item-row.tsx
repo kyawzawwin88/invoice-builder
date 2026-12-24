@@ -1,10 +1,10 @@
 import { GlassInput } from "@invoice-builder/nextjs-app-shell";
 import type { KeyboardEvent, ReactNode } from "react";
-import type { LineItem } from "./line-items";
+import type { LineItem, LineItemField } from "./line-items";
 import { currencySymbol, formatMoney, previewTotals } from "./totals";
 import type { LineItemRowErrors } from "./validation";
 
-const FIELDS = ["description", "quantity", "unitPrice"] as const;
+const FIELDS: readonly LineItemField[] = ["description", "quantity", "unitPrice"];
 
 interface LineItemRowProps {
   item: LineItem;
@@ -16,13 +16,13 @@ interface LineItemRowProps {
   describedBy?: string;
   onEdit: (change: Partial<LineItem>) => void;
   /** Enter in one of the row's fields; it never submits the invoice. */
-  onEnter: (key: keyof LineItem) => void;
+  onEnter: (key: LineItemField) => void;
   /** Absent on the only row while it is blank: there is nothing to remove. */
   onRemove?: () => void;
 }
 
 interface CellProps extends Pick<LineItemRowProps, "item" | "row" | "errors" | "onEdit" | "onEnter"> {
-  field: keyof LineItem;
+  field: LineItemField;
   label: string;
   placeholder: string;
   className?: string;
@@ -30,12 +30,12 @@ interface CellProps extends Pick<LineItemRowProps, "item" | "row" | "errors" | "
   describedBy?: string;
 }
 
-function cellId(row: number, field: keyof LineItem): string {
+function cellId(row: number, field: LineItemField): string {
   return `line-item-${row}-${field}`;
 }
 
 /** Moves the cursor to a cell. liqui sets an input's id only after it mounts, so a new row is found by `data-cell`. */
-export function focusCell(row: number, field: keyof LineItem) {
+export function focusCell(row: number, field: LineItemField) {
   document.querySelector<HTMLInputElement>(`[data-cell="${cellId(row, field)}"]`)?.focus();
 }
 

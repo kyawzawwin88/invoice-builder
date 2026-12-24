@@ -1,8 +1,26 @@
+import type { LineItem } from "./line-items";
+
 /** One record the invoice can include, as the browser shows it. */
 export interface SelectionOption {
   id: string;
   label: string;
   detail: string;
+  /** The draft line the record converts into, built on the server. */
+  line?: LineItem;
+  /** Why the record has no line, when it cannot be converted. */
+  problem?: string;
+}
+
+/** The words of converting selected records into lines; each app supplies its own. */
+export interface ConvertText {
+  buttonLabel: string;
+  /** The button was used with nothing selected. */
+  nothingSelectedText: string;
+  /** Each of these is followed by a count or, for failures, by the records and reasons. */
+  addedText: string;
+  presentText: string;
+  failedText: string;
+  removedText: string;
 }
 
 /**
@@ -22,6 +40,8 @@ export interface SelectionText {
   invalidText: string;
   /** Marks the option the save was refused for. */
   unavailableText: string;
+  /** Present when the records can be converted into draft lines. */
+  convert?: ConvertText;
 }
 
 /** The form field that carries the chosen ids as one JSON list. */

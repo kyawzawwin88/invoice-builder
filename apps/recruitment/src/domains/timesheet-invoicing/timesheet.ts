@@ -1,4 +1,4 @@
-import type { RecordKind } from "@invoice-builder/nextjs-customer-records";
+import type { RecordKind, RecordValues } from "@invoice-builder/nextjs-customer-records";
 import type { RecordSelection } from "@invoice-builder/nextjs-workspace";
 import { PLACEMENT } from "./placement";
 
@@ -21,6 +21,23 @@ export const TIMESHEET: RecordKind = {
   ],
 };
 
+/**
+ * The draft line of one timesheet: its hours at its placement's rate, read as an hourly rate in the
+ * invoice currency. Without a rate above zero there is no line, never a made-up price.
+ */
+function timesheetLine({ periodStart, periodEnd, hours }: RecordValues, placement: RecordValues | undefined) {
+  if (!placement) {
+    return { problem: "its placement is missing" };
+  }
+  const { candidateName, role, rate } = placement;
+  if (!(Number(rate) > 0)) {
+    return { problem: NO_RATE };
+  }
+  return { description: `${candidateName}, ${role}: ${periodStart} to ${periodEnd}`, quantity: hours, unitPrice: rate };
+}
+
+const NO_RATE = "its placement needs a rate greater than 0 with at most 2 decimals";
+
 /** An invoice can include its customer's approved timesheets. */
 export const TIMESHEET_SELECTION: RecordSelection = {
   kind: TIMESHEET.kind,
@@ -35,4 +52,22 @@ export const TIMESHEET_SELECTION: RecordSelection = {
   staleText: "Some selected timesheets are no longer approved or no longer exist. They will be left out when you save.",
   invalidText: "The draft was not saved. Clear the timesheets that are not approved for this customer, then save again.",
   unavailableText: "No longer approved",
+  lines: {
+    refField: "placement",
+    refKind: PLACEMENT.kind,
+    line: timesheetLine,
+    rejectedText: {
+      description: "the candidate name and role are too long for a line description",
+      quantity: "its hours must be greater than 0 with at most 2 decimals",
+      unitPrice: NO_RATE,
+    },
+    text: {
+      buttonLabel: "Add lines from selected timesheets",
+      nothingSelectedText: "Select at least one timesheet, then add lines.",
+      addedText: "Lines added",
+      presentText: "Already on the invoice",
+      failedText: "Not converted",
+      removedText: "Timesheet lines removed because the customer changed",
+    },
+  },
 };

@@ -3,12 +3,13 @@
 import { GlassButton, GlassDrawer } from "@invoice-builder/nextjs-app-shell";
 import { useActionState, useCallback, useState, type ReactNode } from "react";
 import { EditorFields } from "./editor-fields";
-import { withBlankRow, type LineItem } from "./line-items";
+import type { LineItem } from "./line-items";
 import { LineItemsEditor } from "./line-items-editor";
 import { RecordSelectionCard, type RecordSelectionProps } from "./record-selection-card";
-import { shownErrors, trackStoredRows } from "./issuance-notices";
+import { shownErrors } from "./issuance-notices";
 import { previewTotals, type InvoiceTotals } from "./totals";
 import { useEditorValues } from "./use-editor-values";
+import { useLineItems } from "./use-line-items";
 import {
   type CustomerOption,
   type FieldValues,
@@ -56,10 +57,10 @@ export function InvoiceEditor({
   renderAddCustomer,
 }: Readonly<InvoiceEditorProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
-  const [lineItems, setLineItems] = useState(() => withBlankRow(trackStoredRows(initialLineItems)));
   const [adding, setAdding] = useState(false);
   const closeDrawer = useCallback(() => setAdding(false), []);
   const { values, customers, added, pick, change } = useEditorValues(initial, initialCustomers, closeDrawer);
+  const { lineItems, setLineItems, status, convert } = useLineItems(initialLineItems, state, values.customerId, selection?.convert);
   const shown = shownErrors(state, initialIssues, lineItems);
   const totals = useShownTotals(lineItems, values, initialTotals);
 
@@ -73,7 +74,14 @@ export function InvoiceEditor({
           picker={{ customers, onPick: pick, onAddCustomer: () => setAdding(true) }}
         />
         {selection ? (
-          <RecordSelectionCard {...selection} customerId={values.customerId} invalidIds={state?.invalidRecordIds} saved={state?.saved} />
+          <RecordSelectionCard
+            {...selection}
+            customerId={values.customerId}
+            invalidIds={state?.invalidRecordIds}
+            saved={state?.saved}
+            status={status}
+            onConvert={convert}
+          />
         ) : null}
         <LineItemsEditor
           items={lineItems}
