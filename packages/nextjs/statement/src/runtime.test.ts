@@ -63,6 +63,32 @@ describe("getStatementService", () => {
     expect(await service.send("u1", "c1")).toEqual({ ok: true });
   });
 
+  it.each([
+    ["rt_unknown", { NOTIFICATION_TRANSPORT: "mailput" }],
+    ["rt_offline", { NOTIFICATION_TRANSPORT: "mailpit" }],
+  ])("returns a failure when mail cannot be sent (%s)", async (database, mail) => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      if (String(url).endsWith("/api/v1/send")) {
+        throw new TypeError("fetch failed");
+      }
+      return new Response(null, { status: 201 });
+    });
+    const service = await getStatementService({
+      MONGODB_URI: server.getUri(),
+      MONGODB_DB: database,
+      QSTASH_URL: "http://qstash.test",
+      QSTASH_TOKEN: "t",
+      STATEMENT_PDF_WORKER_URL: "http://worker.test/statements/pdf",
+      STATEMENT_CALLBACK_BASE_URL: "http://app.test",
+      ...mail,
+    });
+    await service.generate("u1", "c1");
+    const statementId = (await service.panel("u1", "c1")).statement!.id;
+    await service.applyCallback({ event: "statement.pdf.generated", statementId, ownerId: "u1", pdfBase64: "JVBERi0x" });
+    expect(await service.send("u1", "c1")).toEqual({ ok: false, error: "The email could not be sent" });
+    fetchSpy.mockRestore();
+  });
+
   it("reports missing queue settings by name only", async () => {
     const service = await getStatementService({ MONGODB_URI: server.getUri(), MONGODB_DB: "rt2" });
     expect(await service.generate("u1", "c1")).toEqual({

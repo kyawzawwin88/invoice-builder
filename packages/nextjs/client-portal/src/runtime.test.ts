@@ -54,4 +54,15 @@ describe("getPortalService", () => {
     const service = await getPortalService({ MONGODB_URI: server.getUri(), MONGODB_DB: "portal_noemail" });
     expect(await service.sendLink("u1", "c1")).toEqual({ ok: false, error: "The email could not be sent" });
   });
+
+  it.each([
+    ["portal_unknown", "mailput"],
+    ["portal_offline", "mailpit"],
+  ])("returns a failure when mail cannot be sent (%s)", async (database, transport) => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("fetch failed"));
+    const env = { MONGODB_URI: server.getUri(), MONGODB_DB: database, NOTIFICATION_TRANSPORT: transport };
+    const service = await getPortalService({ ...env, PORTAL_BASE_URL: "http://portal.test" });
+    expect(await service.sendLink("u1", "c1")).toEqual({ ok: false, error: "The email could not be sent" });
+    fetchSpy.mockRestore();
+  });
 });

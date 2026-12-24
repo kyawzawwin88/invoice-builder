@@ -22,6 +22,18 @@ export type NotificationEnv = Readonly<Record<string, string | undefined>>;
 
 const RESEND_URL = "https://api.resend.com/emails";
 
+/**
+ * A rejected `fetch` carries the runtime's network text, which can include configured values, so it
+ * is replaced, not attached as `cause`, with a message that says which service could not be reached.
+ */
+async function reach(fetchImpl: typeof fetch, url: string, init: RequestInit, unreachable: string): Promise<Response> {
+  try {
+    return await fetchImpl(url, init);
+  } catch {
+    throw new Error(unreachable);
+  }
+}
+
 /** Production adapter: Resend's HTTP API. The key is only ever sent in the Authorization header. */
 export function createResendNotifier(
   apiKey: string,
@@ -30,7 +42,7 @@ export function createResendNotifier(
 ): Notifier {
   return {
     async send(message) {
-      const response = await fetchImpl(RESEND_URL, {
+      const response = await reach(fetchImpl, RESEND_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -47,7 +59,7 @@ export function createResendNotifier(
             })),
           }),
         }),
-      });
+      }, "The email provider could not be reached");
       if (!response.ok) {
         // The response body is not echoed: it is provider text, not ours to surface.
         throw new Error(`The email provider rejected the message (HTTP ${response.status})`);
@@ -79,7 +91,7 @@ export function createMailpitNotifier(
 ): Notifier {
   return {
     async send(message) {
-      const response = await fetchImpl(`${trimTrailingSlashes(baseUrl)}/api/v1/send`, {
+      const response = await reach(fetchImpl, `${trimTrailingSlashes(baseUrl)}/api/v1/send`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -94,7 +106,7 @@ export function createMailpitNotifier(
             Content: file.content,
           })),
         }),
-      });
+      }, "The local mail server could not be reached. Check that Mailpit is running and that MAILPIT_URL is correct");
       if (!response.ok) {
         throw new Error(`The local mail server rejected the message (HTTP ${response.status})`);
       }
@@ -138,11 +150,12 @@ function requireValidSender(from: string): string {
 }
 
 /**
- * Picks the adapter from the environment. `NOTIFICATION_TRANSPORT=recording` selects the
- * recording adapter and `mailpit` posts to Mailpit at `MAILPIT_URL` (default
- * http://localhost:8025) with `NOTIFICATION_FROM` as sender when set; otherwise the production adapter needs `NOTIFICATION_RESEND_API_KEY` and
- * `NOTIFICATION_FROM`, and a missing one fails with a message that names the variable only. So does
- * a `NOTIFICATION_FROM` that is not an email address.
+ * Picks the adapter from `NOTIFICATION_TRANSPORT`. `recording` selects the recording adapter and
+ * `mailpit` posts to Mailpit at `MAILPIT_URL` (default http://localhost:8025) with
+ * `NOTIFICATION_FROM` as sender when set. `resend`, unset or empty selects the production adapter,
+ * which needs `NOTIFICATION_RESEND_API_KEY` and `NOTIFICATION_FROM`; a missing one fails with a
+ * message that names the variable only. So does a `NOTIFICATION_FROM` that is not an email address,
+ * and any other transport, which selects no adapter.
  */
 export function createNotifier(env: NotificationEnv = process.env): Notifier {
   if (env.NOTIFICATION_TRANSPORT === "recording") {
@@ -153,6 +166,9 @@ export function createNotifier(env: NotificationEnv = process.env): Notifier {
   if (env.NOTIFICATION_TRANSPORT === "mailpit") {
     const from = env.NOTIFICATION_FROM ? requireValidSender(env.NOTIFICATION_FROM) : undefined;
     return createMailpitNotifier(env.MAILPIT_URL || undefined, from);
+  }
+  if (env.NOTIFICATION_TRANSPORT && env.NOTIFICATION_TRANSPORT !== "resend") {
+    throw new Error("Email sending is not configured: NOTIFICATION_TRANSPORT must be recording, mailpit or resend");
   }
   for (const name of ["NOTIFICATION_RESEND_API_KEY", "NOTIFICATION_FROM"]) {
     if (!env[name]) {
