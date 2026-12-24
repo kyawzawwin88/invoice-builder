@@ -14,6 +14,7 @@ const pages = createTestPages("freelancers");
 
 const invoice = {
   id: "i1",
+  draft: true,
   customerId: "c1",
   currency: "USD",
   paymentTerms: 30,
@@ -75,6 +76,23 @@ describe("workspace invoice detail page", () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(page()).rejects.toThrow("REDIRECT:/login");
     expect(mocks.getInvoiceDetail).not.toHaveBeenCalled();
+  });
+});
+
+describe("workspace invoice detail page draft controls", () => {
+  it("offers to edit and delete a draft", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue(invoice);
+    await show();
+    expect(screen.getByRole("link", { name: "Edit invoice" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete invoice" })).toBeTruthy();
+  });
+
+  it("offers neither on an invoice that is no longer a draft", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false });
+    mocks.issuanceCheck.mockResolvedValue({ ok: false, reason: "not-draft" });
+    await show();
+    expect(screen.queryByRole("link", { name: "Edit invoice" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete invoice" })).toBeNull();
   });
 });
 

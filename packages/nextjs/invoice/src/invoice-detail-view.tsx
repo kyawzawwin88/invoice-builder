@@ -140,7 +140,7 @@ export function InvoiceDetail({ invoice, customerName, issues, issueStep, childr
     <div className="ib-invoice-detail">
       <div className="ib-section-head">
         <h1>{invoice.number ? `Invoice ${invoice.number}` : "Invoice"}</h1>
-        <GlassButton href={`/invoices/${invoice.id}/edit`}>Edit invoice</GlassButton>
+        {invoice.draft ? <GlassButton href={`/invoices/${invoice.id}/edit`}>Edit invoice</GlassButton> : null}
       </div>
       {issueStep}
       {issues ? <Outstanding issues={issues} /> : null}

@@ -2,7 +2,7 @@ import type { OwnsCustomer } from "./issuance";
 import type { LineItem } from "./line-items";
 import { checkRecordIds, type ListSelectable } from "./record-selection";
 import type { RecurringSource } from "./recurring-store";
-import type { InvoiceStore } from "./store";
+import { isDraft, type InvoiceStore } from "./store";
 import { computeTotals } from "./totals";
 import { validateDraft, type FieldErrors, type FieldValues, type LineItemErrors } from "./validation";
 
@@ -16,7 +16,13 @@ export type Invalid = {
 export type CreateResult = { ok: true; id: string } | Invalid;
 /** `created` is false when the series already had its invoice for the period. */
 export type SeriesDraftResult = { ok: true; id: string; created: boolean } | Invalid;
-export type UpdateResult = { ok: true } | Invalid | { ok: false; notFound: true };
+/** Why an edit or delete changed nothing. */
+export type Locked = { ok: false; notFound: true } | { ok: false; notDraft: true };
+export type UpdateResult = { ok: true } | Invalid | Locked;
+export type DeleteResult = { ok: true } | Locked;
+
+const NOT_FOUND: Locked = { ok: false, notFound: true };
+const NOT_DRAFT: Locked = { ok: false, notDraft: true };
 
 const NOT_OWNED: Invalid = {
   ok: false,
@@ -64,7 +70,41 @@ async function checkDraft(
   };
 }
 
-/** Creating and editing drafts. */
+/** The draft-only write refused: the invoice has left draft, or is gone. */
+async function refusalOf(store: InvoiceStore, ownerId: string, id: string): Promise<Locked> {
+  return (await store.findOwned(id, ownerId)) ? NOT_DRAFT : NOT_FOUND;
+}
+
+/** The writes that only a draft accepts. */
+function draftOnlyWrites(store: InvoiceStore, ports: DraftPorts, now: () => Date) {
+  return {
+    async update(
+      ownerId: string,
+      id: string,
+      raw: FieldValues,
+      lineItems: readonly LineItem[] = [],
+      recordIds: readonly string[] = [],
+    ): Promise<UpdateResult> {
+      // Asked first, so that an issued invoice is never answered with field errors.
+      const doc = await store.findOwned(id, ownerId);
+      if (!doc || !isDraft(doc)) {
+        return doc ? NOT_DRAFT : NOT_FOUND;
+      }
+      const checked = await checkDraft(ports, ownerId, raw, lineItems, recordIds);
+      if (!checked.ok) {
+        return checked;
+      }
+      const written = await store.updateOwned(id, ownerId, checked.value, now());
+      return written ? { ok: true } : refusalOf(store, ownerId, id);
+    },
+
+    async delete(ownerId: string, id: string): Promise<DeleteResult> {
+      return (await store.deleteOwned(id, ownerId)) ? { ok: true } : refusalOf(store, ownerId, id);
+    },
+  };
+}
+
+/** Creating, editing and deleting drafts. */
 export function draftWrites(store: InvoiceStore, ports: DraftPorts, now: () => Date) {
   return {
     async create(
@@ -104,20 +144,6 @@ export function draftWrites(store: InvoiceStore, ports: DraftPorts, now: () => D
       const doc = { ...checked.value, ownerId, status: "draft" as const, createdAt: at, updatedAt: at };
       return { ok: true, ...(await store.insertForSource(doc, source)) };
     },
-
-    async update(
-      ownerId: string,
-      id: string,
-      raw: FieldValues,
-      lineItems: readonly LineItem[] = [],
-      recordIds: readonly string[] = [],
-    ): Promise<UpdateResult> {
-      const checked = await checkDraft(ports, ownerId, raw, lineItems, recordIds);
-      if (!checked.ok) {
-        return checked;
-      }
-      const found = await store.updateOwned(id, ownerId, checked.value, now());
-      return found ? { ok: true } : { ok: false, notFound: true };
-    },
+    ...draftOnlyWrites(store, ports, now),
   };
 }

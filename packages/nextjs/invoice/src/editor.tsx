@@ -41,6 +41,14 @@ function useShownTotals(lineItems: readonly LineItem[], { currency, taxRate }: F
   return stored && inputs === savedInputs ? stored : previewTotals(lineItems, currency, taxRate);
 }
 
+function LockedNotice({ href }: Readonly<{ href: string }>) {
+  return (
+    <p role="alert">
+      The invoice was not saved because it is no longer a draft. <a href={href}>View invoice</a>
+    </p>
+  );
+}
+
 /**
  * Draft-invoice editor. Field values live in client state, so adding a customer in place never
  * resets them; picking or adding a customer copies that customer's defaults onto the invoice.
@@ -93,6 +101,7 @@ export function InvoiceEditor({
         />
         <div className="ib-form-actions ib-invoice-form__actions">
           {state?.saved ? <output>Invoice saved</output> : null}
+          {state?.lockedHref ? <LockedNotice href={state.lockedHref} /> : null}
           <GlassButton type="submit" variant="neutral" disabled={pending}>
             {submitLabel}
           </GlassButton>

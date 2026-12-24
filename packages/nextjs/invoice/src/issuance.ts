@@ -1,6 +1,6 @@
 import { fieldValuesOf } from "./detail";
 import { lineItemsOf } from "./line-items";
-import type { InvoiceDoc, InvoiceStore } from "./store";
+import { isDraft, type InvoiceDoc, type InvoiceStore } from "./store";
 import { validateDraft, validateLineItems, type IssuanceIssues } from "./validation";
 
 /** Whether the customer belongs to the owner; the route layer supplies it so domains stay independent. */
@@ -38,7 +38,7 @@ export async function checkStoredDraft(doc: InvoiceDoc | null, ownsCustomer: Own
   if (!doc) {
     return { ok: false, reason: "not-found" };
   }
-  if (doc.status !== "draft") {
+  if (!isDraft(doc)) {
     return { ok: false, reason: "not-draft" };
   }
   const issues = await issuesIn(doc, ownsCustomer);
