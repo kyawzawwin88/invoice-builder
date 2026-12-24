@@ -1,9 +1,10 @@
-export type InvoiceStatus = "draft" | "due-soon" | "overdue" | "paid";
+export type InvoiceStatus = "draft" | "issued" | "due-soon" | "overdue" | "paid";
 export type Tone = "neutral" | "success" | "warning" | "critical";
 
-/** DESIGN.md status tones. Draft has no DESIGN.md color, so it is neutral. */
+/** DESIGN.md status tones. Draft and Issued have no DESIGN.md color, so they are neutral. */
 export const STATUS_BADGES: Readonly<Record<InvoiceStatus, { label: string; tone: Tone }>> = {
   draft: { label: "Draft", tone: "neutral" },
+  issued: { label: "Issued", tone: "neutral" },
   "due-soon": { label: "Due soon", tone: "warning" },
   overdue: { label: "Overdue", tone: "critical" },
   paid: { label: "Paid", tone: "success" },
@@ -29,7 +30,7 @@ export interface Totals {
 }
 
 /** Issued and unpaid: what a customer still owes. Drafts and paid invoices are not open. */
-export const OPEN_STATUSES: readonly InvoiceStatus[] = ["due-soon", "overdue"];
+export const OPEN_STATUSES: readonly InvoiceStatus[] = ["issued", "due-soon", "overdue"];
 
 /** The invoices a customer still owes for, in the order given. */
 export function openInvoicesOf<Row extends Pick<InvoiceRow, "status">>(rows: readonly Row[]): Row[] {

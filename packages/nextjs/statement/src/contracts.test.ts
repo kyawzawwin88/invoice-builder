@@ -17,6 +17,11 @@ describe("requestedEventSchema", () => {
     expect(requestedEventSchema.safeParse(requested).success).toBe(true);
   });
 
+  it("accepts an issued invoice", () => {
+    const invoices = [{ ...requested.invoices[0], status: "issued" }];
+    expect(requestedEventSchema.safeParse({ ...requested, invoices }).success).toBe(true);
+  });
+
   it.each([
     ["a wrong event name", { ...requested, event: "statement.pdf.other" }],
     ["a missing owner", { ...requested, ownerId: "" }],

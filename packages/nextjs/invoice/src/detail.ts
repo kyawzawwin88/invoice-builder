@@ -7,6 +7,8 @@ import type { FieldValues } from "./validation";
 export interface InvoiceDetailData {
   id: string;
   customerId: string;
+  /** The name as issued; absent without a snapshot, when the page looks it up. */
+  customerName?: string;
   /** Absent on drafts saved without them. */
   sellerName?: string;
   sellerBillingAddress?: string;
@@ -29,22 +31,25 @@ export interface InvoiceDetailData {
 }
 
 export function detailOf(doc: InvoiceDoc): InvoiceDetailData {
+  // An issued invoice reads from its snapshot, never from later writes to the draft fields.
+  const shown = { ...doc, ...doc.snapshot };
   return {
     id: doc._id.toHexString(),
-    customerId: doc.customerId,
-    ...(doc.sellerName && { sellerName: doc.sellerName }),
-    ...(doc.sellerBillingAddress && { sellerBillingAddress: doc.sellerBillingAddress }),
+    customerId: shown.customerId,
+    ...(doc.snapshot && { customerName: doc.snapshot.customerName }),
+    ...(shown.sellerName && { sellerName: shown.sellerName }),
+    ...(shown.sellerBillingAddress && { sellerBillingAddress: shown.sellerBillingAddress }),
     ...(doc.number && { number: doc.number }),
-    currency: doc.currency,
-    paymentTerms: doc.paymentTerms,
-    billingAddress: doc.billingAddress,
-    taxRate: doc.taxRate ?? null,
+    currency: shown.currency,
+    paymentTerms: shown.paymentTerms,
+    billingAddress: shown.billingAddress,
+    taxRate: shown.taxRate ?? null,
     createdAt: doc.createdAt,
     ...(doc.issuedAt && { issuedAt: doc.issuedAt }),
     ...(doc.dueDate && { dueDate: doc.dueDate }),
     ...(doc.paidAt && { paidAt: doc.paidAt }),
-    lineItems: doc.lineItems ?? [],
-    totals: storedTotals(doc),
+    lineItems: shown.lineItems ?? [],
+    totals: storedTotals(shown),
   };
 }
 

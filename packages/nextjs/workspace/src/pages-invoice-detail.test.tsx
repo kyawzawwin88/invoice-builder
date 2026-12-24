@@ -39,6 +39,13 @@ describe("workspace invoice detail page", () => {
     expect(screen.getByRole("link", { name: "Edit invoice" }).getAttribute("href")).toBe("/invoices/i1/edit");
   });
 
+  it("shows the name an issued invoice was issued with", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, customerName: "Acme as issued" });
+    await show();
+    expect(screen.getByText("Acme as issued")).toBeTruthy();
+    expect(screen.queryByText("Acme")).toBeNull();
+  });
+
   it("lists what still blocks issuing the draft", async () => {
     mocks.getInvoiceDetail.mockResolvedValue(invoice);
     const errors = { sellerName: "Seller name is required" };

@@ -16,7 +16,7 @@ export function createInvoiceListPage({ app, auth, sideNav, getCustomerService, 
       getCustomerService().then((service) => service.listSummaries(user.userId)),
     ]);
     const names = new Map(customers.map(({ id, name }) => [id, name]));
-    const rows = invoices.map((invoice) => ({ ...invoice, customerName: names.get(invoice.customerId) ?? "Unknown customer" }));
+    const rows = invoices.map((invoice) => ({ ...invoice, customerName: invoice.customerName ?? names.get(invoice.customerId) ?? "Unknown customer" }));
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
         <InvoiceList

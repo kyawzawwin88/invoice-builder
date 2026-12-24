@@ -6,6 +6,8 @@ import { storedTotals, type InvoiceTotals } from "./totals";
 export interface InvoiceListRow {
   id: string;
   customerId: string;
+  /** The name as issued; absent without a snapshot, when the page looks it up. */
+  customerName?: string;
   /** Absent until a number is assigned. */
   number?: string;
   /** The issue date when there is one, else the creation date. */
@@ -17,14 +19,16 @@ export interface InvoiceListRow {
 }
 
 export function listRowOf(doc: InvoiceDoc): InvoiceListRow {
+  const shown = { ...doc, ...doc.snapshot };
   return {
     id: doc._id.toHexString(),
-    customerId: doc.customerId,
+    customerId: shown.customerId,
+    ...(doc.snapshot && { customerName: doc.snapshot.customerName }),
     ...(doc.number && { number: doc.number }),
     date: doc.issuedAt ?? doc.createdAt,
     status: doc.status,
-    currency: doc.currency,
-    totals: storedTotals(doc),
+    currency: shown.currency,
+    totals: storedTotals(shown),
   };
 }
 

@@ -5,6 +5,7 @@ import {
   type PaymentInsights,
 } from "./payment-insights";
 import { assignNumber, type AssignmentResult } from "./assign-number";
+import { issueInvoice, type CustomerName, type IssueResult } from "./issue";
 import { detailOf, fieldValuesOf, type InvoiceDetailData } from "./detail";
 import { daysPast, type InvoiceRow, type InvoiceStatus } from "./status";
 import type { InvoiceStore, PaymentRecord } from "./store";
@@ -17,10 +18,13 @@ import type { ListSelectable } from "./record-selection";
 import type { FieldValues } from "./validation";
 
 export type { CreateResult, UpdateResult };
-export type { OwnsCustomer };
+export type { CustomerName, IssueResult, OwnsCustomer };
 
 /** Fail-closed port: no customer is owned until a real check is wired in. */
 export const ownsNoCustomer: OwnsCustomer = async () => false;
+
+/** Fail-closed port: no customer has a name, so nothing is issued until a real lookup is wired in. */
+export const noCustomerName: CustomerName = async () => null;
 
 export interface InvoiceService {
   create(ownerId: string, raw: FieldValues, lineItems?: readonly LineItem[], recordIds?: readonly string[]): Promise<CreateResult>;
@@ -55,6 +59,11 @@ export interface InvoiceService {
    * values. Refused with the issuance check's reason. The status does not change.
    */
   assignNumber(ownerId: string, id: string): Promise<AssignmentResult>;
+  /**
+   * Issues a ready draft, keeping a snapshot of what was issued; repeating it returns the same
+   * values. Refused with the issuance check's reason.
+   */
+  issue(ownerId: string, id: string): Promise<IssueResult>;
   update(
     ownerId: string,
     id: string,
@@ -169,6 +178,7 @@ export function createInvoiceService(
   ownsCustomer: OwnsCustomer,
   now: Clock = () => new Date(),
   listSelectable?: ListSelectable,
+  customerName: CustomerName = noCustomerName,
 ): InvoiceService {
   return {
     ...summaries(store, now),
@@ -177,6 +187,8 @@ export function createInvoiceService(
     ...draftWrites(store, { ownsCustomer, listSelectable }, now),
     issuanceCheck: (ownerId, id) => checkIssuance(store, ownsCustomer, ownerId, id),
     assignNumber: (ownerId, id) => assignNumber(store, ownsCustomer, now, ownerId, id),
+
+    issue: (ownerId, id) => issueInvoice({ store, ownsCustomer, customerName, now }, ownerId, id),
 
     async setStatus(ownerId, id, status) {
       return store.setStatusOwned(id, ownerId, status, now());

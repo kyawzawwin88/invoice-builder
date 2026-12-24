@@ -54,7 +54,7 @@ describe("createWorkspaceServices", () => {
   it("scopes both runtimes to the injected app id", async () => {
     const services = await createWorkspaceServices("small-business");
     expect(mocks.customerRuntime).toHaveBeenCalledWith("small-business");
-    expect(mocks.invoiceRuntime).toHaveBeenCalledWith("small-business", expect.any(Function), undefined);
+    expect(mocks.invoiceRuntime).toHaveBeenCalledWith("small-business", expect.any(Function), undefined, expect.any(Function));
     await expect(services.getInvoiceService()).resolves.toHaveProperty("listForCustomer");
     await expect(services.getStatementService()).resolves.toBe("statement-service");
     expect(mocks.statementRuntime).toHaveBeenCalledWith("small-business", expect.any(Function));
@@ -99,6 +99,16 @@ describe("createWorkspaceServices", () => {
     expect(mocks.get).toHaveBeenCalledWith("u1", "c1");
     mocks.get.mockResolvedValueOnce(null);
     expect(await ownsCustomer("u1", "other")).toBe(false);
+  });
+
+  it("gives issuing the customer's current name for that owner, or none", async () => {
+    createWorkspaceServices("freelancers");
+    const customerName = mocks.invoiceRuntime.mock.calls.at(-1)?.[3];
+    mocks.get.mockResolvedValueOnce({ name: "Acme" });
+    expect(await customerName("u1", "c1")).toBe("Acme");
+    expect(mocks.get).toHaveBeenCalledWith("u1", "c1");
+    mocks.get.mockResolvedValueOnce(null);
+    expect(await customerName("u1", "gone")).toBeNull();
   });
 
   describe("client portal", () => {

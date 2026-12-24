@@ -118,7 +118,7 @@ describe("payment records aggregation", () => {
     expect(aggregate).toHaveBeenCalledTimes(1);
     expect(find).not.toHaveBeenCalled();
     const [pipeline] = aggregate.mock.calls[0] as unknown as [Record<string, unknown>[]];
-    expect(pipeline[0]).toEqual({ $match: { ownerId: "user-1", status: { $in: ["due-soon", "overdue", "paid"] } } });
+    expect(pipeline[0]).toEqual({ $match: { ownerId: "user-1", status: { $in: ["issued", "due-soon", "overdue", "paid"] } } });
     expect(pipeline.map((stage) => Object.keys(stage)[0])).toEqual(["$match", "$project", "$group", "$project"]);
     aggregate.mockRestore();
     find.mockRestore();

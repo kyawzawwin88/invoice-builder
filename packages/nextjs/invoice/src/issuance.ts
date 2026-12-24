@@ -33,14 +33,8 @@ async function issuesIn(doc: InvoiceDoc, ownsCustomer: OwnsCustomer): Promise<Is
   return { errors, lineItemErrors: draft.ok ? {} : draft.lineItemErrors };
 }
 
-/** Whether the owner's stored draft can be issued. It only reads: no status, number or date changes. */
-export async function checkIssuance(
-  store: InvoiceStore,
-  ownsCustomer: OwnsCustomer,
-  ownerId: string,
-  id: string,
-): Promise<IssuanceCheck> {
-  const doc = await store.findOwned(id, ownerId);
+/** The check of one stored invoice, null when the owner has none. */
+export async function checkStoredDraft(doc: InvoiceDoc | null, ownsCustomer: OwnsCustomer): Promise<IssuanceCheck> {
   if (!doc) {
     return { ok: false, reason: "not-found" };
   }
@@ -50,6 +44,16 @@ export async function checkIssuance(
   const issues = await issuesIn(doc, ownsCustomer);
   const clean = Object.keys(issues.errors).length === 0 && Object.keys(issues.lineItemErrors).length === 0;
   return clean ? { ok: true } : { ok: false, reason: "incomplete", ...issues };
+}
+
+/** Whether the owner's stored draft can be issued. It only reads: no status, number or date changes. */
+export async function checkIssuance(
+  store: InvoiceStore,
+  ownsCustomer: OwnsCustomer,
+  ownerId: string,
+  id: string,
+): Promise<IssuanceCheck> {
+  return checkStoredDraft(await store.findOwned(id, ownerId), ownsCustomer);
 }
 
 /** The errors to show before issuance; none when the draft is ready or is not an open draft. */

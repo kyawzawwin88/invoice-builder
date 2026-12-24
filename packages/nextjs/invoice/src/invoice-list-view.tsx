@@ -6,7 +6,7 @@ import { formatDay, STATUS_BADGES } from "./status";
 import { formatMoney } from "./totals";
 
 export interface InvoiceListItem extends InvoiceListRow {
-  /** The customer's name, looked up by the page that composes the customer and invoice domains. */
+  /** The name as issued, else looked up by the page that composes the customer and invoice domains. */
   customerName: string;
 }
 

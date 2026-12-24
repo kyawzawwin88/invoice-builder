@@ -19,15 +19,16 @@ describe("invoice status", () => {
       "due-soon": { label: "Due soon", tone: "warning" },
       overdue: { label: "Overdue", tone: "critical" },
       draft: { label: "Draft", tone: "neutral" },
+      issued: { label: "Issued", tone: "neutral" },
     });
   });
 
   it("counts issued unpaid invoices as outstanding and past-due ones as overdue", () => {
-    const rows = [row("due-soon", 100), row("overdue", 40.5), row("paid", 900), row("draft", 7)];
-    expect(totalsOf(rows)).toEqual({ outstanding: 140.5, overdue: 40.5 });
+    const rows = [row("due-soon", 100), row("overdue", 40.5), row("paid", 900), row("draft", 7), row("issued", 3)];
+    expect(totalsOf(rows)).toEqual({ outstanding: 143.5, overdue: 40.5 });
   });
 
-  it("keeps only due-soon and overdue invoices as open, in the order given", () => {
+  it("keeps only issued, due-soon and overdue invoices as open, in the order given", () => {
     const rows = [row("paid", 9), row("overdue", 40.5), row("draft", 7), row("due-soon", 100)];
     expect(openInvoicesOf(rows).map((r) => r.status)).toEqual(["overdue", "due-soon"]);
   });
