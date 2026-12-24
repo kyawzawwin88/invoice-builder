@@ -14,6 +14,8 @@ interface SendInvoiceEmailProps {
   action: (state: SendInvoiceEmailState, formData: FormData) => Promise<SendInvoiceEmailState>;
   contacts: readonly Contact[];
   billingEmail: string;
+  /** `glass` when another action on the page is the primary one. */
+  variant?: "accent" | "glass";
 }
 
 /** Who the email goes to as the form stands now: each contact's chosen To or CC, or the billing email without contacts. */
@@ -30,7 +32,7 @@ function recipientsLine(form: HTMLFormElement, contacts: readonly Contact[], bil
 }
 
 /** The invoice page's send step: To/CC per contact, starting from each contact's saved default. */
-export function SendInvoiceEmail({ action, contacts, billingEmail }: Readonly<SendInvoiceEmailProps>) {
+export function SendInvoiceEmail({ action, contacts, billingEmail, variant = "accent" }: Readonly<SendInvoiceEmailProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const { confirm, dialog } = useConfirm();
   return (
@@ -60,7 +62,7 @@ export function SendInvoiceEmail({ action, contacts, billingEmail }: Readonly<Se
         ) : null}
         <GlassButton
           type="button"
-          variant="accent"
+          variant={variant}
           disabled={pending}
           onClick={(event) => {
             // The button sits inside this form, so there is always one to read.

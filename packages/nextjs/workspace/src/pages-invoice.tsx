@@ -1,6 +1,6 @@
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
 import { issuesOf } from "@invoice-builder/nextjs-invoice";
-import { AppShell } from "@invoice-builder/nextjs-app-shell";
+import { AppShell, GlassButton } from "@invoice-builder/nextjs-app-shell";
 import { notFound } from "next/navigation";
 import { InvoiceEditorWithCustomers } from "./invoice-editor";
 import { createInvoiceDetailPage } from "./pages-invoice-detail";
@@ -19,12 +19,13 @@ async function loadInvoiceForEdit({ getCustomerService, getInvoiceService }: Pag
   }
   const lineItems = await invoiceService.lineItems(userId, id);
   const totals = (await invoiceService.totals(userId, id)) ?? undefined;
-  const issues = issuesOf(await invoiceService.issuanceCheck(userId, id));
+  const check = await invoiceService.issuanceCheck(userId, id);
   const selected = await invoiceService.selectedRecordIds(userId, id);
   const customerService = await getCustomerService();
   const customers = await customerService.list(userId, invoice.customerId);
   const contactData = await customerService.getContacts(userId, invoice.customerId);
-  return { invoice, lineItems, totals, issues, selected, customers, contactData };
+  const draft = check.ok || check.reason === "incomplete";
+  return { invoice, lineItems, totals, issues: issuesOf(check), draft, selected, customers, contactData };
 }
 
 /** The invoice pages: list, detail, new and edit. */
@@ -38,11 +39,14 @@ export function createInvoicePages(context: PageContext) {
     if (!data) {
       notFound();
     }
-    const { invoice, lineItems, totals, issues, selected, customers, contactData } = data;
+    const { invoice, lineItems, totals, issues, draft, selected, customers, contactData } = data;
     const selection = await selectionProps(recordSelection, listSelectable, user.userId, customers, selected);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
-        <h1>Edit invoice</h1>
+        <div className="ib-section-head">
+          <h1>Edit invoice</h1>
+          {draft ? <GlassButton href={`/invoices/${id}`}>Review saved draft</GlassButton> : null}
+        </div>
         <InvoiceEditorWithCustomers
           action={actions.updateInvoice.bind(null, id)}
           addCustomerAction={actions.addCustomerInline}

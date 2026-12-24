@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { createTestPages, mocks } from "./test-support";
 
 vi.mock("./send-invoice-email", () => ({
-  SendInvoiceEmail: ({ action, contacts, billingEmail }: { action: unknown; contacts: unknown[]; billingEmail: string }) => (
+  SendInvoiceEmail: ({ action, contacts, billingEmail, variant }: { action: unknown; contacts: unknown[]; billingEmail: string; variant: string }) => (
     <p>
-      send {String(action)} {contacts.length} {billingEmail}
+      send {String(action)} {contacts.length} {billingEmail} {variant}
     </p>
   ),
 }));
@@ -35,8 +35,24 @@ describe("workspace invoice detail page", () => {
     expect(mocks.getInvoiceDetail).toHaveBeenCalledWith("u1", "i1");
     expect(mocks.getContacts).toHaveBeenCalledWith("u1", "c1");
     expect(screen.getByText("Acme")).toBeTruthy();
-    expect(screen.getByText("send send:i1 0 ap@acme.test")).toBeTruthy();
+    expect(screen.getByText("send send:i1 0 ap@acme.test glass")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Edit invoice" }).getAttribute("href")).toBe("/invoices/i1/edit");
+  });
+
+  it("offers to issue a ready draft", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue(invoice);
+    await show();
+    expect(screen.getByRole("button", { name: "Issue invoice" })).toBeTruthy();
+  });
+
+  it("shows an issued invoice's number and due date and offers no issue action", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, number: "INV-0001", dueDate: new Date("2026-04-03T00:00:00Z") });
+    mocks.issuanceCheck.mockResolvedValue({ ok: false, reason: "not-draft" });
+    await show();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Invoice INV-0001");
+    expect(screen.getByText("Due").nextElementSibling?.textContent).toContain("2026");
+    expect(screen.queryByRole("button", { name: "Issue invoice" })).toBeNull();
+    expect(screen.getByText(/^send .* accent$/)).toBeTruthy();
   });
 
   it("shows the name an issued invoice was issued with", async () => {
@@ -54,6 +70,7 @@ describe("workspace invoice detail page", () => {
     expect(mocks.issuanceCheck).toHaveBeenCalledWith("u1", "i1");
     const blockers = screen.getByRole("region", { name: "Before you can issue" });
     expect(within(blockers).getByRole("listitem").textContent).toBe("Seller name is required");
+    expect(screen.queryByRole("button", { name: "Issue invoice" })).toBeNull();
   });
 
   it("names a missing customer as unknown and offers no email", async () => {

@@ -15,12 +15,14 @@ const submitted = (customerId: string) => ({
 
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
-  service: { create: vi.fn(), update: vi.fn(), issuanceCheck: vi.fn() },
+  service: { create: vi.fn(), update: vi.fn(), issue: vi.fn(), issuanceCheck: vi.fn() },
+  refresh: vi.fn(),
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
   createAuth: () => ({ requireSession: mocks.requireSession }),
 }));
+vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`REDIRECT:${to}`);
@@ -30,7 +32,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { createInvoice, updateInvoice } = createInvoiceActions(async () => mocks.service as never);
+const { createInvoice, updateInvoice, issueInvoice } = createInvoiceActions(async () => mocks.service as never);
 
 function form(customerId: string) {
   const data = new FormData();
@@ -141,5 +143,41 @@ describe("updateInvoice", () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(updateInvoice("abc", undefined, form("x"))).rejects.toThrow("REDIRECT:/login");
     expect(mocks.service.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("issueInvoice", () => {
+  it("issues the signed-in user's invoice and re-renders, also when it was already issued", async () => {
+    mocks.service.issue.mockResolvedValue({ ok: true, number: "INV-0001" });
+    await expect(issueInvoice("abc")).resolves.toBeUndefined();
+    expect(mocks.service.issue).toHaveBeenCalledWith("u1", "abc");
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["incomplete", "not-draft"])("reports a %s refusal and re-renders the page", async (reason) => {
+    mocks.service.issue.mockResolvedValue({ ok: false, reason });
+    await expect(issueInvoice("abc")).resolves.toEqual({ refused: reason });
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("responds 404 when the invoice is missing or not owned", async () => {
+    mocks.service.issue.mockResolvedValue({ ok: false, reason: "not-found" });
+    await expect(issueInvoice("abc")).rejects.toThrow("NOT_FOUND");
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("reports and logs an issue that failed", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = new Error("The invoice kept changing while it was being written");
+    mocks.service.issue.mockRejectedValue(error);
+    await expect(issueInvoice("abc")).resolves.toEqual({ refused: "failed" });
+    expect(log).toHaveBeenCalledWith("Issuing an invoice failed", error);
+    log.mockRestore();
+  });
+
+  it("does nothing without a session", async () => {
+    mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
+    await expect(issueInvoice("abc")).rejects.toThrow("REDIRECT:/login");
+    expect(mocks.service.issue).not.toHaveBeenCalled();
   });
 });

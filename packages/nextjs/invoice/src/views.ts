@@ -18,4 +18,5 @@ export { LineItemsEditor } from "./line-items-editor";
 export { computeTotals, currencyDigits, previewTotals } from "./totals";
 export type { InvoiceTotals } from "./totals";
 export { InvoiceDetail } from "./invoice-detail-view";
+export { IssueInvoice } from "./issue-invoice";
 export { InvoiceList, type InvoiceListItem } from "./invoice-list-view";
