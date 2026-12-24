@@ -15,8 +15,9 @@ const schedule = (id: string, customerId: string): Schedule => ({
 function run(results: Record<string, ChargeResult>) {
   const advance = vi.fn<(owner: string, schedule: Schedule) => Promise<boolean>>(async () => true);
   const store = { due: vi.fn(async () => Object.keys(results).map((id) => schedule(id, `c-${id}`))), advance };
+  const draft = vi.fn();
   const charge = vi.fn(async (_owner: string, request: { invoiceId: string }) => results[request.invoiceId]);
-  const summary = runDueAutopay("u1", new Date("2026-03-11T00:00:00Z"), store as unknown as ScheduleStore, charge);
+  const summary = runDueAutopay("u1", new Date("2026-03-11T00:00:00Z"), store as unknown as ScheduleStore, charge, draft);
   return { summary, advance, charge, store };
 }
 
@@ -28,7 +29,7 @@ describe("runDueAutopay", () => {
       off: { status: "skipped", reason: "autopay-off" },
       slow: { status: "pending" },
     });
-    expect(await summary).toEqual({ succeeded: 1, failed: 1, skipped: 1, pending: 1 });
+    expect(await summary).toEqual({ succeeded: 1, failed: 1, skipped: 1, pending: 1, draftsCreated: 0, draftsFailed: 0 });
     expect(store.due).toHaveBeenCalledWith("u1", new Date("2026-03-11T00:00:00Z"));
     expect(charge).toHaveBeenCalledWith("u1", {
       customerId: "c-ok",
@@ -41,6 +42,6 @@ describe("runDueAutopay", () => {
   });
 
   it("does nothing when nothing is due", async () => {
-    expect(await run({}).summary).toEqual({ succeeded: 0, failed: 0, skipped: 0, pending: 0 });
+    expect(await run({}).summary).toEqual({ succeeded: 0, failed: 0, skipped: 0, pending: 0, draftsCreated: 0, draftsFailed: 0 });
   });
 });

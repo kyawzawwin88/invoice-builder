@@ -1,6 +1,7 @@
 import type { OwnsCustomer } from "./issuance";
 import type { LineItem } from "./line-items";
 import { checkRecordIds, type ListSelectable } from "./record-selection";
+import type { RecurringSource } from "./recurring-store";
 import type { InvoiceStore } from "./store";
 import { computeTotals } from "./totals";
 import { validateDraft, type FieldErrors, type FieldValues, type LineItemErrors } from "./validation";
@@ -13,6 +14,8 @@ export type Invalid = {
   invalidRecordIds?: string[];
 };
 export type CreateResult = { ok: true; id: string } | Invalid;
+/** `created` is false when the series already had its invoice for the period. */
+export type SeriesDraftResult = { ok: true; id: string; created: boolean } | Invalid;
 export type UpdateResult = { ok: true } | Invalid | { ok: false; notFound: true };
 
 const NOT_OWNED: Invalid = {
@@ -77,6 +80,29 @@ export function draftWrites(store: InvoiceStore, ports: DraftPorts, now: () => D
       const at = now();
       const id = await store.insert({ ...checked.value, ownerId, status: "draft", createdAt: at, updatedAt: at });
       return { ok: true, id };
+    },
+
+    /**
+     * The draft of one recurring series and billing period, created once. An existing one is
+     * returned as it is, so a retry keeps the user's edits.
+     */
+    async createForSeries(
+      ownerId: string,
+      source: RecurringSource,
+      raw: FieldValues,
+      lineItems: readonly LineItem[],
+    ): Promise<SeriesDraftResult> {
+      const existing = await store.findBySource(ownerId, source);
+      if (existing) {
+        return { ok: true, id: existing, created: false };
+      }
+      const checked = await checkDraft(ports, ownerId, raw, lineItems, []);
+      if (!checked.ok) {
+        return checked;
+      }
+      const at = now();
+      const doc = { ...checked.value, ownerId, status: "draft" as const, createdAt: at, updatedAt: at };
+      return { ok: true, ...(await store.insertForSource(doc, source)) };
     },
 
     async update(
