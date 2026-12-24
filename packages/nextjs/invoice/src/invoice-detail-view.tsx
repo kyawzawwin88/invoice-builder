@@ -128,18 +128,21 @@ interface InvoiceDetailProps {
   customerName: string;
   /** Outstanding issuance errors; omitted when there are none or the invoice is not a draft. */
   issues?: IssuanceIssues;
+  /** The issue step, composed by the route; shown above what blocks issuing. */
+  issueStep?: ReactNode;
   /** Further actions on this invoice, composed by the route; shown after the totals. */
   children?: ReactNode;
 }
 
 /** Presentational, read-only view of one invoice; it holds no rules. */
-export function InvoiceDetail({ invoice, customerName, issues, children }: Readonly<InvoiceDetailProps>) {
+export function InvoiceDetail({ invoice, customerName, issues, issueStep, children }: Readonly<InvoiceDetailProps>) {
   return (
     <div className="ib-invoice-detail">
       <div className="ib-section-head">
         <h1>{invoice.number ? `Invoice ${invoice.number}` : "Invoice"}</h1>
         <GlassButton href={`/invoices/${invoice.id}/edit`}>Edit invoice</GlassButton>
       </div>
+      {issueStep}
       {issues ? <Outstanding issues={issues} /> : null}
       <Details id="billing-details" title="Billing details" fields={billingFields(invoice, customerName)} />
       <Details id="invoice-dates" title="Dates" fields={dateFields(invoice)} />

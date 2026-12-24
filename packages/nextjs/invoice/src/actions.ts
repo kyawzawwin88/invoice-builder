@@ -1,4 +1,5 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
+import { refresh } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import type { InvoiceService } from "./service";
 import { issuesOf } from "./issuance";
@@ -8,6 +9,32 @@ import { readFields, type InvoiceFormState } from "./validation";
 
 /** Gets the app's invoice service; the actions never know which app they serve. */
 export type GetInvoiceService = () => Promise<InvoiceService>;
+
+/** Why nothing was issued; undefined once the invoice is issued. */
+export type IssueState = { refused: "incomplete" | "not-draft" | "failed" } | undefined;
+
+/**
+ * Issues the signed-in user's draft, then re-renders the page from the stored invoice, so a refusal
+ * never leaves the page offering what the server turned down. Repeating it succeeds.
+ */
+function createIssueAction(getService: GetInvoiceService, auth: ReturnType<typeof createAuth>) {
+  return async function issueInvoice(id: string): Promise<IssueState> {
+    const user = await auth.requireSession();
+    const service = await getService();
+    let result;
+    try {
+      result = await service.issue(user.userId, id);
+    } catch (error) {
+      console.error("Issuing an invoice failed", error);
+      return { refused: "failed" };
+    }
+    if (!result.ok && result.reason === "not-found") {
+      notFound();
+    }
+    refresh();
+    return result.ok ? undefined : { refused: result.reason as "incomplete" | "not-draft" };
+  };
+}
 
 /**
  * Plain functions, not server actions: each app re-exports them from its own `"use server"`
@@ -52,7 +79,7 @@ export function createInvoiceActions(getService: GetInvoiceService) {
     return { errors, lineItemErrors, invalidRecordIds, values, lineItems, issues };
   }
 
-  return { createInvoice, updateInvoice };
+  return { createInvoice, updateInvoice, issueInvoice: createIssueAction(getService, auth) };
 }
 
 export type InvoiceActions = ReturnType<typeof createInvoiceActions>;

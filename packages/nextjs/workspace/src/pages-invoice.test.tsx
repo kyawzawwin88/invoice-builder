@@ -68,6 +68,26 @@ describe("workspace edit invoice page", () => {
   });
 });
 
+describe("workspace edit invoice page review link", () => {
+  const open = async (check: object) => {
+    mocks.getInvoice.mockResolvedValue({ customerId: "c1" });
+    mocks.issuanceCheck.mockResolvedValue(check);
+    render((await pages.EditInvoicePage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);
+    return screen.queryByRole("link", { name: "Review saved draft" });
+  };
+
+  it.each([
+    ["ready", { ok: true }],
+    ["incomplete", { ok: false, reason: "incomplete", errors: {}, lineItemErrors: {} }],
+  ])("links a %s draft to its detail page", async (_name, check) => {
+    expect((await open(check))?.getAttribute("href")).toBe("/invoices/abc");
+  });
+
+  it("is not shown for an invoice that is no longer a draft", async () => {
+    expect(await open({ ok: false, reason: "not-draft" })).toBeNull();
+  });
+});
+
 describe("workspace edit invoice page email step", () => {
   it("offers the email step with the customer's contacts", async () => {
     mocks.getInvoice.mockResolvedValue({ customerId: "c1" });
