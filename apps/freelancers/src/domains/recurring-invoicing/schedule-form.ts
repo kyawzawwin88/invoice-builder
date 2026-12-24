@@ -62,7 +62,7 @@ export const EMPTY_SCHEDULE: ScheduleFormValues = {
   status: "active",
 };
 
-function templateText(customerId: string, currency: string, defaults: TemplateDefaults): TemplateText {
+export function templateText(customerId: string, currency: string, defaults: TemplateDefaults): TemplateText {
   const { paymentTerms, taxRate, language, reminderSchedule, sellerName, sellerBillingAddress, billingAddress } = defaults;
   return {
     fields: {
