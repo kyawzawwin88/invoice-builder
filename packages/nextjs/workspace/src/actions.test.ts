@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   hasInvoicesForCustomer: vi.fn(),
   customerActions: vi.fn(),
   invoiceActions: vi.fn(),
+  invoicePdfActions: vi.fn(),
   getInvoice: vi.fn(),
   getContacts: vi.fn(),
   send: vi.fn(),
@@ -38,6 +39,7 @@ vi.mock("@invoice-builder/nextjs-customer", async (importOriginal) => ({
 }));
 vi.mock("@invoice-builder/nextjs-invoice", () => ({
   createInvoiceActions: mocks.invoiceActions.mockImplementation(() => ({ createInvoice: "i" })),
+  createInvoicePdfActions: mocks.invoicePdfActions.mockImplementation(() => ({ requestInvoicePdf: "pdf" })),
 }));
 vi.mock("@invoice-builder/nextjs-statement", () => ({
   createStatementActions: mocks.statementActions.mockImplementation(() => ({ generateStatement: "g" })),
@@ -96,7 +98,7 @@ beforeEach(() => {
 
 describe("createWorkspaceActions", () => {
   it("combines the customer and invoice actions", () => {
-    expect(rest).toEqual({ createCustomer: "c", syncProvider: "s", createInvoice: "i", sendPortalLink: "p", generateStatement: "g" });
+    expect(rest).toEqual({ createCustomer: "c", syncProvider: "s", createInvoice: "i", requestInvoicePdf: "pdf", sendPortalLink: "p", generateStatement: "g" });
     expect(syncCall?.slice(0, 2)).toEqual(["sync-service-getter", mocks.headers]);
     expect([customerCalls, invoiceCalls]).toEqual([1, 1]);
     expect(customerCall?.[1]).toBeTypeOf("function");
@@ -190,23 +192,25 @@ describe("deleteCustomer", () => {
   });
 });
 
-describe("sendInvoiceEmail", () => {
-  const invoice = { customerId: "c1", currency: "USD", paymentTerms: "30", billingAddress: "1 Main St" };
-  const ann = { id: "k1", name: "Ann", email: "ann@acme.test", role: "AP", recipient: "to" };
-  const customer = { name: "Acme", billingEmail: "ap@acme.test", contacts: [ann] };
-  const form = (fields: Record<string, string> = {}) => {
-    const data = new FormData();
-    for (const [key, value] of Object.entries(fields)) {
-      data.set(key, value);
-    }
-    return data;
-  };
+const invoice = { customerId: "c1", currency: "USD", paymentTerms: "30", billingAddress: "1 Main St" };
+const ann = { id: "k1", name: "Ann", email: "ann@acme.test", role: "AP", recipient: "to" };
+const customer = { name: "Acme", billingEmail: "ap@acme.test", contacts: [ann] };
+const form = (fields: Record<string, string> = {}) => {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) {
+    data.set(key, value);
+  }
+  return data;
+};
 
-  beforeEach(() => {
-    mocks.getInvoice.mockResolvedValue(invoice);
-    mocks.getContacts.mockResolvedValue(customer);
-    mocks.send.mockResolvedValue(undefined);
-  });
+function stubEmail() {
+  mocks.getInvoice.mockResolvedValue(invoice);
+  mocks.getContacts.mockResolvedValue(customer);
+  mocks.send.mockResolvedValue(undefined);
+}
+
+describe("sendInvoiceEmail", () => {
+  beforeEach(stubEmail);
 
   it("sends a plain message to the saved To and CC contacts of the invoice's customer", async () => {
     expect(await sendInvoiceEmail("inv1", undefined, form())).toEqual({
@@ -239,6 +243,10 @@ describe("sendInvoiceEmail", () => {
       sent: { to: ["ap@acme.test"], cc: [] },
     });
   });
+});
+
+describe("sendInvoiceEmail failures", () => {
+  beforeEach(stubEmail);
 
   it.each([
     ["an Error", new Error("Email sending is not configured: missing environment variable X"), "Email sending is not configured: missing environment variable X"],

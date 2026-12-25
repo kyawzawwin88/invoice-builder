@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/kyawzawwin88/invoice-builder/packages/go/customer-csv/internal/csvfile"
-	"github.com/kyawzawwin88/invoice-builder/packages/go/customer-csv/internal/signature"
+	"github.com/kyawzawwin88/invoice-builder/packages/go/qstash/signature"
 )
 
 const (

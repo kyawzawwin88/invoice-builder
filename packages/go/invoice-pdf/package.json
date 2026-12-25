@@ -2,10 +2,14 @@
   "name": "@invoice-builder/go-invoice-pdf",
   "version": "0.0.0",
   "private": true,
-  "description": "Go renderer of issued invoice PDFs. These scripts let turbo run the Go checks.",
+  "description": "Go renderer of issued invoice PDFs and the worker that serves them. These scripts let turbo run the Go checks.",
   "scripts": {
+    "dev": "node --env-file-if-exists=../../../.env --env-file-if-exists=../../../.env.local -e \"process.exit(require('node:child_process').spawnSync('go', ['run', './cmd/worker'], { stdio: 'inherit' }).status ?? 1)\"",
     "lint": "go vet ./...",
     "typecheck": "go build ./...",
     "test": "go test -cover ./..."
+  },
+  "dependencies": {
+    "@invoice-builder/go-qstash": "workspace:*"
   }
 }

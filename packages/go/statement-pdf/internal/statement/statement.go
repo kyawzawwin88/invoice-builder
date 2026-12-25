@@ -76,8 +76,6 @@ func Render(s Statement) ([]byte, error) {
 	pdf.CellFormat(40, 10, tr(money(s.Currency, s.Balance)), "T", 1, "R", false, 0, "")
 
 	var out bytes.Buffer
-	if err := pdf.Output(&out); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), nil
+	err := pdf.Output(&out)
+	return out.Bytes(), err
 }

@@ -179,3 +179,7 @@ export async function payPortalInvoice(...args: Parameters<typeof actions.payPor
 export async function signOutOfPortal(...args: Parameters<typeof actions.signOutOfPortal>) {
   return actions.signOutOfPortal(...args);
 }
+
+export async function requestInvoicePdf(...args: Parameters<typeof actions.requestInvoicePdf>) {
+  return actions.requestInvoicePdf(...args);
+}

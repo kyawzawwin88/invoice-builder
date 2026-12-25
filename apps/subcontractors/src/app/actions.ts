@@ -150,3 +150,7 @@ export async function saveRecord(...args: Parameters<typeof records.saveRecord>)
 export async function removeRecord(...args: Parameters<typeof records.removeRecord>) {
   return records.removeRecord(...args);
 }
+
+export async function requestInvoicePdf(...args: Parameters<typeof actions.requestInvoicePdf>) {
+  return actions.requestInvoicePdf(...args);
+}

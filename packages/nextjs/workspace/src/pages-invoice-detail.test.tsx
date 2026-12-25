@@ -78,6 +78,9 @@ describe("workspace invoice detail page", () => {
     expect(screen.getByText("Voided by").nextElementSibling?.textContent).toBe(shown);
   });
 
+});
+
+describe("workspace invoice detail page history and access", () => {
   it("lists recorded payments with Reverse", async () => {
     const paid = { amount: 4000, date: new Date("2026-03-10T00:00:00Z"), reference: "TX-1" };
     mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false, status: "issued", paymentHistory: { payments: [paid], totalPaid: 4000, remaining: 6000, markedPaid: false } });
@@ -154,5 +157,21 @@ describe("workspace invoice detail page payment step", () => {
     mocks.getInvoiceDetail.mockResolvedValue(invoice);
     await show();
     expect(screen.queryByRole("button", { name: "Record payment" })).toBeNull();
+  });
+});
+
+describe("workspace invoice detail page PDF", () => {
+  it("offers the download of the signed-in user's ready PDF", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false, status: "issued" });
+    mocks.invoicePdfView.mockResolvedValue({ status: "ready" });
+    await show();
+    expect(mocks.invoicePdfView).toHaveBeenCalledWith("u1", "i1");
+    expect(screen.getByRole("link", { name: "Download PDF" }).getAttribute("href")).toBe("/invoices/i1/pdf");
+  });
+
+  it("shows nothing about a PDF on an invoice that cannot have one", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue(invoice);
+    await show();
+    expect(screen.queryByRole("heading", { name: "PDF" })).toBeNull();
   });
 });

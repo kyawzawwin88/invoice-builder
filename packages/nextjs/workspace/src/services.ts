@@ -63,6 +63,7 @@ export function createWorkspaceServices(appId: string, selection?: RecordSelecti
     getCsvJobService: customers.getCsvJobService,
     getSyncService: customers.getSyncService,
     getInvoiceService: invoices.getInvoiceService,
+    getInvoicePdfService: invoices.getInvoicePdfService,
     listSelectable,
     /** The records of the given kinds, kept only on customers the owner has. */
     customerRecords: (kinds: readonly RecordKind[]) => createCustomerRecords(appId, kinds, ownsCustomer),

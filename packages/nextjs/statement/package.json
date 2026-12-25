@@ -18,6 +18,7 @@
     "@invoice-builder/nextjs-auth": "workspace:*",
     "@invoice-builder/nextjs-invoice": "workspace:*",
     "@invoice-builder/nextjs-notification": "workspace:*",
+    "@invoice-builder/nextjs-queue": "workspace:*",
     "@upstash/qstash": "^2",
     "mongodb": "^7.8.0",
     "zod": "^4"

@@ -8,5 +8,8 @@
     "lint": "go vet ./...",
     "typecheck": "go build ./...",
     "test": "go test -cover ./..."
+  },
+  "dependencies": {
+    "@invoice-builder/go-qstash": "workspace:*"
   }
 }

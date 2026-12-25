@@ -23,3 +23,4 @@ export { DeleteInvoice } from "./delete-invoice";
 export { RecordPayment } from "./record-payment-form";
 export { VoidInvoice } from "./void-form";
 export { InvoiceList, type InvoiceListItem } from "./invoice-list-view";
+export { InvoicePdf } from "./pdf-panel";

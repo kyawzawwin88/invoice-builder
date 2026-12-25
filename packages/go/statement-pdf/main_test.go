@@ -54,3 +54,19 @@ func TestRunServesOnTheConfiguredOrDefaultPort(t *testing.T) {
 		t.Fatal("expected a configuration error")
 	}
 }
+
+func TestMainExitsWithStatusOneWhenTheServerStops(t *testing.T) {
+	t.Setenv("QSTASH_URL", "http://q")
+	t.Setenv("QSTASH_TOKEN", "t")
+	t.Setenv("QSTASH_CURRENT_SIGNING_KEY", "k")
+	t.Setenv("STATEMENT_PDF_WORKER_URL", "http://w/statements/pdf")
+	savedExit, savedListen := exit, listen
+	t.Cleanup(func() { exit, listen = savedExit, savedListen })
+	code := -1
+	exit = func(status int) { code = status }
+	listen = func(*http.Server) error { return errors.New("stopped") }
+	main()
+	if code != 1 {
+		t.Fatalf("exit code = %d", code)
+	}
+}

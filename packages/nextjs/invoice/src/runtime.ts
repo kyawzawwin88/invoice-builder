@@ -1,4 +1,8 @@
+import { createQstashPublisher, requireEnv } from "@invoice-builder/nextjs-queue";
 import { MongoClient } from "mongodb";
+import { invoicePdfCallbackUrl } from "./pdf-route";
+import { createInvoicePdfService, type InvoicePdfService } from "./pdf-service";
+import { createPdfJobStore, type PdfJobStore } from "./pdf-store";
 import {
   createInvoiceService,
   noCustomerName,
@@ -15,6 +19,7 @@ export type InvoiceEnv = Readonly<Record<string, string | undefined>>;
 interface Runtime {
   client: MongoClient;
   store: InvoiceStore;
+  pdfJobs: PdfJobStore;
 }
 
 type Holder = Record<symbol, Promise<Runtime> | undefined>;
@@ -29,9 +34,11 @@ async function connect(appId: string, env: InvoiceEnv): Promise<Runtime> {
     throw new Error("Missing required environment variable MONGODB_URI");
   }
   const client = await new MongoClient(env.MONGODB_URI).connect();
-  const store = createInvoiceStore(client.db(invoiceDbName(appId, env)));
-  await store.ensureIndexes();
-  return { client, store };
+  const db = client.db(invoiceDbName(appId, env));
+  const store = createInvoiceStore(db);
+  const pdfJobs = createPdfJobStore(db);
+  await Promise.all([store.ensureIndexes(), pdfJobs.ensureIndexes()]);
+  return { client, store, pdfJobs };
 }
 
 /**
@@ -48,7 +55,27 @@ export function createInvoiceRuntime(
   const RUNTIME = Symbol.for(`invoice-builder.${appId}.invoice.runtime`);
   const holder = globalThis as unknown as Holder;
 
+  /** Queue and worker settings are read when used, so an app missing them still runs everything else. */
+  async function getInvoicePdfService(env: InvoiceEnv = process.env): Promise<InvoicePdfService> {
+    const pending = (holder[RUNTIME] ??= connect(appId, env));
+    try {
+      const { store, pdfJobs } = await pending;
+      return createInvoicePdfService({
+        invoices: store,
+        jobs: pdfJobs,
+        publish: createQstashPublisher(env),
+        workerUrl: () => requireEnv(env, "INVOICE_PDF_WORKER_URL"),
+        callbackUrl: () => invoicePdfCallbackUrl(appId, env),
+      });
+    } catch (error) {
+      delete holder[RUNTIME];
+      throw error;
+    }
+  }
+
   return {
+    getInvoicePdfService,
+
     /** One MongoDB connection per server process, created on first use. */
     async getInvoiceService(env: InvoiceEnv = process.env): Promise<InvoiceService> {
       const pending = (holder[RUNTIME] ??= connect(appId, env));

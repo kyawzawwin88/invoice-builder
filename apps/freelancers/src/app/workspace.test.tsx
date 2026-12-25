@@ -13,6 +13,8 @@ import Route6 from "./invoices/[id]/edit/page";
 import RouteInvoiceDetail from "./invoices/[id]/page";
 import { POST as statementCallbackPost } from "./api/webhooks/statements/route";
 import { GET as statementPdfGet } from "./customers/[id]/statement/pdf/route";
+import { POST as invoicePdfCallbackPost } from "./api/webhooks/invoice-pdf/route";
+import { GET as invoicePdfGet } from "./invoices/[id]/pdf/route";
 import RoutePortal from "./portal/page";
 import RoutePortalInvalid from "./portal/login/invalid/page";
 import { GET as portalLoginGet } from "./portal/login/[token]/route";
@@ -37,7 +39,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@invoice-builder/nextjs-workspace", () => {
-  for (const name of ['createCustomer', 'importCustomers', 'csvJobStatus', 'startCustomerExport', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'issueInvoice', 'deleteInvoice', 'recordPayment', 'reversePayment', 'voidInvoice', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'sendPortalLink', 'revokePortalLink', 'payPortalInvoice', 'signOutOfPortal']) {
+  for (const name of ['createCustomer', 'importCustomers', 'csvJobStatus', 'startCustomerExport', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'issueInvoice', 'deleteInvoice', 'recordPayment', 'reversePayment', 'voidInvoice', 'requestInvoicePdf', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'sendPortalLink', 'revokePortalLink', 'payPortalInvoice', 'signOutOfPortal']) {
     mocks.actions[name] = vi.fn(async (...args: unknown[]) => `${name}:${args.join(",")}`);
   }
   for (const name of ['PortalPage', 'PortalLinkInvalidPage', 'DashboardPage', 'CustomersPage', 'ImportCustomersPage', 'SyncCustomersPage', 'NewCustomerPage', 'CustomerDetailPage', 'EditCustomerPage', 'NewInvoicePage', 'EditInvoicePage', 'InvoicesPage', 'InvoiceDetailPage']) {
@@ -51,6 +53,8 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
   mocks.createWorkspacePages.mockReturnValue(mocks.pages);
   mocks.createWorkspaceRoutes.mockReturnValue({
     statementCallback: { POST: "post:statement-callback" },
+    invoicePdfCallback: { POST: "post:invoice-pdf-callback" },
+    invoicePdf: { GET: "get:invoice-pdf" },
     statementPdf: { GET: "get:statement-pdf" },
     customerCsvCallback: { POST: "post:customer-csv-callback" },
     syncCallback: { GET: "get:sync-callback" },
@@ -114,7 +118,7 @@ describe("freelancers workspace wiring", () => {
   });
 
   it("delegates every server action to the shared workspace actions", async () => {
-    for (const name of ['createCustomer', 'importCustomers', 'csvJobStatus', 'startCustomerExport', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'issueInvoice', 'deleteInvoice', 'recordPayment', 'reversePayment', 'voidInvoice', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'enableAutopay', 'resumeAutopay', 'disableAutopay', 'sendPortalLink', 'revokePortalLink', 'payPortalInvoice', 'signOutOfPortal'] as const) {
+    for (const name of ['createCustomer', 'importCustomers', 'csvJobStatus', 'startCustomerExport', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'issueInvoice', 'deleteInvoice', 'recordPayment', 'reversePayment', 'voidInvoice', 'requestInvoicePdf', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'enableAutopay', 'resumeAutopay', 'disableAutopay', 'sendPortalLink', 'revokePortalLink', 'payPortalInvoice', 'signOutOfPortal'] as const) {
       await expect((appActions[name] as (...args: unknown[]) => Promise<string>)("a", "b")).resolves.toBe(`${name}:a,b`);
     }
     await expect((appActions.beginAutopaySetup as (...args: unknown[]) => Promise<string>)("a")).resolves.toBe("beginSetup:a");
@@ -124,6 +128,8 @@ describe("freelancers workspace wiring", () => {
     expect(routesCall).toEqual([app.id]);
     expect(statementCallbackPost).toBe("post:statement-callback");
     expect(statementPdfGet).toBe("get:statement-pdf");
+    expect(invoicePdfCallbackPost).toBe("post:invoice-pdf-callback");
+    expect(invoicePdfGet).toBe("get:invoice-pdf");
     expect(customerCsvCallbackPost).toBe("post:customer-csv-callback");
     expect(syncCallbackGet).toBe("get:sync-callback");
     expect(portalLoginGet).toBe("get:portal-login");

@@ -1,13 +1,13 @@
 import { AppShell } from "@invoice-builder/nextjs-app-shell";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
 import { issuesOf } from "@invoice-builder/nextjs-invoice";
-import { DeleteInvoice, InvoiceDetail, IssueInvoice, RecordPayment, VoidInvoice } from "@invoice-builder/nextjs-invoice/views";
+import { DeleteInvoice, InvoiceDetail, InvoicePdf, IssueInvoice, RecordPayment, VoidInvoice } from "@invoice-builder/nextjs-invoice/views";
 import { notFound } from "next/navigation";
 import type { IdParams, PageContext } from "./page-context";
 import { SendInvoiceEmail } from "./send-invoice-email";
 
 /** The read-only invoice page, scoped to the signed-in user. */
-export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustomerService, getInvoiceService }: PageContext) {
+export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustomerService, getInvoicePdfService, getInvoiceService }: PageContext) {
   async function InvoiceDetailPage({ params }: Readonly<{ params: IdParams }>) {
     const user = await auth.requireSession();
     const { id } = await params;
@@ -17,6 +17,7 @@ export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustom
       notFound();
     }
     const check = await invoiceService.issuanceCheck(user.userId, id);
+    const pdf = await (await getInvoicePdfService()).view(user.userId, id);
     // The lookup includes archived customers; without one there is nobody to email.
     const customer = await (await getCustomerService()).getContacts(user.userId, invoice.customerId);
     return (
@@ -29,6 +30,7 @@ export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustom
           reversePayment={actions.reversePayment.bind(null, id)}
           issueStep={<IssueInvoice action={actions.issueInvoice.bind(null, id)} ready={check.ok} />}
         >
+          <InvoicePdf view={pdf} action={actions.requestInvoicePdf.bind(null, id)} downloadHref={`/invoices/${invoice.id}/pdf`} />
           <RecordPayment
             action={actions.recordPayment.bind(null, id)}
             balanceDue={invoice.balanceDue}

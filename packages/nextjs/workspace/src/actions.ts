@@ -9,7 +9,7 @@ import {
   type StartResult,
 } from "@invoice-builder/nextjs-customer";
 import type { RecordActions, RecordKind } from "@invoice-builder/nextjs-customer-records";
-import { createInvoiceActions } from "@invoice-builder/nextjs-invoice";
+import { createInvoiceActions, createInvoicePdfActions } from "@invoice-builder/nextjs-invoice";
 import { createPaymentsActions } from "@invoice-builder/nextjs-payments";
 import { createStatementActions } from "@invoice-builder/nextjs-statement";
 import { headers } from "next/headers";
@@ -47,7 +47,7 @@ function createCustomerExport(auth: ReturnType<typeof createAuth>, services: Wor
 export function createWorkspaceActions(appId: string, selection?: RecordSelection) {
   const auth = createAuth();
   const services = createWorkspaceServices(appId, selection);
-  const { getCsvJobService, getCustomerService, getInvoiceService, getPortalService, getStatementService, getSyncService } = services;
+  const { getCsvJobService, getCustomerService, getInvoicePdfService, getInvoiceService, getPortalService, getStatementService, getSyncService } = services;
 
   return {
     ...createCustomerActions(getCustomerService, getCsvJobService),
@@ -55,6 +55,7 @@ export function createWorkspaceActions(appId: string, selection?: RecordSelectio
     ...createSyncActions(getSyncService, headers, auth),
     ...createStatementActions(getStatementService, auth),
     ...createInvoiceActions(getInvoiceService),
+    ...createInvoicePdfActions(getInvoicePdfService, auth),
     ...createPortalActions(getPortalService, auth),
     deleteCustomer: createDeleteCustomer(auth, services),
     sendInvoiceEmail: createSendInvoiceEmail(auth, services),
