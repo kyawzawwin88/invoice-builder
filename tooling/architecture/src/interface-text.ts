@@ -43,8 +43,9 @@ function literals(node: ts.Expression): Finding[] {
   return ts.isArrayLiteralExpression(node) ? node.elements.flatMap(literals) : [];
 }
 
+/** A quoted name without its quotes; any other name as written. */
 const nameOf = (name: ts.PropertyName | ts.JsxAttributeName): string =>
-  ts.isIdentifier(name) || ts.isStringLiteralLike(name) ? name.text : name.getText();
+  ts.isStringLiteralLike(name) ? name.text : name.getText();
 
 /**
  * A definition that carries its Burmese words in a `my` property keeps its English beside them, so
