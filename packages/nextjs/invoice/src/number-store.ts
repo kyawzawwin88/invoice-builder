@@ -60,9 +60,12 @@ export function createNumberStore(db: Db) {
  * The update pipeline of a draft edit. Submitted values are `$literal`, so text starting with `$`
  * is not evaluated and objects are replaced, not merged. A numbered draft's due date follows the
  * saved terms in the same write. `updatedAt` always advances, so it identifies the content.
+ * A null `settlement` removes the field instead of storing null.
  */
 export function draftEditPipeline(details: { paymentTerms: number }, at: Date): Document[] {
-  const literals = Object.fromEntries(Object.entries(details).map(([key, value]) => [key, { $literal: value }]));
+  const literals = Object.fromEntries(
+    Object.entries(details).map(([key, value]) => [key, key === "settlement" && value === null ? "$$REMOVE" : { $literal: value }]),
+  );
   const numberedDraft = {
     $and: [
       { $eq: ["$status", "draft"] },

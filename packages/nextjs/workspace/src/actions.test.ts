@@ -200,3 +200,12 @@ describe("createCustomerRecordActions", () => {
     expect(mocks.customerRecords).toHaveBeenCalledWith([]);
   });
 });
+
+describe("createWorkspaceActions of an app that captures settlement", () => {
+  it("tells the invoice actions, and only them", () => {
+    createWorkspaceActions("cross-border", undefined, true);
+    expect(mocks.invoiceActions.mock.lastCall?.[1]).toBe(true);
+    createWorkspaceActions("freelancers");
+    expect(mocks.invoiceActions.mock.lastCall?.[1]).toBeUndefined();
+  });
+});

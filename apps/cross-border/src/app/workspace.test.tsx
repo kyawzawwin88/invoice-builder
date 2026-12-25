@@ -62,11 +62,12 @@ const routesCall = mocks.createWorkspaceRoutes.mock.calls[0];
 
 describe("cross-border workspace wiring", () => {
   it("builds the shared workspace pages and actions for this app's id", () => {
-    expect(actionsCall).toEqual([app.id]);
+    expect(actionsCall).toEqual([app.id, undefined, true]);
     expect(pagesCall).toEqual([{
       appId: app.id,
       actions: appActions,
       signOut: "sign-out",
+      settlementDetails: true,
     }]);
   });
 

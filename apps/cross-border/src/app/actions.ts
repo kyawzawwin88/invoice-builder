@@ -2,8 +2,9 @@
 
 import { createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
 import { app } from "../domains/multi-currency-billing/entry";
+import { SETTLEMENT_DETAILS } from "../domains/multi-currency-billing/settlement";
 
-const actions = createWorkspaceActions(app.id);
+const actions = createWorkspaceActions(app.id, undefined, SETTLEMENT_DETAILS);
 
 export async function createCustomer(...args: Parameters<typeof actions.createCustomer>) {
   return actions.createCustomer(...args);

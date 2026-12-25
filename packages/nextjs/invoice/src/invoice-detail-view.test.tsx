@@ -178,3 +178,19 @@ describe("a void invoice", () => {
     expect(value("Voided by")).toBe("u1");
   });
 });
+
+describe("settlement rows", () => {
+  it("shows the settlement currency, the rate in words and the rate date", () => {
+    show({ ...full, currency: "USD", settlement: { currency: "SGD", rate: "1.34567891", rateDate: "2026-03-10" } });
+    expect(value("Settlement currency")).toBe("SGD");
+    expect(value("Exchange rate")).toBe("1 USD = 1.34567891 SGD");
+    expect(value("Rate date")).toBe("Mar 10, 2026");
+  });
+
+  it("has none without a settlement", () => {
+    show(full);
+    for (const label of ["Settlement currency", "Exchange rate", "Rate date"]) {
+      expect(screen.queryByText(label, { selector: "dt" })).toBeNull();
+    }
+  });
+});

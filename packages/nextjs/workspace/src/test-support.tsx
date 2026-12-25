@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   countInvoices: vi.fn(),
   selectedRecordIds: vi.fn(),
   listSelectable: vi.fn(),
+  settlementValues: vi.fn(),
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
@@ -58,6 +59,7 @@ vi.mock("./services", () => ({
       detail: mocks.getInvoiceDetail,
       lineItems: mocks.getLineItems,
       selectedRecordIds: mocks.selectedRecordIds,
+      settlementValues: mocks.settlementValues,
       totals: mocks.getTotals,
       issuanceCheck: mocks.issuanceCheck,
       count: mocks.countInvoices,
@@ -156,7 +158,9 @@ vi.mock("./invoice-editor", () => ({
     selection,
     customers,
     submitLabel,
+    ...rest
   }: {
+    settlement?: { settlementCurrency: string };
     action: unknown;
     initial: { customerId: string };
     initialLineItems?: unknown[];
@@ -170,6 +174,7 @@ vi.mock("./invoice-editor", () => ({
       editor {String(action)} [{initial.customerId}] {customers.map((c) => c.name).join(",")}{" "}
       {submitLabel} rows:{initialLineItems?.length ?? "none"} total:{initialTotals?.total ?? "none"}
       {initialIssues ? ` issues:${Object.keys(initialIssues.errors).join(",")}` : ""}
+      {"settlement" in rest ? ` settlement:${rest.settlement?.settlementCurrency}` : ""}
       {selection ? ` selection:${selection.title}:${selection.initial.join(",")}:${Object.keys(selection.options).join(",")}` : ""}
     </p>
   ),
@@ -201,6 +206,7 @@ export const createTestPages = (
   customerSections?: Parameters<typeof createWorkspacePages>[0]["customerSections"],
   recordSelection?: Parameters<typeof createWorkspacePages>[0]["recordSelection"],
   invoiceListLinks?: Parameters<typeof createWorkspacePages>[0]["invoiceListLinks"],
+  settlementDetails?: boolean,
 ) =>
   createWorkspacePages({
     appId,
@@ -209,6 +215,7 @@ export const createTestPages = (
     customerSections,
     recordSelection,
     invoiceListLinks,
+    settlementDetails,
     signOut: vi.fn(),
     actions: {
       createCustomer: "create-customer",

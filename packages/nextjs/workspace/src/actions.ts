@@ -47,7 +47,7 @@ function createCustomerExport(auth: ReturnType<typeof createAuth>, services: Wor
  * Every customer and invoice action of one app. Plain functions, not server actions: the app
  * re-exports them from its own `"use server"` module.
  */
-export function createWorkspaceActions(appId: string, selection?: RecordSelection) {
+export function createWorkspaceActions(appId: string, selection?: RecordSelection, settlementDetails?: boolean) {
   const auth = createAuth();
   const services = createWorkspaceServices(appId, selection);
   const { getCsvJobService, getCustomerService, getInvoicePdfService, getInvoiceService, getPortalService, getStatementService, getSyncService } = services;
@@ -57,7 +57,7 @@ export function createWorkspaceActions(appId: string, selection?: RecordSelectio
     startCustomerExport: createCustomerExport(auth, services),
     ...createSyncActions(getSyncService, headers, auth),
     ...createStatementActions(getStatementService, auth),
-    ...createInvoiceActions(getInvoiceService),
+    ...createInvoiceActions(getInvoiceService, settlementDetails),
     ...createInvoicePdfActions(getInvoicePdfService, auth),
     ...createPortalActions(getPortalService, auth),
     deleteCustomer: createDeleteCustomer(auth, services),
