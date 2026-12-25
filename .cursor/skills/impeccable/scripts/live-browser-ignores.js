@@ -92,6 +92,9 @@
       }
     }
     re += '$';
+    // False positive: a glob matcher must compile at run time. The globs come from the developer's own
+    // detector config, never from the scanned page, and a hand-written matcher would drift from the CLI.
+    // bearer:disable javascript_lang_dynamic_regex
     return new RegExp(re);
   }
 
