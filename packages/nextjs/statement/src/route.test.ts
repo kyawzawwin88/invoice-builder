@@ -1,6 +1,9 @@
 import { createHmac, createHash } from "node:crypto";
 import { createStatementCallbackRoute, createStatementPdfRoute } from "./route";
 
+const locale = vi.hoisted(() => ({ language: "en" as "en" | "my" }));
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => locale.language }));
+
 const URL_ = "https://app.test/api/webhooks/statements";
 const env = {
   STATEMENT_CALLBACK_BASE_URL: "https://app.test",
@@ -127,6 +130,9 @@ describe("statement pdf route", () => {
   it("answers 404 for no PDF or a customer that is not the user's", async () => {
     service.pdf.mockResolvedValue(null);
     expect((await get()).status).toBe(404);
+    locale.language = "my";
+    expect(await (await get()).text()).toContain("ရှာမတွေ့ပါ");
+    locale.language = "en";
   });
 
   it("needs a session", async () => {

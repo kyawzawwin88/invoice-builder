@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { escapeDialog, findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import type { ComponentProps } from "react";
+import { LocaleProvider } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { AutopaySection } from "./autopay-view";
 
 type Props = ComponentProps<typeof AutopaySection>;
@@ -100,5 +101,35 @@ describe("AutopaySection setup drawer", () => {
     expect(screen.getByText("Agree first")).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("AutopaySection for an app that bills clients", () => {
+  it("names the client in English", () => {
+    render(
+      <LocaleProvider language="en" term="client">
+        <AutopaySection status={none} setupAction={vi.fn()} enableAction={vi.fn()} resumeAction={vi.fn()} disableAction={vi.fn()} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByText("Save one to charge this client's recurring invoices automatically.")).toBeTruthy();
+  });
+
+  it("is shown in Burmese, with stored notices translated and unknown ones as stored", async () => {
+    const notices = [
+      "Autopay could not charge invoice i1 for 2026-03 (card_declined). Autopay stays on; turn it off or save a new payment method.",
+      "A payment of invoice i2 from the client portal failed (card_declined).",
+      "Something else",
+    ];
+    render(
+      <LocaleProvider language="my" term="client">
+        <AutopaySection status={{ ...on, notices }} setupAction={vi.fn()} enableAction={vi.fn()} resumeAction={vi.fn()} disableAction={vi.fn()} />
+      </LocaleProvider>,
+    );
+    const [autopay, portal, other] = screen.getAllByRole("alert").map((item) => item.textContent);
+    expect(autopay).toContain("i1 (2026-03) အတွက်");
+    expect(portal).toContain("ပေါ်တယ်မှ");
+    expect(other).toBe("Something else");
+    await click("အလိုအလျောက် ငွေဖြတ်ခြင်း ပိတ်ရန်");
+    expect((await findConfirmDialog()).textContent).toContain("ကလိုင်းယင့်");
   });
 });

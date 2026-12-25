@@ -2,6 +2,7 @@ import type { InvoiceRow } from "@invoice-builder/nextjs-invoice/status";
 import type { Notifier } from "@invoice-builder/nextjs-notification";
 import type { InvoicePayment, PayResult } from "@invoice-builder/nextjs-payments";
 import type { StatementContent } from "@invoice-builder/nextjs-statement/open-invoices";
+import type { PortalErrorKey } from "./messages/errors";
 import type { LinkDoc, PortalStore } from "./store";
 
 /** A link works for 7 days after it is sent. */
@@ -26,7 +27,7 @@ export interface PortalSession {
   customerId: string;
 }
 
-export type SendLinkResult = { ok: true; sentTo: string } | { ok: false; error: string } | { ok: false; notFound: true };
+export type SendLinkResult = { ok: true; sentTo: string } | { ok: false; error: PortalErrorKey } | { ok: false; notFound: true };
 
 export type LinkState = "active" | "expired" | "revoked";
 
@@ -47,7 +48,7 @@ export interface PortalOverview {
   statement: StatementContent;
 }
 
-export type PayOutcome = { ok: true } | { ok: false; error: string } | { ok: false; notFound: true };
+export type PayOutcome = { ok: true } | { ok: false; error: PortalErrorKey } | { ok: false; notFound: true };
 
 /** Taking money: both halves or neither. */
 export interface PortalPayment {

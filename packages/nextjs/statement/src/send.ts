@@ -1,10 +1,9 @@
 import type { Binary } from "mongodb";
 import { amountsOf, balancesText } from "./amounts";
 import type { StatementDoc } from "./store";
-import { NOT_FOUND, safeMessage, staleBefore, type StatementContext, type StatementResult } from "./types";
+import { NOT_FOUND, NO_RECIPIENT, safeMessage, staleBefore, type StatementContext, type StatementResult } from "./types";
 
 const SEND_FAILED = "The email could not be sent";
-const NO_RECIPIENT = "This customer has no email address to send the statement to";
 
 export const pdfBytes = (pdf: Binary) => Buffer.from(pdf.buffer.subarray(0, pdf.length()));
 

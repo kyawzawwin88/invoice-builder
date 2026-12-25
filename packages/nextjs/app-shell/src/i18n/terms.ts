@@ -22,7 +22,7 @@ export const TERMS: Readonly<Record<Language, Readonly<Record<Term, TermForms>>>
     customer: { term: "customer", terms: "customers", Term: "Customer", Terms: "Customers" },
   },
   my: {
-    client: burmese("အမှုသည်"),
+    client: burmese("ကလိုင်းယင့်"),
     customer: burmese("ဖောက်သည်"),
   },
 };

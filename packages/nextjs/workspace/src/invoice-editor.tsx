@@ -2,7 +2,9 @@
 
 import { CustomerForm, EMPTY_VALUES } from "@invoice-builder/nextjs-customer/views";
 import { InvoiceEditor } from "@invoice-builder/nextjs-invoice/views";
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import type { ComponentProps } from "react";
+import { EDITOR_MESSAGES } from "./messages/editor";
 
 type EditorProps = ComponentProps<typeof InvoiceEditor>;
 type AddCustomerAction = ComponentProps<typeof CustomerForm>["action"];
@@ -15,6 +17,7 @@ export function InvoiceEditorWithCustomers({
   addCustomerAction,
   ...props
 }: Readonly<Omit<EditorProps, "renderAddCustomer"> & { addCustomerAction: AddCustomerAction }>) {
+  const t = useMessages(EDITOR_MESSAGES);
   return (
     <InvoiceEditor
       {...props}
@@ -22,7 +25,7 @@ export function InvoiceEditorWithCustomers({
         <CustomerForm
           action={addCustomerAction}
           initial={EMPTY_VALUES}
-          submitLabel="Add customer"
+          submitLabel={t("addCustomer")}
           onCreated={onAdded}
         />
       )}

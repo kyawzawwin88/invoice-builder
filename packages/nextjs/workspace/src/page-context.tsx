@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { SideNav, getApp, type AppId, type NavSection } from "@invoice-builder/nextjs-app-shell";
+import { translator, type Catalog, type Term } from "@invoice-builder/nextjs-app-shell/i18n";
+import { getLanguage } from "@invoice-builder/nextjs-app-shell/i18n/server";
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { createRecordsSections, type RecordActions, type RecordKind } from "@invoice-builder/nextjs-customer-records";
 import type { AutopayActions, WorkspaceActions } from "./actions";
@@ -11,6 +13,8 @@ export type IdParams = Promise<{ id: string }>;
 
 export interface WorkspacePagesOptions {
   appId: AppId;
+  /** What the app calls the people it bills. */
+  term: Term;
   /** The app's own `"use server"` actions: forms must receive server actions, not plain functions. */
   actions: WorkspaceActions;
   signOut: () => Promise<void>;
@@ -28,6 +32,12 @@ export interface WorkspacePagesOptions {
   invoiceListLinks?: readonly { href: string; label: string }[];
 }
 
+/** The messages of a catalog in the request's language, naming the people billed with the app's term. */
+function translationsFor(term: Term) {
+  return async <E extends Readonly<Record<string, string>>>(catalog: Catalog<E>) =>
+    translator(catalog, { language: await getLanguage(), term });
+}
+
 /** What every page of one app shares: its session checks, services, actions and side navigation. */
 export function createPageContext({ appId, signOut, records, recordSelection, ...options }: WorkspacePagesOptions) {
   // Authenticated pages only: login and register render AppShell without the side navigation.
@@ -39,7 +49,7 @@ export function createPageContext({ appId, signOut, records, recordSelection, ..
       saveAction: records.saveRecord,
       removeAction: records.removeRecord,
     });
-  return { ...options, ...services, recordSelection, recordsSection, auth: createAuth(), app: getApp(appId), sideNav };
+  return { ...options, ...services, recordSelection, recordsSection, auth: createAuth(), app: getApp(appId), sideNav, translations: translationsFor(options.term) };
 }
 
 export type PageContext = ReturnType<typeof createPageContext>;

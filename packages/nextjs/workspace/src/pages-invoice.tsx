@@ -3,6 +3,7 @@ import { issuesOf } from "@invoice-builder/nextjs-invoice";
 import { AppShell, GlassButton } from "@invoice-builder/nextjs-app-shell";
 import { notFound, redirect } from "next/navigation";
 import { InvoiceEditorWithCustomers } from "./invoice-editor";
+import { PAGE_MESSAGES } from "./messages/pages";
 import { createInvoiceDetailPage } from "./pages-invoice-detail";
 import type { IdParams, PageContext } from "./page-context";
 import { createInvoiceListPage } from "./pages-invoice-list";
@@ -34,7 +35,7 @@ async function loadInvoiceForEdit({ getCustomerService, getInvoiceService, settl
 
 /** The invoice pages: list, detail, new and edit. */
 export function createInvoicePages(context: PageContext) {
-  const { app, auth, sideNav, actions, recordSelection, listSelectable } = context;
+  const { app, auth, sideNav, actions, recordSelection, listSelectable, translations } = context;
 
   async function EditInvoicePage({ params }: Readonly<{ params: IdParams }>) {
     const user = await auth.requireSession();
@@ -45,11 +46,12 @@ export function createInvoicePages(context: PageContext) {
     }
     const { invoice, lineItems, totals, issues, selected, settlement, customers } = data;
     const selection = await selectionProps(recordSelection, listSelectable, user.userId, customers, selected);
+    const t = await translations(PAGE_MESSAGES);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
         <div className="ib-section-head">
-          <h1>Edit invoice</h1>
-          <GlassButton href={`/invoices/${id}`}>Review saved draft</GlassButton>
+          <h1>{t("editInvoice")}</h1>
+          <GlassButton href={`/invoices/${id}`}>{t("reviewDraft")}</GlassButton>
         </div>
         <InvoiceEditorWithCustomers
           action={actions.updateInvoice.bind(null, id)}
@@ -62,7 +64,7 @@ export function createInvoicePages(context: PageContext) {
           selection={selection}
           // Spread, so an app without it sends the client no such prop at all.
           {...(settlement && { settlement })}
-          submitLabel="Save draft"
+          submitLabel={t("saveDraft")}
         />
       </AppShell>
     );

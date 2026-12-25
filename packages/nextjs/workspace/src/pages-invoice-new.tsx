@@ -2,11 +2,12 @@ import { AppShell } from "@invoice-builder/nextjs-app-shell";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
 import { EMPTY_SETTLEMENT, EMPTY_VALUES as EMPTY_INVOICE, valuesForCustomer } from "@invoice-builder/nextjs-invoice/views";
 import { InvoiceEditorWithCustomers } from "./invoice-editor";
+import { PAGE_MESSAGES } from "./messages/pages";
 import type { PageContext, SearchParams } from "./page-context";
 import { selectionProps } from "./record-selection";
 
 export function createNewInvoicePage(context: PageContext) {
-  const { app, auth, sideNav, actions, getCustomerService, recordSelection, listSelectable, settlementDetails } = context;
+  const { app, auth, sideNav, actions, getCustomerService, recordSelection, listSelectable, settlementDetails, translations } = context;
 
   async function NewInvoicePage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
     const user = await auth.requireSession();
@@ -15,9 +16,10 @@ export function createNewInvoicePage(context: PageContext) {
     const { customer: customerId } = await searchParams;
     const customer = customers.find(({ id }) => id === customerId);
     const selection = await selectionProps(recordSelection, listSelectable, user.userId, customers, []);
+    const t = await translations(PAGE_MESSAGES);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
-        <h1>New invoice</h1>
+        <h1>{t("newInvoice")}</h1>
         <InvoiceEditorWithCustomers
           action={actions.createInvoice}
           addCustomerAction={actions.addCustomerInline}
@@ -25,7 +27,7 @@ export function createNewInvoicePage(context: PageContext) {
           customers={customers}
           selection={selection}
           {...(settlementDetails && { settlement: EMPTY_SETTLEMENT })}
-          submitLabel="Create draft"
+          submitLabel={t("createDraft")}
         />
       </AppShell>
     );

@@ -43,8 +43,8 @@ describe("the app's term", () => {
 describe("the shell in Burmese", () => {
   it("translates the navigation, breadcrumb, skip link, apps and theme", () => {
     renderIn("my", "client", <AppShell appId="freelancers" sideNav={<SideNav signOut={signOut} />}>x</AppShell>);
-    expect(links().map((link) => link.textContent)).toEqual(["အမှုသည်", "ငွေတောင်းခံလွှာ"]);
-    expect(screen.getByRole("navigation", { name: "လမ်းကြောင်း" }).textContent).toContain("အမှုသည်များ");
+    expect(links().map((link) => link.textContent)).toEqual(["ကလိုင်းယင့်", "ငွေတောင်းခံလွှာ"]);
+    expect(screen.getByRole("navigation", { name: "လမ်းကြောင်း" }).textContent).toContain("ကလိုင်းယင့်များ");
     expect(screen.getByRole("button", { name: "ထွက်ရန်" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "အဓိက အကြောင်းအရာသို့ ကျော်ရန်" })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Invoice Builder အက်ပ်များ" }).textContent).toContain("အသေးစား လုပ်ငန်းများ");
