@@ -35,6 +35,64 @@ const tokenResponse = z.object({
   expires_in: z.number().positive(),
 });
 
+type Send = (url: string, init: RequestInit) => Promise<Response>;
+
+const unreadable = (label: string) => new ProviderError(`${label} sent a response that could not be read.`);
+
+/** Sends one request and turns every failure into a safe message. */
+function createSend(label: string, fetcher: Fetcher): Send {
+  return async (url, init) => {
+    let response: Response;
+    try {
+      response = await fetcher(url, init);
+    } catch {
+      throw new ProviderError(`${label} could not be reached. Try again later.`);
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new ProviderError(`${label} rejected the connection. Disconnect and connect again.`);
+    }
+    if (!response.ok) {
+      throw new ProviderError(`${label} returned an error (HTTP ${response.status}). Try again later.`);
+    }
+    return response;
+  };
+}
+
+/** Reads one JSON resource and checks its shape. */
+function createGet(label: string, send: Send): Get {
+  return async (url, headers, schema) => {
+    const response = await send(url, { headers: { ...headers, Accept: "application/json" } });
+    const parsed = schema.safeParse(await response.json().catch(() => undefined));
+    if (!parsed.success) {
+      throw unreadable(label);
+    }
+    return parsed.data;
+  };
+}
+
+/** Reads the provider's customer pages until the last one or `MAX_RECORDS`. */
+async function fetchCustomers(spec: (typeof SPECS)[ProviderId], label: string, send: Send, tokens: Tokens) {
+  const all: FetchResult = { records: [], errors: [] };
+  let cursor: string | undefined = spec.firstCursor;
+  while (cursor !== undefined && all.records.length + all.errors.length < MAX_RECORDS) {
+    const { url, headers } = spec.request(tokens.accountId, cursor);
+    const response = await send(url, {
+      headers: { ...bearer(tokens.accessToken), ...headers, Accept: "application/json" },
+    });
+    const json = await response.json().catch(() => undefined);
+    let result: Page;
+    try {
+      result = spec.parse(json, cursor);
+    } catch {
+      throw unreadable(label);
+    }
+    all.records.push(...result.records);
+    all.errors.push(...result.errors);
+    cursor = result.next;
+  }
+  return all;
+}
+
 /** The real adapter of one provider. Nothing here logs or returns a token or a provider body. */
 function createRealAdapter(id: ProviderId, env: ProviderEnv, fetcher: Fetcher, now: () => number): ProviderAdapter {
   const meta = PROVIDERS[id];
@@ -43,30 +101,8 @@ function createRealAdapter(id: ProviderId, env: ProviderEnv, fetcher: Fetcher, n
   const clientId = env[`${prefix}_CLIENT_ID`] ?? "";
   const clientSecret = env[`${prefix}_CLIENT_SECRET`] ?? "";
 
-  async function send(url: string, init: RequestInit): Promise<Response> {
-    let response: Response;
-    try {
-      response = await fetcher(url, init);
-    } catch {
-      throw new ProviderError(`${meta.label} could not be reached. Try again later.`);
-    }
-    if (response.status === 401 || response.status === 403) {
-      throw new ProviderError(`${meta.label} rejected the connection. Disconnect and connect again.`);
-    }
-    if (!response.ok) {
-      throw new ProviderError(`${meta.label} returned an error (HTTP ${response.status}). Try again later.`);
-    }
-    return response;
-  }
-
-  const get: Get = async (url, headers, schema) => {
-    const response = await send(url, { headers: { ...headers, Accept: "application/json" } });
-    const parsed = schema.safeParse(await response.json().catch(() => undefined));
-    if (!parsed.success) {
-      throw new ProviderError(`${meta.label} sent a response that could not be read.`);
-    }
-    return parsed.data;
-  };
+  const send = createSend(meta.label, fetcher);
+  const get = createGet(meta.label, send);
 
   async function token(form: Record<string, string>, accountId: string | null, query: Readonly<Record<string, string>>) {
     const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded" };
@@ -81,7 +117,7 @@ function createRealAdapter(id: ProviderId, env: ProviderEnv, fetcher: Fetcher, n
     const response = await send(spec.tokenUrl, { method: "POST", headers, body });
     const parsed = tokenResponse.safeParse(await response.json().catch(() => undefined));
     if (!parsed.success) {
-      throw new ProviderError(`${meta.label} sent a response that could not be read.`);
+      throw unreadable(meta.label);
     }
     const { access_token, refresh_token, expires_in } = parsed.data;
     return {
@@ -97,7 +133,7 @@ function createRealAdapter(id: ProviderId, env: ProviderEnv, fetcher: Fetcher, n
     label: meta.label,
     fields: meta.fields,
     defaultMapping: meta.defaultMapping,
-    configured: clientId !== "" && clientSecret !== "",
+    configured: Boolean(clientId && clientSecret),
     authorizeUrl(state, redirectUri) {
       const query = new URLSearchParams({
         response_type: "code",
@@ -112,26 +148,7 @@ function createRealAdapter(id: ProviderId, env: ProviderEnv, fetcher: Fetcher, n
       token({ grant_type: "authorization_code", code, redirect_uri: redirectUri }, null, query),
     refresh: (tokens) =>
       token({ grant_type: "refresh_token", refresh_token: tokens.refreshToken }, tokens.accountId, {}),
-    async fetchCustomers(tokens) {
-      const all: FetchResult = { records: [], errors: [] };
-      let cursor: string | undefined = spec.firstCursor;
-      while (cursor !== undefined && all.records.length + all.errors.length < MAX_RECORDS) {
-        const { url, headers } = spec.request(tokens.accountId, cursor);
-        const json = await (await send(url, { headers: { ...bearer(tokens.accessToken), ...headers, Accept: "application/json" } }))
-          .json()
-          .catch(() => undefined);
-        let result: Page;
-        try {
-          result = spec.parse(json, cursor);
-        } catch {
-          throw new ProviderError(`${meta.label} sent a response that could not be read.`);
-        }
-        all.records.push(...result.records);
-        all.errors.push(...result.errors);
-        cursor = result.next;
-      }
-      return all;
-    },
+    fetchCustomers: (tokens) => fetchCustomers(spec, meta.label, send, tokens),
   };
 }
 

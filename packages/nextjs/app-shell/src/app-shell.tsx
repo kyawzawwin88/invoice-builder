@@ -49,7 +49,12 @@ export function AppShell({
 }: Readonly<AppShellProps>) {
   return (
     <div className="ib-shell">
-      <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      <script
+        // False positive: THEME_SCRIPT is a constant with no request or user data.
+        // Removing the prop in code would change the payload of every page.
+        // bearer:disable javascript_react_dangerously_set_inner_html
+        dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
+      />
       <a className="ib-skip-link" href="#main">
         Skip to main content
       </a>

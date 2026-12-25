@@ -26,6 +26,7 @@ export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustom
           customerName={invoice.customerName ?? customer?.name ?? "Unknown customer"}
           voidedByName={invoice.voided?.by === user.userId ? user.email : undefined}
           issues={issuesOf(check)}
+          reversePayment={actions.reversePayment.bind(null, id)}
           issueStep={<IssueInvoice action={actions.issueInvoice.bind(null, id)} ready={check.ok} />}
         >
           <RecordPayment
