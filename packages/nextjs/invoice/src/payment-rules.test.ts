@@ -1,5 +1,6 @@
 import { ObjectId } from "mongodb";
 import {
+  invoiceStatusOf,
   issuedTotalOf,
   MAX_REFERENCE_LENGTH,
   parseMinorUnits,
@@ -174,5 +175,51 @@ describe("validatePayment", () => {
 
   it("shows every field's own error at once", () => {
     expect(Object.keys(errorsOf({ amount: "", date: "", reference: "" }))).toEqual(["amount", "date", "reference"]);
+  });
+});
+
+describe("invoiceStatusOf", () => {
+  const due = (iso: string) => new Date(`${iso}T00:00:00Z`);
+  const paying = (...amounts: number[]) => amounts.map((amount) => ({ amount, date: due("2026-03-10"), reference: "r" }));
+  const read = (fields: Partial<InvoiceDoc>, now = NOW) => invoiceStatusOf(invoice(fields), now);
+
+  it("gives a draft no payment status or flag, whatever its due date", () => {
+    expect(read({ status: "draft", dueDate: due("2026-01-01") })).toEqual({ status: "draft" });
+  });
+
+  it.each([
+    ["no payments", [], "unpaid"],
+    ["a partial payment", [1], "partially-paid"],
+    ["one unit left", [9999], "partially-paid"],
+  ])("reads %s as %s", (_name, amounts, paymentStatus) => {
+    expect(read({ payments: paying(...amounts) })).toEqual({ status: "issued", paymentStatus });
+  });
+
+  it.each<[string, Partial<InvoiceDoc>]>([
+    ["paid in full", { payments: paying(4000, 6000) }],
+    ["stored as paid without payments", { status: "paid" }],
+    ["with nothing to pay", { totals: { subtotal: 0, tax: 0, total: 0 } }],
+  ])("reads an invoice %s as paid, without a flag after its due date", (_name, fields) => {
+    expect(read({ dueDate: due("2026-01-01"), ...fields })).toEqual({ status: "paid", paymentStatus: "paid" });
+  });
+
+  it.each([
+    ["2026-03-28", "issued"],
+    ["2026-03-27", "due-soon"],
+    ["2026-03-20", "due-soon"],
+    ["2026-03-19", "overdue"],
+  ])("flags a partially paid invoice due %s as %s", (day, status) => {
+    expect(read({ dueDate: due(day), payments: paying(1) })).toEqual({ status, paymentStatus: "partially-paid" });
+  });
+
+  it("follows the current date and due date over a stored flag, without changing the invoice", () => {
+    const doc = invoice({ status: "overdue", dueDate: due("2026-04-30") });
+    expect(invoiceStatusOf(doc, NOW).status).toBe("issued");
+    expect(invoiceStatusOf(doc, due("2026-05-01")).status).toBe("overdue");
+    expect(doc.status).toBe("overdue");
+  });
+
+  it.each(["due-soon", "overdue", "issued"] as const)("keeps a stored %s status without a due date", (status) => {
+    expect(read({ status, dueDate: null })).toEqual({ status, paymentStatus: "unpaid" });
   });
 });

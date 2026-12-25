@@ -1,5 +1,5 @@
 import type { Payment } from "./payment-store";
-import { DAY_MS, OPEN_STATUSES, type InvoiceStatus } from "./status";
+import { DAY_MS, dueFlagOf, isDueFlag, OPEN_STATUSES, type InvoiceStatus, type ReadStatus } from "./status";
 import type { InvoiceDoc } from "./store";
 import { currencyDigits, formatMoney, storedTotals } from "./totals";
 
@@ -31,6 +31,25 @@ export function remainingBalanceOf(doc: InvoiceDoc): number {
     return 0;
   }
   return (doc.payments ?? []).reduce((left, { amount }) => left - amount, issuedTotalOf(doc));
+}
+
+/**
+ * The one rule for what an invoice shows, derived on every read and never written. Without a due
+ * date there is no day to compare, so a stored due-soon or overdue status is kept.
+ */
+export function invoiceStatusOf(doc: InvoiceDoc, now: Date): ReadStatus {
+  if (doc.status === "draft") {
+    return { status: "draft" };
+  }
+  const remaining = remainingBalanceOf(doc);
+  if (remaining <= 0) {
+    return { status: "paid", paymentStatus: "paid" };
+  }
+  const stored = isDueFlag(doc.status) ? doc.status : "issued";
+  return {
+    status: doc.dueDate ? (dueFlagOf(doc.dueDate, now) ?? "issued") : stored,
+    paymentStatus: remaining < issuedTotalOf(doc) ? "partially-paid" : "unpaid",
+  };
 }
 
 export const isPayableStatus = (status: InvoiceStatus) => OPEN_STATUSES.includes(status);
