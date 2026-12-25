@@ -33,6 +33,19 @@ const INCOMPLETE = "This invoice was issued without the stored details a PDF nee
 const QUEUE_FAILED = "The PDF could not be queued.";
 const TOO_LARGE = "The invoice is too large to turn into a PDF.";
 const TIMED_OUT = "The PDF took too long.";
+const EMAIL_DRAFT = "Issue the invoice before emailing it.";
+const EMAIL_VOID = "A void invoice cannot be emailed.";
+const EMAIL_NOT_READY = "Generate the PDF first, then send the invoice.";
+
+/** The name an invoice's PDF is downloaded and attached under; only safe characters reach a header. */
+export function pdfFilename(number: string): string {
+  return `invoice-${number.replace(/[^A-Za-z0-9._-]/g, "_")}.pdf`;
+}
+
+/** What an invoice email is made of: the stored issued values and the stored PDF. */
+export type IssuedEmail =
+  | { ok: true; invoice: PdfInvoice; customerId: string; pdf: Buffer; filename: string }
+  | { ok: false; error: string };
 
 /** The stored issued values, or why the invoice cannot have a PDF. Nothing is recalculated. */
 function pdfInvoiceOf({ status, snapshot, number, issuedAt, dueDate }: InvoiceDoc): PdfInvoice | string {
@@ -93,6 +106,35 @@ function createPublishAttempt({ jobs, publish, workerUrl, callbackUrl }: PdfServ
   };
 }
 
+/** The ready PDF of an invoice already read for its owner; null for a void invoice or an unready PDF. */
+async function readyFile(jobs: PdfJobStore, ownerId: string, doc: InvoiceDoc): Promise<{ pdf: Buffer; filename: string } | null> {
+  if (doc.status === "void") {
+    return null;
+  }
+  const job = await jobs.find(ownerId, doc._id.toHexString());
+  if (job?.status !== "ready" || !job.pdf) {
+    return null;
+  }
+  return { pdf: Buffer.from(job.pdf.buffer), filename: pdfFilename(doc.number ?? "") };
+}
+
+/** Whether the owner's invoice may be emailed, and with what. Null when the owner has no such invoice. */
+function createIssuedEmail({ invoices, jobs }: PdfServiceDeps) {
+  return async function issuedEmail(ownerId: string, id: string): Promise<IssuedEmail | null> {
+    const doc = await invoices.findOwned(id, ownerId);
+    if (!doc) {
+      return null;
+    }
+    const invoice = pdfInvoiceOf(doc);
+    if (typeof invoice === "string") {
+      const error = invoice === DRAFT ? EMAIL_DRAFT : invoice === VOID ? EMAIL_VOID : invoice;
+      return { ok: false, error };
+    }
+    const file = await readyFile(jobs, ownerId, doc);
+    return file ? { ok: true, invoice, customerId: doc.snapshot!.customerId, ...file } : { ok: false, error: EMAIL_NOT_READY };
+  };
+}
+
 export function createInvoicePdfService(deps: PdfServiceDeps) {
   const { invoices, jobs, now = () => new Date(), newAttemptId = () => crypto.randomUUID() } = deps;
   const publishAttempt = createPublishAttempt(deps, now);
@@ -137,17 +179,10 @@ export function createInvoicePdfService(deps: PdfServiceDeps) {
     /** The ready PDF of the owner's invoice; null for every reason it cannot be downloaded. */
     async download(ownerId: string, id: string): Promise<{ pdf: Buffer; filename: string } | null> {
       const doc = await invoices.findOwned(id, ownerId);
-      if (!doc || doc.status === "void") {
-        return null;
-      }
-      const job = await jobs.find(ownerId, doc._id.toHexString());
-      if (job?.status !== "ready" || !job.pdf) {
-        return null;
-      }
-      // Only safe characters reach the response header.
-      const name = (doc.number ?? "").replace(/[^A-Za-z0-9._-]/g, "_");
-      return { pdf: Buffer.from(job.pdf.buffer), filename: `invoice-${name}.pdf` };
+      return doc ? readyFile(jobs, ownerId, doc) : null;
     },
+
+    issuedEmail: createIssuedEmail(deps),
   };
 }
 

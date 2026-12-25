@@ -8,7 +8,6 @@ import type { IdParams, PageContext } from "./page-context";
 import { createInvoiceListPage } from "./pages-invoice-list";
 import { createNewInvoicePage } from "./pages-invoice-new";
 import { selectionProps } from "./record-selection";
-import { SendInvoiceEmail } from "./send-invoice-email";
 
 /**
  * The owner's draft with what its edit page shows, or null when the user has no such invoice. An
@@ -29,8 +28,7 @@ async function loadInvoiceForEdit({ getCustomerService, getInvoiceService }: Pag
   const selected = await invoiceService.selectedRecordIds(userId, id);
   const customerService = await getCustomerService();
   const customers = await customerService.list(userId, invoice.customerId);
-  const contactData = await customerService.getContacts(userId, invoice.customerId);
-  return { invoice, lineItems, totals, issues: issuesOf(check), selected, customers, contactData };
+  return { invoice, lineItems, totals, issues: issuesOf(check), selected, customers };
 }
 
 /** The invoice pages: list, detail, new and edit. */
@@ -44,7 +42,7 @@ export function createInvoicePages(context: PageContext) {
     if (!data) {
       notFound();
     }
-    const { invoice, lineItems, totals, issues, selected, customers, contactData } = data;
+    const { invoice, lineItems, totals, issues, selected, customers } = data;
     const selection = await selectionProps(recordSelection, listSelectable, user.userId, customers, selected);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
@@ -63,13 +61,6 @@ export function createInvoicePages(context: PageContext) {
           selection={selection}
           submitLabel="Save draft"
         />
-        {contactData ? (
-          <SendInvoiceEmail
-            action={actions.sendInvoiceEmail.bind(null, id)}
-            contacts={contactData.contacts}
-            billingEmail={contactData.billingEmail}
-          />
-        ) : null}
       </AppShell>
     );
   }

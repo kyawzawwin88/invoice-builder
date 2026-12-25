@@ -20,4 +20,4 @@ export { reminderDayOf } from "./reminder-schedule";
 export { createInvoicePdfActions, type PdfState } from "./pdf-action";
 export { INVOICE_PDF_CALLBACK_PATH, INVOICE_PDF_EVENTS } from "./pdf-contracts";
 export { createInvoicePdfCallbackRoute, createInvoicePdfRoute } from "./pdf-route";
-export type { InvoicePdfService, PdfView } from "./pdf-service";
+export { pdfFilename, type InvoicePdfService, type IssuedEmail, type PdfView } from "./pdf-service";
