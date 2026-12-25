@@ -4,6 +4,14 @@ import { findText, hardcodedInterfaceText } from "./interface-text";
 const repoRoot = resolve(import.meta.dirname, "../../..");
 const fixtures = resolve(import.meta.dirname, "../fixtures/interface-text");
 
+const inFile = (file: string, found: [number, string][]) =>
+  found.map(([line, text]) => `packages/nextjs/lib/src/${file}:${line}: "${text}"`);
+
+const MAPS_AND_CALLS = [
+  ...inFile("calls.ts", [[2, "Upload failed"], [3, "Saved"], [4, "Still working"], [5, "Draft saved"], [6, "Copied"], [7, "Invoice sent"], [8, "Try again"]]),
+  ...inFile("maps.ts", [[1, "Draft"], [1, "Paid"], [2, "Overdue by"], [3, "Sent"], [4, "Edit"], [5, "days left"], [6, "Nested words"], [7, "Frozen words"], [8, "Member words"], [9, "Assigned words"], [10, "One label"]]),
+];
+
 describe("interface text", () => {
   it("is never hardcoded in the apps or the Next.js packages", () => {
     expect(hardcodedInterfaceText(repoRoot)).toEqual([]);
@@ -26,6 +34,7 @@ describe("interface text", () => {
       at(10, "Loading"),
       at(11, "invoices"),
       'packages/nextjs/lib/src/actions.ts:1: "Choose a file to import."',
+      ...MAPS_AND_CALLS,
     ]);
   });
 
