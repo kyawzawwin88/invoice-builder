@@ -72,32 +72,32 @@ describe("reminderNoticeOf", () => {
   });
 });
 
-describe("the reminder candidates and re-read", () => {
-  let server: MongoMemoryServer;
-  let client: MongoClient;
-  let db: Db;
+let server: MongoMemoryServer;
+let client: MongoClient;
+let db: Db;
 
-  beforeAll(async () => {
-    server = await startMongo();
-    client = await new MongoClient(server.getUri()).connect();
-    db = client.db("reminders");
-    await createReminderStore(db).ensureIndexes();
-  });
+beforeAll(async () => {
+  server = await startMongo();
+  client = await new MongoClient(server.getUri()).connect();
+  db = client.db("reminders");
+  await createReminderStore(db).ensureIndexes();
+});
 
-  afterAll(async () => {
-    await client.close();
-    await server.stop();
-  });
+afterAll(async () => {
+  await client.close();
+  await server.stop();
+});
 
-  beforeEach(() => db.collection("invoices").deleteMany({}));
+beforeEach(() => db.collection("invoices").deleteMany({}));
 
-  const insert = async (fields: Partial<InvoiceDoc> = {}) => {
-    const doc = invoice(fields);
-    await db.collection("invoices").insertOne(doc);
-    return { ownerId: doc.ownerId, invoiceId: doc._id.toHexString() };
-  };
-  const service = () => createReminderService({ reminders: createReminderStore(db), invoices: createInvoiceStore(db), now: () => NOW });
+const insert = async (fields: Partial<InvoiceDoc> = {}) => {
+  const doc = invoice(fields);
+  await db.collection("invoices").insertOne(doc);
+  return { ownerId: doc.ownerId, invoiceId: doc._id.toHexString() };
+};
+const service = () => createReminderService({ reminders: createReminderStore(db), invoices: createInvoiceStore(db), now: () => NOW });
 
+describe("the reminder candidates", () => {
   it("finds every owner's open invoices whose preset puts the reminder today", async () => {
     const day = (iso: string) => new Date(`${iso}T23:59:59.999Z`);
     const expected = [
@@ -125,7 +125,9 @@ describe("the reminder candidates and re-read", () => {
       .explain("queryPlanner");
     expect(JSON.stringify(plan.queryPlanner.winningPlan)).toContain("IXSCAN");
   });
+});
 
+describe("the reminder re-read", () => {
   it("judges the invoice as it is now, and only for its owner", async () => {
     const { ownerId, invoiceId } = await insert();
     expect(await service().notice(ownerId, invoiceId)).toMatchObject({ balance: 10700 });
