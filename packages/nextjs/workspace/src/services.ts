@@ -18,7 +18,7 @@ export function createWorkspaceServices(appId: string, selection?: RecordSelecti
   const customerName: CustomerName = async (ownerId, customerId) =>
     (await (await customers.getCustomerService()).get(ownerId, customerId))?.name ?? null;
   const listSelectable = selection && selectableRecords(appId, selection, ownsCustomer);
-  const invoices = createInvoiceRuntime(appId, ownsCustomer, listSelectable, customerName);
+  const invoices = createInvoiceRuntime(appId, ownsCustomer, listSelectable, customerName, selection?.lines?.billingText);
   /**
    * What a statement needs to know about a customer. A customer the owner does not own yields
    * null, which is what keeps every statement action inside the owner's own customers. The
@@ -62,7 +62,8 @@ export function createWorkspaceServices(appId: string, selection?: RecordSelecti
     getInvoicePdfService: invoices.getInvoicePdfService,
     getDeliveryService: invoices.getDeliveryService,
     getReminderService: invoices.getReminderService,
-    listSelectable,
+    /** What the editor offers: the selectable records that are not yet billed. */
+    listSelectable: invoices.listSelectable,
     /** The records of the given kinds, kept only on customers the owner has. */
     customerRecords: (kinds: readonly RecordKind[]) => createCustomerRecords(appId, kinds, ownsCustomer),
     /** Resolved on first send, so an app without email settings still runs everything else. */

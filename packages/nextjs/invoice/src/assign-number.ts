@@ -1,4 +1,4 @@
-import { checkStoredDraft, type IssuanceCheck, type OwnsCustomer } from "./issuance";
+import { checkStoredDraft, type CheckPorts, type IssuanceCheck } from "./issuance";
 import type { Assignment } from "./number-store";
 import { dueDateOf } from "./status";
 import type { InvoiceDoc, InvoiceStore } from "./store";
@@ -35,7 +35,7 @@ export function numbering(store: InvoiceStore, now: () => Date, ownerId: string)
  * `settled` answers for an invoice that needs no check.
  */
 export async function withCheckedDraft<Result>(
-  { store, ownsCustomer }: { store: InvoiceStore; ownsCustomer: OwnsCustomer },
+  ports: CheckPorts,
   ownerId: string,
   id: string,
   write: (doc: InvoiceDoc, claimWrite: () => void) => Promise<Result | undefined>,
@@ -49,12 +49,12 @@ export async function withCheckedDraft<Result>(
     writes += 1;
   };
   for (;;) {
-    const doc = await store.findOwned(id, ownerId);
+    const doc = await ports.store.findOwned(id, ownerId);
     const done = doc ? settled(doc) : undefined;
     if (done) {
       return done;
     }
-    const check = await checkStoredDraft(doc, ownsCustomer);
+    const check = await checkStoredDraft(doc, ports);
     if (!check.ok) {
       return check;
     }
@@ -70,14 +70,14 @@ export async function withCheckedDraft<Result>(
  * already has. A refused draft consumes no number; a request that loses a race may leave a gap.
  */
 export function assignNumber(
-  store: InvoiceStore,
-  ownsCustomer: OwnsCustomer,
+  ports: CheckPorts,
   now: () => Date,
   ownerId: string,
   id: string,
 ): Promise<AssignmentResult> {
+  const { store } = ports;
   const assignmentFor = numbering(store, now, ownerId);
-  return withCheckedDraft<AssignmentResult>({ store, ownsCustomer }, ownerId, id, async (doc, claimWrite) => {
+  return withCheckedDraft<AssignmentResult>(ports, ownerId, id, async (doc, claimWrite) => {
     if (!doc.number) {
       claimWrite();
     }

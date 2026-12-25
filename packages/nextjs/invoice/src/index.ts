@@ -5,6 +5,7 @@ export type { IssuedSnapshot } from "./store";
 export type { PaymentState } from "./payment-action";
 export type { VoidState } from "./void-action";
 export type { ReversalState } from "./reversal-action";
+export type { BillingText } from "./billing";
 export { issuesOf, type IssuanceCheck } from "./issuance";
 export type { AssignmentResult } from "./assign-number";
 export type { IssuanceIssues } from "./validation";

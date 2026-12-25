@@ -1,4 +1,5 @@
 import { ObjectId, type Db, type Document } from "mongodb";
+import { BILLED_SOURCE_INDEX } from "./billed-source";
 import { RECURRING_SOURCE_INDEX } from "./recurring-store";
 import { DAY_MS } from "./status";
 
@@ -20,13 +21,14 @@ export function createNumberStore(db: Db) {
 
   return {
     /**
-     * Numbers are unique per owner, and so is the invoice of one recurring series and period.
-     * Invoices without the indexed value are outside an index.
+     * Unique per owner: the number, the invoice of one recurring series and period, and the
+     * billing of one source. Invoices without the indexed value are outside an index.
      */
     async ensureIndexes(): Promise<void> {
       await invoices.createIndexes([
         { key: { ownerId: 1, number: 1 }, unique: true, partialFilterExpression: { number: { $type: "string" } } },
         RECURRING_SOURCE_INDEX,
+        BILLED_SOURCE_INDEX,
       ]);
     },
 

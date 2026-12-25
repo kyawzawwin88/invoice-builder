@@ -6,6 +6,7 @@ import { OWNER, seed } from "./pdf-test-support";
 import { startMongo } from "./test-support";
 
 const APP_ID = "small-business";
+const LIST = async () => new Map([["c1", [{ id: "a", label: "A", detail: "" }]]]);
 const { closeInvoiceRuntime, getDeliveryService, getInvoicePdfService, getInvoiceService, getReminderService } = createInvoiceRuntime(APP_ID);
 const DRAFT = {
   sellerName: "",
@@ -151,5 +152,29 @@ describe("getReminderService", () => {
     const indexes = await client.db(invoiceDbName(APP_ID, env)).collection("invoices").indexes();
     await client.close();
     expect(indexes).toContainEqual(expect.objectContaining({ key: { reminderSchedule: 1, dueDate: 1 } }));
+  });
+});
+
+describe("listSelectable", () => {
+  it("is absent without a selection, and filtered through the app's store with one", async () => {
+    await closeInvoiceRuntime();
+    expect(createInvoiceRuntime(APP_ID).listSelectable).toBeUndefined();
+    const list = createInvoiceRuntime(APP_ID, undefined, LIST).listSelectable!;
+    await expect(list("u", ["c1"])).rejects.toThrow("MONGODB_URI");
+    vi.stubEnv("MONGODB_URI", server.getUri());
+    await expect(list("u", ["c1"])).resolves.toEqual(await LIST());
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("when the billing index cannot be built", () => {
+  it("starts no service, so nothing is issued without it", async () => {
+    await closeInvoiceRuntime();
+    const env = { MONGODB_URI: server.getUri(), MONGODB_DB: "rt_no_index" };
+    const client = await new MongoClient(server.getUri()).connect();
+    await client.db(invoiceDbName(APP_ID, env)).collection("invoices").createIndex({ ownerId: 1, billedSourceIds: 1 });
+    await client.close();
+    await expect(getInvoiceService(env)).rejects.toThrow(/index/i);
+    await expect(getInvoiceService(env)).rejects.toThrow(/index/i);
   });
 });

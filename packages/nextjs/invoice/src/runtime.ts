@@ -1,3 +1,4 @@
+import { unbilledOnly, type BillingText } from "./billing";
 import { createDeliveryService, type DeliveryService } from "./delivery-service";
 import { createDeliveryStore, type DeliveryStore } from "./delivery-store";
 import { createQstashPublisher, requireEnv } from "@invoice-builder/nextjs-queue";
@@ -48,6 +49,55 @@ async function connect(appId: string, env: InvoiceEnv): Promise<Runtime> {
   return { client, store, pdfJobs, deliveries, reminders };
 }
 
+/** One connection per app and server process, opened on first use; a failed attempt is not kept. */
+function connector(appId: string) {
+  const RUNTIME = Symbol.for(`invoice-builder.${appId}.invoice.runtime`);
+  const holder = globalThis as unknown as Holder;
+  return {
+    async connected(env: InvoiceEnv): Promise<Runtime> {
+      const pending = (holder[RUNTIME] ??= connect(appId, env));
+      try {
+        return await pending;
+      } catch (error) {
+        delete holder[RUNTIME];
+        throw error;
+      }
+    },
+
+    async close(): Promise<void> {
+      const pending = holder[RUNTIME];
+      delete holder[RUNTIME];
+      await (await pending)?.client.close();
+    },
+  };
+}
+
+/** The services that only need the connection. Settings are read when used. */
+function workerServices(appId: string, connected: (env: InvoiceEnv) => Promise<Runtime>) {
+  return {
+    /** Queue and worker settings are read when used, so an app missing them still runs everything else. */
+    async getInvoicePdfService(env: InvoiceEnv = process.env): Promise<InvoicePdfService> {
+      const { store, pdfJobs } = await connected(env);
+      return createInvoicePdfService({
+        invoices: store,
+        jobs: pdfJobs,
+        publish: createQstashPublisher(env),
+        workerUrl: () => requireEnv(env, "INVOICE_PDF_WORKER_URL"),
+        callbackUrl: () => invoicePdfCallbackUrl(appId, env),
+      });
+    },
+
+    async getDeliveryService(env: InvoiceEnv = process.env): Promise<DeliveryService> {
+      return createDeliveryService({ deliveries: (await connected(env)).deliveries });
+    },
+
+    async getReminderService(env: InvoiceEnv = process.env): Promise<ReminderService> {
+      const { store, reminders } = await connected(env);
+      return createReminderService({ reminders, invoices: store });
+    },
+  };
+}
+
 /**
  * The invoice runtime of one app; the app id is injected, never hard-coded here. Writes need
  * `ownsCustomer`, wired by the page layer because domains must not import each other; without
@@ -58,58 +108,25 @@ export function createInvoiceRuntime(
   ownsCustomer: OwnsCustomer = ownsNoCustomer,
   listSelectable?: ListSelectable,
   customerName: CustomerName = noCustomerName,
+  billingText?: BillingText,
 ) {
-  const RUNTIME = Symbol.for(`invoice-builder.${appId}.invoice.runtime`);
-  const holder = globalThis as unknown as Holder;
-
-  /** One MongoDB connection per server process, created on first use; a failure is cleared so the next call reconnects. */
-  async function withRuntime<T>(env: InvoiceEnv, build: (runtime: Runtime) => T): Promise<T> {
-    const pending = (holder[RUNTIME] ??= connect(appId, env));
-    try {
-      return build(await pending);
-    } catch (error) {
-      delete holder[RUNTIME];
-      throw error;
-    }
-  }
-
-  /** Queue and worker settings are read when used, so an app missing them still runs everything else. */
-  function getInvoicePdfService(env: InvoiceEnv = process.env): Promise<InvoicePdfService> {
-    return withRuntime(env, ({ store, pdfJobs }) =>
-      createInvoicePdfService({
-        invoices: store,
-        jobs: pdfJobs,
-        publish: createQstashPublisher(env),
-        workerUrl: () => requireEnv(env, "INVOICE_PDF_WORKER_URL"),
-        callbackUrl: () => invoicePdfCallbackUrl(appId, env),
-      }),
-    );
-  }
-
-  function getDeliveryService(env: InvoiceEnv = process.env): Promise<DeliveryService> {
-    return withRuntime(env, ({ deliveries }) => createDeliveryService({ deliveries }));
-  }
-
-  function getReminderService(env: InvoiceEnv = process.env): Promise<ReminderService> {
-    return withRuntime(env, ({ store, reminders }) => createReminderService({ reminders, invoices: store }));
-  }
+  const { connected, close } = connector(appId);
+  /** The selectable records without the billed ones, for the pages; undefined without a selection. */
+  const unbilled: ListSelectable | undefined =
+    listSelectable &&
+    (async (ownerId, customerIds) =>
+      unbilledOnly((await connected(process.env)).store, listSelectable)(ownerId, customerIds));
 
   return {
-    getInvoicePdfService,
-    getDeliveryService,
-    getReminderService,
+    ...workerServices(appId, connected),
+    listSelectable: unbilled,
 
-    getInvoiceService(env: InvoiceEnv = process.env): Promise<InvoiceService> {
-      return withRuntime(env, ({ store }) =>
-        createInvoiceService(store, ownsCustomer, undefined, listSelectable, customerName),
-      );
+    async getInvoiceService(env: InvoiceEnv = process.env): Promise<InvoiceService> {
+      const { store } = await connected(env);
+      return createInvoiceService(store, ownsCustomer, undefined, listSelectable, customerName, billingText);
     },
 
-    async closeInvoiceRuntime(): Promise<void> {
-      const pending = holder[RUNTIME];
-      delete holder[RUNTIME];
-      await (await pending)?.client.close();
-    },
+    closeInvoiceRuntime: close,
   };
 }
 

@@ -1,6 +1,7 @@
 import { createRecordsRuntime, type OwnsCustomer, type RecordValues } from "@invoice-builder/nextjs-customer-records";
 import {
   validateLineItems,
+  type BillingText,
   type ConvertText,
   type LineItem,
   type LineItemField,
@@ -30,6 +31,8 @@ export interface LineConversion {
   /** The message for a line the row rules reject, by the rejected field. */
   rejectedText: Readonly<Record<LineItemField, string>>;
   text: ConvertText;
+  /** Why a converted line cannot be issued; the shared words when omitted. */
+  billingText?: BillingText;
 }
 
 /** The line of one record, held to the same rules as a typed row. */
