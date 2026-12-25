@@ -1,7 +1,7 @@
 import { AppShell } from "@invoice-builder/nextjs-app-shell";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
 import { issuesOf } from "@invoice-builder/nextjs-invoice";
-import { DeleteInvoice, InvoiceDetail, IssueInvoice, RecordPayment } from "@invoice-builder/nextjs-invoice/views";
+import { DeleteInvoice, InvoiceDetail, IssueInvoice, RecordPayment, VoidInvoice } from "@invoice-builder/nextjs-invoice/views";
 import { notFound } from "next/navigation";
 import type { IdParams, PageContext } from "./page-context";
 import { SendInvoiceEmail } from "./send-invoice-email";
@@ -24,6 +24,7 @@ export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustom
         <InvoiceDetail
           invoice={invoice}
           customerName={invoice.customerName ?? customer?.name ?? "Unknown customer"}
+          voidedByName={invoice.voided?.by === user.userId ? user.email : undefined}
           issues={issuesOf(check)}
           issueStep={<IssueInvoice action={actions.issueInvoice.bind(null, id)} ready={check.ok} />}
         >
@@ -41,6 +42,7 @@ export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustom
               variant={check.ok ? "glass" : "accent"}
             />
           ) : null}
+          <VoidInvoice action={actions.voidInvoice.bind(null, id)} voidable={invoice.voidable} />
           <DeleteInvoice action={actions.deleteInvoice.bind(null, id)} draft={invoice.draft} />
         </InvoiceDetail>
       </AppShell>

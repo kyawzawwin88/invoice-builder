@@ -93,7 +93,7 @@ describe("InvoiceList search and status controls", () => {
     expect(submitted()).toEqual({ q: "acme", status: "" });
     fireEvent.click(status);
     const options = await screen.findAllByRole("option");
-    expect(options.map((option) => option.textContent)).toEqual(["All statuses", "Draft", "Unpaid", "Partially paid", "Paid", "Due soon", "Overdue"]);
+    expect(options.map((option) => option.textContent)).toEqual(["All statuses", "Draft", "Unpaid", "Partially paid", "Paid", "Due soon", "Overdue", "Void"]);
     await act(async () => {
       fireEvent.pointerEnter(options[4]);
       fireEvent.pointerMove(options[4]);

@@ -243,6 +243,18 @@ describe("pay", () => {
     expect(paid).toEqual([]);
   });
 
+  it("shows a void invoice outside the statement and never charges it", async () => {
+    const { service, payInvoice, paid } = await setup({
+      loadSubject: async () => ({ customerName: "Acme", currency: "USD", recipient: null, invoices: [row("i-void", "void", 40)] }),
+    });
+    const overview = await service.overview(mine);
+    expect(overview?.invoices).toMatchObject([{ id: "i-void", status: "void" }]);
+    expect(overview?.statement).toEqual({ invoices: [], balance: 0 });
+    expect(await service.pay(mine, "i-void", "tok")).toEqual({ ok: false, error: "This invoice is not open for payment" });
+    expect(payInvoice).not.toHaveBeenCalled();
+    expect(paid).toEqual([]);
+  });
+
   it("refuses drafts, paid invoices and invoices without an amount", async () => {
     const { service, payInvoice } = await setup();
     expect(await service.pay(mine, "i-draft", "tok_visa")).toMatchObject({ ok: false, error: expect.stringContaining("not open") });

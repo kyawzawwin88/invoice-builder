@@ -19,9 +19,16 @@ describe("parseInvoiceQuery", () => {
   });
 
   it("ignores a missing or unknown status, including object keys", () => {
-    for (const status of [undefined, "", "void", "toString"]) {
+    for (const status of [undefined, "", "voided", "toString"]) {
       expect(parseInvoiceQuery({ status })).toEqual({ q: "", status: undefined });
     }
+  });
+
+  it("filters by void", () => {
+    const query = parseInvoiceQuery({ status: "void" });
+    expect(query.status).toBe("void");
+    const rows = [{ customerName: "A", status: "void" }, { customerName: "B", status: "overdue" }] as const;
+    expect(filterInvoices(rows, query)).toEqual([rows[0]]);
   });
 
   it("limits the search to 100 characters", () => {

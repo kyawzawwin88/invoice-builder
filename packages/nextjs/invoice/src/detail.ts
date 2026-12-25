@@ -4,6 +4,8 @@ import type { ReadStatus } from "./status";
 import { isDraft, type InvoiceDoc } from "./store";
 import { storedTotals, type InvoiceTotals } from "./totals";
 import type { FieldValues } from "./validation";
+import { voidRefusalOf } from "./void-rules";
+import type { VoidRecord } from "./void-store";
 
 /** One invoice as its read-only page shows it; the customer's name is added by the page that composes both domains. */
 export interface InvoiceDetailData extends ReadStatus {
@@ -28,6 +30,10 @@ export interface InvoiceDetailData extends ReadStatus {
   issuedAt?: Date;
   dueDate?: Date;
   paidAt?: Date;
+  /** Whether the invoice can be voided. */
+  voidable: boolean;
+  /** Present on a void invoice. */
+  voided?: VoidRecord;
   /** What is still owed, in minor units; only on an invoice that takes payments. */
   balanceDue?: number;
   /** Empty for an invoice saved before line items existed. */
@@ -43,6 +49,7 @@ export function detailOf(doc: InvoiceDoc, now: Date): InvoiceDetailData {
   return {
     id: doc._id.toHexString(),
     draft: isDraft(doc),
+    voidable: !voidRefusalOf(doc),
     ...invoiceStatusOf(doc, now),
     customerId: shown.customerId,
     ...(doc.snapshot && { customerName: doc.snapshot.customerName }),
@@ -57,6 +64,7 @@ export function detailOf(doc: InvoiceDoc, now: Date): InvoiceDetailData {
     ...(doc.issuedAt && { issuedAt: doc.issuedAt }),
     ...(doc.dueDate && { dueDate: doc.dueDate }),
     ...(doc.paidAt && { paidAt: doc.paidAt }),
+    ...(doc.voided && { voided: doc.voided }),
     ...(balance > 0 && { balanceDue: balance }),
     lineItems: withoutSources(shown.lineItems ?? []),
     totals: storedTotals(shown),

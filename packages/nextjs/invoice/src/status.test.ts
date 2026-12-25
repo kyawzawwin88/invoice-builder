@@ -24,6 +24,7 @@ describe("invoice status", () => {
       overdue: { label: "Overdue", tone: "critical" },
       draft: { label: "Draft", tone: "neutral" },
       issued: { label: "Issued", tone: "neutral" },
+      void: { label: "Void", tone: "neutral" },
     });
   });
 
@@ -35,6 +36,11 @@ describe("invoice status", () => {
   it("keeps only issued, due-soon and overdue invoices as open, in the order given", () => {
     const rows = [row("paid", 9), row("overdue", 40.5), row("draft", 7), row("due-soon", 100)];
     expect(openInvoicesOf(rows).map((r) => r.status)).toEqual(["overdue", "due-soon"]);
+  });
+
+  it("counts void invoices as neither open, outstanding nor overdue", () => {
+    expect(openInvoicesOf([row("void", 5)])).toEqual([]);
+    expect(totalsOf([row("void", 5)])).toEqual({ outstanding: 0, overdue: 0 });
   });
 
   it("counts drafts toward neither total", () => {

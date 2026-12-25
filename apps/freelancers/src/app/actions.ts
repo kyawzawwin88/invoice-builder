@@ -75,6 +75,10 @@ export async function issueInvoice(...args: Parameters<typeof actions.issueInvoi
   return actions.issueInvoice(...args);
 }
 
+export async function voidInvoice(...args: Parameters<typeof actions.voidInvoice>) {
+  return actions.voidInvoice(...args);
+}
+
 export async function deleteInvoice(...args: Parameters<typeof actions.deleteInvoice>) {
   return actions.deleteInvoice(...args);
 }

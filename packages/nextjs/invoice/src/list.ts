@@ -53,6 +53,7 @@ export const STATUS_FILTERS: Readonly<Record<StatusFilter, string>> = {
   paid: PAYMENT_BADGES.paid.label,
   "due-soon": STATUS_BADGES["due-soon"].label,
   overdue: STATUS_BADGES.overdue.label,
+  void: STATUS_BADGES.void.label,
 };
 
 type Param = string | string[] | undefined;
