@@ -57,6 +57,19 @@ function LockedNotice({ href }: Readonly<{ href: string }>) {
   );
 }
 
+function FormActions({ state, pending, submitLabel }: Readonly<{ state: InvoiceFormState; pending: boolean; submitLabel: string }>) {
+  const t = useMessages(EDITOR_MESSAGES);
+  return (
+    <div className="ib-form-actions ib-invoice-form__actions">
+      {state?.saved ? <output>{t("saved")}</output> : null}
+      {state?.lockedHref ? <LockedNotice href={state.lockedHref} /> : null}
+      <GlassButton type="submit" variant="neutral" disabled={pending}>
+        {submitLabel}
+      </GlassButton>
+    </div>
+  );
+}
+
 /**
  * Draft-invoice editor. Field values live in client state, so adding a customer in place never
  * resets them; picking or adding a customer copies that customer's defaults onto the invoice.
@@ -112,13 +125,7 @@ export function InvoiceEditor({
           totals={totals}
           onChange={setLineItems}
         />
-        <div className="ib-form-actions ib-invoice-form__actions">
-          {state?.saved ? <output>{t("saved")}</output> : null}
-          {state?.lockedHref ? <LockedNotice href={state.lockedHref} /> : null}
-          <GlassButton type="submit" variant="neutral" disabled={pending}>
-            {submitLabel}
-          </GlassButton>
-        </div>
+        <FormActions state={state} pending={pending} submitLabel={submitLabel} />
       </form>
       <GlassDrawer open={adding} onClose={() => setAdding(false)} title={t("newCustomer")}>
         {renderAddCustomer(added)}

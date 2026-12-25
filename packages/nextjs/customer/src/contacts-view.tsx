@@ -16,6 +16,13 @@ interface ContactsSectionProps {
   removeRefused?: boolean;
 }
 
+/** What the form starts with: the contact's own values, or those of a new one, the first being sent To. */
+function formValues(count: number, contact?: Contact): ContactValues {
+  return contact
+    ? { name: contact.name, email: contact.email, role: contact.role, recipient: contact.recipient }
+    : emptyContactValues(count === 0 ? "to" : "none");
+}
+
 /** The customer's contacts, beside one form that edits the selected contact or adds a new one. */
 export function ContactsSection({
   contacts,
@@ -26,10 +33,7 @@ export function ContactsSection({
   const router = useRouter();
   const t = useMessages(CONTACTS_TEXT);
   const recipient = useMessages(RECIPIENT_MESSAGES);
-  const valuesOf = (contact?: Contact): ContactValues =>
-    contact
-      ? { name: contact.name, email: contact.email, role: contact.role, recipient: contact.recipient }
-      : emptyContactValues(contacts.length === 0 ? "to" : "none");
+  const valuesOf = (contact?: Contact) => formValues(contacts.length, contact);
 
   async function restore(contact: Contact) {
     const formData = new FormData();
@@ -42,9 +46,7 @@ export function ContactsSection({
   return (
     <section aria-labelledby="customer-contacts">
       <h2 id="customer-contacts">{t("title")}</h2>
-      {removeRefused ? (
-        <p role="alert">{t("removeRefused")}</p>
-      ) : null}
+      {removeRefused ? <p role="alert">{t("removeRefused")}</p> : null}
       <ListDetail
         tab="contacts"
         param="contact"
