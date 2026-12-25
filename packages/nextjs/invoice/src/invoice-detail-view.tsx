@@ -3,6 +3,7 @@ import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 import type { InvoiceDetailData } from "./detail";
 import { issueMessages } from "./issuance-notices";
 import type { StoredLineItem } from "./line-items";
+import { PaymentHistorySection, type ReversePaymentAction } from "./payment-history";
 import { formatDay } from "./status";
 import { StatusBadges } from "./status-badges";
 import { computeTotals, formatMoney, formatUnitPrice } from "./totals";
@@ -139,6 +140,8 @@ interface InvoiceDetailProps {
   voidedByName?: string;
   /** Outstanding issuance errors; omitted when there are none or the invoice is not a draft. */
   issues?: IssuanceIssues;
+  /** Reverses one recorded payment of this invoice, composed by the route. */
+  reversePayment: ReversePaymentAction;
   /** The issue step, composed by the route; shown above what blocks issuing. */
   issueStep?: ReactNode;
   /** Further actions on this invoice, composed by the route; shown after the totals. */
@@ -146,7 +149,7 @@ interface InvoiceDetailProps {
 }
 
 /** Presentational, read-only view of one invoice; it holds no rules. */
-export function InvoiceDetail({ invoice, customerName, voidedByName, issues, issueStep, children }: Readonly<InvoiceDetailProps>) {
+export function InvoiceDetail({ invoice, customerName, voidedByName, issues, reversePayment, issueStep, children }: Readonly<InvoiceDetailProps>) {
   return (
     <div className="ib-invoice-detail">
       <div className="ib-section-head">
@@ -166,6 +169,9 @@ export function InvoiceDetail({ invoice, customerName, voidedByName, issues, iss
         <LineTable lineItems={invoice.lineItems} currency={invoice.currency} />
         <TotalsSummary totals={invoice.totals} currency={invoice.currency} />
       </section>
+      {invoice.paymentHistory ? (
+        <PaymentHistorySection history={invoice.paymentHistory} currency={invoice.currency} reversePayment={reversePayment} />
+      ) : null}
       {children}
     </div>
   );

@@ -1,11 +1,22 @@
 import { withoutSources, type StoredLineItem } from "./line-items";
-import { invoiceStatusOf, isPayableStatus, remainingBalanceOf } from "./payment-rules";
+import { invoiceStatusOf, isPayableStatus, issuedTotalOf, remainingBalanceOf } from "./payment-rules";
+import type { PaymentEntry } from "./payment-store";
 import type { ReadStatus } from "./status";
 import { isDraft, type InvoiceDoc } from "./store";
 import { storedTotals, type InvoiceTotals } from "./totals";
 import type { FieldValues } from "./validation";
 import { voidRefusalOf } from "./void-rules";
 import type { VoidRecord } from "./void-store";
+
+/** What has been received for an invoice and what is still owed, in minor units. */
+export interface PaymentHistory {
+  /** Newest payment date first; on the same day, the last recorded first. */
+  payments: PaymentEntry[];
+  totalPaid: number;
+  remaining: number;
+  /** Stored as paid with no payments to show for it. */
+  markedPaid: boolean;
+}
 
 /** One invoice as its read-only page shows it; the customer's name is added by the page that composes both domains. */
 export interface InvoiceDetailData extends ReadStatus {
@@ -36,21 +47,36 @@ export interface InvoiceDetailData extends ReadStatus {
   voided?: VoidRecord;
   /** What is still owed, in minor units; only on an invoice that takes payments. */
   balanceDue?: number;
+  /** Absent on drafts and void invoices. */
+  paymentHistory?: PaymentHistory;
   /** Empty for an invoice saved before line items existed. */
   lineItems: StoredLineItem[];
   /** In the invoice currency's minor units. */
   totals: InvoiceTotals;
 }
 
+function paymentHistoryOf(doc: InvoiceDoc): PaymentHistory {
+  // Reversed before the stable sort, so payments of one day keep the last recorded first.
+  const payments = [...(doc.payments ?? [])].reverse().sort((a, b) => b.date.getTime() - a.date.getTime());
+  const remaining = remainingBalanceOf(doc);
+  return {
+    payments,
+    totalPaid: issuedTotalOf(doc) - remaining,
+    remaining,
+    markedPaid: doc.status === "paid" && payments.length === 0,
+  };
+}
+
 export function detailOf(doc: InvoiceDoc, now: Date): InvoiceDetailData {
   // An issued invoice reads from its snapshot, never from later writes to the draft fields.
   const shown = { ...doc, ...doc.snapshot };
   const balance = isPayableStatus(doc.status) ? remainingBalanceOf(doc) : 0;
+  const read = invoiceStatusOf(doc, now);
   return {
     id: doc._id.toHexString(),
     draft: isDraft(doc),
     voidable: !voidRefusalOf(doc),
-    ...invoiceStatusOf(doc, now),
+    ...read,
     customerId: shown.customerId,
     ...(doc.snapshot && { customerName: doc.snapshot.customerName }),
     ...(shown.sellerName && { sellerName: shown.sellerName }),
@@ -66,6 +92,8 @@ export function detailOf(doc: InvoiceDoc, now: Date): InvoiceDetailData {
     ...(doc.paidAt && { paidAt: doc.paidAt }),
     ...(doc.voided && { voided: doc.voided }),
     ...(balance > 0 && { balanceDue: balance }),
+    // Only drafts and void invoices have no payment status.
+    ...(read.paymentStatus && { paymentHistory: paymentHistoryOf(doc) }),
     lineItems: withoutSources(shown.lineItems ?? []),
     totals: storedTotals(shown),
   };
