@@ -33,14 +33,43 @@ export interface AuthService {
   selectApp(userId: string, appId: AppId): Promise<void>;
 }
 
-export function createAuthService(
-  store: AuthStore,
-  config: Pick<AuthConfig, "emailKey" | "hmacKey">,
-  now: () => Date = () => new Date(),
-): AuthService {
+type ServiceConfig = Pick<AuthConfig, "emailKey" | "hmacKey">;
+
+function createSignIn(store: AuthStore, config: ServiceConfig, now: () => Date): AuthService["signIn"] {
   // Verified when the email is unknown so both failures cost one argon2 verification.
   let decoyHash: Promise<string> | undefined;
 
+  return async (credentials) => {
+    const invalid = validateCredentials(credentials);
+    if (invalid) {
+      return { ok: false, error: "invalidLogin" };
+    }
+    const user = await store.findUserByEmailIndex(
+      emailBlindIndex(credentials.email, config.hmacKey),
+    );
+    decoyHash ??= hashPassword(generateToken());
+    const verified = await verifyPassword(user?.passwordHash ?? (await decoyHash), credentials.password);
+    if (!user || !verified) {
+      return { ok: false, error: "invalidLogin" };
+    }
+    const token = generateToken();
+    const createdAt = now();
+    const expiresAt = new Date(createdAt.getTime() + SESSION_TTL_MS);
+    await store.insertSession({
+      tokenHash: hashToken(token),
+      userId: user._id,
+      createdAt,
+      expiresAt,
+    });
+    return { ok: true, token, expiresAt };
+  };
+}
+
+export function createAuthService(
+  store: AuthStore,
+  config: ServiceConfig,
+  now: () => Date = () => new Date(),
+): AuthService {
   return {
     async register(credentials) {
       const invalid = validateCredentials(credentials);
@@ -56,30 +85,7 @@ export function createAuthService(
       return id ? { ok: true } : { ok: false, error: "duplicateEmail" };
     },
 
-    async signIn(credentials) {
-      const invalid = validateCredentials(credentials);
-      if (invalid) {
-        return { ok: false, error: "invalidLogin" };
-      }
-      const user = await store.findUserByEmailIndex(
-        emailBlindIndex(credentials.email, config.hmacKey),
-      );
-      decoyHash ??= hashPassword(generateToken());
-      const verified = await verifyPassword(user?.passwordHash ?? (await decoyHash), credentials.password);
-      if (!user || !verified) {
-        return { ok: false, error: "invalidLogin" };
-      }
-      const token = generateToken();
-      const createdAt = now();
-      const expiresAt = new Date(createdAt.getTime() + SESSION_TTL_MS);
-      await store.insertSession({
-        tokenHash: hashToken(token),
-        userId: user._id,
-        createdAt,
-        expiresAt,
-      });
-      return { ok: true, token, expiresAt };
-    },
+    signIn: createSignIn(store, config, now),
 
     async validateSession(token) {
       const session = await store.findSessionByTokenHash(hashToken(token));

@@ -39,28 +39,9 @@ async function failure(error: AuthErrorKey, email: string): Promise<FormState> {
   return { error: t(error, { min: MIN_PASSWORD_LENGTH, max: MAX_PASSWORD_LENGTH }), email };
 }
 
-/**
- * Server-side authentication for one app. The session cookie name is the same in every app,
- * so a sign-in on one localhost port is recognised by the others; each app still validates
- * the session itself in `requireSession`.
- */
-export function createAuth({
-  getService = () => getAuthService(),
-  secure = process.env.NODE_ENV === "production",
-}: AuthOptions = {}) {
-  /** The app's authorization check: a valid session is required, otherwise redirect to sign-in. */
-  async function requireSession(): Promise<SessionUser> {
-    const token = (await cookies()).get(SESSION_COOKIE)?.value;
-    const user = token ? await (await getService()).validateSession(token) : null;
-    if (!user) {
-      redirect(LOGIN_PATH);
-    }
-    return user;
-  }
-
+/** Registering, signing in and signing out: the actions that need no session check first. */
+function accountActions(getService: () => Promise<AuthService>, secure: boolean) {
   return {
-    requireSession,
-
     async register(_state: FormState, formData: FormData): Promise<FormState> {
       const credentials = readCredentials(formData);
       const result = await (await getService()).register(credentials);
@@ -95,6 +76,32 @@ export function createAuth({
       store.delete(SESSION_COOKIE);
       redirect(LOGIN_PATH);
     },
+  };
+}
+
+/**
+ * Server-side authentication for one app. The session cookie name is the same in every app,
+ * so a sign-in on one localhost port is recognised by the others; each app still validates
+ * the session itself in `requireSession`.
+ */
+export function createAuth({
+  getService = () => getAuthService(),
+  secure = process.env.NODE_ENV === "production",
+}: AuthOptions = {}) {
+  /** The app's authorization check: a valid session is required, otherwise redirect to sign-in. */
+  async function requireSession(): Promise<SessionUser> {
+    const token = (await cookies()).get(SESSION_COOKIE)?.value;
+    const user = token ? await (await getService()).validateSession(token) : null;
+    if (!user) {
+      redirect(LOGIN_PATH);
+    }
+    return user;
+  }
+
+  return {
+    requireSession,
+
+    ...accountActions(getService, secure),
 
     /** Requires a session and a selected app; a user without one is sent to the selection page. */
     async requireSelectedApp(): Promise<SessionUser & { selectedApp: AppId }> {
