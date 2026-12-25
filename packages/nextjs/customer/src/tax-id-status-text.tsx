@@ -1,6 +1,4 @@
-"use client";
-
-import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { translator, type Locale } from "@invoice-builder/nextjs-app-shell/i18n";
 import { TAX_ID_TEXT } from "./messages/tax-id";
 import type { TaxIdCheck } from "./tax-id-status";
 
@@ -9,8 +7,8 @@ function formatChecked(at: Date): string {
 }
 
 /** The check outcome as text, with when it was last checked. */
-export function TaxIdCheckText({ check }: Readonly<{ check: TaxIdCheck }>) {
-  const t = useMessages(TAX_ID_TEXT);
+export function TaxIdCheckText({ check, locale }: Readonly<{ check: TaxIdCheck; locale: Locale }>) {
+  const t = translator(TAX_ID_TEXT, locale);
   return (
     <span data-tax-id-status={check.status}>
       {t(check.status)}

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { englishMessage } from "./localize";
+import { englishText } from "./problem";
 import { SYNC_ERRORS } from "./messages/sync-errors";
 import { open, seal } from "./sync-crypto";
 import { mappingComplete } from "./sync-mapping";
@@ -29,7 +29,7 @@ export function createSyncService(deps: SyncDeps): SyncService {
     try {
       return JSON.parse(open(connection.tokens, key as Buffer)) as Tokens;
     } catch {
-      throw new ProviderError(englishMessage(SYNC_ERRORS, "savedUnreadable", { provider: adapter.label }));
+      throw new ProviderError(englishText(SYNC_ERRORS, { key: "savedUnreadable", values: { provider: adapter.label } }));
     }
   }
 
@@ -68,7 +68,7 @@ export function createSyncService(deps: SyncDeps): SyncService {
       };
     } catch (error) {
       const message =
-        error instanceof ProviderError ? error.message : englishMessage(SYNC_ERRORS, "notSynced", { provider: adapter.label });
+        error instanceof ProviderError ? error.message : englishText(SYNC_ERRORS, { key: "notSynced", values: { provider: adapter.label } });
       return { ...base, finishedAt: now(), status: "failed", counts, conflicts: [], errors: [], message };
     }
   }

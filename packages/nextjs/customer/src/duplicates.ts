@@ -1,5 +1,3 @@
-import { englishMessage } from "./localize";
-import { FIELD_ERRORS } from "./messages/field-errors";
 import type { CustomerDoc } from "./store";
 import type { CustomerDetails, FieldErrors } from "./validation";
 
@@ -22,12 +20,12 @@ export function duplicateWarnings(
   const byName = others.find((doc) => same(doc.name, details.name));
   if (byName) {
     const key = byName.archivedAt ? "duplicateNameArchived" : "duplicateName";
-    warnings.name = englishMessage(FIELD_ERRORS, key, { name: byName.name });
+    warnings.name = { key, values: { name: byName.name } };
   }
   const byEmail = others.find((doc) => same(doc.billingEmail, details.billingEmail));
   if (byEmail) {
     const key = byEmail.archivedAt ? "duplicateEmailArchived" : "duplicateEmail";
-    warnings.billingEmail = englishMessage(FIELD_ERRORS, key, { email: byEmail.billingEmail });
+    warnings.billingEmail = { key, values: { email: byEmail.billingEmail } };
   }
   return warnings;
 }

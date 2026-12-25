@@ -6,7 +6,7 @@ import { translator } from "@invoice-builder/nextjs-app-shell/i18n";
 import { useActionState, useEffect, useId } from "react";
 import type { CustomerFormState } from "./actions";
 import { InvoiceDefaultsFields, ReminderScheduleField } from "./form-fields";
-import { useFieldHelpers, type FieldHelpers } from "./form-helpers";
+import { createFieldHelpers, type FieldHelpers } from "./form-helpers";
 import { FIELD_LABELS } from "./messages/fields";
 import { FORM_TEXT } from "./messages/form";
 import { PLAN_LIMIT, PLAN_NAMES } from "./messages/plan";
@@ -48,6 +48,7 @@ function IdentityFields({
   taxIdCheck,
 }: Readonly<{ values: FieldValues; helpers: FieldHelpers; taxIdCheck?: TaxIdCheck }>) {
   const { describe, error, warning } = helpers;
+  const locale = useLocale();
   const label = useMessages(FIELD_LABELS);
   return TEXT_FIELDS.map(({ name, type = "text", autoComplete }) => (
     <div key={name}>
@@ -64,7 +65,7 @@ function IdentityFields({
       {warning(name)}
       {name === "taxId" && taxIdCheck ? (
         <p>
-          <TaxIdCheckText check={taxIdCheck} />
+          <TaxIdCheckText check={taxIdCheck} locale={locale} />
         </p>
       ) : null}
     </div>
@@ -146,7 +147,7 @@ export function CustomerForm({
   }, [state, onSaved]);
   const values = state?.values ?? initial;
   const errors = state?.errors ?? {};
-  const helpers = useFieldHelpers(errors, state?.warnings ?? {}, formId);
+  const helpers = createFieldHelpers(errors, state?.warnings ?? {}, formId);
   // React resets an uncontrolled form after its action; remounting on each save makes the reset land on the returned values.
   const key = `${revision}:${JSON.stringify(values)}`;
   return (

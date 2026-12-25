@@ -2,9 +2,6 @@
 
 import { useActionState, useEffect } from "react";
 import type { TextFormState } from "./actions";
-import { useLocale } from "@invoice-builder/nextjs-app-shell/i18n/client";
-import { localizeMessage } from "./localize";
-import { TEXT_ERRORS } from "./messages/text-errors";
 import { GlassButton, GlassInput, GlassTextarea } from "@invoice-builder/nextjs-app-shell";
 
 interface TextFormProps {
@@ -42,7 +39,6 @@ export function TextForm({
   onSaved,
 }: Readonly<TextFormProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
-  const locale = useLocale();
   const value = state?.value ?? initial;
   useEffect(() => {
     if (state?.saved) {
@@ -76,7 +72,7 @@ export function TextForm({
         ) : null}
         {state?.error ? (
           <p id={`${fieldId}-error`} role="alert">
-            {localizeMessage(TEXT_ERRORS, state.error, locale)}
+            {state.error}
           </p>
         ) : null}
       </div>

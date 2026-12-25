@@ -1,13 +1,11 @@
 "use client";
 
 import { ListDetail } from "@invoice-builder/nextjs-app-shell";
-import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { useRouter } from "next/navigation";
 import type { ContactFormState } from "./actions";
 import { ContactForm } from "./contact-form";
 import { emptyContactValues, type Contact, type ContactValues } from "./contacts";
-import { localizeMessage } from "./localize";
-import { CONTACT_ERRORS } from "./messages/contact-errors";
 import { CONTACTS_TEXT, RECIPIENT_MESSAGES } from "./messages/contacts";
 
 interface ContactsSectionProps {
@@ -26,7 +24,6 @@ export function ContactsSection({
   removeRefused,
 }: Readonly<ContactsSectionProps>) {
   const router = useRouter();
-  const locale = useLocale();
   const t = useMessages(CONTACTS_TEXT);
   const recipient = useMessages(RECIPIENT_MESSAGES);
   const valuesOf = (contact?: Contact): ContactValues =>
@@ -39,8 +36,7 @@ export function ContactsSection({
     Object.entries(valuesOf(contact)).forEach(([name, value]) => formData.set(name, value));
     const result = await saveAction(undefined, formData);
     router.refresh();
-    const errors = Object.values(result?.errors ?? {});
-    return errors.map((error) => localizeMessage(CONTACT_ERRORS, error, locale)).join(" ") || undefined;
+    return result?.errors && Object.values(result.errors).join(" ");
   }
 
   return (

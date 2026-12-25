@@ -1,11 +1,9 @@
 import { ObjectId } from "mongodb";
-import { hasTag, sameTag, validateNote, validateTag } from "./notes-tags";
-import { englishMessage } from "./localize";
-import { TEXT_ERRORS } from "./messages/text-errors";
+import { hasTag, sameTag, validateNote, validateTag, type TextProblem } from "./notes-tags";
 import type { CustomerService } from "./service-types";
 import type { CustomerStore } from "./store";
 
-const TEXT_CONFLICT = englishMessage(TEXT_ERRORS, "conflict");
+const TEXT_CONFLICT = { key: "conflict" } satisfies TextProblem;
 
 /** The customer service methods that read and change a customer's internal notes and tags. */
 export function createNotesTagsMethods(
@@ -62,7 +60,7 @@ export function createNotesTagsMethods(
         return { ok: false, notFound: true };
       }
       if (hasTag(doc.tags, checked.value)) {
-        return { ok: false, error: englishMessage(TEXT_ERRORS, "duplicateTag") };
+        return { ok: false, error: { key: "duplicateTag" } };
       }
       const tags = [...(doc.tags ?? []), checked.value];
       return (await store.setTagsOwned(id, ownerId, tags, doc.updatedAt, now()))

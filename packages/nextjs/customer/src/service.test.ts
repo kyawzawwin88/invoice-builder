@@ -42,11 +42,11 @@ describe("customer service", () => {
     const service = createCustomerService(createCustomerStore(db));
     const before = await db.collection("customers").countDocuments();
     const result = await service.create("user-1", { ...input, name: "" });
-    expect(result).toEqual({ ok: false, errors: { name: "Name is required" } });
+    expect(result).toEqual({ ok: false, errors: { name: { key: "nameRequired" } } });
     expect(await db.collection("customers").countDocuments()).toBe(before);
     expect(await service.update("user-1", "x", { ...input, name: "" })).toEqual({
       ok: false,
-      errors: { name: "Name is required" },
+      errors: { name: { key: "nameRequired" } },
     });
   });
 

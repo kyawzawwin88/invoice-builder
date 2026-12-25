@@ -2,7 +2,7 @@ import { z } from "zod";
 import { createFakeAdapter } from "./sync-provider-fake";
 import { PROVIDERS } from "./sync-provider-meta";
 import { bearer, SPECS, type Get, type Page } from "./sync-provider-specs";
-import { englishMessage } from "./localize";
+import { englishText } from "./problem";
 import { SYNC_ERRORS } from "./messages/sync-errors";
 import {
   ProviderError,
@@ -39,7 +39,7 @@ const tokenResponse = z.object({
 
 type Send = (url: string, init: RequestInit) => Promise<Response>;
 
-const unreadable = (label: string) => new ProviderError(englishMessage(SYNC_ERRORS, "unreadable", { provider: label }));
+const unreadable = (label: string) => new ProviderError(englishText(SYNC_ERRORS, { key: "unreadable", values: { provider: label } }));
 
 /** Sends one request and turns every failure into a safe message. */
 function createSend(label: string, fetcher: Fetcher): Send {
@@ -48,13 +48,13 @@ function createSend(label: string, fetcher: Fetcher): Send {
     try {
       response = await fetcher(url, init);
     } catch {
-      throw new ProviderError(englishMessage(SYNC_ERRORS, "unreachable", { provider: label }));
+      throw new ProviderError(englishText(SYNC_ERRORS, { key: "unreachable", values: { provider: label } }));
     }
     if (response.status === 401 || response.status === 403) {
-      throw new ProviderError(englishMessage(SYNC_ERRORS, "rejected", { provider: label }));
+      throw new ProviderError(englishText(SYNC_ERRORS, { key: "rejected", values: { provider: label } }));
     }
     if (!response.ok) {
-      throw new ProviderError(englishMessage(SYNC_ERRORS, "httpError", { provider: label, status: response.status }));
+      throw new ProviderError(englishText(SYNC_ERRORS, { key: "httpError", values: { provider: label, status: response.status } }));
     }
     return response;
   };

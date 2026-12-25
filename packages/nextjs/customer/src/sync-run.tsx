@@ -1,26 +1,24 @@
-"use client";
-
-import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
-import { localizeMessage } from "./localize";
+import { translator, type Locale } from "@invoice-builder/nextjs-app-shell/i18n";
 import { FIELD_ERRORS } from "./messages/field-errors";
 import { FIELD_LABELS } from "./messages/fields";
 import { SYNC_ERRORS } from "./messages/sync-errors";
 import { RUN_TEXT } from "./messages/sync-run";
+import { storedText } from "./problem";
 import type { RunDoc } from "./sync-store";
 
 const STATUS_TONES: Record<RunDoc["status"], string> = { succeeded: "success", partial: "warning", failed: "critical" };
 
 const when = (date: Date) => new Date(date).toISOString().replace("T", " ").slice(0, 16) + " UTC";
 
-function Counts({ counts }: Readonly<{ counts: RunDoc["counts"] }>) {
-  const t = useMessages(RUN_TEXT);
+function Counts({ counts, locale }: Readonly<{ counts: RunDoc["counts"]; locale: Locale }>) {
+  const t = translator(RUN_TEXT, locale);
   const conflicts = t(counts.conflicts === 1 ? "conflictOne" : "conflictMany", { count: counts.conflicts });
   return <p>{t("counts", { ...counts, conflicts })}</p>;
 }
 
-function Conflicts({ conflicts }: Readonly<{ conflicts: RunDoc["conflicts"] }>) {
-  const t = useMessages(RUN_TEXT);
-  const label = useMessages(FIELD_LABELS);
+function Conflicts({ conflicts, locale }: Readonly<{ conflicts: RunDoc["conflicts"]; locale: Locale }>) {
+  const t = translator(RUN_TEXT, locale);
+  const label = translator(FIELD_LABELS, locale);
   return (
     <table className="ib-table">
       <caption>{t("conflictsCaption")}</caption>
@@ -47,14 +45,10 @@ function Conflicts({ conflicts }: Readonly<{ conflicts: RunDoc["conflicts"] }>) 
 }
 
 /** A stored sync message, or the reasons a record was refused, in the reader's language. */
-function useRunMessage() {
-  const locale = useLocale();
-  return (text: string) => localizeMessage([FIELD_ERRORS, SYNC_ERRORS], text, locale);
-}
+const runMessage = (text: string, locale: Locale) => storedText([FIELD_ERRORS, SYNC_ERRORS], text, locale);
 
-function Failures({ errors }: Readonly<{ errors: RunDoc["errors"] }>) {
-  const t = useMessages(RUN_TEXT);
-  const localized = useRunMessage();
+function Failures({ errors, locale }: Readonly<{ errors: RunDoc["errors"]; locale: Locale }>) {
+  const t = translator(RUN_TEXT, locale);
   return (
     <table className="ib-table">
       <caption>{t("failedCaption")}</caption>
@@ -68,7 +62,7 @@ function Failures({ errors }: Readonly<{ errors: RunDoc["errors"] }>) {
         {errors.map((error) => (
           <tr key={error.externalId}>
             <th scope="row" data-label={t("record")}>{error.name === RUN_TEXT.en.unknown ? t("unknown") : error.name}</th>
-            <td data-label={t("reason")}>{localized(error.message)}</td>
+            <td data-label={t("reason")}>{runMessage(error.message, locale)}</td>
           </tr>
         ))}
       </tbody>
@@ -76,9 +70,8 @@ function Failures({ errors }: Readonly<{ errors: RunDoc["errors"] }>) {
   );
 }
 
-export function Run({ run }: Readonly<{ run: RunDoc }>) {
-  const t = useMessages(RUN_TEXT);
-  const localized = useRunMessage();
+export function Run({ run, locale }: Readonly<{ run: RunDoc; locale: Locale }>) {
+  const t = translator(RUN_TEXT, locale);
   return (
     <section aria-label={t("title")}>
       <h4>{t("title")}</h4>
@@ -86,10 +79,10 @@ export function Run({ run }: Readonly<{ run: RunDoc }>) {
         <span className={`ib-badge ib-badge--${STATUS_TONES[run.status]}`}>{t(run.status)}</span>{" "}
         {when(run.finishedAt)}
       </p>
-      {run.message ? <p role="alert">{localized(run.message)}</p> : null}
-      <Counts counts={run.counts} />
-      {run.conflicts.length > 0 ? <Conflicts conflicts={run.conflicts} /> : null}
-      {run.errors.length > 0 ? <Failures errors={run.errors} /> : null}
+      {run.message ? <p role="alert">{runMessage(run.message, locale)}</p> : null}
+      <Counts counts={run.counts} locale={locale} />
+      {run.conflicts.length > 0 ? <Conflicts conflicts={run.conflicts} locale={locale} /> : null}
+      {run.errors.length > 0 ? <Failures errors={run.errors} locale={locale} /> : null}
     </section>
   );
 }

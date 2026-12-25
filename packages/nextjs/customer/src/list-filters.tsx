@@ -1,13 +1,11 @@
-"use client";
-
 import { GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
-import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { translator, type Locale } from "@invoice-builder/nextjs-app-shell/i18n";
 import { clearFilters, isFiltered, listHref, type ListQuery } from "./list";
 import { FILTER_TEXT } from "./messages/list";
 
 /** The search box; the sort and any active filter travel with it, so a search narrows the current view. */
-export function SearchForm({ query }: Readonly<{ query: ListQuery }>) {
-  const t = useMessages(FILTER_TEXT);
+export function SearchForm({ query, locale }: Readonly<{ query: ListQuery; locale: Locale }>) {
+  const t = translator(FILTER_TEXT, locale);
   return (
     <form action="/customers" method="get" role="search" className="ib-search">
       <GlassInput
@@ -30,6 +28,7 @@ export function SearchForm({ query }: Readonly<{ query: ListQuery }>) {
 }
 
 interface ListFiltersProps {
+  locale: Locale;
   query: ListQuery;
   total: number;
   lateCount: number;
@@ -37,8 +36,8 @@ interface ListFiltersProps {
 }
 
 /** One-click views: everyone or late payers, and whether archived customers are included. */
-export function ListFilters({ query, total, lateCount, archivedCount }: Readonly<ListFiltersProps>) {
-  const t = useMessages(FILTER_TEXT);
+export function ListFilters({ query, total, lateCount, archivedCount, locale }: Readonly<ListFiltersProps>) {
+  const t = translator(FILTER_TEXT, locale);
   const showLate = lateCount > 0 || query.late;
   return (
     <div className="ib-list-filters">
@@ -62,8 +61,13 @@ export function ListFilters({ query, total, lateCount, archivedCount }: Readonly
 }
 
 /** Says how much of the list is shown and why, with one link back to the full list. */
-export function ListSummary({ query, shown, total }: Readonly<{ query: ListQuery; shown: number; total: number }>) {
-  const t = useMessages(FILTER_TEXT);
+export function ListSummary({
+  query,
+  shown,
+  total,
+  locale,
+}: Readonly<{ query: ListQuery; shown: number; total: number; locale: Locale }>) {
+  const t = translator(FILTER_TEXT, locale);
   if (!isFiltered(query)) {
     return null;
   }

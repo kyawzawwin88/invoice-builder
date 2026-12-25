@@ -5,10 +5,10 @@ import type { ImportState } from "./actions";
 import { useCsvJob, type CsvJobStatusAction } from "./csv-job-poller";
 import { ImportResult } from "./import-result";
 import { SAMPLE_CSV_FILENAME, sampleCsvHref } from "./sample-csv";
-import { localizeMessage } from "./localize";
 import { FIELD_LABELS } from "./messages/fields";
 import { IMPORT_ERRORS } from "./messages/import-errors";
 import { IMPORT_TEXT } from "./messages/import-form";
+import { storedText } from "./problem";
 import { FIELD_NAMES } from "./validation";
 import { GlassButton, GlassDropzone, GlassSelect } from "@invoice-builder/nextjs-app-shell";
 import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
@@ -22,21 +22,15 @@ interface ImportFormProps {
 
 const CSV_ACCEPT = { "text/csv": [".csv"] };
 
-/** An upload, mapping or job message in the reader's language. */
-function useImportError() {
-  const locale = useLocale();
-  return (text: string) => localizeMessage(IMPORT_ERRORS, text, locale);
-}
-
 /** Follows one import job until the worker is done, then shows what it did. */
 function ImportJob({ jobId, status }: Readonly<{ jobId: string; status: CsvJobStatusAction }>) {
   const view = useCsvJob(jobId, status);
   const t = useMessages(IMPORT_TEXT);
-  const localized = useImportError();
+  const locale = useLocale();
   if (view === null || view?.status === "failed") {
     return (
       <p role="alert">
-        {view?.failureMessage ? localized(view.failureMessage) : t("notFound")} <a href="/customers/import">{t("startAgain")}</a>
+        {view?.failureMessage ? storedText([IMPORT_ERRORS], view.failureMessage, locale) : t("notFound")} <a href="/customers/import">{t("startAgain")}</a>
       </p>
     );
   }
@@ -56,7 +50,6 @@ function MapColumnsStep({
   const { csv, headers, mapping, error } = state;
   const t = useMessages(IMPORT_TEXT);
   const label = useMessages(FIELD_LABELS);
-  const localized = useImportError();
   const options = [{ value: "", label: t("ignoreColumn") }, ...FIELD_NAMES.map((name) => ({ value: name, label: label(name) }))];
   const columns = headers.map((header, position) => ({ header, position, id: `map-${position}` }));
   return (
@@ -64,7 +57,7 @@ function MapColumnsStep({
       <input type="hidden" name="csv" value={csv} />
       <h2>{t("mapTitle")}</h2>
       <p>{t("mapHint")}</p>
-      {error ? <p role="alert">{localized(error)}</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
       {columns.map(({ id, header, position }) => (
         <GlassSelect
           key={id}
@@ -93,7 +86,6 @@ function UploadStep({
 }: Readonly<{ state: UploadStepState; formAction: (payload: FormData) => void }>) {
   const [rejected, setRejected] = useState(false);
   const t = useMessages(IMPORT_TEXT);
-  const localized = useImportError();
   /** Why the upload step turns a file away before it is sent; the server checks again. */
   const rejections = {
     "file-invalid-type": t("wrongType"),
@@ -118,7 +110,7 @@ function UploadStep({
           {t("sample")}
         </a>
       </p>
-      {state?.error && !rejected ? <p role="alert">{localized(state.error)}</p> : null}
+      {state?.error && !rejected ? <p role="alert">{state.error}</p> : null}
       <GlassButton type="submit">{t("upload")}</GlassButton>
     </form>
   );

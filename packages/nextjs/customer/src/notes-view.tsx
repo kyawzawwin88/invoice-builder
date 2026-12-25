@@ -1,11 +1,10 @@
 "use client";
 
 import { ListDetail } from "@invoice-builder/nextjs-app-shell";
-import { formatDate, translator } from "@invoice-builder/nextjs-app-shell/i18n";
+import { formatDate } from "@invoice-builder/nextjs-app-shell/i18n";
 import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { useRouter } from "next/navigation";
 import type { TextFormState } from "./actions";
-import { localizeMessage } from "./localize";
 import { NOTES_TEXT } from "./messages/notes";
 import { TEXT_ERRORS } from "./messages/text-errors";
 import type { Note } from "./notes-tags";
@@ -41,8 +40,8 @@ export function NotesSection({
   removeConflict,
 }: Readonly<NotesSectionProps>) {
   const router = useRouter();
-  const locale = useLocale();
   const t = useMessages(NOTES_TEXT);
+  const problem = useMessages(TEXT_ERRORS);
 
   /** The server treats it as a new note, so it gets a new date. */
   async function restore(note: Note) {
@@ -50,7 +49,7 @@ export function NotesSection({
     formData.set("text", note.text);
     const result = await saveAction(undefined, formData);
     router.refresh();
-    return result?.error && localizeMessage(TEXT_ERRORS, result.error, locale);
+    return result?.error;
   }
 
   return (
@@ -58,7 +57,7 @@ export function NotesSection({
       <h2 id="customer-notes">{t("title")}</h2>
       <p>{t("internal")}</p>
       {removeConflict ? (
-        <p role="alert">{translator(TEXT_ERRORS, locale)("conflict")}</p>
+        <p role="alert">{problem("conflict")}</p>
       ) : null}
       <ListDetail
         tab="notes"

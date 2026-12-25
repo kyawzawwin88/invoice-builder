@@ -1,5 +1,5 @@
-import { englishMessage } from "./localize";
-import { TEXT_ERRORS } from "./messages/text-errors";
+import type { TEXT_ERRORS } from "./messages/text-errors";
+import type { Problem } from "./problem";
 
 /** Internal free-text note on a customer. Never copied to invoices or sent to the client. */
 export interface Note {
@@ -12,15 +12,16 @@ export interface Note {
 export const MAX_NOTE_LENGTH = 2000;
 export const MAX_TAG_LENGTH = 40;
 
-export type TextCheck = { ok: true; value: string } | { ok: false; error: string };
+export type TextProblem = Problem<(typeof TEXT_ERRORS)["en"]>;
+export type TextCheck = { ok: true; value: string } | { ok: false; error: TextProblem };
 
 function checkText(raw: string, field: "note" | "tag", max: number): TextCheck {
   const value = raw.trim();
   if (!value) {
-    return { ok: false, error: englishMessage(TEXT_ERRORS, `${field}Required`) };
+    return { ok: false, error: { key: `${field}Required` } };
   }
   if (value.length > max) {
-    return { ok: false, error: englishMessage(TEXT_ERRORS, `${field}TooLong`, { max }) };
+    return { ok: false, error: { key: `${field}TooLong`, values: { max } } };
   }
   return { ok: true, value };
 }

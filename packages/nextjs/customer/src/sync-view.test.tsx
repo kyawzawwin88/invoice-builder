@@ -4,6 +4,7 @@ import type { ProviderView } from "./sync-service";
 import type { RunDoc } from "./sync-store";
 import { SyncPanel } from "./sync-view";
 import { CONFLICT_RULE } from "./views";
+import { EN } from "./locale-test-support";
 
 const actions = { connect: vi.fn(), disconnect: vi.fn(), saveMapping: vi.fn(), sync: vi.fn() };
 const counts = { created: 1, updated: 2, linked: 3, unchanged: 4, conflicts: 0, failed: 0 };
@@ -29,7 +30,7 @@ const view = (over: Partial<ProviderView> = {}): ProviderView => ({
   ...over,
 });
 const show = (providers: ProviderView[], extra: { provider?: string; notice?: string; problem?: string } = {}) =>
-  render(<SyncPanel providers={providers} actions={actions} {...extra} />);
+  render(<SyncPanel locale={EN} providers={providers} actions={actions} {...extra} />);
 
 describe("SyncPanel", () => {
   it("always states the one-way rule and the conflict rule", () => {

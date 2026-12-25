@@ -1,6 +1,4 @@
-"use client";
-
-import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { translator, type Locale } from "@invoice-builder/nextjs-app-shell/i18n";
 import { LANGUAGE_NAMES, REMINDER_NAMES } from "./messages/choices";
 import { DETAIL_TEXT } from "./messages/detail";
 import { FIELD_LABELS } from "./messages/fields";
@@ -13,11 +11,11 @@ type LanguageCode = keyof (typeof LANGUAGE_NAMES)["en"];
 type ReminderCode = keyof (typeof REMINDER_NAMES)["en"];
 
 /** The invoice defaults saved on a customer. */
-function InvoiceDefaultRows({ customer }: Readonly<{ customer: FieldValues }>) {
-  const t = useMessages(DETAIL_TEXT);
-  const label = useMessages(FIELD_LABELS);
-  const language = useMessages(LANGUAGE_NAMES);
-  const schedule = useMessages(REMINDER_NAMES);
+function InvoiceDefaultRows({ customer, locale }: Readonly<{ customer: FieldValues; locale: Locale }>) {
+  const t = translator(DETAIL_TEXT, locale);
+  const label = translator(FIELD_LABELS, locale);
+  const language = translator(LANGUAGE_NAMES, locale);
+  const schedule = translator(REMINDER_NAMES, locale);
   return (
     <>
       <div>
@@ -54,9 +52,10 @@ function InvoiceDefaultRows({ customer }: Readonly<{ customer: FieldValues }>) {
 export function DetailsList({
   customer,
   taxIdCheck,
-}: Readonly<{ customer: FieldValues; taxIdCheck: TaxIdCheck }>) {
-  const t = useMessages(DETAIL_TEXT);
-  const label = useMessages(FIELD_LABELS);
+  locale,
+}: Readonly<{ customer: FieldValues; taxIdCheck: TaxIdCheck; locale: Locale }>) {
+  const t = translator(DETAIL_TEXT, locale);
+  const label = translator(FIELD_LABELS, locale);
   const address = [
     customer.line1,
     customer.line2,
@@ -87,11 +86,11 @@ export function DetailsList({
         <div>
           <dt>{t("taxIdValidation")}</dt>
           <dd>
-            <TaxIdCheckText check={taxIdCheck} />
+            <TaxIdCheckText check={taxIdCheck} locale={locale} />
           </dd>
         </div>
       ) : null}
-      <InvoiceDefaultRows customer={customer} />
+      <InvoiceDefaultRows customer={customer} locale={locale} />
     </dl>
   );
 }

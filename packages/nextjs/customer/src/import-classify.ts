@@ -1,12 +1,16 @@
 import { ObjectId } from "mongodb";
 import { duplicateWarnings } from "./duplicates";
 import type { ImportRow } from "./import";
-import { englishMessage } from "./localize";
+import { FIELD_ERRORS } from "./messages/field-errors";
 import { IMPORT_ERRORS } from "./messages/import-errors";
+import { englishText } from "./problem";
 import type { CustomerDoc, CustomerStore } from "./store";
-import { validateCustomer, type FieldValues } from "./validation";
+import { validateCustomer, type FieldErrors, type FieldValues } from "./validation";
 
-const LIMIT_REASON = englishMessage(IMPORT_ERRORS, "limitReached");
+/** Row reasons are stored, and go into the CSV report, so they are English. */
+const reasonsOf = (errors: FieldErrors) => Object.values(errors).map((problem) => englishText(FIELD_ERRORS, problem));
+
+const LIMIT_REASON = englishText(IMPORT_ERRORS, { key: "limitReached" });
 
 /** Marks a row that passed every check as refused by the plan limit. */
 export const overLimit = (item: ImportRow): ImportRow => ({ ...item, status: "limit", reasons: [LIMIT_REASON] });
@@ -30,11 +34,11 @@ export async function classify(
     const base = { row: index + 2, name: raw.name.trim(), billingEmail: raw.billingEmail.trim() };
     const checked = validateCustomer(raw);
     if (!checked.ok) {
-      return { ...base, status: "invalid", reasons: Object.values(checked.errors) };
+      return { ...base, status: "invalid", reasons: reasonsOf(checked.errors) };
     }
     const warnings = duplicateWarnings(known, checked.value);
     if (Object.keys(warnings).length > 0) {
-      return { ...base, status: "duplicate", reasons: Object.values(warnings) };
+      return { ...base, status: "duplicate", reasons: reasonsOf(warnings) };
     }
     if (accepted.length >= capacity) {
       return overLimit({ ...base, status: "valid", reasons: [] });

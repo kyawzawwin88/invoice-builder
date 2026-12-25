@@ -1,7 +1,7 @@
-import { englishMessage } from "./localize";
 import { LANGUAGE_NAMES, REMINDER_NAMES } from "./messages/choices";
 import { FIELD_ERRORS } from "./messages/field-errors";
 import { FIELD_LABELS } from "./messages/fields";
+import type { Problem } from "./problem";
 import type { TaxIdCheck } from "./tax-id-status";
 export const CURRENCIES = [
   "AUD", "CAD", "CHF", "CNY", "DKK", "EUR", "GBP", "HKD", "IDR", "INR", "JPY", "MMK",
@@ -40,7 +40,10 @@ export const FIELD_NAMES = [
 
 export type FieldName = (typeof FIELD_NAMES)[number];
 export type FieldValues = Record<FieldName, string>;
-export type FieldErrors = Partial<Record<FieldName, string>>;
+export type FieldProblem = Problem<(typeof FIELD_ERRORS)["en"]>;
+export type FieldErrors = Partial<Record<FieldName, FieldProblem>>;
+/** The errors and warnings as the form shows them, in the reader's language. */
+export type FieldMessages = Partial<Record<FieldName, string>>;
 
 export interface CustomerDetails {
   name: string;
@@ -125,9 +128,6 @@ export type Validation =
   | { ok: true; value: CustomerDetails }
   | { ok: false; errors: FieldErrors };
 
-const message = (key: keyof (typeof FIELD_ERRORS)["en"], values?: Record<string, number>) =>
-  englishMessage(FIELD_ERRORS, key, values);
-
 const isChoice = (choices: readonly string[], value: string): boolean => choices.includes(value);
 
 /** Required, length and email rules for the text fields. */
@@ -135,24 +135,24 @@ function textErrors(v: FieldValues): FieldErrors {
   const errors: FieldErrors = {};
   for (const name of REQUIRED) {
     if (!v[name]) {
-      errors[name] = message(`${name}Required` as "nameRequired");
+      errors[name] = { key: `${name}Required` as "nameRequired" };
     }
   }
   for (const [name, max] of Object.entries(MAX_LENGTH) as [FieldName, number][]) {
     if (!errors[name] && v[name].length > max) {
-      errors[name] = message(`${name}TooLong` as "nameTooLong", { max });
+      errors[name] = { key: `${name}TooLong` as "nameTooLong", values: { max } };
     }
   }
   if (!errors.billingEmail && !isEmail(v.billingEmail)) {
-    errors.billingEmail = message("invalidEmail");
+    errors.billingEmail = { key: "invalidEmail" };
   }
   return errors;
 }
 
 /** Rules for the payment terms, as a number of days when they pass. */
-function termsError(v: FieldValues, terms: number): string | undefined {
+function termsError(v: FieldValues, terms: number): FieldProblem | undefined {
   if (!/^\d*$/.test(v.defaultPaymentTerms) || !Number.isInteger(terms) || terms > MAX_PAYMENT_TERMS) {
-    return message("invalidPaymentTerms", { max: MAX_PAYMENT_TERMS });
+    return { key: "invalidPaymentTerms", values: { max: MAX_PAYMENT_TERMS } };
   }
   return undefined;
 }
@@ -161,23 +161,23 @@ function termsError(v: FieldValues, terms: number): string | undefined {
 function defaultErrors(v: FieldValues, terms: number): FieldErrors {
   const errors: FieldErrors = {};
   if (!isChoice(CURRENCIES, v.defaultCurrency)) {
-    errors.defaultCurrency = message("invalidCurrency");
+    errors.defaultCurrency = { key: "invalidCurrency" };
   }
-  const termsMessage = termsError(v, terms);
-  if (termsMessage) {
-    errors.defaultPaymentTerms = termsMessage;
+  const termsProblem = termsError(v, terms);
+  if (termsProblem) {
+    errors.defaultPaymentTerms = termsProblem;
   }
   if (
     v.defaultTaxRate !== "" &&
     !(/^\d+(\.\d{1,2})?$/.test(v.defaultTaxRate) && Number(v.defaultTaxRate) <= MAX_TAX_RATE)
   ) {
-    errors.defaultTaxRate = message("invalidTaxRate", { max: MAX_TAX_RATE });
+    errors.defaultTaxRate = { key: "invalidTaxRate", values: { max: MAX_TAX_RATE } };
   }
   if (v.defaultLanguage !== "" && !isChoice(LANGUAGES, v.defaultLanguage)) {
-    errors.defaultLanguage = message("invalidLanguage");
+    errors.defaultLanguage = { key: "invalidLanguage" };
   }
   if (v.defaultReminderSchedule !== "" && !isChoice(REMINDER_SCHEDULES, v.defaultReminderSchedule)) {
-    errors.defaultReminderSchedule = message("invalidReminder");
+    errors.defaultReminderSchedule = { key: "invalidReminder" };
   }
   return errors;
 }

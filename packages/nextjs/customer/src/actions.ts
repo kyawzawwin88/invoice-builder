@@ -1,12 +1,18 @@
+import type { Catalog, Term } from "@invoice-builder/nextjs-app-shell/i18n";
+import { getLanguage } from "@invoice-builder/nextjs-app-shell/i18n/server";
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { refresh } from "next/cache";
 import { notFound, redirect } from "next/navigation";
-import { readContactFields, type ContactErrors, type ContactValues } from "./contacts";
+import { readContactFields, type ContactMessages, type ContactValues } from "./contacts";
 import { readTextField } from "./notes-tags";
 import type { CustomerLimit } from "./plan";
+import { CONTACT_ERRORS } from "./messages/contact-errors";
+import { FIELD_ERRORS } from "./messages/field-errors";
+import { TEXT_ERRORS } from "./messages/text-errors";
+import { problemText, type Problem } from "./problem";
 import type { CustomerOption, CustomerService, TextResult } from "./service";
 import { createCsvImportActions, type GetCsvJobService, type ImportState } from "./csv-import-actions";
-import { EMPTY_VALUES, readConfirmed, readFields, type FieldErrors, type FieldValues } from "./validation";
+import { EMPTY_VALUES, readConfirmed, readFields, type FieldErrors, type FieldMessages, type FieldValues } from "./validation";
 
 /**
  * `values` echoes the submitted fields so the form keeps them; `saved` marks a successful edit;
@@ -14,8 +20,8 @@ import { EMPTY_VALUES, readConfirmed, readFields, type FieldErrors, type FieldVa
  */
 export type CustomerFormState =
   | {
-      errors?: FieldErrors;
-      warnings?: FieldErrors;
+      errors?: FieldMessages;
+      warnings?: FieldMessages;
       values: FieldValues;
       saved?: boolean;
       created?: CustomerOption;
@@ -26,7 +32,7 @@ export type CustomerFormState =
 
 /** `saved` marks a contact that was added or changed; `values` echoes a rejected form. */
 export type ContactFormState =
-  | { errors?: ContactErrors; values: ContactValues; saved?: boolean }
+  | { errors?: ContactMessages; values: ContactValues; saved?: boolean }
   | undefined;
 
 /** A note or tag form: `error` sits beside the field, `value` echoes what was typed, `saved` marks success. */
@@ -34,25 +40,44 @@ export type TextFormState = { error?: string; value: string; saved?: boolean } |
 
 export type { GetCsvJobService, ImportState };
 
-/** Shows validation errors, or the duplicate warnings with the confirm step, beside the entered values. */
-function failure(
-  result: { errors: FieldErrors } | { warnings: FieldErrors } | { limitReached: CustomerLimit },
-  values: FieldValues,
-): CustomerFormState {
-  if ("limitReached" in result) {
-    return { limitReached: result.limitReached, values };
-  }
-  return "errors" in result
-    ? { errors: result.errors, values }
-    : { warnings: result.warnings, values };
-}
+type English = Readonly<Record<string, string>>;
 
-/** Shared by notes and tags: stay on the page with the result, or leave it when the customer is gone. */
-function textState(result: TextResult, value: string, clear: boolean): TextFormState {
-  if (result.ok) {
-    return { value: clear ? "" : value, saved: true };
+/** Puts what the service returns into the reader's language. */
+function createWording(term: Term) {
+  async function shown<E extends English>(catalog: Catalog<E>, problem: Problem<E>) {
+    return problemText(catalog, problem, { language: await getLanguage(), term });
   }
-  return "notFound" in result ? notFound() : { error: result.error, value };
+
+  async function shownAll<E extends English, F extends string>(catalog: Catalog<E>, errors: Partial<Record<F, Problem<E>>>) {
+    const locale = { language: await getLanguage(), term };
+    const entries = Object.entries(errors) as [F, Problem<E>][];
+    return Object.fromEntries(entries.map(([field, problem]) => [field, problemText(catalog, problem, locale)])) as Partial<
+      Record<F, string>
+    >;
+  }
+
+  /** Shows validation errors, or the duplicate warnings with the confirm step, beside the entered values. */
+  async function failure(
+    result: { errors: FieldErrors } | { warnings: FieldErrors } | { limitReached: CustomerLimit },
+    values: FieldValues,
+  ): Promise<CustomerFormState> {
+    if ("limitReached" in result) {
+      return { limitReached: result.limitReached, values };
+    }
+    return "errors" in result
+      ? { errors: await shownAll(FIELD_ERRORS, result.errors), values }
+      : { warnings: await shownAll(FIELD_ERRORS, result.warnings), values };
+  }
+
+  /** Shared by notes and tags: stay on the page with the result, or leave it when the customer is gone. */
+  async function textState(result: TextResult, value: string, clear: boolean): Promise<TextFormState> {
+    if (result.ok) {
+      return { value: clear ? "" : value, saved: true };
+    }
+    return "notFound" in result ? notFound() : { error: await shown(TEXT_ERRORS, result.error), value };
+  }
+
+  return { shownAll, failure, textState };
 }
 
 /** Where a removal goes: back to the page, or back with a notice when the customer changed meanwhile. */
@@ -70,8 +95,13 @@ export type GetCustomerService = () => Promise<CustomerService>;
  * Plain functions, not server actions: each app re-exports them from its own `"use server"`
  * module so Next.js sees them as actions of that app.
  */
-export function createCustomerActions(getService: GetCustomerService, getCsvJobs: GetCsvJobService) {
+export function createCustomerActions(
+  getService: GetCustomerService,
+  getCsvJobs: GetCsvJobService,
+  term: Term = "customer",
+) {
   const auth = createAuth();
+  const { shownAll, failure, textState } = createWording(term);
 
   async function createCustomer(
     _state: CustomerFormState,
@@ -158,7 +188,7 @@ export function createCustomerActions(getService: GetCustomerService, getCsvJobs
     if ("notFound" in result) {
       notFound();
     }
-    return { errors: result.errors, values };
+    return { errors: await shownAll(CONTACT_ERRORS, result.errors), values };
   }
 
   async function removeContact(customerId: string, contactId: string): Promise<never> {
@@ -214,7 +244,7 @@ export function createCustomerActions(getService: GetCustomerService, getCsvJobs
   }
 
   return {
-    ...createCsvImportActions(getCsvJobs),
+    ...createCsvImportActions(getCsvJobs, term),
     createCustomer,
     addCustomerInline,
     archiveCustomer,

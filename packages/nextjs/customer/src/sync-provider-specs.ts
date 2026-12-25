@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ExternalRecord } from "./sync-mapping";
 import { ProviderError, type FetchResult, type ProviderId } from "./sync-provider-types";
-import { englishMessage } from "./localize";
+import { englishText } from "./problem";
 import { SYNC_ERRORS } from "./messages/sync-errors";
 
 const PAGE_SIZE = 100;
@@ -97,7 +97,7 @@ function page<T>(
     if (parsed.success) {
       out.records.push(flatten(parsed.data));
     } else {
-      out.errors.push({ id: idOf(raw), message: englishMessage(SYNC_ERRORS, "badShape") });
+      out.errors.push({ id: idOf(raw), message: englishText(SYNC_ERRORS, { key: "badShape" }) });
     }
   }
   return out;
@@ -117,7 +117,7 @@ export const SPECS: Record<ProviderId, Spec> = {
     async accountId(get, accessToken) {
       const connections = await get("https://api.xero.com/connections", bearer(accessToken), xeroConnections);
       if (connections.length === 0) {
-        throw new ProviderError(englishMessage(SYNC_ERRORS, "noOrganisation"));
+        throw new ProviderError(englishText(SYNC_ERRORS, { key: "noOrganisation" }));
       }
       return connections[0].tenantId;
     },
@@ -157,7 +157,7 @@ export const SPECS: Record<ProviderId, Spec> = {
     basicAuth: true,
     async accountId(_get, _accessToken, query) {
       if (!query.realmId) {
-        throw new ProviderError(englishMessage(SYNC_ERRORS, "noCompany"));
+        throw new ProviderError(englishText(SYNC_ERRORS, { key: "noCompany" }));
       }
       return query.realmId;
     },

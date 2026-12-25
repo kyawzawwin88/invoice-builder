@@ -5,11 +5,15 @@ export const EXPORT_TEXT = defineMessages(
     button: "Export {terms} to CSV",
     downloaded: "Your export was downloaded.",
     notFound: "The export could not be found. Try again.",
+    notStarted: "The export could not be started. Try again.",
+    failed: "The export failed. Try again.",
   },
   {
     button: "{term} စာရင်းကို CSV ထုတ်မည်",
     downloaded: "ထုတ်ယူထားသော ဖိုင်ကို ဒေါင်းလုဒ်လုပ်ပြီးပါပြီ။",
     notFound: "ထုတ်ယူမှုကို ရှာမတွေ့ပါ။ ထပ်စမ်းကြည့်ပါ။",
+    notStarted: "ထုတ်ယူမှုကို စတင်၍ မရပါ။ ထပ်စမ်းကြည့်ပါ။",
+    failed: "ထုတ်ယူမှု မအောင်မြင်ပါ။ ထပ်စမ်းကြည့်ပါ။",
   },
 );
 
@@ -21,8 +25,6 @@ export const EXPORT_ERRORS = defineMessages(
     queueFailed: "The job could not be queued. Try again.",
     notStarted: "The job could not be started. Try again.",
     timedOut: "The job took too long. Try again.",
-    exportNotStarted: "The export could not be started. Try again.",
-    exportFailed: "The export failed. Try again.",
   },
   {
     tooLarge: "{term} အရေအတွက် များလွန်းသဖြင့် တစ်ကြိမ်တည်း ထုတ်၍ မရပါ။ ရှာဖွေခြင်း သို့မဟုတ် စစ်ထုတ်ခြင်းဖြင့် စာရင်းကို ချုံ့ပါ။",
@@ -30,7 +32,5 @@ export const EXPORT_ERRORS = defineMessages(
     queueFailed: "လုပ်ငန်းကို တန်းစီထဲ ထည့်၍ မရပါ။ ထပ်စမ်းကြည့်ပါ။",
     notStarted: "လုပ်ငန်းကို စတင်၍ မရပါ။ ထပ်စမ်းကြည့်ပါ။",
     timedOut: "လုပ်ငန်း ကြာလွန်းပါသည်။ ထပ်စမ်းကြည့်ပါ။",
-    exportNotStarted: "ထုတ်ယူမှုကို စတင်၍ မရပါ။ ထပ်စမ်းကြည့်ပါ။",
-    exportFailed: "ထုတ်ယူမှု မအောင်မြင်ပါ။ ထပ်စမ်းကြည့်ပါ။",
   },
 );

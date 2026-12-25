@@ -6,7 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./views": "./src/views.ts",
-    "./i18n": "./src/localize.ts"
+    "./i18n": "./src/problem.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings=0",

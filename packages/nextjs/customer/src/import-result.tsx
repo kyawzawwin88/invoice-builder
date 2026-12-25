@@ -1,9 +1,9 @@
 import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { reportCsv, type ImportRow } from "./import";
-import { localizeMessage } from "./localize";
 import { FIELD_ERRORS } from "./messages/field-errors";
 import { IMPORT_ERRORS } from "./messages/import-errors";
 import { RESULT_TEXT } from "./messages/import-result";
+import { storedText } from "./problem";
 
 const STATUS_TONES: Record<ImportRow["status"], string> = {
   valid: "success",
@@ -15,7 +15,7 @@ const STATUS_TONES: Record<ImportRow["status"], string> = {
 function RowsTable({ rows, caption }: Readonly<{ rows: readonly ImportRow[]; caption: string }>) {
   const t = useMessages(RESULT_TEXT);
   const locale = useLocale();
-  const reason = (text: string) => localizeMessage([FIELD_ERRORS, IMPORT_ERRORS], text, locale);
+  const reason = (text: string) => storedText([FIELD_ERRORS, IMPORT_ERRORS], text, locale);
   return (
     <table className="ib-table">
       <caption className="ib-visually-hidden">{caption}</caption>

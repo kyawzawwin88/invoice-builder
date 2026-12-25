@@ -1,12 +1,10 @@
-"use client";
-
 import {
   ConfirmSubmitButton,
   GlassButton,
   GlassTabs,
   type GlassTabItem,
 } from "@invoice-builder/nextjs-app-shell";
-import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { translator, type Locale } from "@invoice-builder/nextjs-app-shell/i18n";
 import type { CustomerFormState } from "./actions";
 import { DetailsList } from "./detail-list";
 import { EditCustomer } from "./edit-customer";
@@ -15,6 +13,8 @@ import type { TaxIdCheck } from "./tax-id-status";
 import type { FieldValues } from "./validation";
 
 interface CustomerDetailProps {
+  /** The language and term of the request; the page reads them. */
+  locale: Locale;
   customer: FieldValues;
   taxIdCheck: TaxIdCheck;
   archived: boolean;
@@ -37,8 +37,9 @@ interface CustomerDetailProps {
 function Notices({
   limitReached,
   deleteRefused,
-}: Readonly<Pick<CustomerDetailProps, "limitReached" | "deleteRefused">>) {
-  const t = useMessages(DETAIL_TEXT);
+  locale,
+}: Readonly<Pick<CustomerDetailProps, "limitReached" | "deleteRefused" | "locale">>) {
+  const t = translator(DETAIL_TEXT, locale);
   return (
     <>
       {limitReached ? <p role="alert">{t("limitReached")}</p> : null}
@@ -56,13 +57,14 @@ function Actions({
   archiveAction,
   unarchiveAction,
   deleteAction,
+  locale,
 }: Readonly<
   Pick<
     CustomerDetailProps,
-    "customer" | "taxIdCheck" | "editAction" | "archived" | "archiveAction" | "unarchiveAction" | "deleteAction"
+    "locale" | "customer" | "taxIdCheck" | "editAction" | "archived" | "archiveAction" | "unarchiveAction" | "deleteAction"
   >
 >) {
-  const t = useMessages(DETAIL_ACTIONS);
+  const t = translator(DETAIL_ACTIONS, locale);
   return (
     <div className="ib-detail-actions">
       <EditCustomer action={editAction} customer={customer} taxIdCheck={taxIdCheck} />
@@ -120,14 +122,16 @@ export function CustomerDetail({
   deleteAction,
   tabs = [],
   defaultTab,
+  locale,
 }: Readonly<CustomerDetailProps>) {
-  const t = useMessages(DETAIL_TEXT);
+  const t = translator(DETAIL_TEXT, locale);
   return (
     <>
       <h1>{customer.name}</h1>
       <p>{t("status", { status: t(archived ? "archived" : "active") })}</p>
-      <Notices limitReached={limitReached} deleteRefused={deleteRefused} />
+      <Notices locale={locale} limitReached={limitReached} deleteRefused={deleteRefused} />
       <Actions
+        locale={locale}
         customer={customer}
         taxIdCheck={taxIdCheck}
         editAction={editAction}
@@ -144,7 +148,7 @@ export function CustomerDetail({
             id: "details",
             label: t("details"),
             content: (
-              <DetailsList customer={customer} taxIdCheck={taxIdCheck} />
+              <DetailsList customer={customer} taxIdCheck={taxIdCheck} locale={locale} />
             ),
           },
           ...tabs,

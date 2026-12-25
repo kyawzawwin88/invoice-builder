@@ -1,12 +1,10 @@
 "use client";
 
 import { GlassButton, GlassInput, GlassSelect } from "@invoice-builder/nextjs-app-shell";
-import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { useActionState, useEffect, useState } from "react";
 import type { ContactFormState } from "./actions";
 import { RECIPIENT_KINDS, type ContactFieldName, type ContactValues } from "./contacts";
-import { localizeMessage } from "./localize";
-import { CONTACT_ERRORS } from "./messages/contact-errors";
 import { CONTACT_FIELDS, CONTACTS_TEXT, RECIPIENT_MESSAGES } from "./messages/contacts";
 
 interface ContactFormProps {
@@ -37,11 +35,9 @@ export function ContactForm({
   onSaved,
 }: Readonly<ContactFormProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
-  const locale = useLocale();
   const t = useMessages(CONTACTS_TEXT);
   const label = useMessages(CONTACT_FIELDS);
   const recipient = useMessages(RECIPIENT_MESSAGES);
-  const localized = (text: string) => localizeMessage(CONTACT_ERRORS, text, locale);
   // An added contact leaves the form ready for the next one, with its usual recipient choice.
   const added = state?.saved && !contactId;
   const values = state && !added ? state.values : initial;
@@ -66,7 +62,7 @@ export function ContactForm({
   function error(name: ContactFieldName) {
     return errors[name] ? (
       <p id={`${idPrefix}-${name}-error`} role="alert">
-        {localized(errors[name])}
+        {errors[name]}
       </p>
     ) : null;
   }
@@ -102,7 +98,7 @@ export function ContactForm({
           {error("recipient")}
         </div>
       </div>
-      {errors.form ? <p role="alert">{localized(errors.form)}</p> : null}
+      {errors.form ? <p role="alert">{errors.form}</p> : null}
       {state?.saved ? <output>{t("saved")}</output> : null}
       <GlassButton type="submit" disabled={pending}>
         {submitLabel}

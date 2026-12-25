@@ -69,7 +69,7 @@ describe("customer notes", () => {
   });
 
   it("rejects empty and over-long notes and stores nothing", async () => {
-    expect(await service.saveNote("u1", id, null, "  ")).toEqual({ ok: false, error: "Note is required" });
+    expect(await service.saveNote("u1", id, null, "  ")).toEqual({ ok: false, error: { key: "noteRequired" } });
     expect(await service.saveNote("u1", id, null, "x".repeat(2001))).toMatchObject({ ok: false });
     await service.saveNote("u1", id, null, "keep");
     const [note] = (await stored())?.notes ?? [];
@@ -98,7 +98,7 @@ describe("customer notes", () => {
         return doc;
       },
     });
-    const conflict = { ok: false, error: "The customer changed while you were editing. Try again." };
+    const conflict = { ok: false, error: { key: "conflict" } };
     expect(await racing.saveNote("u1", id, null, "lost")).toEqual(conflict);
     expect((await stored())?.notes).toEqual([]);
 
@@ -120,11 +120,11 @@ describe("customer tags", () => {
 
   it("rejects empty, over-long and repeated tags", async () => {
     await service.addTag("u1", id, "VIP");
-    expect(await service.addTag("u1", id, " ")).toEqual({ ok: false, error: "Tag is required" });
+    expect(await service.addTag("u1", id, " ")).toEqual({ ok: false, error: { key: "tagRequired" } });
     expect(await service.addTag("u1", id, "t".repeat(41))).toMatchObject({ ok: false });
     expect(await service.addTag("u1", id, "vip")).toEqual({
       ok: false,
-      error: "This customer already has that tag",
+      error: { key: "duplicateTag" },
     });
     expect((await stored())?.tags).toEqual(["VIP"]);
   });
@@ -152,7 +152,7 @@ describe("customer tags", () => {
         return doc;
       },
     });
-    const conflict = { ok: false, error: "The customer changed while you were editing. Try again." };
+    const conflict = { ok: false, error: { key: "conflict" } };
     expect(await racing.addTag("u1", id, "VIP")).toEqual(conflict);
     await service.addTag("u1", id, "Late");
     expect(await racing.removeTag("u1", id, "Late")).toEqual(conflict);

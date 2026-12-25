@@ -7,7 +7,7 @@ import {
   type ExportCustomer,
 } from "./csv-job-contracts";
 import type { Mapping } from "./import";
-import { englishMessage } from "./localize";
+import { englishText } from "./problem";
 import { EXPORT_ERRORS } from "./messages/export";
 import { IMPORT_ERRORS } from "./messages/import-errors";
 import type { CsvJobKind, CsvJobStore } from "./csv-job-store";
@@ -16,11 +16,11 @@ import type { CustomerService } from "./service-types";
 
 export { STALE_AFTER_MS, type CsvJobView } from "./csv-job-view";
 
-const TOO_LARGE_IMPORT = englishMessage(IMPORT_ERRORS, "tooLargeToImport");
-const TOO_LARGE_EXPORT = englishMessage(EXPORT_ERRORS, "tooLarge");
-const QUEUE_FAILED = englishMessage(IMPORT_ERRORS, "queueFailed");
-const NOT_STARTED = englishMessage(IMPORT_ERRORS, "notStarted");
-const APPLY_FAILED = englishMessage(IMPORT_ERRORS, "applyFailed");
+const TOO_LARGE_IMPORT = englishText(IMPORT_ERRORS, { key: "tooLargeToImport" });
+const TOO_LARGE_EXPORT = englishText(EXPORT_ERRORS, { key: "tooLarge" });
+const QUEUE_FAILED = englishText(IMPORT_ERRORS, { key: "queueFailed" });
+const NOT_STARTED = englishText(IMPORT_ERRORS, { key: "notStarted" });
+const APPLY_FAILED = englishText(IMPORT_ERRORS, { key: "applyFailed" });
 
 export interface CsvJobDeps {
   store: CsvJobStore;

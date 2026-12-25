@@ -1,15 +1,12 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { GlassButton, GlassSelect } from "@invoice-builder/nextjs-app-shell";
-import { translator } from "@invoice-builder/nextjs-app-shell/i18n";
-import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
-import { localizeMessage } from "./localize";
+import { translator, type Locale } from "@invoice-builder/nextjs-app-shell/i18n";
 import { FIELD_LABELS } from "./messages/fields";
 import { SYNC_TEXT } from "./messages/sync";
 import { PROVIDER_FIELDS } from "./messages/sync-fields";
 import { SYNC_NOTICES, SYNC_PROBLEMS } from "./messages/sync-outcomes";
 import { SYNC_FIELDS } from "./sync-mapping";
+import { storedText } from "./problem";
 import { Run } from "./sync-run";
 import type { ProviderView } from "./sync-service";
 
@@ -23,6 +20,8 @@ export interface SyncPanelActions {
 }
 
 export interface SyncPanelProps {
+  /** The language and term of the request; the page reads them. */
+  locale: Locale;
   providers: readonly ProviderView[];
   actions: SyncPanelActions;
   /** The provider the last action was about, with its outcome. */
@@ -32,8 +31,13 @@ export interface SyncPanelProps {
 }
 
 /** What a provider offers before it is connected: a connect button, or why there is none. */
-function Disconnected({ view, action, hidden }: Readonly<{ view: ProviderView; action: SyncPanelActions["connect"]; hidden: ReactNode }>) {
-  const t = useMessages(SYNC_TEXT);
+function Disconnected({
+  view,
+  action,
+  hidden,
+  locale,
+}: Readonly<{ view: ProviderView; action: SyncPanelActions["connect"]; hidden: ReactNode; locale: Locale }>) {
+  const t = translator(SYNC_TEXT, locale);
   if (!view.configured) {
     return <p>{t("notSetUp", { provider: view.label })}</p>;
   }
@@ -45,13 +49,17 @@ function Disconnected({ view, action, hidden }: Readonly<{ view: ProviderView; a
   );
 }
 
-function Mapping({ view, action, hidden }: Readonly<{ view: ProviderView; action: SyncPanelActions["saveMapping"]; hidden: ReactNode }>) {
-  const t = useMessages(SYNC_TEXT);
-  const label = useMessages(FIELD_LABELS);
-  const locale = useLocale();
+function Mapping({
+  view,
+  action,
+  hidden,
+  locale,
+}: Readonly<{ view: ProviderView; action: SyncPanelActions["saveMapping"]; hidden: ReactNode; locale: Locale }>) {
+  const t = translator(SYNC_TEXT, locale);
+  const label = translator(FIELD_LABELS, locale);
   const options = [
     { value: "", label: t("notSynced") },
-    ...Object.entries(view.fields).map(([value, name]) => ({ value, label: localizeMessage(PROVIDER_FIELDS, name, locale) })),
+    ...Object.entries(view.fields).map(([value, name]) => ({ value, label: storedText([PROVIDER_FIELDS], name, locale) })),
   ];
   return (
     <form action={action}>
@@ -74,8 +82,8 @@ function Mapping({ view, action, hidden }: Readonly<{ view: ProviderView; action
   );
 }
 
-function Provider({ view, actions }: Readonly<{ view: ProviderView; actions: SyncPanelActions }>) {
-  const t = useMessages(SYNC_TEXT);
+function Provider({ view, actions, locale }: Readonly<{ view: ProviderView; actions: SyncPanelActions; locale: Locale }>) {
+  const t = translator(SYNC_TEXT, locale);
   const { id, label } = view;
   const hidden = <input type="hidden" name="provider" value={id} />;
   return (
@@ -96,23 +104,22 @@ function Provider({ view, actions }: Readonly<{ view: ProviderView; actions: Syn
               <GlassButton type="submit">{t("retry")}</GlassButton>
             </form>
           ) : null}
-          {view.run ? <Run run={view.run} /> : <p>{t("noSync")}</p>}
-          <Mapping view={view} action={actions.saveMapping} hidden={hidden} />
+          {view.run ? <Run run={view.run} locale={locale} /> : <p>{t("noSync")}</p>}
+          <Mapping view={view} action={actions.saveMapping} hidden={hidden} locale={locale} />
           <form action={actions.disconnect}>
             {hidden}
             <GlassButton type="submit">{t("disconnect", { provider: label })}</GlassButton>
           </form>
         </>
       ) : (
-        <Disconnected view={view} action={actions.connect} hidden={hidden} />
+        <Disconnected view={view} action={actions.connect} hidden={hidden} locale={locale} />
       )}
     </section>
   );
 }
 
 /** The message for the outcome codes in the URL, when they name a known provider and code. */
-function useOutcome({ providers, provider, notice, problem }: Omit<SyncPanelProps, "actions">) {
-  const locale = useLocale();
+function outcomeOf({ providers, provider, notice, problem, locale }: Omit<SyncPanelProps, "actions">) {
   const about = providers.find((view) => view.id === provider);
   if (about && notice !== undefined && Object.hasOwn(SYNC_NOTICES.en, notice)) {
     const key = notice as "connected";
@@ -126,9 +133,9 @@ function useOutcome({ providers, provider, notice, problem }: Omit<SyncPanelProp
 }
 
 /** Connect, map, sync, and review customers from Xero, QuickBooks Online and HubSpot. */
-export function SyncPanel({ providers, actions, provider, notice, problem }: Readonly<SyncPanelProps>) {
-  const t = useMessages(SYNC_TEXT);
-  const outcome = useOutcome({ providers, provider, notice, problem });
+export function SyncPanel({ providers, actions, provider, notice, problem, locale }: Readonly<SyncPanelProps>) {
+  const t = translator(SYNC_TEXT, locale);
+  const outcome = outcomeOf({ providers, provider, notice, problem, locale });
   return (
     <div>
       {outcome ? <p role={outcome.alert ? "alert" : "status"}>{outcome.message}</p> : null}
@@ -136,7 +143,7 @@ export function SyncPanel({ providers, actions, provider, notice, problem }: Rea
         {t("intro")} {t("conflictRule")}
       </p>
       {providers.map((view) => (
-        <Provider key={view.id} view={view} actions={actions} />
+        <Provider key={view.id} view={view} actions={actions} locale={locale} />
       ))}
     </div>
   );

@@ -1,6 +1,6 @@
 import { csvField, parseCsv } from "./csv";
-import { englishMessage } from "./localize";
 import { IMPORT_ERRORS } from "./messages/import-errors";
+import { englishText, type Problem } from "./problem";
 import { FIELD_NAMES, type FieldName } from "./validation";
 
 /** Half of the 1 MB default server action body, in UTF-8 bytes: the text is sent again with each step. */
@@ -20,7 +20,17 @@ export interface ImportRow {
   reasons: string[];
 }
 
-export type ImportHeaders = { ok: true; headers: string[] } | { ok: false; error: string };
+export type ImportProblem = Problem<(typeof IMPORT_ERRORS)["en"]>;
+export type ImportHeaders =
+  | { ok: true; headers: string[] }
+  /** `error` is the English of `problem`; a page translates `problem`. */
+  | { ok: false; error: string; problem: ImportProblem };
+
+const unreadable = (problem: ImportProblem): ImportHeaders => ({
+  ok: false,
+  error: englishText(IMPORT_ERRORS, problem),
+  problem,
+});
 
 /**
  * The header row only, for column mapping. The full parse and the row count belong to the Go
@@ -28,15 +38,15 @@ export type ImportHeaders = { ok: true; headers: string[] } | { ok: false; error
  */
 export function readImportHeaders(text: string, noun: "customer" | "payment" = "customer"): ImportHeaders {
   if (Buffer.byteLength(text) > MAX_IMPORT_BYTES) {
-    return { ok: false, error: englishMessage(IMPORT_ERRORS, "fileTooLarge", { max: MAX_IMPORT_BYTES / 1000 }) };
+    return unreadable({ key: "fileTooLarge", values: { max: MAX_IMPORT_BYTES / 1000 } });
   }
   const table = parseCsv(text, 1);
   if (!table) {
-    return { ok: false, error: englishMessage(IMPORT_ERRORS, "openQuote") };
+    return unreadable({ key: "openQuote" });
   }
   if (table.length === 0) {
     const key = noun === "payment" ? "noPaymentRows" : "noRows";
-    return { ok: false, error: englishMessage(IMPORT_ERRORS, key) };
+    return unreadable({ key });
   }
   return { ok: true, headers: table[0].map((header) => header.trim()) };
 }

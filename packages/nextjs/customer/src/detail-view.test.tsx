@@ -2,20 +2,21 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { escapeDialog, findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import { CustomerDetail } from "./detail-view";
 import { base, noop } from "./detail-view-test-support";
+import { EN } from "./locale-test-support";
 
 vi.mock("next/navigation", () => import("@invoice-builder/nextjs-app-shell/vitest-navigation"));
 
 describe("CustomerDetail actions and notices", () => {
   it("shows an upgrade prompt after an unarchive was refused by the plan limit", () => {
-    const { rerender } = render(<CustomerDetail {...base} archived />);
+    const { rerender } = render(<CustomerDetail locale={EN} {...base} archived />);
     expect(screen.queryByRole("alert")).toBeNull();
-    rerender(<CustomerDetail {...base} archived limitReached />);
+    rerender(<CustomerDetail locale={EN} {...base} archived limitReached />);
     expect(screen.getByRole("alert").textContent).toMatch(/active customer limit.*Upgrade your plan/s);
     expect(screen.getByRole("button", { name: "Unarchive customer" })).toBeTruthy();
   });
 
   it("shows Active with an Archive control and no delete when none is offered", () => {
-    render(<CustomerDetail {...base} />);
+    render(<CustomerDetail locale={EN} {...base} />);
     expect(screen.getByText("Status: Active")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Archive customer" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Unarchive customer" })).toBeNull();
@@ -24,7 +25,7 @@ describe("CustomerDetail actions and notices", () => {
   });
 
   it("shows Archived with an Unarchive control and a delete control when offered", () => {
-    render(<CustomerDetail {...base} archived deleteAction={noop} />);
+    render(<CustomerDetail locale={EN} {...base} archived deleteAction={noop} />);
     expect(screen.getByText("Status: Archived")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Unarchive customer" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Archive customer" })).toBeNull();
@@ -33,7 +34,7 @@ describe("CustomerDetail actions and notices", () => {
 
   it("deletes only after the user confirms", async () => {
     const deleteAction = vi.fn(noop);
-    render(<CustomerDetail {...base} archived deleteAction={deleteAction} />);
+    render(<CustomerDetail locale={EN} {...base} archived deleteAction={deleteAction} />);
     fireEvent.click(screen.getByRole("button", { name: "Delete customer" }));
     expect((await findConfirmDialog()).textContent).toContain("Delete Acme Ltd?");
     await pressInDialog("Cancel");
@@ -48,7 +49,7 @@ describe("CustomerDetail actions and notices", () => {
 
   it("archives only after the user confirms", async () => {
     const archiveAction = vi.fn(noop);
-    render(<CustomerDetail {...base} archiveAction={archiveAction} />);
+    render(<CustomerDetail locale={EN} {...base} archiveAction={archiveAction} />);
     fireEvent.click(screen.getByRole("button", { name: "Archive customer" }));
     expect((await findConfirmDialog()).textContent).toContain("Archive Acme Ltd?");
     expect(archiveAction).not.toHaveBeenCalled();
@@ -64,14 +65,14 @@ describe("CustomerDetail actions and notices", () => {
 
   it("unarchives directly without a confirmation", async () => {
     const unarchiveAction = vi.fn(noop);
-    render(<CustomerDetail {...base} archived unarchiveAction={unarchiveAction} />);
+    render(<CustomerDetail locale={EN} {...base} archived unarchiveAction={unarchiveAction} />);
     fireEvent.click(screen.getByRole("button", { name: "Unarchive customer" }));
     await waitFor(() => expect(unarchiveAction).toHaveBeenCalledOnce());
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("explains a refused delete", () => {
-    render(<CustomerDetail {...base} deleteRefused />);
+    render(<CustomerDetail locale={EN} {...base} deleteRefused />);
     expect(screen.getByRole("alert").textContent).toMatch(/has invoices.*Archive/);
   });
 });

@@ -1,12 +1,10 @@
 "use client";
 
 import { RemovableItemMenu, RemovedToast } from "@invoice-builder/nextjs-app-shell";
-import { translator } from "@invoice-builder/nextjs-app-shell/i18n";
-import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { TextFormState } from "./actions";
-import { localizeMessage } from "./localize";
 import { TAGS_TEXT } from "./messages/tags";
 import { TEXT_ERRORS } from "./messages/text-errors";
 import { hasTag } from "./notes-tags";
@@ -25,7 +23,6 @@ interface TagsSectionProps {
 /** Adds a tag, refreshing the page once it is saved; a removed tag is added again the same way. */
 function useAddTag(addAction: TagsSectionProps["addAction"]) {
   const router = useRouter();
-  const locale = useLocale();
 
   async function add(state: TextFormState, formData: FormData) {
     const result = await addAction(state, formData);
@@ -38,8 +35,7 @@ function useAddTag(addAction: TagsSectionProps["addAction"]) {
   async function restore(tag: string) {
     const formData = new FormData();
     formData.set("tag", tag);
-    const error = (await add(undefined, formData))?.error;
-    return error && localizeMessage(TEXT_ERRORS, error, locale);
+    return (await add(undefined, formData))?.error;
   }
 
   return { add, restore };
@@ -69,8 +65,8 @@ export function TagsSection({
   removeAction,
   removeConflict,
 }: Readonly<TagsSectionProps>) {
-  const locale = useLocale();
   const t = useMessages(TAGS_TEXT);
+  const problem = useMessages(TEXT_ERRORS);
   const { add, restore } = useAddTag(addAction);
   const { heading, removed, setTarget } = useRemovedTag(tags);
 
@@ -81,7 +77,7 @@ export function TagsSection({
       </h2>
       <p>{t("internal")}</p>
       {removeConflict ? (
-        <p role="alert">{translator(TEXT_ERRORS, locale)("conflict")}</p>
+        <p role="alert">{problem("conflict")}</p>
       ) : null}
       {tags.length === 0 ? (
         <p>{t("empty")}</p>
