@@ -1,5 +1,5 @@
 import type { LineItem } from "./line-items";
-import type { InvoiceFormState, IssuanceIssues, LineItemErrors, LineItemRowErrors } from "./validation";
+import type { InvoiceFormState, LineItemErrors, LineItemRowErrors, ShownIssues } from "./validation";
 
 /**
  * Marks which stored row an editor row came from, and the last save's errors of that row. Object
@@ -35,11 +35,11 @@ function rowErrors(rows: readonly TrackedRow[], stored: LineItemErrors): LineIte
 /** What the editor shows: the stored draft's issuance errors, overridden by the last save's errors. */
 export function shownErrors(
   state: InvoiceFormState,
-  initialIssues: IssuanceIssues | undefined,
+  initialIssues: ShownIssues | undefined,
   rows: readonly LineItem[],
 ) {
   const issues = state ? state.issues : initialIssues;
-  const errors: IssuanceIssues["errors"] = { ...issues?.errors, ...state?.errors };
+  const errors: ShownIssues["errors"] = { ...issues?.errors, ...state?.errors };
   if (Object.keys(state?.lineItemErrors ?? {}).length > 0) {
     delete errors.lineItems;
   }
@@ -47,9 +47,12 @@ export function shownErrors(
 }
 
 /** Every outstanding error as one sentence each, rows named by their number. */
-export function issueMessages({ errors, lineItemErrors }: IssuanceIssues): string[] {
+export function issueMessages(
+  { errors, lineItemErrors }: ShownIssues,
+  onRow: (row: number, message: string) => string,
+): string[] {
   const rows = Object.entries(lineItemErrors).flatMap(([index, found]) =>
-    Object.values(found).map((message) => `Line item ${Number(index) + 1}: ${message}`),
+    Object.values(found).map((message) => onRow(Number(index) + 1, message)),
   );
   return [...Object.values(errors), ...rows];
 }

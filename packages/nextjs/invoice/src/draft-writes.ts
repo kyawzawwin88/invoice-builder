@@ -6,12 +6,12 @@ import type { Settlement, SettlementValues } from "./settlement";
 import { validateSettlement, type SettlementValidation } from "./settlement-rules";
 import { isDraft, type InvoiceStore } from "./store";
 import { computeTotals } from "./totals";
-import { validateDraft, type FieldErrors, type FieldValues, type LineItemErrors } from "./validation";
+import { validateDraft, type FieldProblems, type FieldValues, type LineItemProblems } from "./validation";
 
 export type Invalid = {
   ok: false;
-  errors: FieldErrors;
-  lineItemErrors: LineItemErrors;
+  errors: FieldProblems;
+  lineItemErrors: LineItemProblems;
   /** Submitted record ids that cannot be selected. */
   invalidRecordIds?: string[];
 };
@@ -28,7 +28,7 @@ const NOT_DRAFT: Locked = { ok: false, notDraft: true };
 
 const NOT_OWNED: Invalid = {
   ok: false,
-  errors: { customerId: "Choose one of your customers" },
+  errors: { customerId: "ownCustomer" },
   lineItemErrors: {},
 };
 

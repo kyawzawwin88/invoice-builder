@@ -15,6 +15,9 @@ import {
 import type { InvoiceTotals } from "./totals";
 import { TotalsSummary } from "./totals-summary";
 import type { LineItemErrors } from "./validation";
+import type { Translate } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { LINE_MESSAGES } from "./messages/lines";
 
 interface LineItemsEditorProps {
   /** At least one row; see `withBlankRow`. */
@@ -30,11 +33,11 @@ interface LineItemsEditorProps {
 
 const MISSING_ERROR_ID = "line-items-error";
 
-function removeQuestion(item: LineItem, row: number) {
+function removeQuestion(item: LineItem, row: number, t: Translate<(typeof LINE_MESSAGES)["en"]>) {
   return {
-    title: `Remove line item ${row}?`,
-    description: `${item.description.trim() || "This row"} is removed from the invoice.`,
-    confirmLabel: "Remove",
+    title: t("removeTitle", { row }),
+    description: t("removeText", { description: item.description.trim() || t("thisRow") }),
+    confirmLabel: t("remove"),
     tone: "danger",
   } as const;
 }
@@ -48,15 +51,16 @@ function MissingError({ message }: Readonly<{ message?: string }>) {
 }
 
 function ColumnHeads() {
+  const t = useMessages(LINE_MESSAGES);
   return (
     <thead>
       <tr>
-        <th scope="col">Description</th>
-        <th scope="col" className="ib-line-items__quantity ib-num">Qty</th>
-        <th scope="col" className="ib-line-items__price ib-num">Unit price</th>
-        <th scope="col" className="ib-line-items__amount ib-num">Amount</th>
+        <th scope="col">{t("description")}</th>
+        <th scope="col" className="ib-line-items__quantity ib-num">{t("quantity")}</th>
+        <th scope="col" className="ib-line-items__price ib-num">{t("unitPrice")}</th>
+        <th scope="col" className="ib-line-items__amount ib-num">{t("amount")}</th>
         <th scope="col" className="ib-line-items__remove">
-          <span className="ib-visually-hidden">Remove</span>
+          <span className="ib-visually-hidden">{t("remove")}</span>
         </th>
       </tr>
     </thead>
@@ -65,6 +69,8 @@ function ColumnHeads() {
 
 /** The invoice's lines as one table with its totals; the rows travel with the form as one JSON field. */
 export function LineItemsEditor({ items, errors = {}, missingError, currency, totals, onChange }: Readonly<LineItemsEditorProps>) {
+  const t = useMessages(LINE_MESSAGES);
+  const locale = useLocale();
   const { confirm, dialog } = useConfirm();
 
   const rowAdded = useRef(false);
@@ -89,7 +95,7 @@ export function LineItemsEditor({ items, errors = {}, missingError, currency, to
   return (
     <section className="ib-card ib-panel" aria-labelledby="line-items-title">
       <div className="ib-panel__head">
-        <h2 id="line-items-title">Line items</h2>
+        <h2 id="line-items-title">{t("title")}</h2>
       </div>
       <MissingError message={missingError} />
       <input type="hidden" name={LINE_ITEMS_FIELD} value={JSON.stringify(items)} />
@@ -108,16 +114,16 @@ export function LineItemsEditor({ items, errors = {}, missingError, currency, to
             onRemove={
               items.length === 1 && isBlankLine(item)
                 ? undefined
-                : () => confirm(removeQuestion(item, index + 1), () => remove(index))
+                : () => confirm(removeQuestion(item, index + 1, t), () => remove(index))
             }
           />
         ))}
       </table>
       <div className="ib-line-items-foot">
         <button type="button" className="ib-text-button" onClick={addRow}>
-          Add line item
+          {t("add")}
         </button>
-        <TotalsSummary totals={totals} currency={currency} />
+        <TotalsSummary totals={totals} currency={currency} locale={locale} />
       </div>
       {dialog}
     </section>

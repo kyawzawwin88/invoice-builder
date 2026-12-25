@@ -1,4 +1,4 @@
-import { BILLING_TEXT, billingErrors, type BillingText } from "./billing";
+import { billingErrors, type BillingText } from "./billing";
 import { fieldValuesOf } from "./detail";
 import { lineItemsOf } from "./line-items";
 import { isDraft, type InvoiceDoc, type InvoiceStore } from "./store";
@@ -20,23 +20,23 @@ export interface CheckPorts {
 }
 
 /** The draft and row rules on the stored draft, plus what only issuance requires. */
-async function issuesIn(doc: InvoiceDoc, { store, ownsCustomer, billingText = BILLING_TEXT }: CheckPorts): Promise<IssuanceIssues> {
+async function issuesIn(doc: InvoiceDoc, { store, ownsCustomer, billingText }: CheckPorts): Promise<IssuanceIssues> {
   const values = fieldValuesOf(doc);
   const rows = lineItemsOf(doc);
   const draft = validateDraft(values, rows);
   const errors: IssuanceIssues["errors"] = draft.ok ? {} : { ...draft.errors };
   if (!values.sellerName.trim()) {
-    errors.sellerName = "Seller name is required";
+    errors.sellerName = "sellerNameRequired";
   }
   if (!values.sellerBillingAddress.trim()) {
-    errors.sellerBillingAddress = "Seller billing address is required";
+    errors.sellerBillingAddress = "sellerAddressRequired";
   }
   if (!errors.customerId && !(await ownsCustomer(doc.ownerId, values.customerId.trim()))) {
-    errors.customerId = "Choose one of your customers";
+    errors.customerId = "ownCustomer";
   }
   const items = validateLineItems(rows);
   if (items.ok && items.value.length === 0) {
-    errors.lineItems = "Add at least one line item";
+    errors.lineItems = "noLines";
   }
   const lineItemErrors = { ...(draft.ok ? {} : draft.lineItemErrors) };
   for (const [index, found] of Object.entries(await billingErrors(store, doc, billingText))) {

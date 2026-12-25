@@ -3,6 +3,8 @@ import type { KeyboardEvent, ReactNode } from "react";
 import type { LineItem, LineItemField } from "./line-items";
 import { currencySymbol, formatMoney, previewTotals } from "./totals";
 import type { LineItemRowErrors } from "./validation";
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { LINE_MESSAGES } from "./messages/lines";
 
 const FIELDS: readonly LineItemField[] = ["description", "quantity", "unitPrice"];
 
@@ -41,6 +43,7 @@ export function focusCell(row: number, field: LineItemField) {
 
 function Cell({ item, row, errors, onEdit, onEnter, field, label, placeholder, className, start, describedBy }: Readonly<CellProps>) {
   const id = cellId(row, field);
+  const t = useMessages(LINE_MESSAGES);
   const errorId = errors[field] ? `${id}-error` : describedBy;
 
   function handleKeyDown(event: KeyboardEvent) {
@@ -57,7 +60,7 @@ function Cell({ item, row, errors, onEdit, onEnter, field, label, placeholder, c
         data-cell={id}
         type="text"
         inputMode={field === "description" ? "text" : "decimal"}
-        aria-label={`${label} ${row}`}
+        aria-label={t("cell", { label, row })}
         placeholder={placeholder}
         start={start}
         value={item[field]}
@@ -96,15 +99,16 @@ function RemoveIcon() {
 /** One line of the invoice: three fields, the amount they make and a remove button, with any errors below. */
 export function LineItemRow({ currency, onRemove, describedBy, ...cell }: Readonly<LineItemRowProps>) {
   const { item, row } = cell;
+  const t = useMessages(LINE_MESSAGES);
   return (
     <tbody>
       <tr>
-        <Cell {...cell} field="description" describedBy={describedBy} label="Description" placeholder="Description" className="ib-line-items__description" />
-        <Cell {...cell} field="quantity" label="Quantity" placeholder="Qty" className="ib-line-items__quantity ib-num" />
+        <Cell {...cell} field="description" describedBy={describedBy} label={t("description")} placeholder={t("description")} className="ib-line-items__description" />
+        <Cell {...cell} field="quantity" label={t("quantityName")} placeholder={t("quantity")} className="ib-line-items__quantity ib-num" />
         <Cell
           {...cell}
           field="unitPrice"
-          label="Unit price"
+          label={t("unitPrice")}
           placeholder="0.00"
           className="ib-line-items__price ib-num"
           start={currencySymbol(currency)}
@@ -112,7 +116,7 @@ export function LineItemRow({ currency, onRemove, describedBy, ...cell }: Readon
         <td className="ib-line-items__amount ib-num">{formatMoney(previewTotals([item], currency, "").subtotal, currency)}</td>
         <td className="ib-line-items__remove">
           {onRemove ? (
-            <button type="button" className="ib-icon-button" aria-label={`Remove line item ${row}`} onClick={onRemove}>
+            <button type="button" className="ib-icon-button" aria-label={t("removeRow", { row })} onClick={onRemove}>
               <RemoveIcon />
             </button>
           ) : null}

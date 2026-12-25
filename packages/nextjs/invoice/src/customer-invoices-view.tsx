@@ -1,6 +1,9 @@
 import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 import { formatDay, formatMoney, OPEN_STATUSES, openInvoicesOf, totalsOf, type InvoiceRow, type Money } from "./status";
 import { StatusBadges } from "./status-badges";
+import { translator, type Language, type Locale } from "@invoice-builder/nextjs-app-shell/i18n";
+import { CUSTOMER_INVOICES_MESSAGES } from "./messages/customer";
+import { ENGLISH } from "./error-text";
 
 interface CustomerInvoicesProps {
   invoices: readonly InvoiceRow[];
@@ -10,6 +13,7 @@ interface CustomerInvoicesProps {
   lastStatementAt: Date | null;
   /** The new-invoice form with this customer filled in; absent when the customer cannot be invoiced. */
   newInvoiceHref?: string;
+  locale?: Locale;
 }
 
 /** One value per currency; currencies are never added together. */
@@ -17,54 +21,56 @@ function Amounts({ totals }: Readonly<{ totals: readonly Money[] }>) {
   return totals.map(({ currency, amount }) => <dd key={currency}>{formatMoney(amount, currency)}</dd>);
 }
 
-function Summary({ invoices, currency, lastStatementAt }: Readonly<Omit<CustomerInvoicesProps, "newInvoiceHref">>) {
+function Summary({ invoices, currency, lastStatementAt, locale }: Readonly<Omit<CustomerInvoicesProps, "newInvoiceHref" | "locale"> & { locale: Locale }>) {
+  const t = translator(CUSTOMER_INVOICES_MESSAGES, locale);
   const totals = totalsOf(invoices, currency);
   const open = openInvoicesOf(invoices);
   const overdue = open.filter((invoice) => invoice.status === "overdue").length;
   return (
     <dl className="ib-totals ib-totals--strip">
       <div>
-        <dt>Outstanding</dt>
+        <dt>{t("outstanding")}</dt>
         <Amounts totals={totals.outstanding} />
       </div>
       <div className={overdue > 0 ? "ib-total--critical" : undefined}>
-        <dt>Overdue{overdue > 0 ? ` (${overdue})` : ""}</dt>
+        <dt>{overdue > 0 ? t("overdueCount", { count: overdue }) : t("overdue")}</dt>
         <Amounts totals={totals.overdue} />
       </div>
       <div>
-        <dt>Open invoices</dt>
+        <dt>{t("open")}</dt>
         <dd>{open.length}</dd>
       </div>
       <div>
-        <dt>Last statement</dt>
-        <dd>{lastStatementAt ? formatDay(lastStatementAt) : "Never"}</dd>
+        <dt>{t("lastStatement")}</dt>
+        <dd>{lastStatementAt ? formatDay(lastStatementAt, locale.language) : t("never")}</dd>
       </div>
     </dl>
   );
 }
 
-const dayOrDash = (date?: Date) => (date ? formatDay(date) : "–");
+const dayOrDash = (language: Language, date?: Date) => (date ? formatDay(date, language) : "–");
 
 const openBalanceOrDash = ({ status, balance, currency }: InvoiceRow) =>
   OPEN_STATUSES.includes(status) ? formatMoney(balance, currency) : "–";
 
-function InvoiceTable({ invoices }: Readonly<Pick<CustomerInvoicesProps, "invoices">>) {
+function InvoiceTable({ invoices, locale }: Readonly<Pick<CustomerInvoicesProps, "invoices"> & { locale: Locale }>) {
+  const t = translator(CUSTOMER_INVOICES_MESSAGES, locale);
   return (
     <div className="ib-list-table">
       <div className="ib-list-table__body">
         <table className="ib-table">
-          <caption className="ib-visually-hidden">Invoices, newest first</caption>
+          <caption className="ib-visually-hidden">{t("caption")}</caption>
           <thead>
             <tr>
-              <th scope="col">Created</th>
-              <th scope="col">Issue date</th>
-              <th scope="col">Due date</th>
-              <th scope="col">Status</th>
+              <th scope="col">{t("created")}</th>
+              <th scope="col">{t("issueDate")}</th>
+              <th scope="col">{t("dueDate")}</th>
+              <th scope="col">{t("status")}</th>
               <th scope="col" className="ib-num">
-                Total
+                {t("total")}
               </th>
               <th scope="col" className="ib-num">
-                Balance
+                {t("balance")}
               </th>
             </tr>
           </thead>
@@ -72,21 +78,22 @@ function InvoiceTable({ invoices }: Readonly<Pick<CustomerInvoicesProps, "invoic
             {invoices.map((invoice) => (
               <tr key={invoice.id} className="ib-row-link">
                 <th scope="row">
-                  <a href={`/invoices/${invoice.id}`}>{formatDay(invoice.createdAt)}</a>
+                  <a href={`/invoices/${invoice.id}`}>{formatDay(invoice.createdAt, locale.language)}</a>
                 </th>
-                <td data-label="Issue date">{dayOrDash(invoice.issuedAt)}</td>
-                <td data-label="Due date">{dayOrDash(invoice.dueDate)}</td>
-                <td data-label="Status">
+                <td data-label={t("issueDate")}>{dayOrDash(locale.language, invoice.issuedAt)}</td>
+                <td data-label={t("dueDate")}>{dayOrDash(locale.language, invoice.dueDate)}</td>
+                <td data-label={t("status")}>
                   <StatusBadges
                     status={invoice.status}
                     paymentStatus={invoice.paymentStatus}
                     daysOverdue={invoice.daysOverdue}
+                    locale={locale}
                   />
                 </td>
-                <td data-label="Total" className="ib-num">
+                <td data-label={t("total")} className="ib-num">
                   {formatMoney(invoice.total, invoice.currency)}
                 </td>
-                <td data-label="Balance" className="ib-num">
+                <td data-label={t("balance")} className="ib-num">
                   {openBalanceOrDash(invoice)}
                 </td>
               </tr>
@@ -99,30 +106,31 @@ function InvoiceTable({ invoices }: Readonly<Pick<CustomerInvoicesProps, "invoic
 }
 
 /** Presentational: what the customer owes, then their invoices (newest first as given). A row opens its invoice. */
-export function CustomerInvoices({ newInvoiceHref, ...props }: Readonly<CustomerInvoicesProps>) {
+export function CustomerInvoices({ newInvoiceHref, locale = ENGLISH, ...props }: Readonly<CustomerInvoicesProps>) {
+  const t = translator(CUSTOMER_INVOICES_MESSAGES, locale);
   const empty = props.invoices.length === 0;
   return (
     <section aria-labelledby="customer-invoices">
       <div className="ib-section-head">
-        <h2 id="customer-invoices">Invoices</h2>
+        <h2 id="customer-invoices">{t("title")}</h2>
         {newInvoiceHref && !empty ? (
           <GlassButton href={newInvoiceHref} variant="accent">
-            New invoice
+            {t("newInvoice")}
           </GlassButton>
         ) : null}
       </div>
-      <Summary {...props} />
+      <Summary {...props} locale={locale} />
       {empty ? (
         <div className="ib-empty">
-          <p>No invoices yet. Invoices you create for this customer show up here with their due date and status.</p>
+          <p>{t("empty")}</p>
           {newInvoiceHref ? (
             <GlassButton href={newInvoiceHref} variant="accent">
-              Create invoice
+              {t("createFirst")}
             </GlassButton>
           ) : null}
         </div>
       ) : (
-        <InvoiceTable invoices={props.invoices} />
+        <InvoiceTable invoices={props.invoices} locale={locale} />
       )}
     </section>
   );

@@ -118,7 +118,7 @@ describe("refusing a payment", () => {
     expect(await pay(id, payment("99999999999999999"))).toEqual({
       ok: false,
       reason: "invalid",
-      errors: { amount: "The amount is more than the remaining balance of $100.00" },
+      errors: { amount: { key: "amountAboveBalance", values: { amount: "$100.00" } } },
     });
     expect(await stored(id)).toEqual(before);
   });
@@ -126,7 +126,7 @@ describe("refusing a payment", () => {
   it("returns field errors and stores nothing", async () => {
     const id = await invoice();
     const before = await stored(id);
-    expect(await pay(id, payment("", " "))).toMatchObject({ reason: "invalid", errors: { reference: "Reference is required" } });
+    expect(await pay(id, payment("", " "))).toMatchObject({ reason: "invalid", errors: { reference: "referenceRequired" } });
     expect(await stored(id)).toEqual(before);
   });
 

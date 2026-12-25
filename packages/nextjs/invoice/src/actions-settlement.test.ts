@@ -2,6 +2,7 @@ import { createInvoiceActions } from "./actions";
 
 const mocks = vi.hoisted(() => ({ service: { create: vi.fn(), update: vi.fn(), issuanceCheck: vi.fn() } }));
 
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({ createAuth: () => ({ requireSession: async () => ({ userId: "u1" }) }) }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn(), notFound: vi.fn() }));

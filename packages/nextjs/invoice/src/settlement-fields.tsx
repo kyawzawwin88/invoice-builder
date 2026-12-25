@@ -2,10 +2,10 @@
 
 import { GlassInput, GlassSelect } from "@invoice-builder/nextjs-app-shell";
 import { useState, type InputHTMLAttributes } from "react";
-import type { SettlementErrors, SettlementValues } from "./settlement";
-import { CURRENCIES } from "./validation";
-
-const OPTIONS = [{ value: "", label: "Same as invoice currency" }, ...CURRENCIES.map((code) => ({ value: code, label: code }))];
+import type { SettlementValues } from "./settlement";
+import { CURRENCIES, type FieldErrors } from "./validation";
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { SETTLEMENT_MESSAGES } from "./messages/fields";
 
 type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "style"> & {
   name: keyof SettlementValues;
@@ -37,8 +37,9 @@ function Field({ name, label, hint, error, ...input }: Readonly<FieldProps>) {
 }
 
 /** The settlement fields of the draft editor; nothing when the app does not capture them. */
-export function useSettlementFields(initial: SettlementValues | undefined, currency: string, errors: SettlementErrors) {
+export function useSettlementFields(initial: SettlementValues | undefined, currency: string, errors: FieldErrors) {
   const [values, setValues] = useState(initial);
+  const t = useMessages(SETTLEMENT_MESSAGES);
   if (!values) {
     return undefined;
   }
@@ -50,12 +51,13 @@ export function useSettlementFields(initial: SettlementValues | undefined, curre
     onChange: ({ target }: { target: { value: string } }) => change(name, target.value),
   });
   const error = errors.settlementCurrency;
+  const options = [{ value: "", label: t("same") }, ...CURRENCIES.map((code) => ({ value: code, label: code }))];
   return (
     <>
       <div>
         <GlassSelect
-          label="Settlement currency"
-          options={OPTIONS}
+          label={t("currency")}
+          options={options}
           id="settlementCurrency"
           name="settlementCurrency"
           value={values.settlementCurrency}
@@ -70,13 +72,13 @@ export function useSettlementFields(initial: SettlementValues | undefined, curre
       </div>
       <Field
         {...bind("exchangeRate")}
-        label="Exchange rate"
+        label={t("rate")}
         type="text"
         inputMode="decimal"
         autoComplete="off"
-        hint={`How many ${values.settlementCurrency || "units of the settlement currency"} 1 ${currency} buys`}
+        hint={t("hint", { unit: values.settlementCurrency || t("unit"), currency })}
       />
-      <Field {...bind("rateDate")} label="Rate date" type="date" />
+      <Field {...bind("rateDate")} label={t("rateDate")} type="date" />
     </>
   );
 }

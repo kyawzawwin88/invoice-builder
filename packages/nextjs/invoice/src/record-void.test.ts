@@ -126,7 +126,7 @@ describe("voiding an invoice", () => {
   it("refuses an invalid reason and stores nothing", async () => {
     const id = await invoice();
     const before = await stored(id);
-    expect(await voidIt(id, "  ")).toEqual({ ok: false, reason: "invalid", error: "Reason is required" });
+    expect(await voidIt(id, "  ")).toEqual({ ok: false, reason: "invalid", error: "reasonRequired" });
     expect(await stored(id)).toEqual(before);
   });
 

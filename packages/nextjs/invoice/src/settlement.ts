@@ -1,3 +1,5 @@
+import type { ErrorMessage } from "./error-text";
+
 /** The optional settlement part of a draft, as form text. */
 export interface SettlementValues {
   settlementCurrency: string;
@@ -6,7 +8,7 @@ export interface SettlementValues {
 }
 
 export type SettlementField = keyof SettlementValues;
-export type SettlementErrors = Partial<Record<SettlementField, string>>;
+export type SettlementErrors = Partial<Record<SettlementField, ErrorMessage>>;
 
 /** As stored on an invoice. */
 export interface Settlement {

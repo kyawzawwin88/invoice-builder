@@ -125,8 +125,8 @@ describe("reversing a payment", () => {
 
 describe("refusing a reversal", () => {
   it.each([
-    ["blank", "  ", "Reason is required"],
-    ["too long", "a".repeat(201), "Reason must be at most 200 characters"],
+    ["blank", "  ", "reasonRequired"],
+    ["too long", "a".repeat(201), { key: "reasonLong", values: { max: 200 } }],
   ])("stores nothing for a %s reason", async (_name, reason, error) => {
     const id = await invoice({ payments: [entry(4000)] });
     const before = await stored(id);

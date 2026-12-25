@@ -1,3 +1,8 @@
+import { formatDate, type Language } from "@invoice-builder/nextjs-app-shell/i18n";
+import { STATUS_MESSAGES } from "./messages/status";
+
+export { STATUS_MESSAGES };
+
 export type InvoiceStatus = "draft" | "issued" | "due-soon" | "overdue" | "paid" | "void";
 export type Tone = "neutral" | "success" | "warning" | "critical";
 /** How much of an issued invoice is paid. A draft has none. */
@@ -14,20 +19,22 @@ export interface ReadStatus {
   paymentStatus?: PaymentStatus;
 }
 
-/** DESIGN.md status tones. Draft, Issued and Void have no DESIGN.md color, so they are neutral. */
+const LABEL = STATUS_MESSAGES.en;
+
+/** DESIGN.md status tones. Draft, Issued and Void have no DESIGN.md color, so they are neutral. The labels are English; views use `STATUS_MESSAGES`. */
 export const STATUS_BADGES: Readonly<Record<InvoiceStatus, { label: string; tone: Tone }>> = {
-  draft: { label: "Draft", tone: "neutral" },
-  issued: { label: "Issued", tone: "neutral" },
-  "due-soon": { label: "Due soon", tone: "warning" },
-  overdue: { label: "Overdue", tone: "critical" },
-  paid: { label: "Paid", tone: "success" },
-  void: { label: "Void", tone: "neutral" },
+  draft: { label: LABEL.draft, tone: "neutral" },
+  issued: { label: LABEL.issued, tone: "neutral" },
+  "due-soon": { label: LABEL["due-soon"], tone: "warning" },
+  overdue: { label: LABEL.overdue, tone: "critical" },
+  paid: { label: LABEL.paid, tone: "success" },
+  void: { label: LABEL.void, tone: "neutral" },
 };
 
 /** DESIGN.md has a color only for Paid, so the unsettled payment statuses are neutral. */
 export const PAYMENT_BADGES: Readonly<Record<PaymentStatus, { label: string; tone: Tone }>> = {
-  unpaid: { label: "Unpaid", tone: "neutral" },
-  "partially-paid": { label: "Partially paid", tone: "neutral" },
+  unpaid: { label: LABEL.unpaid, tone: "neutral" },
+  "partially-paid": { label: LABEL["partially-paid"], tone: "neutral" },
   paid: STATUS_BADGES.paid,
 };
 
@@ -127,6 +134,7 @@ export function dueDateOf(from: Date, days: number): Date {
 
 export { currencyDigits, formatMoney } from "./totals";
 
-export function formatDay(date: Date): string {
-  return date.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
+/** The UTC day of the date. PDFs, emails and CSV files leave the language out and get English. */
+export function formatDay(date: Date, language: Language = "en"): string {
+  return formatDate(date, language);
 }

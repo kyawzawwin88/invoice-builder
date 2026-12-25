@@ -1,3 +1,4 @@
+import type { ErrorMessage } from "./error-text";
 import { issuedTotalOf, samePayment } from "./payment-rules";
 import { validateReason } from "./reason";
 import { isReversed, MAX_REVERSAL_REASON_LENGTH, parsePaymentKey } from "./reversal-rules";
@@ -6,7 +7,7 @@ import type { InvoiceStore } from "./store";
 export type ReversalResult =
   | { ok: true }
   | { ok: false; reason: "not-found" | "already-reversed" }
-  | { ok: false; reason: "invalid"; error: string };
+  | { ok: false; reason: "invalid"; error: ErrorMessage };
 
 const NOT_FOUND: ReversalResult = { ok: false, reason: "not-found" };
 const ALREADY_REVERSED: ReversalResult = { ok: false, reason: "already-reversed" };
