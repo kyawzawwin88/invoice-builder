@@ -6,8 +6,6 @@ import { startMongo } from "./test-support";
 
 const ports: PortalPorts = {
   loadSubject: async () => ({ customerName: "Acme", currency: "USD", recipient: "a@b.co", invoices: [] }),
-  payInvoice: async () => ({ status: "pending" }),
-  markPaid: async () => true,
 };
 const { closePortalRuntime, getPortalService } = createPortalRuntime("freelancers", ports);
 let server: MongoMemoryServer;

@@ -7,7 +7,7 @@ import { createPortalStore } from "./store";
 type Holder = Record<symbol, Promise<MongoClient> | undefined>;
 
 /** The ports the composition layer supplies: what the owner's customer, invoice and payments domains know. */
-export type PortalPorts = Pick<PortalDeps, "payInvoice" | "markPaid"> & { loadSubject: LoadSubject };
+export type PortalPorts = Pick<PortalDeps, "payment"> & { loadSubject: LoadSubject };
 
 /** An app's own database: one app's links and sessions are never stored in another app's data. */
 export function portalDbName(appId: string, env: PortalEnv): string {
@@ -37,7 +37,7 @@ export function createPortalRuntime(appId: string, ports: PortalPorts) {
         return createPortalService({
           ...ports,
           store: createPortalStore(db),
-          // Resolved on send, so a portal without email settings still shows invoices and takes payments.
+          // Resolved on send, so a portal without email settings still shows invoices.
           notifier: { send: (message) => createNotifier(env).send(message) },
           linkUrl: (token) => linkUrl(appId, token, env),
         });

@@ -37,7 +37,7 @@ describe("workspace customer detail states", () => {
   it("shows an archived customer with its invoices and the refused-delete notice", async () => {
     mocks.getDetail.mockResolvedValue({ values: acme, archived: true, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.listForCustomer.mockResolvedValue([
-      { id: "i1", status: "draft", createdAt: new Date("2026-03-01T00:00:00Z"), amount: 0 },
+      { id: "i1", status: "draft", createdAt: new Date("2026-03-01T00:00:00Z"), currency: "USD", total: 0, balance: 0 },
     ]);
     render(
       (await pages.CustomerDetailPage({

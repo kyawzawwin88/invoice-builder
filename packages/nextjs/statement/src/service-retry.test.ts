@@ -14,9 +14,9 @@ describe("retry after a generation failure", () => {
     state.subjects["u1/c1"] = subject({ invoices: subject().invoices.slice(0, 1) });
     expect(await service.retry("u1", "c1")).toEqual({ ok: true });
     expect(published).toHaveLength(2);
-    expect(published[1].body).toMatchObject({ statementId: id, balance: 50 });
+    expect(published[1].body).toMatchObject({ statementId: id, balances: [{ currency: "USD", amount: 5000 }] });
     const { statement } = await service.panel("u1", "c1");
-    expect(statement).toMatchObject({ id, status: "requested", balance: 50 });
+    expect(statement).toMatchObject({ id, status: "requested", balances: [{ currency: "USD", amount: 5000 }] });
     expect(statement).not.toHaveProperty("failureMessage");
   });
 
@@ -48,7 +48,9 @@ describe("retry after a generation failure", () => {
     state.subjects["u1/c1"] = null;
     expect(await service.retry("u1", "c1")).toEqual({ ok: false, error: "Customer not found" });
   });
+});
 
+describe("retry after no answer or a race", () => {
   it("treats a request that never got an answer as failed after the timeout, and retries it", async () => {
     const service = build();
     await service.generate("u1", "c1");

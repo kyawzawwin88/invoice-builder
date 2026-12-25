@@ -1,6 +1,6 @@
 "use client";
 
-import { STATUS_BADGES, formatDay, formatMoney, OPEN_STATUSES } from "@invoice-builder/nextjs-invoice/status";
+import { STATUS_BADGES, formatDay, formatMoney, OPEN_STATUSES, type InvoiceRow } from "@invoice-builder/nextjs-invoice/status";
 import { useActionState } from "react";
 import type { PayFormState, SendLinkState } from "./actions";
 import type { LinkView, PortalOverview } from "./service";
@@ -25,7 +25,7 @@ export function PortalLinksPanel({ links, sendAction, revokeAction }: Readonly<P
   return (
     <section aria-labelledby="customer-portal">
       <h2 id="customer-portal">Client portal</h2>
-      <p>Email the customer a secure link to view their invoices and statement and pay open invoices. A link works for 7 days.</p>
+      <p>Email the customer a secure link to view their invoices and statement. A link works for 7 days.</p>
       <form action={formAction}>
         <ConfirmSubmitButton
           disabled={pending}
@@ -106,66 +106,86 @@ interface PortalPageProps {
   signOutAction: () => Promise<void>;
 }
 
-/** What the customer sees: only their own issued invoices, their statement, and a pay form per open invoice. */
+function PortalStatement({ statement }: Readonly<Pick<PortalOverview, "statement">>) {
+  return (
+    <section aria-labelledby="portal-statement">
+      <h2 id="portal-statement">Statement</h2>
+      <dl className="ib-totals">
+        <div>
+          <dt>Open invoices</dt>
+          <dd>{statement.invoices.length}</dd>
+        </div>
+        <div>
+          <dt>Total balance</dt>
+          {statement.balances.map(({ amount, currency }) => (
+            <dd key={currency}>{formatMoney(amount, currency)}</dd>
+          ))}
+        </div>
+      </dl>
+    </section>
+  );
+}
+
+/** `payAction` is absent while payment is unavailable, and so is the column. */
+function PortalInvoice({ invoice, payAction }: Readonly<{ invoice: InvoiceRow; payAction?: PayAction }>) {
+  const { id, status, currency } = invoice;
+  return (
+    <tr>
+      <th scope="row" data-label="Invoice">
+        {id}
+      </th>
+      <td data-label="Created">{formatDay(invoice.createdAt)}</td>
+      <td data-label="Status">
+        <span className={`ib-badge ib-badge--${STATUS_BADGES[status].tone}`}>{STATUS_BADGES[status].label}</span>
+      </td>
+      <td data-label="Total">{formatMoney(invoice.total, currency)}</td>
+      <td data-label="Balance">{formatMoney(invoice.balance, currency)}</td>
+      {payAction ? <td data-label="Pay">{OPEN_STATUSES.includes(status) ? <PayForm invoiceId={id} payAction={payAction} /> : null}</td> : null}
+    </tr>
+  );
+}
+
+function PortalInvoices({ invoices, payAction }: Readonly<{ invoices: readonly InvoiceRow[]; payAction?: PayAction }>) {
+  return (
+    <section aria-labelledby="portal-invoices">
+      <h2 id="portal-invoices">Invoices</h2>
+      {invoices.length === 0 ? (
+        <p>No invoices yet</p>
+      ) : (
+        <table className="ib-table">
+          <caption className="ib-visually-hidden">Your invoices</caption>
+          <thead>
+            <tr>
+              <th scope="col">Invoice</th>
+              <th scope="col">Created</th>
+              <th scope="col">Status</th>
+              <th scope="col">Total</th>
+              <th scope="col">Balance</th>
+              {payAction ? <th scope="col">Pay</th> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {invoices.map((invoice) => (
+              <PortalInvoice key={invoice.id} invoice={invoice} payAction={payAction} />
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+/** What the customer sees: only their own issued invoices and statement, and a pay form where payment is available. */
 export function PortalPage({ overview, payAction, signOutAction }: Readonly<PortalPageProps>) {
-  const { customerName, currency, invoices, statement } = overview;
+  const { customerName, paymentAvailable, invoices, statement } = overview;
   return (
     <main className="ib-portal">
       <h1>{customerName}</h1>
       <form action={signOutAction}>
         <GlassButton type="submit">Sign out</GlassButton>
       </form>
-      <section aria-labelledby="portal-statement">
-        <h2 id="portal-statement">Statement</h2>
-        <dl className="ib-totals">
-          <div>
-            <dt>Open invoices</dt>
-            <dd>{statement.invoices.length}</dd>
-          </div>
-          <div>
-            <dt>Total balance</dt>
-            <dd>{formatMoney(statement.balance, currency)}</dd>
-          </div>
-        </dl>
-      </section>
-      <section aria-labelledby="portal-invoices">
-        <h2 id="portal-invoices">Invoices</h2>
-        {invoices.length === 0 ? (
-          <p>No invoices yet</p>
-        ) : (
-          <table className="ib-table">
-            <caption className="ib-visually-hidden">Your invoices</caption>
-            <thead>
-              <tr>
-                <th scope="col">Invoice</th>
-                <th scope="col">Created</th>
-                <th scope="col">Status</th>
-                <th scope="col">Amount</th>
-                <th scope="col">Pay</th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoices.map((invoice) => (
-                <tr key={invoice.id}>
-                  <th scope="row" data-label="Invoice">
-                    {invoice.id}
-                  </th>
-                  <td data-label="Created">{formatDay(invoice.createdAt)}</td>
-                  <td data-label="Status">
-                    <span className={`ib-badge ib-badge--${STATUS_BADGES[invoice.status].tone}`}>
-                      {STATUS_BADGES[invoice.status].label}
-                    </span>
-                  </td>
-                  <td data-label="Amount">{formatMoney(invoice.amount, currency)}</td>
-                  <td data-label="Pay">
-                    {OPEN_STATUSES.includes(invoice.status) ? <PayForm invoiceId={invoice.id} payAction={payAction} /> : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
+      <PortalStatement statement={statement} />
+      <PortalInvoices invoices={invoices} payAction={paymentAvailable ? payAction : undefined} />
     </main>
   );
 }

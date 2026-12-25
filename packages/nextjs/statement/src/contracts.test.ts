@@ -6,10 +6,9 @@ const requested = {
   ownerId: "u1",
   callbackUrl: "https://app.test/api/webhooks/statements",
   customerName: "Acme",
-  currency: "USD",
   generatedAt: "2026-03-01",
-  balance: 10,
-  invoices: [{ id: "i1", createdAt: "2026-02-01", status: "overdue", amount: 10 }],
+  balances: [{ currency: "USD", amount: 10 }],
+  invoices: [{ id: "i1", createdAt: "2026-02-01", status: "overdue", currency: "USD", amount: 10 }],
 };
 
 describe("requestedEventSchema", () => {
@@ -26,7 +25,10 @@ describe("requestedEventSchema", () => {
     ["a wrong event name", { ...requested, event: "statement.pdf.other" }],
     ["a missing owner", { ...requested, ownerId: "" }],
     ["a callback that is not a URL", { ...requested, callbackUrl: "nope" }],
-    ["a negative balance", { ...requested, balance: -1 }],
+    ["a negative balance", { ...requested, balances: [{ currency: "USD", amount: -1 }] }],
+    ["no balance", { ...requested, balances: [] }],
+    ["a balance that is not whole minor units", { ...requested, balances: [{ currency: "USD", amount: 0.5 }] }],
+    ["a line without a currency", { ...requested, invoices: [{ ...requested.invoices[0], currency: "" }] }],
     ["a non-open invoice", { ...requested, invoices: [{ ...requested.invoices[0], status: "paid" }] }],
   ])("rejects %s", (_name, payload) => {
     expect(requestedEventSchema.safeParse(payload).success).toBe(false);

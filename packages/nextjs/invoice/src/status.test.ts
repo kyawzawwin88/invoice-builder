@@ -3,6 +3,7 @@ import {
   dueFlagOf,
   isDueFlag,
   PAYMENT_BADGES,
+  currencyTotals,
   formatDay,
   formatMoney,
   openInvoicesOf,
@@ -12,9 +13,10 @@ import {
   type InvoiceStatus,
 } from "./status";
 
-function row(status: InvoiceStatus, amount: number): InvoiceRow {
-  return { id: status, status, createdAt: new Date("2026-01-01T00:00:00Z"), amount };
+function row(status: InvoiceStatus, balance: number, currency = "USD"): InvoiceRow {
+  return { id: status, status, createdAt: new Date("2026-01-01T00:00:00Z"), currency, total: balance, balance };
 }
+const usd = (amount: number) => [{ currency: "USD", amount }];
 
 describe("invoice status", () => {
   it("pairs each status with its DESIGN.md tone", () => {
@@ -29,8 +31,8 @@ describe("invoice status", () => {
   });
 
   it("counts issued unpaid invoices as outstanding and past-due ones as overdue", () => {
-    const rows = [row("due-soon", 100), row("overdue", 40.5), row("paid", 900), row("draft", 7), row("issued", 3)];
-    expect(totalsOf(rows)).toEqual({ outstanding: 143.5, overdue: 40.5 });
+    const rows = [row("due-soon", 10000), row("overdue", 4050), row("paid", 900), row("draft", 7), row("issued", 300)];
+    expect(totalsOf(rows, "USD")).toEqual({ outstanding: usd(14350), overdue: usd(4050) });
   });
 
   it("keeps only issued, due-soon and overdue invoices as open, in the order given", () => {
@@ -40,16 +42,19 @@ describe("invoice status", () => {
 
   it("counts void invoices as neither open, outstanding nor overdue", () => {
     expect(openInvoicesOf([row("void", 5)])).toEqual([]);
-    expect(totalsOf([row("void", 5)])).toEqual({ outstanding: 0, overdue: 0 });
+    expect(totalsOf([row("void", 5)], "USD")).toEqual({ outstanding: usd(0), overdue: usd(0) });
   });
 
   it("counts drafts toward neither total", () => {
-    expect(totalsOf([row("draft", 50)])).toEqual({ outstanding: 0, overdue: 0 });
-    expect(totalsOf([])).toEqual({ outstanding: 0, overdue: 0 });
+    expect(totalsOf([row("draft", 50)], "USD")).toEqual({ outstanding: usd(0), overdue: usd(0) });
+    expect(totalsOf([], "USD")).toEqual({ outstanding: usd(0), overdue: usd(0) });
   });
 
   it("formats money and UTC dates", () => {
     expect(formatMoney(0, "USD")).toBe("$0.00");
+    expect(formatMoney(6000, "USD")).toBe("$60.00");
+    expect(formatMoney(5000, "JPY")).toBe("¥5,000");
+    expect(formatMoney(5000, "JPY", "code")).toBe("JPY\u00a05,000");
     expect(formatDay(new Date("2026-03-01T23:30:00Z"))).toBe("Mar 1, 2026");
   });
 });
@@ -90,5 +95,22 @@ describe("payment statuses", () => {
 
   it("tells a due-date flag from the other statuses", () => {
     expect((["draft", "issued", "due-soon", "overdue", "paid"] as const).filter(isDueFlag)).toEqual(["due-soon", "overdue"]);
+  });
+});
+
+describe("currencyTotals", () => {
+  it("keeps currencies apart, the default first and the others by code", () => {
+    const rows = [row("issued", 500, "SGD"), row("issued", 5000, "JPY"), row("overdue", 2000, "USD"), row("issued", 4000, "USD"), row("issued", 100, "EUR")];
+    expect(currencyTotals(rows, "USD")).toEqual([
+      { currency: "USD", amount: 6000 },
+      { currency: "EUR", amount: 100 },
+      { currency: "JPY", amount: 5000 },
+      { currency: "SGD", amount: 500 },
+    ]);
+  });
+
+  it("leaves out currencies that owe nothing, and shows 0 in the default currency when none owes", () => {
+    expect(currencyTotals([row("issued", 0, "EUR"), row("issued", 5, "JPY")], "USD")).toEqual([{ currency: "JPY", amount: 5 }]);
+    expect(currencyTotals([row("issued", 0, "EUR")], "USD")).toEqual(usd(0));
   });
 });

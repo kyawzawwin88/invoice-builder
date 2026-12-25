@@ -53,14 +53,18 @@ describe("PortalLinksPanel", () => {
   });
 });
 
+const invoice = { currency: "USD", createdAt: day("2026-02-01") };
 const overview = {
   customerName: "Acme",
-  currency: "USD",
+  paymentAvailable: true,
   invoices: [
-    { id: "i1", status: "due-soon" as const, amount: 25, createdAt: day("2026-02-01") },
-    { id: "i2", status: "paid" as const, amount: 10, createdAt: day("2026-01-01") },
+    { ...invoice, id: "i1", status: "due-soon" as const, total: 10000, balance: 2500 },
+    { ...invoice, id: "i2", status: "paid" as const, total: 1000, balance: 0 },
   ],
-  statement: { invoices: [{ id: "i1", createdAt: "2026-02-01", status: "due-soon" as const, amount: 25 }], balance: 25 },
+  statement: {
+    invoices: [{ id: "i1", createdAt: "2026-02-01", status: "due-soon" as const, currency: "USD", amount: 2500 }],
+    balances: [{ currency: "USD", amount: 2500 }],
+  },
 };
 
 describe("PortalPage", () => {
@@ -99,7 +103,7 @@ describe("PortalPage", () => {
     const signOutAction = vi.fn(async () => {});
     render(
       <PortalPage
-        overview={{ ...overview, invoices: [], statement: { invoices: [], balance: 0 } }}
+        overview={{ ...overview, invoices: [], statement: { invoices: [], balances: [{ currency: "USD", amount: 0 }] } }}
         payAction={async () => undefined}
         signOutAction={signOutAction}
       />,
@@ -107,6 +111,29 @@ describe("PortalPage", () => {
     expect(screen.getByText("No invoices yet")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(signOutAction).toHaveBeenCalled());
+  });
+});
+
+describe("PortalPage amounts", () => {
+  const show = (props = overview) =>
+    render(<PortalPage overview={props} payAction={async () => undefined} signOutAction={async () => {}} />);
+
+  it("shows each invoice's total and remaining balance in its currency", () => {
+    show();
+    const cells = screen.getAllByRole("row")[1]!.querySelectorAll("td");
+    expect([...cells].slice(2, 4).map((cell) => cell.textContent)).toEqual(["$100.00", "$25.00"]);
+  });
+
+  it("lists one statement balance per currency", () => {
+    const balances = [...overview.statement.balances, { currency: "JPY", amount: 5000 }];
+    show({ ...overview, statement: { ...overview.statement, balances } });
+    expect([...document.querySelectorAll("dd")].map((value) => value.textContent)).toEqual(["1", "$25.00", "¥5,000"]);
+  });
+
+  it("shows no payment form while payment is unavailable", () => {
+    show({ ...overview, paymentAvailable: false });
+    expect(screen.queryByRole("button", { name: "Pay invoice" })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Pay" })).toBeNull();
   });
 });
 

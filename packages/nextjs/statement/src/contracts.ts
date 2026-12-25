@@ -14,6 +14,9 @@ const MAX_PDF_BASE64 = 1_000_000;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
 const id = z.string().min(1).max(100);
+const currency = z.string().min(1).max(10);
+/** Integer minor units of the currency beside it. */
+const minorUnits = z.number().int().nonnegative();
 
 export const requestedEventSchema = z.object({
   event: z.literal(STATEMENT_EVENTS.requested),
@@ -21,15 +24,15 @@ export const requestedEventSchema = z.object({
   ownerId: id,
   callbackUrl: z.url(),
   customerName: z.string().min(1).max(200),
-  currency: z.string().min(1).max(10),
   generatedAt: z.string().min(1).max(40),
-  balance: z.number().nonnegative(),
+  balances: z.array(z.object({ currency, amount: minorUnits })).min(1),
   invoices: z.array(
     z.object({
       id,
       createdAt: z.string().min(1).max(40),
       status: z.enum(["issued", "due-soon", "overdue"]),
-      amount: z.number().nonnegative(),
+      currency,
+      amount: minorUnits,
     }),
   ),
 });

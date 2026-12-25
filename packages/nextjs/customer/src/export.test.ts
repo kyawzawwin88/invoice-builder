@@ -6,7 +6,7 @@ const row = (overrides: Partial<CustomerRow> = {}): CustomerRow => ({
   name: "Acme",
   billingEmail: "billing@acme.test",
   currency: "SGD",
-  outstanding: 0,
+  outstanding: [],
   lastInvoiceAt: null,
   latePayer: false,
   ...overrides,

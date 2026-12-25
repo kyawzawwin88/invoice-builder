@@ -8,7 +8,7 @@ const rows: CustomerRow[] = [
     name: "Alpha Co",
     billingEmail: "a@alpha.test",
     currency: "SGD",
-    outstanding: 0,
+    outstanding: [{ currency: "SGD", amount: 0, text: "SGD 0.00" }],
     lastInvoiceAt: new Date("2026-03-01T00:00:00Z"),
     latePayer: true,
   },
@@ -17,7 +17,7 @@ const rows: CustomerRow[] = [
     name: "Bravo",
     billingEmail: "b@bravo.test",
     currency: "USD",
-    outstanding: 0,
+    outstanding: [{ currency: "USD", amount: 0, text: "USD 0.00" }],
     lastInvoiceAt: null,
     latePayer: false,
   },
@@ -53,6 +53,16 @@ describe("CustomerList", () => {
     expect(screen.getByRole("link", { name: "Alpha Co" }).getAttribute("href")).toBe("/customers/a1");
     expect(within(screen.getByRole("row", { name: /Bravo/ })).getByText("No invoices")).toBeTruthy();
     expect(within(screen.getByRole("row", { name: /Bravo/ })).getByText(/^USD\s0\.00$/)).toBeTruthy();
+  });
+
+  it("shows one outstanding total per currency, in the order given", () => {
+    const outstanding = [
+      { currency: "USD", amount: 6000, text: "USD 60.00" },
+      { currency: "JPY", amount: 5000, text: "JPY 5,000" },
+    ];
+    render(<CustomerList rows={[{ ...rows[1]!, outstanding }]} total={1} archivedCount={0} query={query} />);
+    const cell = screen.getByText("USD 60.00").parentElement;
+    expect([...(cell?.children ?? [])].map((total) => total.textContent)).toEqual(["USD 60.00", "JPY 5,000"]);
   });
 
   it("flags only the late payers", () => {

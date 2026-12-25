@@ -4,7 +4,7 @@ import { createNumberStore, draftEditPipeline, type Assignment } from "./number-
 import { createPaymentStore, type PaymentEntry } from "./payment-store";
 import { createRecurringStore, type RecurringSource } from "./recurring-store";
 import { createReversalStore } from "./reversal-store";
-import type { InvoiceStatus } from "./status";
+import { OPEN_STATUSES, type InvoiceStatus } from "./status";
 import type { InvoiceTotals } from "./totals";
 import type { DraftDetails, InvoiceDetails } from "./validation";
 import { createVoidStore, type VoidRecord } from "./void-store";
@@ -55,7 +55,7 @@ export interface InvoiceDoc extends Omit<InvoiceDetails, SellerField>, Partial<P
 }
 
 /** The fields the payment rule reads from an issued invoice. */
-export interface PaymentRecord {
+export interface PaymentRecord extends Pick<InvoiceDoc, "totals" | "lineItems" | "payments" | "snapshot" | "currency" | "taxRate"> {
   customerId: string;
   status: InvoiceStatus;
   issuedAt?: Date | null;
@@ -71,6 +71,11 @@ export interface CustomerPaymentRecords {
 
 /** Issued invoices only: drafts are not part of anyone's payment behaviour. */
 const ISSUED_STATUSES: InvoiceStatus[] = ["issued", "due-soon", "overdue", "paid"];
+
+/** What deciding whether an invoice is settled, and when it was last paid, reads besides its dates. */
+const OWED_FIELDS = ["totals", "lineItems", "payments", "currency", "taxRate", "snapshot"] as const;
+const owedFields = <Value>(value: (field: string) => Value) =>
+  Object.fromEntries(OWED_FIELDS.map((field) => [field, value(field)]));
 
 type NewInvoiceDoc = Omit<InvoiceDoc, "_id">;
 
@@ -112,6 +117,11 @@ function invoiceReads(invoices: Invoices) {
         .toArray()) as InvoiceDoc[];
     },
 
+    /** The owner's invoices that are not yet stored as draft, paid or void, for all customers at once. */
+    async listOpen(ownerId: string): Promise<InvoiceDoc[]> {
+      return (await invoices.find({ ownerId, status: { $in: [...OPEN_STATUSES] } }).toArray()) as InvoiceDoc[];
+    },
+
     /** Every invoice the owner has; another owner's never count. */
     countOwned(ownerId: string): Promise<number> {
       return invoices.countDocuments({ ownerId });
@@ -143,7 +153,7 @@ function paymentReads(invoices: Invoices) {
       return (await invoices
         .find(
           { ownerId, ...forCustomer(customerId), status: { $in: ISSUED_STATUSES } },
-          { projection: { _id: 0, customerId: CUSTOMER_ID, status: 1, issuedAt: 1, dueDate: 1, paidAt: 1 } },
+          { projection: { _id: 0, customerId: CUSTOMER_ID, status: 1, issuedAt: 1, dueDate: 1, paidAt: 1, ...owedFields(() => 1) } },
         )
         .toArray()) as PaymentRecord[];
     },
@@ -164,12 +174,15 @@ function paymentReads(invoices: Invoices) {
               issuedAt: { $ifNull: ["$issuedAt", null] },
               dueDate: { $ifNull: ["$dueDate", null] },
               paidAt: { $ifNull: ["$paidAt", null] },
+              ...owedFields(() => 1),
             },
           },
           {
             $group: {
               _id: "$customerId",
-              records: { $push: { status: "$status", issuedAt: "$issuedAt", dueDate: "$dueDate", paidAt: "$paidAt" } },
+              records: {
+                $push: { status: "$status", issuedAt: "$issuedAt", dueDate: "$dueDate", paidAt: "$paidAt", ...owedFields((field) => `$${field}`) },
+              },
             },
           },
           { $project: { _id: 0, customerId: "$_id", records: 1 } },

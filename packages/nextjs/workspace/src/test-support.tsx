@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   listSummaries: vi.fn(),
   syncOverview: vi.fn(),
   lastInvoiceDates: vi.fn(),
+  openRowsByCustomer: vi.fn(),
   listInvoices: vi.fn(),
   listForCustomer: vi.fn(),
   paymentInsights: vi.fn(),
@@ -60,6 +61,7 @@ vi.mock("./services", () => ({
       issuanceCheck: mocks.issuanceCheck,
       count: mocks.countInvoices,
       lastInvoiceDates: mocks.lastInvoiceDates,
+      openRowsByCustomer: mocks.openRowsByCustomer,
       list: mocks.listInvoices,
       listForCustomer: mocks.listForCustomer,
       paymentInsights: mocks.paymentInsights,
@@ -265,6 +267,7 @@ beforeEach(() => {
   mocks.listSummaries.mockResolvedValue([]);
   mocks.listInvoices.mockResolvedValue([]);
   mocks.latePayerIds.mockResolvedValue(new Set());
+  mocks.openRowsByCustomer.mockResolvedValue(new Map());
   mocks.paymentInsights.mockResolvedValue({ enough: false, paidCount: 0, latePayer: false });
   mocks.getContacts.mockResolvedValue({ name: "Acme", billingEmail: "ap@acme.test", contacts: [] });
   mocks.getNotesAndTags.mockResolvedValue({ notes: [], tags: [] });
