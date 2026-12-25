@@ -1,5 +1,5 @@
 import { englishText } from "./problem";
-import { PLAN_LIMIT } from "./messages/plan";
+import { PLAN_LIMIT, PLAN_NAMES } from "./messages/plan";
 
 /** A plan's name and its cap on active (non-archived) customers; `null` means unlimited. */
 export interface PlanConfig {
@@ -9,9 +9,9 @@ export interface PlanConfig {
 
 /** The one place plan limits are set. Add a plan or change a limit here. */
 export const PLANS = {
-  free: { label: "Free", activeCustomerLimit: 25 },
-  pro: { label: "Pro", activeCustomerLimit: 250 },
-  unlimited: { label: "Unlimited", activeCustomerLimit: null },
+  free: { label: PLAN_NAMES.en.free, activeCustomerLimit: 25 },
+  pro: { label: PLAN_NAMES.en.pro, activeCustomerLimit: 250 },
+  unlimited: { label: PLAN_NAMES.en.unlimited, activeCustomerLimit: null },
 } as const satisfies Record<string, PlanConfig>;
 
 export type PlanId = keyof typeof PLANS;
