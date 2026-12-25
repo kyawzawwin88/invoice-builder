@@ -152,7 +152,7 @@ function createSaveActions(
  * Plain functions, not server actions: each app re-exports them from its own `"use server"`
  * module so Next.js sees them as actions of that app.
  */
-export function createInvoiceActions(getService: GetInvoiceService, capturesSettlement = false, term: Term = "customer") {
+export function createInvoiceActions(getService: GetInvoiceService, capturesSettlement = false, term: Term) {
   const auth = createAuth();
   return {
     ...createSaveActions(getService, auth, capturesSettlement, term),

@@ -23,7 +23,7 @@ export type GetPaymentsService = () => Promise<PaymentsService>;
  * Plain functions, not server actions: each app re-exports them from its own `"use server"`
  * module so Next.js sees them as actions of that app.
  */
-export function createPaymentsActions(getService: GetPaymentsService, term: Term = "customer") {
+export function createPaymentsActions(getService: GetPaymentsService, term: Term) {
   const auth = createAuth();
 
   const errorText = async () => translator(PAYMENT_ERRORS, { language: await getLanguage(), term });

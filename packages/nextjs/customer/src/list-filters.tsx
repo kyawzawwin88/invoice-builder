@@ -4,7 +4,7 @@ import { clearFilters, isFiltered, listHref, type ListQuery } from "./list";
 import { FILTER_TEXT } from "./messages/list";
 
 /** The search box; the sort and any active filter travel with it, so a search narrows the current view. */
-export function SearchForm({ query, locale }: Readonly<{ query: ListQuery; locale: Locale }>) {
+export function SearchForm({ query, locale }: Readonly<{ query: ListQuery; locale: Required<Locale> }>) {
   const t = translator(FILTER_TEXT, locale);
   return (
     <form action="/customers" method="get" role="search" className="ib-search">
@@ -28,7 +28,7 @@ export function SearchForm({ query, locale }: Readonly<{ query: ListQuery; local
 }
 
 interface ListFiltersProps {
-  locale: Locale;
+  locale: Required<Locale>;
   query: ListQuery;
   total: number;
   lateCount: number;
@@ -66,7 +66,7 @@ export function ListSummary({
   shown,
   total,
   locale,
-}: Readonly<{ query: ListQuery; shown: number; total: number; locale: Locale }>) {
+}: Readonly<{ query: ListQuery; shown: number; total: number; locale: Required<Locale> }>) {
   const t = translator(FILTER_TEXT, locale);
   if (!isFiltered(query)) {
     return null;

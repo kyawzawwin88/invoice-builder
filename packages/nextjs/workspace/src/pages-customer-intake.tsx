@@ -10,7 +10,7 @@ import { PAGE_MESSAGES } from "./messages/pages";
 import type { PageContext, SearchParams } from "./page-context";
 
 /** The pages that bring customers in: import, sync and create. */
-export function createCustomerIntakePages({ app, auth, sideNav, actions, getSyncService, translations }: PageContext) {
+export function createCustomerIntakePages({ app, auth, sideNav, actions, getSyncService, translations, locale }: PageContext) {
   async function ImportCustomersPage() {
     await auth.requireSession();
     const t = await translations(PAGE_MESSAGES);
@@ -31,6 +31,7 @@ export function createCustomerIntakePages({ app, auth, sideNav, actions, getSync
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
         <h1>{t("syncCustomers")}</h1>
         <SyncPanel
+          locale={await locale()}
           providers={await (await getSyncService()).overview(user.userId)}
           actions={{
             connect: actions.connectProvider,

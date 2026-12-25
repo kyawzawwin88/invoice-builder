@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { reversePayment } = createInvoiceActions(mocks.getService);
+const { reversePayment } = createInvoiceActions(mocks.getService, false, "customer");
 
 function submit(fields: Record<string, string> = { payment: "key", reason: "Mistake" }) {
   const data = new FormData();

@@ -96,7 +96,7 @@ describe("subcontractors workspace wiring", () => {
   });
 
   it("keeps this app's record kinds on its customers", async () => {
-    expect(recordsCall).toEqual([app.id, RECORD_KINDS]);
+    expect(recordsCall).toEqual([app.id, RECORD_KINDS, "client"]);
     expect(RECORD_KINDS.map(({ kind }) => kind)).toEqual(["contract", "project", "billing-item"]);
     const data = new FormData();
     await expect(appActions.saveRecord("c1", "k", {}, data)).resolves.toEqual(["c1", "k", {}, data]);

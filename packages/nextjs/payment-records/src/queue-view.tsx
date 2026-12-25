@@ -20,7 +20,7 @@ export interface QueueRow {
 const amountText = (row: QueueRow) => formatMoney(row.amount, row.currency, "code");
 
 /** Rows whose payer, reference, date or amount holds the search text. */
-export function searchRows(rows: readonly QueueRow[], q: string, language: Language = "en"): QueueRow[] {
+export function searchRows(rows: readonly QueueRow[], q: string, language: Language): QueueRow[] {
   const needle = q.toLowerCase();
   return rows.filter((row) =>
     [row.payer, row.reference, formatDate(row.date, language), amountText(row)].some((text) => text.toLowerCase().includes(needle)),
@@ -89,7 +89,7 @@ function EmptyQueue({ t }: Readonly<{ t: QueueText }>) {
 }
 
 /** The review queue: the owner's imported records, searched by the text in the URL. */
-export function ReviewQueue({ rows, q, language = "en" }: Readonly<{ rows: readonly QueueRow[]; q: string; language?: Language }>) {
+export function ReviewQueue({ rows, q, language }: Readonly<{ rows: readonly QueueRow[]; q: string; language: Language }>) {
   const t = translator(QUEUE_MESSAGES, { language });
   if (rows.length === 0) {
     return (

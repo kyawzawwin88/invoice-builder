@@ -16,7 +16,7 @@ interface RecordsSectionProps {
   saveAction: (customerId: string, kind: string, state: RecordFormState, formData: FormData) => Promise<RecordFormState>;
   removeAction: (customerId: string, kind: string, recordId: string) => Promise<void>;
   /** What the app calls the people it bills. */
-  term?: Term;
+  term: Term;
 }
 
 /** A record's title: the value of its first field. */
@@ -85,7 +85,7 @@ function RecordItem({
 }
 
 /** The customer's records of every kind the app tracks, with edit, remove and add controls. */
-export async function RecordsSection({ customerId, kinds, getService, saveAction, removeAction, term = "customer" }: Readonly<RecordsSectionProps>) {
+export async function RecordsSection({ customerId, kinds, getService, saveAction, removeAction, term }: Readonly<RecordsSectionProps>) {
   const user = await createAuth().requireSession();
   const records = await (await getService()).list(user.userId, customerId);
   if (!records) {
@@ -129,7 +129,7 @@ export function createRecordsSections(
   kinds: readonly RecordKind[],
   getService: () => Promise<RecordService>,
   actions: Pick<RecordsSectionProps, "saveAction" | "removeAction">,
-  term: Term = "customer",
+  term: Term,
 ) {
   function sectionFor(customerId: string) {
     return <RecordsSection customerId={customerId} kinds={kinds} getService={getService} term={term} {...actions} />;

@@ -1,3 +1,4 @@
+import type { Term } from "@invoice-builder/nextjs-app-shell/i18n";
 import { createPortalRuntime } from "@invoice-builder/nextjs-client-portal";
 import { createCustomerRuntime } from "@invoice-builder/nextjs-customer";
 import { createCustomerRecords, type RecordKind } from "@invoice-builder/nextjs-customer-records";
@@ -65,7 +66,7 @@ export function createWorkspaceServices(appId: string, selection?: RecordSelecti
     /** What the editor offers: the selectable records that are not yet billed. */
     listSelectable: invoices.listSelectable,
     /** The records of the given kinds, kept only on customers the owner has. */
-    customerRecords: (kinds: readonly RecordKind[]) => createCustomerRecords(appId, kinds, ownsCustomer),
+    customerRecords: (kinds: readonly RecordKind[], term: Term) => createCustomerRecords(appId, kinds, ownsCustomer, term),
     /** Resolved on first send, so an app without email settings still runs everything else. */
     getNotifier: () => createNotifier(),
   };

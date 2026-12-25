@@ -16,6 +16,7 @@ export function createCustomerListPage({
   getCustomerService,
   getInvoiceService,
   translations,
+  locale,
 }: PageContext) {
   async function CustomersPage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
     const user = await auth.requireSession();
@@ -31,6 +32,7 @@ export function createCustomerListPage({
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
         <CustomerList
+          locale={await locale()}
           actions={
             <>
               <ToolbarLink primary render={<Link href="/customers/new" />}>{t("newCustomer")}</ToolbarLink>

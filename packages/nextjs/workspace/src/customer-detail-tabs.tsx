@@ -1,6 +1,6 @@
 import { PortalLinksPanel } from "@invoice-builder/nextjs-client-portal/views";
 import type { GlassTabItem } from "@invoice-builder/nextjs-app-shell";
-import type { Translate } from "@invoice-builder/nextjs-app-shell/i18n";
+import type { Locale, Translate } from "@invoice-builder/nextjs-app-shell/i18n";
 import { workspaceTags } from "@invoice-builder/nextjs-customer";
 import { ContactsSection, NotesSection, TagsSection } from "@invoice-builder/nextjs-customer/views";
 import { CustomerInvoices, CustomerPaymentInsights } from "@invoice-builder/nextjs-invoice/views";
@@ -66,6 +66,7 @@ interface TabInput {
   data: CustomerPageData;
   query: Awaited<SearchParams>;
   t: Translate<typeof TAB_MESSAGES.en>;
+  locale: Required<Locale>;
 }
 
 function contactsTab({ id, actions, data, query, t }: TabInput): GlassTabItem {
@@ -83,13 +84,14 @@ function contactsTab({ id, actions, data, query, t }: TabInput): GlassTabItem {
   };
 }
 
-function invoicesTab({ id, actions, data, t }: TabInput): GlassTabItem {
+function invoicesTab({ id, actions, data, t, locale }: TabInput): GlassTabItem {
   return {
     id: "invoices",
     label: t("invoices"),
     content: (
       <>
         <CustomerInvoices
+          locale={locale}
           invoices={data.invoices}
           currency={data.detail.values.defaultCurrency}
           lastStatementAt={data.statementPanel.lastSent?.at ?? null}
@@ -137,14 +139,14 @@ function notesAndTagsTabs({ id, actions, data, query, t }: TabInput): GlassTabIt
   ];
 }
 
-function paymentAndPortalTabs({ id, actions, data, t }: TabInput): GlassTabItem[] {
+function paymentAndPortalTabs({ id, actions, data, t, locale }: TabInput): GlassTabItem[] {
   return [
     {
       id: "payment",
       label: t("payment"),
       content: (
         <>
-          <CustomerPaymentInsights insights={data.insights} />
+          <CustomerPaymentInsights insights={data.insights} locale={locale} />
           {data.autopaySection}
         </>
       ),

@@ -33,7 +33,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { createInvoice, updateInvoice, issueInvoice, deleteInvoice } = createInvoiceActions(async () => mocks.service as never);
+const { createInvoice, updateInvoice, issueInvoice, deleteInvoice } = createInvoiceActions(async () => mocks.service as never, false, "customer");
 
 function form(customerId: string) {
   const data = new FormData();

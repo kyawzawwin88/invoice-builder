@@ -63,12 +63,12 @@ export function createWorkspaceActions(appId: string, { term, selection, settlem
   const { getCsvJobService, getCustomerService, getInvoicePdfService, getInvoiceService, getPortalService, getStatementService, getSyncService } = services;
 
   return {
-    ...createCustomerActions(getCustomerService, getCsvJobService),
+    ...createCustomerActions(getCustomerService, getCsvJobService, term),
     startCustomerExport: createCustomerExport(auth, services),
     ...createSyncActions(getSyncService, headers, auth),
     ...createStatementActions(getStatementService, auth),
-    ...createInvoiceActions(getInvoiceService, settlementDetails),
-    ...createInvoicePdfActions(getInvoicePdfService, auth),
+    ...createInvoiceActions(getInvoiceService, settlementDetails ?? false, term),
+    ...createInvoicePdfActions(getInvoicePdfService, auth, term),
     ...createPortalActions(getPortalService, auth, term),
     deleteCustomer: createDeleteCustomer(auth, services),
     sendInvoiceEmail: createSendInvoiceEmail(auth, services, term),
@@ -92,6 +92,6 @@ export type AutopayActions = ReturnType<typeof createAutopayActions>;
  * Save and remove actions for the record kinds one app tracks on a customer. Like autopay, an app
  * opts in by re-exporting these from its own `"use server"` module and passing them to the pages.
  */
-export function createCustomerRecordActions(appId: string, kinds: readonly RecordKind[]): RecordActions {
-  return createWorkspaceServices(appId).customerRecords(kinds).actions;
+export function createCustomerRecordActions(appId: string, kinds: readonly RecordKind[], term: Term): RecordActions {
+  return createWorkspaceServices(appId).customerRecords(kinds, term).actions;
 }

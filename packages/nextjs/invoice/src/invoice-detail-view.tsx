@@ -10,7 +10,6 @@ import { formatDay } from "./status";
 import { StatusBadges } from "./status-badges";
 import { computeTotals, formatMoney, formatUnitPrice } from "./totals";
 import { TotalsSummary } from "./totals-summary";
-import { ENGLISH } from "./error-text";
 import { issueTexts } from "./issue-texts";
 import type { IssuanceIssues } from "./validation";
 
@@ -76,7 +75,7 @@ function dateFields({ createdAt, issuedAt, dueDate, paidAt }: InvoiceDetailData,
   ];
 }
 
-function LineRow({ item, currency, locale }: Readonly<{ item: StoredLineItem; currency: string; locale: Locale }>) {
+function LineRow({ item, currency, locale }: Readonly<{ item: StoredLineItem; currency: string; locale: Required<Locale> }>) {
   const t = translator(DETAIL_MESSAGES, locale);
   return (
     <tr>
@@ -94,7 +93,7 @@ function LineRow({ item, currency, locale }: Readonly<{ item: StoredLineItem; cu
   );
 }
 
-function LineTable({ lineItems, currency, locale }: Readonly<Pick<InvoiceDetailData, "lineItems" | "currency"> & { locale: Locale }>) {
+function LineTable({ lineItems, currency, locale }: Readonly<Pick<InvoiceDetailData, "lineItems" | "currency"> & { locale: Required<Locale> }>) {
   const t = translator(DETAIL_MESSAGES, locale);
   if (lineItems.length === 0) {
     return (
@@ -134,7 +133,7 @@ function LineTable({ lineItems, currency, locale }: Readonly<Pick<InvoiceDetailD
 }
 
 /** Everything still stopping the draft from being issued. */
-function Outstanding({ issues, locale }: Readonly<{ issues: IssuanceIssues; locale: Locale }>) {
+function Outstanding({ issues, locale }: Readonly<{ issues: IssuanceIssues; locale: Required<Locale> }>) {
   const t = translator(DETAIL_MESSAGES, locale);
   return (
     <section className="ib-card ib-panel" aria-labelledby="issuance-errors">
@@ -176,11 +175,11 @@ interface InvoiceDetailProps {
   issueStep?: ReactNode;
   /** Further actions on this invoice, composed by the route; shown after the totals. */
   children?: ReactNode;
-  locale?: Locale;
+  locale: Required<Locale>;
 }
 
 /** Presentational, read-only view of one invoice; it holds no rules. */
-export function InvoiceDetail({ invoice, customerName, voidedByName, issues, reversePayment, issueStep, children, locale = ENGLISH }: Readonly<InvoiceDetailProps>) {
+export function InvoiceDetail({ invoice, customerName, voidedByName, issues, reversePayment, issueStep, children, locale }: Readonly<InvoiceDetailProps>) {
   const words: Words = { t: translator(DETAIL_MESSAGES, locale), language: locale.language };
   const { t } = words;
   return (

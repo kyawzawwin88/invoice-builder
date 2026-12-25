@@ -30,7 +30,7 @@ export function convertOptions(rows: readonly LineItem[], options: readonly Sele
 export function conversionMessage(
   text: ConvertText,
   { added, present, failed }: Conversion,
-  language: Language = "en",
+  language: Language,
 ): string {
   const part = translator(CONVERSION_MESSAGES, { language });
   const parts = [part("part", { label: text.addedText, value: added })];

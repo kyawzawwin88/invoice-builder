@@ -152,7 +152,7 @@ describe("submitting an invoice email again", () => {
   });
 
   it("stores nothing when the invoice cannot be emailed or nobody is chosen", async () => {
-    mocks.issuedEmail.mockResolvedValueOnce({ ok: false, error: "A void invoice cannot be emailed." });
+    mocks.issuedEmail.mockResolvedValueOnce({ ok: false, error: "emailVoid" });
     expect(await send()).toEqual({ error: "A void invoice cannot be emailed." });
     mocks.getContacts.mockResolvedValueOnce({ billingEmail: "ap@acme.test", contacts: [{ ...contact, recipient: "none" }] });
     expect(await send()).toHaveProperty("error");
@@ -177,7 +177,7 @@ describe("retrying an invoice email", () => {
   it("does not send a voided invoice", async () => {
     answer(422);
     await send();
-    mocks.issuedEmail.mockResolvedValue({ ok: false, error: "A void invoice cannot be emailed." });
+    mocks.issuedEmail.mockResolvedValue({ ok: false, error: "emailVoid" });
     expect(await retry()).toEqual({ error: "A void invoice cannot be emailed." });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });

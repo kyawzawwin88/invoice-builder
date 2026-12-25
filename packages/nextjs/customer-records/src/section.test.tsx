@@ -20,7 +20,7 @@ const saveAction = vi.fn(async () => ({}));
 const removeAction = vi.fn(async () => undefined);
 
 async function show() {
-  render(await RecordsSection({ customerId: "cust", kinds: CONTRACT_AND_PROJECT_KINDS, getService, saveAction, removeAction }));
+  render(await RecordsSection({ customerId: "cust", kinds: CONTRACT_AND_PROJECT_KINDS, getService, saveAction, removeAction, term: "customer" }));
 }
 
 beforeEach(() => {
@@ -32,7 +32,7 @@ beforeEach(() => {
 describe("RecordsSection", () => {
   it("renders nothing for a customer the user does not own", async () => {
     list.mockResolvedValue(null);
-    const { container } = render(await RecordsSection({ customerId: "cust", kinds: CONTRACT_AND_PROJECT_KINDS, getService, saveAction, removeAction }));
+    const { container } = render(await RecordsSection({ customerId: "cust", kinds: CONTRACT_AND_PROJECT_KINDS, getService, saveAction, removeAction, term: "customer" }));
     expect(container.innerHTML).toBe("");
     expect(list).toHaveBeenCalledWith("u1", "cust");
   });
@@ -104,7 +104,7 @@ describe("RecordsSection in other words", () => {
 
 describe("createRecordsSections", () => {
   it("returns a customer section element for the workspace hook", () => {
-    const section = createRecordsSections(CONTRACT_AND_PROJECT_KINDS, getService, { saveAction, removeAction })("cust");
+    const section = createRecordsSections(CONTRACT_AND_PROJECT_KINDS, getService, { saveAction, removeAction }, "customer")("cust");
     expect((section as { props: { customerId: string } }).props.customerId).toBe("cust");
   });
 });

@@ -93,9 +93,9 @@ describe("createWorkspaceServices ownership ports", () => {
   it("keeps records of the app's kinds only on customers the owner has", () => {
     const kinds = [{ kind: "placement", title: "Placements", noun: "placement", fields: [] }];
     mocks.customerRecords.mockReturnValue("customer-records");
-    expect(createWorkspaceServices("recruitment").customerRecords(kinds)).toBe("customer-records");
+    expect(createWorkspaceServices("recruitment").customerRecords(kinds, "client")).toBe("customer-records");
     const ownsCustomer = mocks.invoiceRuntime.mock.calls.at(-1)?.[1];
-    expect(mocks.customerRecords).toHaveBeenCalledWith("recruitment", kinds, ownsCustomer);
+    expect(mocks.customerRecords).toHaveBeenCalledWith("recruitment", kinds, ownsCustomer, "client");
   });
 
   it("creates the notifier lazily so apps without email settings still start", () => {

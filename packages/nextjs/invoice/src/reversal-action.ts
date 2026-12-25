@@ -18,7 +18,7 @@ export type ReversalState =
  * Reverses a payment on the signed-in user's invoice, then re-renders the page from the stored one.
  * Only the payment's key and the reason are read from the form: the time comes from the server.
  */
-export function createReversalAction(getService: () => Promise<InvoiceService>, auth: ReturnType<typeof createAuth>, term: Term = "customer") {
+export function createReversalAction(getService: () => Promise<InvoiceService>, auth: ReturnType<typeof createAuth>, term: Term) {
   const worded = async (error: ErrorMessage) => errorText(error, { language: await getLanguage(), term });
   return async function reversePayment(id: string, _state: ReversalState, formData: FormData): Promise<ReversalState> {
     const user = await auth.requireSession();

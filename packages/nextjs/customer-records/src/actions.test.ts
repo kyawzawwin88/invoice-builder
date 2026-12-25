@@ -14,7 +14,7 @@ vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: a
 vi.mock("@invoice-builder/nextjs-auth", () => ({ createAuth: () => ({ requireSession: mocks.requireSession }) }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
-const { saveRecord, removeRecord } = createRecordActions([CONTRACT], async () => mocks.service as never);
+const { saveRecord, removeRecord } = createRecordActions([CONTRACT], async () => mocks.service as never, "customer");
 
 function form(fields: Record<string, string>) {
   const data = new FormData();

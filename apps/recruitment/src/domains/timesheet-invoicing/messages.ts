@@ -20,6 +20,9 @@ export const TIMESHEET_MESSAGES = defineMessages(
     present: "Already on the invoice",
     failed: "Not converted",
     removed: "Timesheet lines removed because the client changed",
+    billedOnInvoice: "This timesheet is already billed on invoice {number}. Delete this line to issue.",
+    billedElsewhere: "This timesheet is already billed on another invoice. Delete this line to issue.",
+    repeated: "This timesheet is already on line item {line}. Delete one of the two lines to issue.",
   },
   {
     title: "အတည်ပြုပြီး အချိန်စာရင်းများ",
@@ -39,5 +42,8 @@ export const TIMESHEET_MESSAGES = defineMessages(
     present: "ငွေတောင်းခံလွှာတွင် ရှိပြီးသား",
     failed: "မပြောင်းလဲနိုင်ခဲ့ပါ",
     removed: "ကလိုင်းယင့် ပြောင်းသွားသဖြင့် အချိန်စာရင်း စာကြောင်းများကို ဖယ်ရှားပြီးပါပြီ",
+    billedOnInvoice: "ဤအချိန်စာရင်းကို ငွေတောင်းခံလွှာ {number} တွင် ငွေတောင်းခံပြီးဖြစ်ပါသည်။ ထုတ်ရန် ဤစာကြောင်းကို ဖျက်ပါ။",
+    billedElsewhere: "ဤအချိန်စာရင်းကို အခြား ငွေတောင်းခံလွှာတွင် ငွေတောင်းခံပြီးဖြစ်ပါသည်။ ထုတ်ရန် ဤစာကြောင်းကို ဖျက်ပါ။",
+    repeated: "ဤအချိန်စာရင်းသည် စာကြောင်း {line} တွင် ရှိပြီးဖြစ်ပါသည်။ ထုတ်ရန် စာကြောင်းနှစ်ကြောင်းအနက် တစ်ကြောင်းကို ဖျက်ပါ။",
   },
 );

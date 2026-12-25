@@ -7,7 +7,7 @@ function formatChecked(at: Date): string {
 }
 
 /** The check outcome as text, with when it was last checked. */
-export function TaxIdCheckText({ check, locale }: Readonly<{ check: TaxIdCheck; locale: Locale }>) {
+export function TaxIdCheckText({ check, locale }: Readonly<{ check: TaxIdCheck; locale: Required<Locale> }>) {
   const t = translator(TAX_ID_TEXT, locale);
   return (
     <span data-tax-id-status={check.status}>

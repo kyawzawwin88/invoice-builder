@@ -7,7 +7,7 @@ import { TIMESHEET_SELECTION } from "../domains/timesheet-invoicing/timesheet";
 import { term } from "./term";
 
 const actions = createWorkspaceActions(app.id, { term, selection: TIMESHEET_SELECTION });
-const records = createCustomerRecordActions(app.id, RECORD_KINDS);
+const records = createCustomerRecordActions(app.id, RECORD_KINDS, term);
 
 export async function createCustomer(...args: Parameters<typeof actions.createCustomer>) {
   return actions.createCustomer(...args);

@@ -9,7 +9,7 @@ import { errorText, type ErrorMessage } from "./error-text";
 export type PdfState = { error: string } | undefined;
 
 /** A plain function, not a server action: each app re-exports it from its own `"use server"` module. */
-export function createInvoicePdfActions(getService: () => Promise<InvoicePdfService>, auth = createAuth(), term: Term = "customer") {
+export function createInvoicePdfActions(getService: () => Promise<InvoicePdfService>, auth = createAuth(), term: Term) {
   const refusal = async (error: ErrorMessage) => ({ error: errorText(error, { language: await getLanguage(), term }) });
   return {
     /** Generates or retries the PDF of the signed-in user's invoice. The browser sends only its id. */

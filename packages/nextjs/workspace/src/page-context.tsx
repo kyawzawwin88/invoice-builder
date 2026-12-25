@@ -34,8 +34,11 @@ export interface WorkspacePagesOptions {
 
 /** The messages of a catalog in the request's language, naming the people billed with the app's term. */
 function translationsFor(term: Term) {
-  return async <E extends Readonly<Record<string, string>>>(catalog: Catalog<E>) =>
-    translator(catalog, { language: await getLanguage(), term });
+  const locale = async () => ({ language: await getLanguage(), term });
+  return {
+    locale,
+    translations: async <E extends Readonly<Record<string, string>>>(catalog: Catalog<E>) => translator(catalog, await locale()),
+  };
 }
 
 /** What every page of one app shares: its session checks, services, actions and side navigation. */
@@ -45,11 +48,11 @@ export function createPageContext({ appId, signOut, records, recordSelection, ..
   const services = createWorkspaceServices(appId, recordSelection);
   const recordsSection =
     records &&
-    createRecordsSections(records.kinds, services.customerRecords(records.kinds).getRecordService, {
+    createRecordsSections(records.kinds, services.customerRecords(records.kinds, options.term).getRecordService, {
       saveAction: records.saveRecord,
       removeAction: records.removeRecord,
-    });
-  return { ...options, ...services, recordSelection, recordsSection, auth: createAuth(), app: getApp(appId), sideNav, translations: translationsFor(options.term) };
+    }, options.term);
+  return { ...options, ...services, recordSelection, recordsSection, auth: createAuth(), app: getApp(appId), sideNav, ...translationsFor(options.term) };
 }
 
 export type PageContext = ReturnType<typeof createPageContext>;

@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const actions = createPortalActions(async () => mocks.service as never);
+const actions = createPortalActions(async () => mocks.service as never, undefined, "customer");
 const form = (setupToken?: unknown) => {
   const data = new FormData();
   if (setupToken !== undefined) {

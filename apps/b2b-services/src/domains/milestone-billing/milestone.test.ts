@@ -57,14 +57,14 @@ describe("MILESTONE", () => {
     ["status", "Billed", "Choose a status from the list"],
   ])("saves nothing when %s is %j", async (field, value, error) => {
     const { id, project } = await customer();
-    expect(await save(id, { ...valid, project, [field]: value })).toEqual({ ok: false, error });
+    expect(await save(id, { ...valid, project, [field]: value })).toEqual({ ok: false, error, problem: expect.any(Object) });
     expect(await milestones(id)).toEqual([]);
   });
 
   it("refuses a project of another customer or owner", async () => {
     const mine = await customer();
     for (const foreign of [await customer(), await customer("u2")]) {
-      expect(await save(mine.id, { ...valid, project: foreign.project })).toEqual({ ok: false, error: "Choose one of this customer's projects" });
+      expect(await save(mine.id, { ...valid, project: foreign.project })).toEqual({ ok: false, error: "Choose one of this customer's projects", problem: expect.any(Object) });
     }
     expect(await milestones(mine.id)).toEqual([]);
   });
@@ -88,7 +88,7 @@ describe("MILESTONE changes", () => {
     expect(await service.remove("u1", id, "project", project)).toBe(true);
     const [kept] = await milestones(id);
     expect(kept.values).toEqual({ ...valid, project: "" });
-    expect(await save(id, kept.values, kept.id)).toEqual({ ok: false, error: "Project is required" });
+    expect(await save(id, kept.values, kept.id)).toEqual({ ok: false, error: "Project is required", problem: expect.any(Object) });
   });
 
   it("does not show, change or remove it for another owner or customer", async () => {
@@ -97,10 +97,10 @@ describe("MILESTONE changes", () => {
     await save(mine.id, { ...valid, project: mine.project });
     const [record] = await milestones(mine.id);
     expect(await service.list("u2", mine.id)).toBeNull();
-    expect(await service.save("u2", mine.id, "milestone", record.id, record.values)).toEqual({ ok: false, error: "Choose one of your customers" });
+    expect(await service.save("u2", mine.id, "milestone", record.id, record.values)).toEqual({ ok: false, error: "Choose one of your customers", problem: expect.any(Object) });
     expect(await service.remove("u2", mine.id, "milestone", record.id)).toBe(false);
     expect(await milestones(other.id)).toEqual([]);
-    expect(await save(other.id, { ...valid, project: other.project }, record.id)).toEqual({ ok: false, error: "That milestone no longer exists" });
+    expect(await save(other.id, { ...valid, project: other.project }, record.id)).toEqual({ ok: false, error: "That milestone no longer exists", problem: expect.any(Object) });
     expect(await service.remove("u1", other.id, "milestone", record.id)).toBe(false);
     expect(await milestones(mine.id)).toEqual([record]);
   });

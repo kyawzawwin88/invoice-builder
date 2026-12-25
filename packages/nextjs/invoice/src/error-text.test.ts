@@ -1,6 +1,6 @@
 import type { BillingText } from "./billing";
 import { billingErrors } from "./billing";
-import { ENGLISH, errorText, errorTexts, type ErrorMessage } from "./error-text";
+import { errorText, errorTexts, type ErrorMessage } from "./error-text";
 import { issueTexts } from "./issue-texts";
 import { ERROR_MESSAGES } from "./messages/errors";
 import type { InvoiceDoc, InvoiceStore } from "./store";
@@ -11,7 +11,7 @@ const en = { language: "en", term: "client" } as const;
 describe("errorText", () => {
   it("keeps the English wording of every refusal", () => {
     const values = { max: 200, number: "INV-1", line: 1, amount: "$3.00", digits: 2 };
-    const shown = Object.keys(ERROR_MESSAGES.en).map((key) => [key, errorText({ key, values } as ErrorMessage, ENGLISH)]);
+    const shown = Object.keys(ERROR_MESSAGES.en).map((key) => [key, errorText({ key, values } as ErrorMessage, { language: "en", term: "customer" })]);
     expect(Object.fromEntries(shown)).toEqual({
       sellerNameRequired: "Seller name is required",
       sellerNameLong: "Seller name must be at most 200 characters",

@@ -2,6 +2,7 @@
 
 import {
   RECIPIENT_KINDS,
+  RECIPIENT_MESSAGES,
   recipientFieldName,
   type Contact,
 } from "@invoice-builder/nextjs-customer/views";
@@ -86,6 +87,7 @@ export function SendInvoiceEmail(props: Readonly<SendInvoiceEmailProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const { confirm, dialog } = useConfirm();
   const t = useMessages(SEND_EMAIL_MESSAGES);
+  const recipientText = useMessages(RECIPIENT_MESSAGES);
 
   function confirmSend(form: HTMLFormElement) {
     const recipients = recipientsOf(form, contacts, billingEmail, t("noOne"));
@@ -105,7 +107,7 @@ export function SendInvoiceEmail(props: Readonly<SendInvoiceEmailProps>) {
             <GlassSelect
               key={contact.id}
               label={`${contact.name}, ${contact.role} (${contact.email})`}
-              options={RECIPIENT_KINDS.map((kind) => ({ value: kind, label: t(kind) }))}
+              options={RECIPIENT_KINDS.map((kind) => ({ value: kind, label: recipientText(kind) }))}
               id={recipientFieldName(contact.id)}
               name={recipientFieldName(contact.id)}
               defaultValue={contact.recipient}

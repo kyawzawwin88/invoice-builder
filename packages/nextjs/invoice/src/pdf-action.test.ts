@@ -6,7 +6,7 @@ vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 
 const request = vi.fn();
 const auth = { requireSession: vi.fn() };
-const actions = createInvoicePdfActions(async () => ({ request }) as never, auth as never);
+const actions = createInvoicePdfActions(async () => ({ request }) as never, auth as never, "customer");
 
 beforeEach(() => {
   vi.clearAllMocks();

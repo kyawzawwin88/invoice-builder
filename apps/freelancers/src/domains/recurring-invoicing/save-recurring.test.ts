@@ -15,7 +15,7 @@ const CUSTOMER = "b".repeat(24);
 const now = () => new Date("2026-03-20T00:00:00Z");
 const owns = async (ownerId: string, customerId: string) => ownerId === OWNER && customerId === CUSTOMER;
 const service = () => createRecurringService(env, now, owns);
-const save = (data: FormData, owner = OWNER, customer = CUSTOMER) => saveRecurring(service(), owner, customer, data);
+const save = (data: FormData, owner = OWNER, customer = CUSTOMER) => saveRecurring(service(), owner, customer, data, { language: "en", term: "client" });
 const collection = () => client.db("save_freelancers").collection("recurring_schedules");
 const list = () => service().listSchedules(OWNER, CUSTOMER);
 
@@ -62,7 +62,7 @@ afterAll(async () => {
 describe("saving a series template", () => {
   it("reads every value back exactly", async () => {
     expect(await save(templateForm())).toMatchObject({ saved: true });
-    const [item] = (await list()).map((schedule) => toScheduleItem(schedule, now()));
+    const [item] = (await list()).map((schedule) => toScheduleItem(schedule, now(), "en"));
     const { name, intervalMonths, nextDue, ...fields } = TEMPLATE_FIELDS;
     expect(item.values).toMatchObject({ name, intervalMonths, nextDue, currency: "USD", amount: "86.14" });
     expect(item.template).toEqual({ fields: { ...fields, customerId: CUSTOMER }, lineItems: TEMPLATE_ROWS });
@@ -191,7 +191,7 @@ describe("schedules stored without defaults", () => {
     const id = await addPlain(customer);
     const mine = () => service().listSchedules(OWNER, customer);
     const edit = (fields: Record<string, string>) => save(plainForm(id, fields), OWNER, customer);
-    expect((await mine()).map((schedule) => toScheduleItem(schedule, now()))).toEqual([
+    expect((await mine()).map((schedule) => toScheduleItem(schedule, now(), "en"))).toEqual([
       {
         id,
         title: "Recurring invoice",

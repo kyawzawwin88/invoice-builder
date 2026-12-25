@@ -52,7 +52,7 @@ function EmailStep({ pdf, invoice, customer, action, unconfirmed, t }: Readonly<
 }
 
 /** The read-only invoice page, scoped to the signed-in user. */
-export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustomerService, getDeliveryService, getInvoicePdfService, getInvoiceService, translations }: PageContext) {
+export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustomerService, getDeliveryService, getInvoicePdfService, getInvoiceService, translations, locale }: PageContext) {
   async function InvoiceDetailPage({ params }: Readonly<{ params: IdParams }>) {
     const user = await auth.requireSession();
     const { id } = await params;
@@ -70,6 +70,7 @@ export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustom
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
         <InvoiceDetail
+          locale={await locale()}
           invoice={invoice}
           customerName={invoice.customerName ?? customer?.name ?? t("unknownCustomer")}
           voidedByName={invoice.voided?.by === user.userId ? user.email : undefined}

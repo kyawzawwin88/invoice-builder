@@ -42,6 +42,6 @@ export const DELIVERY_MESSAGES = defineMessages(
     emailSent: "အီးမေးလ် ပို့ပြီးပါပြီ။",
     unsure: "အီးမေးလ် ပို့ပြီး မပြီး မသေချာပါ။",
     check: "ထပ်မပို့မီ {term}နှင့် အတည်ပြုပါ။",
-    cc: "၊ CC {emails}",
+    cc: "၊ မိတ္တူ {emails}",
   },
 );

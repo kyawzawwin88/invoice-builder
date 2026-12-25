@@ -34,7 +34,7 @@ async function shown(problem: RecordProblem, term: Term, kind: RecordKind): Prom
 export function createRecordActions(
   kinds: readonly RecordKind[],
   getService: () => Promise<RecordService>,
-  term: Term = "customer",
+  term: Term,
 ) {
   const auth = createAuth();
   const page = (customerId: string) => `/customers/${customerId}`;

@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { recordPayment } = createInvoiceActions(mocks.getService);
+const { recordPayment } = createInvoiceActions(mocks.getService, false, "customer");
 const values = { amount: "5", date: "2026-03-10", reference: "TX-1" };
 
 function submit() {

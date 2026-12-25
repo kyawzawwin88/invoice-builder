@@ -1,10 +1,9 @@
 import { formatMoney, type InvoiceTotals } from "./totals";
 import { TOTALS_MESSAGES } from "./messages/totals";
 import { translator, type Locale } from "@invoice-builder/nextjs-app-shell/i18n";
-import { ENGLISH } from "./error-text";
 
 /** Subtotal, tax and total of an invoice, in its currency. */
-export function TotalsSummary({ totals, currency, locale = ENGLISH }: Readonly<{ totals: InvoiceTotals; currency: string; locale?: Locale }>) {
+export function TotalsSummary({ totals, currency, locale }: Readonly<{ totals: InvoiceTotals; currency: string; locale: Required<Locale> }>) {
   const t = translator(TOTALS_MESSAGES, locale);
   return (
     <dl aria-label={t("label")} className="ib-invoice-totals">

@@ -2,14 +2,13 @@ import { MIN_PAID_INVOICES, type PaymentInsights } from "./payment-insights";
 import { formatDay } from "./status";
 import { INSIGHT_MESSAGES } from "./messages/customer";
 import { translator, type Locale } from "@invoice-builder/nextjs-app-shell/i18n";
-import { ENGLISH } from "./error-text";
 
 interface CustomerPaymentInsightsProps {
   insights: PaymentInsights;
-  locale?: Locale;
+  locale: Required<Locale>;
 }
 
-function Figures({ insights, locale }: Readonly<{ insights: Extract<PaymentInsights, { enough: true }>; locale: Locale }>) {
+function Figures({ insights, locale }: Readonly<{ insights: Extract<PaymentInsights, { enough: true }>; locale: Required<Locale> }>) {
   const t = translator(INSIGHT_MESSAGES, locale);
   const figures = [
     [t("averageDays"), t("days", { count: Math.round(insights.averageDaysToPay) })],
@@ -29,7 +28,7 @@ function Figures({ insights, locale }: Readonly<{ insights: Extract<PaymentInsig
   );
 }
 
-function Progress({ paidCount, locale }: Readonly<{ paidCount: number; locale: Locale }>) {
+function Progress({ paidCount, locale }: Readonly<{ paidCount: number; locale: Required<Locale> }>) {
   const t = translator(INSIGHT_MESSAGES, locale);
   return (
     <>
@@ -43,7 +42,7 @@ function Progress({ paidCount, locale }: Readonly<{ paidCount: number; locale: L
 }
 
 /** Presentational: how the customer pays, or how much history is still missing to say. */
-export function CustomerPaymentInsights({ insights, locale = ENGLISH }: Readonly<CustomerPaymentInsightsProps>) {
+export function CustomerPaymentInsights({ insights, locale }: Readonly<CustomerPaymentInsightsProps>) {
   const t = translator(INSIGHT_MESSAGES, locale);
   return (
     <section aria-labelledby="payment-insights" className="ib-card ib-panel">

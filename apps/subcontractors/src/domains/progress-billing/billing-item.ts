@@ -11,4 +11,9 @@ export const BILLING_ITEM: RecordKind = {
     { name: "amount", label: "Contract amount", type: "amount", required: true },
     { name: "progress", label: "Progress (%)", type: "percent", required: true },
   ],
+  my: {
+    title: "ငွေတောင်းခံ အချက်များ",
+    noun: "ငွေတောင်းခံ အချက်",
+    fields: { name: "အမည်", contract: "စာချုပ်", amount: "စာချုပ်ပမာဏ", progress: "ပြီးစီးမှု (%)" },
+  },
 };

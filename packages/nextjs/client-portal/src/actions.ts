@@ -16,7 +16,7 @@ function formText(formData: FormData, name: string): string {
 }
 
 /** Actions of the workspace user (send, revoke) and of the portal visitor (pay, sign out). */
-export function createPortalActions(getService: GetPortalService, auth: Pick<Auth, "requireSession"> = createAuth(), term: Term = "customer") {
+export function createPortalActions(getService: GetPortalService, auth: Pick<Auth, "requireSession"> = createAuth(), term: Term) {
   const errorText = async (key: PortalErrorKey) => translator(PORTAL_ERRORS, { language: await getLanguage(), term })(key);
 
   return {

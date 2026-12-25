@@ -197,8 +197,8 @@ describe("createAutopayActions", () => {
 describe("createCustomerRecordActions", () => {
   it("returns the record actions for the kinds the app tracks", () => {
     mocks.customerRecords.mockReturnValue({ actions: "record-actions" });
-    expect(createCustomerRecordActions("freelancers", [])).toBe("record-actions");
-    expect(mocks.customerRecords).toHaveBeenCalledWith([]);
+    expect(createCustomerRecordActions("freelancers", [], "client")).toBe("record-actions");
+    expect(mocks.customerRecords).toHaveBeenCalledWith([], "client");
   });
 });
 
@@ -207,6 +207,6 @@ describe("createWorkspaceActions of an app that captures settlement", () => {
     createWorkspaceActions("cross-border", { term: "customer", settlementDetails: true });
     expect(mocks.invoiceActions.mock.lastCall?.[1]).toBe(true);
     createWorkspaceActions("freelancers", { term: "client" });
-    expect(mocks.invoiceActions.mock.lastCall?.[1]).toBeUndefined();
+    expect(mocks.invoiceActions.mock.lastCall?.slice(1)).toEqual([false, "client"]);
   });
 });

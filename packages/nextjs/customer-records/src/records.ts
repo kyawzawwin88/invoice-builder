@@ -9,7 +9,7 @@ export function createCustomerRecords(
   appId: string,
   kinds: readonly RecordKind[],
   owns: OwnsCustomer,
-  term: Term = "customer",
+  term: Term,
 ) {
   const { getRecordService } = createRecordsRuntime(appId, kinds, owns);
   return { kinds, getRecordService, actions: createRecordActions(kinds, getRecordService, term) };

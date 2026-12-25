@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { saveNote, removeNote, addTag, removeTag } = createCustomerActions(async () => mocks.service as never, async () => mocks.csvJobs as never);
+const { saveNote, removeNote, addTag, removeTag } = createCustomerActions(async () => mocks.service as never, async () => mocks.csvJobs as never, "customer");
 
 function form(fields: Record<string, string>) {
   const data = new FormData();

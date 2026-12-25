@@ -94,7 +94,7 @@ function nextRun(nextDueAt: Date, paused: boolean, now: Date, language: Language
 }
 
 /** The amount keeps its currency code, because one customer can have schedules in several currencies. */
-export function toScheduleItem(schedule: Schedule, now: Date, language: Language = "en"): ScheduleItem {
+export function toScheduleItem(schedule: Schedule, now: Date, language: Language): ScheduleItem {
   const { id, name, customerId, amountMinor, currency, intervalMonths, nextDueAt, pausedAt, defaults } = schedule;
   // A schedule without defaults keeps the two decimals it was typed with.
   const digits = defaults ? currencyDigits(currency) : 2;

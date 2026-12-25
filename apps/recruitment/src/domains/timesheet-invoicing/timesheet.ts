@@ -1,3 +1,4 @@
+import { translator, type Language, type Translate } from "@invoice-builder/nextjs-app-shell/i18n";
 import type { RecordKind, RecordValues } from "@invoice-builder/nextjs-customer-records";
 import type { RecordSelection } from "@invoice-builder/nextjs-workspace";
 import { TIMESHEET_MESSAGES } from "./messages";
@@ -21,6 +22,19 @@ export const TIMESHEET: RecordKind = {
     // A new record takes the first option, so it is never approved by default.
     { name: "status", label: "Status", type: "select", required: true, options: ["Pending", APPROVED] },
   ],
+  my: {
+    title: "အချိန်စာရင်းများ",
+    noun: "အချိန်စာရင်း",
+    fields: {
+      name: "အချိန်စာရင်းအမည်",
+      placement: "ခန့်အပ်မှု",
+      periodStart: "ကာလ စတင်ရက်",
+      periodEnd: "ကာလ ပြီးဆုံးရက်",
+      hours: "နာရီ",
+      status: "အခြေအနေ",
+    },
+    options: { Pending: "စောင့်ဆိုင်းနေသည်", [APPROVED]: "အတည်ပြုပြီး" },
+  },
 };
 
 /**
@@ -36,6 +50,12 @@ function timesheetLine({ periodStart, periodEnd, hours }: RecordValues, placemen
     return { problem: WORDS.noRate };
   }
   return { description: `${candidateName}, ${role}: ${periodStart} to ${periodEnd}`, quantity: hours, unitPrice: rate };
+}
+
+/** One message in every language, for the invoice domain to word at render. */
+function inEveryLanguage(say: (t: Translate<typeof WORDS>) => string) {
+  const word = (language: Language) => say(translator(TIMESHEET_MESSAGES, { language }));
+  return { en: word("en"), my: word("my") };
 }
 
 /** An invoice can include its customer's approved timesheets. */
@@ -63,9 +83,8 @@ export const TIMESHEET_SELECTION: RecordSelection = {
       unitPrice: WORDS.noRate,
     },
     billingText: {
-      billed: (number) =>
-        `This timesheet is already billed on ${number ? `invoice ${number}` : "another invoice"}. Delete this line to issue.`,
-      repeated: (line) => `This timesheet is already on line item ${line}. Delete one of the two lines to issue.`,
+      billed: (number) => (inEveryLanguage((t) => (number ? t("billedOnInvoice", { number }) : t("billedElsewhere")))),
+      repeated: (line) => inEveryLanguage((t) => t("repeated", { line })),
     },
     text: {
       buttonLabel: WORDS.button,

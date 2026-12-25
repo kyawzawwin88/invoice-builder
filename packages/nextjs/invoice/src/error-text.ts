@@ -17,11 +17,8 @@ type ValuedKey = {
 /** A refusal: a key, a key with its values, or words the app supplies in every language. */
 export type ErrorMessage = PlainKey | ValuedKey | Readonly<Record<Language, string>>;
 
-/** English for an app that bills customers: what a view or action uses when it is given no locale. */
-export const ENGLISH: Locale = { language: "en", term: "customer" };
-
 /** The message in the reader's language and the app's term. */
-export function errorText(message: ErrorMessage, locale: Locale): string {
+export function errorText(message: ErrorMessage, locale: Required<Locale>): string {
   if (typeof message !== "string" && !("key" in message)) {
     return message[locale.language];
   }
@@ -35,7 +32,7 @@ export function errorText(message: ErrorMessage, locale: Locale): string {
 /** Every error of a record of errors, such as those of the invoice fields, worded. */
 export function errorTexts<Field extends string>(
   errors: Partial<Record<Field, ErrorMessage>>,
-  locale: Locale,
+  locale: Required<Locale>,
 ): Partial<Record<Field, string>> {
   const entries = Object.entries(errors) as [Field, ErrorMessage][];
   return Object.fromEntries(entries.map(([field, message]) => [field, errorText(message, locale)])) as Partial<

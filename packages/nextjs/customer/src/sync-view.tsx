@@ -21,7 +21,7 @@ export interface SyncPanelActions {
 
 export interface SyncPanelProps {
   /** The language and term of the request; the page reads them. */
-  locale: Locale;
+  locale: Required<Locale>;
   providers: readonly ProviderView[];
   actions: SyncPanelActions;
   /** The provider the last action was about, with its outcome. */
@@ -36,7 +36,7 @@ function Disconnected({
   action,
   hidden,
   locale,
-}: Readonly<{ view: ProviderView; action: SyncPanelActions["connect"]; hidden: ReactNode; locale: Locale }>) {
+}: Readonly<{ view: ProviderView; action: SyncPanelActions["connect"]; hidden: ReactNode; locale: Required<Locale> }>) {
   const t = translator(SYNC_TEXT, locale);
   if (!view.configured) {
     return <p>{t("notSetUp", { provider: view.label })}</p>;
@@ -54,7 +54,7 @@ function Mapping({
   action,
   hidden,
   locale,
-}: Readonly<{ view: ProviderView; action: SyncPanelActions["saveMapping"]; hidden: ReactNode; locale: Locale }>) {
+}: Readonly<{ view: ProviderView; action: SyncPanelActions["saveMapping"]; hidden: ReactNode; locale: Required<Locale> }>) {
   const t = translator(SYNC_TEXT, locale);
   const label = translator(FIELD_LABELS, locale);
   const options = [
@@ -82,7 +82,7 @@ function Mapping({
   );
 }
 
-function Provider({ view, actions, locale }: Readonly<{ view: ProviderView; actions: SyncPanelActions; locale: Locale }>) {
+function Provider({ view, actions, locale }: Readonly<{ view: ProviderView; actions: SyncPanelActions; locale: Required<Locale> }>) {
   const t = translator(SYNC_TEXT, locale);
   const { id, label } = view;
   const hidden = <input type="hidden" name="provider" value={id} />;

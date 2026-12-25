@@ -10,13 +10,13 @@ const STATUS_TONES: Record<RunDoc["status"], string> = { succeeded: "success", p
 
 const when = (date: Date) => new Date(date).toISOString().replace("T", " ").slice(0, 16) + " UTC";
 
-function Counts({ counts, locale }: Readonly<{ counts: RunDoc["counts"]; locale: Locale }>) {
+function Counts({ counts, locale }: Readonly<{ counts: RunDoc["counts"]; locale: Required<Locale> }>) {
   const t = translator(RUN_TEXT, locale);
   const conflicts = t(counts.conflicts === 1 ? "conflictOne" : "conflictMany", { count: counts.conflicts });
   return <p>{t("counts", { ...counts, conflicts })}</p>;
 }
 
-function Conflicts({ conflicts, locale }: Readonly<{ conflicts: RunDoc["conflicts"]; locale: Locale }>) {
+function Conflicts({ conflicts, locale }: Readonly<{ conflicts: RunDoc["conflicts"]; locale: Required<Locale> }>) {
   const t = translator(RUN_TEXT, locale);
   const label = translator(FIELD_LABELS, locale);
   return (
@@ -45,9 +45,9 @@ function Conflicts({ conflicts, locale }: Readonly<{ conflicts: RunDoc["conflict
 }
 
 /** A stored sync message, or the reasons a record was refused, in the reader's language. */
-const runMessage = (text: string, locale: Locale) => storedText([FIELD_ERRORS, SYNC_ERRORS], text, locale);
+const runMessage = (text: string, locale: Required<Locale>) => storedText([FIELD_ERRORS, SYNC_ERRORS], text, locale);
 
-function Failures({ errors, locale }: Readonly<{ errors: RunDoc["errors"]; locale: Locale }>) {
+function Failures({ errors, locale }: Readonly<{ errors: RunDoc["errors"]; locale: Required<Locale> }>) {
   const t = translator(RUN_TEXT, locale);
   return (
     <table className="ib-table">
@@ -70,7 +70,7 @@ function Failures({ errors, locale }: Readonly<{ errors: RunDoc["errors"]; local
   );
 }
 
-export function Run({ run, locale }: Readonly<{ run: RunDoc; locale: Locale }>) {
+export function Run({ run, locale }: Readonly<{ run: RunDoc; locale: Required<Locale> }>) {
   const t = translator(RUN_TEXT, locale);
   return (
     <section aria-label={t("title")}>

@@ -27,7 +27,7 @@ describe("invoice email views in Burmese", () => {
     inBurmese(<InvoiceDeliveries deliveries={[delivery]} retry={async () => undefined} />);
     expect(screen.getByRole("heading", { name: "အီးမေးလ် ပို့ဆောင်မှုများ" })).toBeTruthy();
     const row = screen.getAllByRole("row")[1].textContent;
-    expect(row).toContain("၊ CC b@acme.test");
+    expect(row).toContain("၊ မိတ္တူ b@acme.test");
     expect(row).toContain("မတ်");
     expect(row).toContain("အီးမေးလ် ပို့၍ မရပါ");
     expect(row).toContain("ကလိုင်းယင့်");
@@ -40,7 +40,7 @@ describe("invoice email views in Burmese", () => {
     expect(screen.getByText(/ဤကလိုင်းယင့်တွင် ဆက်သွယ်ရန်ပုဂ္ဂိုလ် မရှိ/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "ငွေတောင်းခံလွှာ အီးမေးလ်ပို့ရန်" }));
     const dialog = (await findConfirmDialog()).textContent;
-    expect(dialog).toContain("CC - မည်သူမျှ မရှိ");
+    expect(dialog).toContain("မိတ္တူ - မည်သူမျှ မရှိ");
     expect(dialog).toContain("ကလိုင်းယင့်ထံ နှစ်ကြိမ်");
   });
 });

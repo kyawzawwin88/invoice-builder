@@ -1,5 +1,6 @@
 "use server";
 
+import { getLanguage } from "@invoice-builder/nextjs-app-shell/i18n/server";
 import { createAutopayActions, createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { refresh } from "next/cache";
@@ -155,7 +156,8 @@ export async function disableAutopay(...args: Parameters<typeof autopay.disableA
 /** Adds a recurring invoice for one of the signed-in user's customers, or edits the one in `scheduleId`. */
 export async function saveRecurringInvoice(customerId: string, _state: ScheduleFormState, formData: FormData): Promise<ScheduleFormState> {
   const user = await createAuth().requireSession();
-  const state = await saveRecurring(createRecurringService(), user.userId, customerId, formData);
+  const locale = { language: await getLanguage(), term };
+  const state = await saveRecurring(createRecurringService(), user.userId, customerId, formData, locale);
   if (state?.saved) {
     refresh();
   }

@@ -11,7 +11,7 @@ type LanguageCode = keyof (typeof LANGUAGE_NAMES)["en"];
 type ReminderCode = keyof (typeof REMINDER_NAMES)["en"];
 
 /** The invoice defaults saved on a customer. */
-function InvoiceDefaultRows({ customer, locale }: Readonly<{ customer: FieldValues; locale: Locale }>) {
+function InvoiceDefaultRows({ customer, locale }: Readonly<{ customer: FieldValues; locale: Required<Locale> }>) {
   const t = translator(DETAIL_TEXT, locale);
   const label = translator(FIELD_LABELS, locale);
   const language = translator(LANGUAGE_NAMES, locale);
@@ -53,7 +53,7 @@ export function DetailsList({
   customer,
   taxIdCheck,
   locale,
-}: Readonly<{ customer: FieldValues; taxIdCheck: TaxIdCheck; locale: Locale }>) {
+}: Readonly<{ customer: FieldValues; taxIdCheck: TaxIdCheck; locale: Required<Locale> }>) {
   const t = translator(DETAIL_TEXT, locale);
   const label = translator(FIELD_LABELS, locale);
   const address = [

@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { voidInvoice } = createInvoiceActions(mocks.getService);
+const { voidInvoice } = createInvoiceActions(mocks.getService, false, "customer");
 
 function submit(fields: Record<string, string> = { reason: "Mistake", by: "intruder", at: "1999-01-01" }) {
   const data = new FormData();

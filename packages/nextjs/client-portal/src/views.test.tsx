@@ -162,7 +162,7 @@ describe("portal views in Burmese, for an app that bills clients", () => {
   it("shows the portal in the visitor's language, with the language control", () => {
     show(<PortalPage overview={overview} payAction={async () => undefined} signOutAction={async () => {}} />);
     expect(screen.getByRole("button", { name: "ထွက်ရန်" })).toBeTruthy();
-    expect(screen.getByText("ပေးရန် နီးပြီ")).toBeTruthy();
+    expect(screen.getByText("ရက်နီးပြီ")).toBeTruthy();
     expect(screen.getByRole("group", { name: /ဘာသာ/ })).toBeTruthy();
   });
 

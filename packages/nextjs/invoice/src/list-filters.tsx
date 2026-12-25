@@ -6,7 +6,7 @@ import type { StatusFilter } from "./status";
 import { translator, type Locale } from "@invoice-builder/nextjs-app-shell/i18n";
 
 /** One GET form, so submitting a new search or status carries the other along in the URL. */
-export function FilterForm({ query, locale }: Readonly<{ query: InvoiceListQuery; locale: Locale }>) {
+export function FilterForm({ query, locale }: Readonly<{ query: InvoiceListQuery; locale: Required<Locale> }>) {
   const t = translator(LIST_MESSAGES, locale);
   const status = translator(STATUS_MESSAGES, locale);
   const options = [
@@ -33,7 +33,7 @@ export function FilterForm({ query, locale }: Readonly<{ query: InvoiceListQuery
 }
 
 /** Says how much of the list is shown and why, with one link back to the full list. */
-export function FilterSummary({ query, shown, total, locale }: Readonly<{ query: InvoiceListQuery; shown: number; total: number; locale: Locale }>) {
+export function FilterSummary({ query, shown, total, locale }: Readonly<{ query: InvoiceListQuery; shown: number; total: number; locale: Required<Locale> }>) {
   const t = translator(LIST_MESSAGES, locale);
   const status = translator(STATUS_MESSAGES, locale);
   return (

@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { beginSetup, enableAutopay, resumeAutopay, disableAutopay } = createPaymentsActions(async () => mocks.service as never);
+const { beginSetup, enableAutopay, resumeAutopay, disableAutopay } = createPaymentsActions(async () => mocks.service as never, "customer");
 
 function form(setupToken: string, consent?: string) {
   const data = new FormData();

@@ -10,7 +10,7 @@ const kinds = [{ kind: "placement", title: "Placements", noun: "placement", fiel
 
 beforeEach(() => {
   sections.create.mockReturnValue((id: string) => <p>records of {id}</p>);
-  mocks.getDetail.mockResolvedValue({ values: { name: "Acme", defaultCurrency: "USD" }, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
+  mocks.getDetail.mockResolvedValue({ values: { name: "Acme", defaultCurrency: "USD", defaultPaymentTerms: "30" }, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
   mocks.listForCustomer.mockResolvedValue([]);
 });
 
@@ -18,8 +18,8 @@ describe("customer page records", () => {
   it("shows the records of the app's kinds with the app's own actions", async () => {
     const pages = createTestPages("recruitment", undefined, { kinds, saveRecord: "save", removeRecord: "remove" } as never);
     render((await pages.CustomerDetailPage(params)) as ReactNode);
-    expect(mocks.customerRecords).toHaveBeenCalledWith(kinds);
-    expect(sections.create).toHaveBeenCalledWith(kinds, "record-service-getter", { saveAction: "save", removeAction: "remove" });
+    expect(mocks.customerRecords).toHaveBeenCalledWith(kinds, "customer");
+    expect(sections.create).toHaveBeenCalledWith(kinds, "record-service-getter", { saveAction: "save", removeAction: "remove" }, "customer");
     expect(screen.getByText("records of abc")).toBeTruthy();
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "Details",

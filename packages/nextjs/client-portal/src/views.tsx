@@ -9,7 +9,7 @@ import type { LinkView, PortalOverview } from "./service";
 import { ConfirmSubmitButton, GlassButton, GlassInput, LanguageToggle } from "@invoice-builder/nextjs-app-shell";
 import { LINKS_MESSAGES } from "./messages/links";
 import { PORTAL_MESSAGES } from "./messages/portal";
-import { STATUS_MESSAGES } from "./messages/status";
+import { STATUS_MESSAGES } from "@invoice-builder/nextjs-invoice/status";
 
 type SendAction = () => Promise<SendLinkState>;
 type RevokeAction = (linkId: string) => Promise<void>;

@@ -97,7 +97,7 @@ describe("server check of the selection", () => {
   it("reports field errors together with a refused id", async () => {
     const service = await invoices.getInvoiceService();
     await expect(service.create("u1", { ...DRAFT, billingAddress: "" }, [], [ids.open])).resolves.toMatchObject({
-      errors: { billingAddress: "Billing address is required" },
+      errors: { billingAddress: "addressRequired" },
       invalidRecordIds: [ids.open],
     });
   });

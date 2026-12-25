@@ -135,6 +135,6 @@ export function dueDateOf(from: Date, days: number): Date {
 export { currencyDigits, formatMoney } from "./totals";
 
 /** The UTC day of the date. PDFs, emails and CSV files leave the language out and get English. */
-export function formatDay(date: Date, language: Language = "en"): string {
+export function formatDay(date: Date, language: Language): string {
   return formatDate(date, language);
 }

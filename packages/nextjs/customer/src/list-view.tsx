@@ -14,7 +14,7 @@ import { LIST_TEXT } from "./messages/list";
 
 interface CustomerListProps {
   /** The language and term of the request; the page reads them. */
-  locale: Locale;
+  locale: Required<Locale>;
   rows: readonly CustomerRow[];
   /** How many customers the user has before searching. */
   total: number;
@@ -45,7 +45,7 @@ function SortHeader({ query, sortKey, label, numeric }: Readonly<SortHeaderProps
   );
 }
 
-function NoMatches({ query, locale }: Readonly<{ query: ListQuery; locale: Locale }>) {
+function NoMatches({ query, locale }: Readonly<{ query: ListQuery; locale: Required<Locale> }>) {
   const t = translator(LIST_TEXT, locale);
   const filters = [
     query.q ? t("matchQuery", { query: query.q }) : "",
@@ -63,7 +63,7 @@ function NoMatches({ query, locale }: Readonly<{ query: ListQuery; locale: Local
   );
 }
 
-function CustomerRowView({ row, query, locale }: Readonly<{ row: CustomerRow; query: ListQuery; locale: Locale }>) {
+function CustomerRowView({ row, query, locale }: Readonly<{ row: CustomerRow; query: ListQuery; locale: Required<Locale> }>) {
   const t = translator(LIST_TEXT, locale);
   const { language } = locale;
   return (
@@ -98,7 +98,7 @@ function CustomerTable({
   total,
   query,
   locale,
-}: Readonly<{ rows: readonly CustomerRow[]; total: number; query: ListQuery; locale: Locale }>) {
+}: Readonly<{ rows: readonly CustomerRow[]; total: number; query: ListQuery; locale: Required<Locale> }>) {
   const t = translator(LIST_TEXT, locale);
   return (
     <table className="ib-table">

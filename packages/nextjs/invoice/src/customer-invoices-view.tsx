@@ -3,7 +3,6 @@ import { formatDay, formatMoney, OPEN_STATUSES, openInvoicesOf, totalsOf, type I
 import { StatusBadges } from "./status-badges";
 import { translator, type Language, type Locale } from "@invoice-builder/nextjs-app-shell/i18n";
 import { CUSTOMER_INVOICES_MESSAGES } from "./messages/customer";
-import { ENGLISH } from "./error-text";
 
 interface CustomerInvoicesProps {
   invoices: readonly InvoiceRow[];
@@ -13,7 +12,7 @@ interface CustomerInvoicesProps {
   lastStatementAt: Date | null;
   /** The new-invoice form with this customer filled in; absent when the customer cannot be invoiced. */
   newInvoiceHref?: string;
-  locale?: Locale;
+  locale: Required<Locale>;
 }
 
 /** One value per currency; currencies are never added together. */
@@ -21,7 +20,7 @@ function Amounts({ totals }: Readonly<{ totals: readonly Money[] }>) {
   return totals.map(({ currency, amount }) => <dd key={currency}>{formatMoney(amount, currency)}</dd>);
 }
 
-function Summary({ invoices, currency, lastStatementAt, locale }: Readonly<Omit<CustomerInvoicesProps, "newInvoiceHref" | "locale"> & { locale: Locale }>) {
+function Summary({ invoices, currency, lastStatementAt, locale }: Readonly<Omit<CustomerInvoicesProps, "newInvoiceHref" | "locale"> & { locale: Required<Locale> }>) {
   const t = translator(CUSTOMER_INVOICES_MESSAGES, locale);
   const totals = totalsOf(invoices, currency);
   const open = openInvoicesOf(invoices);
@@ -53,7 +52,7 @@ const dayOrDash = (language: Language, date?: Date) => (date ? formatDay(date, l
 const openBalanceOrDash = ({ status, balance, currency }: InvoiceRow) =>
   OPEN_STATUSES.includes(status) ? formatMoney(balance, currency) : "–";
 
-function InvoiceTable({ invoices, locale }: Readonly<Pick<CustomerInvoicesProps, "invoices"> & { locale: Locale }>) {
+function InvoiceTable({ invoices, locale }: Readonly<Pick<CustomerInvoicesProps, "invoices"> & { locale: Required<Locale> }>) {
   const t = translator(CUSTOMER_INVOICES_MESSAGES, locale);
   return (
     <div className="ib-list-table">
@@ -106,7 +105,7 @@ function InvoiceTable({ invoices, locale }: Readonly<Pick<CustomerInvoicesProps,
 }
 
 /** Presentational: what the customer owes, then their invoices (newest first as given). A row opens its invoice. */
-export function CustomerInvoices({ newInvoiceHref, locale = ENGLISH, ...props }: Readonly<CustomerInvoicesProps>) {
+export function CustomerInvoices({ newInvoiceHref, locale, ...props }: Readonly<CustomerInvoicesProps>) {
   const t = translator(CUSTOMER_INVOICES_MESSAGES, locale);
   const empty = props.invoices.length === 0;
   return (

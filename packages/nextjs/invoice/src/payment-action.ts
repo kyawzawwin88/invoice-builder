@@ -15,7 +15,7 @@ export type PaymentState =
   | undefined;
 
 /** Records a payment on the signed-in user's invoice, then re-renders the page from the stored one. */
-export function createPaymentAction(getService: () => Promise<InvoiceService>, auth: ReturnType<typeof createAuth>, term: Term = "customer") {
+export function createPaymentAction(getService: () => Promise<InvoiceService>, auth: ReturnType<typeof createAuth>, term: Term) {
   const shown = async (errors: PaymentErrors) => ({ errors: errorTexts(errors, { language: await getLanguage(), term }) });
   return async function recordPayment(id: string, _state: PaymentState, formData: FormData): Promise<PaymentState> {
     const user = await auth.requireSession();

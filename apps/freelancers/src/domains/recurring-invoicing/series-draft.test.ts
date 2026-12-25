@@ -48,7 +48,7 @@ const summary = (counts: object) => ({
 /** A series saved through the template form, as the page saves it. */
 async function addSeries(ownerId: string, customerId = "b".repeat(24)): Promise<string> {
   const form = templateForm();
-  const parsed = toTemplateInput(customerId, readScheduleForm(form), form);
+  const parsed = toTemplateInput(customerId, readScheduleForm(form), form, { language: "en", term: "client" });
   if (!parsed.ok) {
     throw new Error("the fixture form must be valid");
   }

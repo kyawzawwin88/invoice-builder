@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn(), notFound: vi.fn() }));
 const { importCustomers, csvJobStatus } = createCustomerActions(
   async () => ({}) as never,
   async () => mocks.csvJobs as never,
+  "customer",
 );
 
 const CSV = "Name,Billing email\nAcme,a@acme.test\n";

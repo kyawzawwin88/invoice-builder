@@ -14,7 +14,7 @@ export type VoidState = { refused: VoidRefusal | "failed" } | { error: string } 
  * Voids the signed-in user's invoice, then re-renders the page from the stored one. Only the reason
  * is read from the form: the actor and time come from the server.
  */
-export function createVoidAction(getService: () => Promise<InvoiceService>, auth: ReturnType<typeof createAuth>, term: Term = "customer") {
+export function createVoidAction(getService: () => Promise<InvoiceService>, auth: ReturnType<typeof createAuth>, term: Term) {
   const worded = async (error: ErrorMessage) => errorText(error, { language: await getLanguage(), term });
   return async function voidInvoice(id: string, _state: VoidState, formData: FormData): Promise<VoidState> {
     const user = await auth.requireSession();

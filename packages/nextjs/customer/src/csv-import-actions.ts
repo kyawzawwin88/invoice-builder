@@ -17,7 +17,7 @@ export type ImportState =
 /** Gets the app's CSV job service; the actions never know which app they serve. */
 export type GetCsvJobService = () => Promise<CsvJobService>;
 
-export function createCsvImportActions(getCsvJobs: GetCsvJobService, term: Term = "customer") {
+export function createCsvImportActions(getCsvJobs: GetCsvJobService, term: Term) {
   const auth = createAuth();
   const locale = async () => ({ language: await getLanguage(), term });
   const shown = async (problem: ImportProblem) => problemText(IMPORT_ERRORS, problem, await locale());

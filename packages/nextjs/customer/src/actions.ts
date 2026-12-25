@@ -98,7 +98,7 @@ export type GetCustomerService = () => Promise<CustomerService>;
 export function createCustomerActions(
   getService: GetCustomerService,
   getCsvJobs: GetCsvJobService,
-  term: Term = "customer",
+  term: Term,
 ) {
   const auth = createAuth();
   const { shownAll, failure, textState } = createWording(term);

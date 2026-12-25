@@ -58,7 +58,7 @@ describe("storedText", () => {
   });
 
   it("says customer when the page names no term", () => {
-    expect(storedText(ALL, name, { language: "en" })).toBe(name);
+    expect(storedText(ALL, name, { language: "en", term: "customer" })).toBe(name);
   });
 
   it("shows an unknown message as stored", () => {

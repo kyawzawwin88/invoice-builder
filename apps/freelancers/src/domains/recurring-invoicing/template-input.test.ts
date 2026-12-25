@@ -4,10 +4,20 @@ import { toTemplateInput } from "./template-input";
 import { TEMPLATE_ROWS, templateForm } from "./template-test-support";
 
 const CUSTOMER = "b".repeat(24);
-const parse = (data: FormData) => toTemplateInput(CUSTOMER, readScheduleForm(data), data);
+const parse = (data: FormData) => toTemplateInput(CUSTOMER, readScheduleForm(data), data, { language: "en", term: "client" });
 const row = (quantity: string, unitPrice: string) => [{ description: "Work", quantity, unitPrice }];
 
 describe("toTemplateInput", () => {
+  it("words the invoice rules in the reader's language", () => {
+    const data = templateForm({ billingAddress: "" }, row("0", "1"));
+    const result = toTemplateInput(CUSTOMER, readScheduleForm(data), data, { language: "my", term: "client" });
+    expect(result).toMatchObject({
+      ok: false,
+      errors: { billingAddress: expect.stringMatching(/[\u1000-\u109f]/) },
+      lineItemErrors: { 0: { quantity: expect.stringMatching(/[\u1000-\u109f]/) } },
+    });
+  });
+
   it("computes the amount from the line items and tax, ignoring a posted amount", () => {
     expect(parse(templateForm({ amount: "1.00", customerId: "f".repeat(24) }))).toEqual({
       ok: true,

@@ -66,7 +66,7 @@ describe("BILLING_ITEM", () => {
     [{ contract: "0123456789abcdef01234567" }, "Choose one of this customer's contracts"],
   ])("saves nothing for %j", async (change, error) => {
     const { item, save, items } = await setUp();
-    await expect(save({ ...item, ...change })).resolves.toEqual({ ok: false, error });
+    await expect(save({ ...item, ...change })).resolves.toEqual({ ok: false, error, problem: expect.any(Object) });
     expect(await items()).toEqual([]);
   });
 });
@@ -96,7 +96,7 @@ describe("BILLING_ITEM changes", () => {
     await service.remove("u1", customer, "contract", contractId);
     const [kept] = await items();
     expect(kept.values).toEqual({ ...item, contract: "" });
-    await expect(save(kept.values, kept.id)).resolves.toEqual({ ok: false, error: "Contract is required" });
+    await expect(save(kept.values, kept.id)).resolves.toEqual({ ok: false, error: "Contract is required", problem: expect.any(Object) });
   });
 });
 
@@ -116,7 +116,7 @@ describe("BILLING_ITEM isolation", () => {
     await mine.save(mine.item);
     const [kept] = await mine.items();
     const other = await setUp();
-    await expect(other.save({ ...other.item, progress: "90" }, kept.id)).resolves.toEqual({ ok: false, error: "That billing item no longer exists" });
+    await expect(other.save({ ...other.item, progress: "90" }, kept.id)).resolves.toEqual({ ok: false, error: "That billing item no longer exists", problem: expect.any(Object) });
     await expect(service.remove("u1", other.customer, "billing-item", kept.id)).resolves.toBe(false);
     await expect(service.list("u1", "x1")).resolves.toBeNull();
     await expect(service.save("u1", "x1", "billing-item", null, mine.item)).resolves.toMatchObject({ ok: false });

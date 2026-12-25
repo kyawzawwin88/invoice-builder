@@ -14,7 +14,7 @@ import type { FieldValues } from "./validation";
 
 interface CustomerDetailProps {
   /** The language and term of the request; the page reads them. */
-  locale: Locale;
+  locale: Required<Locale>;
   customer: FieldValues;
   taxIdCheck: TaxIdCheck;
   archived: boolean;

@@ -57,7 +57,7 @@ describe("toScheduleItem", () => {
   };
 
   it("lists a schedule saved before names and pausing existed", () => {
-    expect(toScheduleItem(saved, NOW)).toEqual({
+    expect(toScheduleItem(saved, NOW, "en")).toEqual({
       id: "s1",
       title: "Recurring invoice",
       summary: "USD 42.50 · Every month · Next run Mar 15, 2026",
@@ -71,11 +71,11 @@ describe("toScheduleItem", () => {
     ["2026-03-15T23:59:00Z", "Due now"],
     ["2026-04-02T00:00:00Z", "Due now"],
   ])("states the next run as of %s", (now, text) => {
-    expect(toScheduleItem(saved, new Date(now)).summary).toBe(`USD 42.50 · Every month · ${text}`);
+    expect(toScheduleItem(saved, new Date(now), "en").summary).toBe(`USD 42.50 · Every month · ${text}`);
   });
 
   it("says that no run is scheduled while paused", () => {
-    const item = toScheduleItem({ ...saved, name: "Hosting", intervalMonths: 3, pausedAt: new Date() }, NOW);
+    const item = toScheduleItem({ ...saved, name: "Hosting", intervalMonths: 3, pausedAt: new Date() }, NOW, "en");
     expect(item).toMatchObject({ title: "Hosting", summary: "USD 42.50 · Every 3 months · No run scheduled while paused", paused: true });
   });
 });
@@ -100,7 +100,7 @@ describe("toScheduleItem for a template", () => {
         reminderSchedule: null,
         lineItems: [{ description: "Work", quantity: 1, unitPrice: 1100 }],
       },
-    }, NOW);
+    }, NOW, "en");
     expect(item.summary).toBe("JPY 1100 · Every month · Next run Mar 15, 2026");
     expect(item.template).toMatchObject({
       fields: { paymentTerms: "0", taxRate: "", language: "", reminderSchedule: "", currency: "JPY" },

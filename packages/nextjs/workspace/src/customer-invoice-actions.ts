@@ -1,8 +1,8 @@
 import { translateStored, translator, type Term } from "@invoice-builder/nextjs-app-shell/i18n";
 import { getLanguage } from "@invoice-builder/nextjs-app-shell/i18n/server";
 import type { createAuth } from "@invoice-builder/nextjs-auth";
-import { recipientFieldName, resolveRecipients, type Recipients } from "@invoice-builder/nextjs-customer";
-import type { DeliveryReport, IssuedEmail, Transmit } from "@invoice-builder/nextjs-invoice";
+import { CONTACT_ERRORS, problemText, recipientFieldName, resolveRecipients, type Recipients } from "@invoice-builder/nextjs-customer";
+import { errorText, type DeliveryReport, type IssuedEmail, type Transmit } from "@invoice-builder/nextjs-invoice";
 import { formatDay } from "@invoice-builder/nextjs-invoice/status";
 import { refresh } from "next/cache";
 import { notFound, redirect } from "next/navigation";
@@ -29,7 +29,7 @@ function invoiceEmail({ number, customerName, sellerName, currency, dueDate, tot
       ``,
       `Please find attached invoice ${number} for ${customerName}.`,
       `Invoice total: ${total}`,
-      `Due date: ${formatDay(new Date(dueDate))}`,
+      `Due date: ${formatDay(new Date(dueDate), "en")}`,
       ``,
       sellerName,
     ].join("\n"),
@@ -116,6 +116,8 @@ export function createDeleteCustomer(auth: Auth, { getCustomerService, getInvoic
   return deleteCustomer;
 }
 
+const localeOf = async (term: Term) => ({ language: await getLanguage(), term });
+
 export function createSendInvoiceEmail(auth: Auth, services: WorkspaceServices, term: Term) {
   const { getCustomerService, getDeliveryService, getNotifier } = services;
   /**
@@ -132,7 +134,7 @@ export function createSendInvoiceEmail(auth: Auth, services: WorkspaceServices, 
     const user = await auth.requireSession();
     const email = await ownedEmail(services, user.userId, invoiceId);
     if (!email.ok) {
-      return { error: email.error };
+      return { error: errorText(email.error, await localeOf(term)) };
     }
     const customer = await (await getCustomerService()).getContacts(user.userId, email.customerId);
     if (!customer) {
@@ -141,11 +143,11 @@ export function createSendInvoiceEmail(auth: Auth, services: WorkspaceServices, 
     const chosen = chosenRecipients(customer.contacts, formData);
     const resolved = resolveRecipients(customer.billingEmail, customer.contacts, chosen);
     if (!resolved.ok) {
-      return { error: resolved.error };
+      return { error: problemText(CONTACT_ERRORS, resolved.problem, await localeOf(term)) };
     }
     const key = formData.get("deliveryKey");
     if (typeof key !== "string" || !DELIVERY_KEY.test(key)) {
-      return { error: translator(EMAIL_ERRORS, { language: await getLanguage(), term })("reload") };
+      return { error: translator(EMAIL_ERRORS, await localeOf(term))("reload") };
     }
     const { to, cc } = resolved.recipients;
     const report = await (
@@ -168,7 +170,7 @@ export function createRetryInvoiceEmail(auth: Auth, services: WorkspaceServices,
     const user = await auth.requireSession();
     const email = await ownedEmail(services, user.userId, invoiceId);
     if (!email.ok) {
-      return { error: email.error };
+      return { error: errorText(email.error, await localeOf(term)) };
     }
     const report = await (
       await getDeliveryService()

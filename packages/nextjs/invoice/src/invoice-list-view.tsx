@@ -7,7 +7,6 @@ import { StatusBadges } from "./status-badges";
 import { formatMoney } from "./totals";
 import { LIST_MESSAGES } from "./messages/list";
 import { translator, type Locale } from "@invoice-builder/nextjs-app-shell/i18n";
-import { ENGLISH } from "./error-text";
 
 export interface InvoiceListItem extends InvoiceListRow {
   /** The name as issued, else looked up by the page that composes the customer and invoice domains. */
@@ -22,10 +21,10 @@ interface InvoiceListProps {
   query: InvoiceListQuery;
   /** Action links shown beside the title, composed by the route. */
   actions?: ReactNode;
-  locale?: Locale;
+  locale: Required<Locale>;
 }
 
-function Row({ row, locale }: Readonly<{ row: InvoiceListItem; locale: Locale }>) {
+function Row({ row, locale }: Readonly<{ row: InvoiceListItem; locale: Required<Locale> }>) {
   const t = translator(LIST_MESSAGES, locale);
   return (
     <tr>
@@ -44,7 +43,7 @@ function Row({ row, locale }: Readonly<{ row: InvoiceListItem; locale: Locale }>
   );
 }
 
-function InvoiceTable({ rows, locale }: Readonly<{ rows: readonly InvoiceListItem[]; locale: Locale }>) {
+function InvoiceTable({ rows, locale }: Readonly<{ rows: readonly InvoiceListItem[]; locale: Required<Locale> }>) {
   const t = translator(LIST_MESSAGES, locale);
   return (
     <table className="ib-table">
@@ -69,7 +68,7 @@ function InvoiceTable({ rows, locale }: Readonly<{ rows: readonly InvoiceListIte
   );
 }
 
-function NoInvoices({ locale }: Readonly<{ locale: Locale }>) {
+function NoInvoices({ locale }: Readonly<{ locale: Required<Locale> }>) {
   const t = translator(LIST_MESSAGES, locale);
   return (
     <section className="ib-empty">
@@ -83,7 +82,7 @@ function NoInvoices({ locale }: Readonly<{ locale: Locale }>) {
 }
 
 /** Presentational invoice list: it renders the rows the route composed, in the order given, and holds no rules. */
-export function InvoiceList({ rows, total, query, actions, locale = ENGLISH }: Readonly<InvoiceListProps>) {
+export function InvoiceList({ rows, total, query, actions, locale }: Readonly<InvoiceListProps>) {
   const t = translator(LIST_MESSAGES, locale);
   if (total === 0) {
     return (

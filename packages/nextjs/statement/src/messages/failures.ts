@@ -35,7 +35,7 @@ export const BILLED_FAILURES = defineMessages(
 );
 
 /** A stored failure in the language and the term of the page. */
-export function failureText(stored: string, locale: Locale): string {
+export function failureText(stored: string, locale: Required<Locale>): string {
   const billed = translator(BILLED_FAILURES, locale);
   if (stored === NOT_FOUND) {
     return billed("notFound");
