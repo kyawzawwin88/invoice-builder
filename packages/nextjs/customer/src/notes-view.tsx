@@ -1,9 +1,13 @@
 "use client";
 
 import { ListDetail } from "@invoice-builder/nextjs-app-shell";
+import { formatDate, translator } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { useRouter } from "next/navigation";
 import type { TextFormState } from "./actions";
-import { formatDate } from "./list";
+import { localizeMessage } from "./localize";
+import { NOTES_TEXT } from "./messages/notes";
+import { TEXT_ERRORS } from "./messages/text-errors";
 import type { Note } from "./notes-tags";
 import { TextForm } from "./text-form";
 
@@ -16,12 +20,14 @@ interface NotesSectionProps {
 }
 
 function NoteRow({ note }: Readonly<{ note: Note }>) {
+  const t = useMessages(NOTES_TEXT);
+  const { language } = useLocale();
   return (
     <>
       <span className="ib-list-detail-clamp">{note.text}</span>
       <small>
-        Added {formatDate(note.createdAt)}
-        {note.updatedAt.getTime() === note.createdAt.getTime() ? "" : `, edited ${formatDate(note.updatedAt)}`}
+        {t("addedOn", { date: formatDate(note.createdAt, language) })}
+        {note.updatedAt.getTime() === note.createdAt.getTime() ? "" : t("editedOn", { date: formatDate(note.updatedAt, language) })}
       </small>
     </>
   );
@@ -35,6 +41,8 @@ export function NotesSection({
   removeConflict,
 }: Readonly<NotesSectionProps>) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useMessages(NOTES_TEXT);
 
   /** The server treats it as a new note, so it gets a new date. */
   async function restore(note: Note) {
@@ -42,39 +50,39 @@ export function NotesSection({
     formData.set("text", note.text);
     const result = await saveAction(undefined, formData);
     router.refresh();
-    return result?.error;
+    return result?.error && localizeMessage(TEXT_ERRORS, result.error, locale);
   }
 
   return (
     <section aria-labelledby="customer-notes">
-      <h2 id="customer-notes">Notes</h2>
-      <p>Internal only. Notes never appear on invoices or emails.</p>
+      <h2 id="customer-notes">{t("title")}</h2>
+      <p>{t("internal")}</p>
       {removeConflict ? (
-        <p role="alert">The customer changed while you were editing. Try again.</p>
+        <p role="alert">{translator(TEXT_ERRORS, locale)("conflict")}</p>
       ) : null}
       <ListDetail
         tab="notes"
         param="note"
-        label="Notes"
+        label={t("title")}
         items={notes}
-        empty="No notes yet."
-        newLabel="New note"
+        empty={t("empty")}
+        newLabel={t("newNote")}
         renderItem={(note) => <NoteRow note={note} />}
         removeAction={removeAction}
         restore={restore}
-        nameOf={() => "Note"}
-        titleOf={(note) => (note ? "Edit note" : "Add note")}
+        nameOf={() => t("note")}
+        titleOf={(note) => t(note ? "edit" : "add")}
         valuesOf={(note) => ({ text: note?.text ?? "" })}
       >
         {(note) => (
           <TextForm
             action={saveAction}
             name="text"
-            label="Note"
+            label={t("note")}
             initial={note?.text ?? ""}
             idPrefix={note ? `note-${note.id}` : "new-note"}
-            submitLabel={note ? "Save note" : "Add note"}
-            savedLabel={note ? "Note saved" : "Note added"}
+            submitLabel={t(note ? "save" : "add")}
+            savedLabel={t(note ? "saved" : "added")}
             multiline
             hiddenId={note ? { name: "noteId", value: note.id } : undefined}
             onSaved={router.refresh}

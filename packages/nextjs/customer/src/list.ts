@@ -182,10 +182,6 @@ export function buildCustomerList(
   return sortRows(matching, query.sort, query.dir);
 }
 
-export function formatDate(date: Date): string {
-  return date.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
-}
-
 /** The list URL for a query; defaults are omitted so the plain list keeps a clean address. */
 export function listHref(query: ListQuery): string {
   const params = new URLSearchParams();

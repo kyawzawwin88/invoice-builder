@@ -1,14 +1,20 @@
 "use client";
 
 import { GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { translator } from "@invoice-builder/nextjs-app-shell/i18n";
 import { useActionState, useEffect, useId } from "react";
 import type { CustomerFormState } from "./actions";
 import { InvoiceDefaultsFields, ReminderScheduleField } from "./form-fields";
-import { createFieldHelpers, type FieldHelpers } from "./form-helpers";
-import { limitMessage } from "./plan";
+import { useFieldHelpers, type FieldHelpers } from "./form-helpers";
+import { FIELD_LABELS } from "./messages/fields";
+import { FORM_TEXT } from "./messages/form";
+import { PLAN_LIMIT, PLAN_NAMES } from "./messages/plan";
+import type { CustomerLimit } from "./plan";
 import type { CustomerOption } from "./service";
-import { TaxIdCheckText, type TaxIdCheck } from "./tax-id-status";
-import { LABELS, type FieldName, type FieldValues } from "./validation";
+import type { TaxIdCheck } from "./tax-id-status";
+import { TaxIdCheckText } from "./tax-id-status-text";
+import type { FieldName, FieldValues } from "./validation";
 
 interface CustomerFormProps {
   action: (state: CustomerFormState, formData: FormData) => Promise<CustomerFormState>;
@@ -42,9 +48,10 @@ function IdentityFields({
   taxIdCheck,
 }: Readonly<{ values: FieldValues; helpers: FieldHelpers; taxIdCheck?: TaxIdCheck }>) {
   const { describe, error, warning } = helpers;
+  const label = useMessages(FIELD_LABELS);
   return TEXT_FIELDS.map(({ name, type = "text", autoComplete }) => (
     <div key={name}>
-      <label htmlFor={name}>{LABELS[name]}</label>
+      <label htmlFor={name}>{label(name)}</label>
       <GlassInput
         id={name}
         name={name}
@@ -70,29 +77,37 @@ interface Tracked {
   revision: number;
 }
 
+function LimitReached({ limit }: Readonly<{ limit: CustomerLimit }>) {
+  const locale = useLocale();
+  const names = translator(PLAN_NAMES, locale);
+  const plan = Object.hasOwn(PLAN_NAMES.en, limit.plan) ? names(limit.plan as keyof (typeof PLAN_NAMES)["en"]) : limit.planLabel;
+  return <p role="alert">{translator(PLAN_LIMIT, locale)("reached", { plan, limit: limit.limit })}</p>;
+}
+
 function FormActions({
   state,
   pending,
   submitLabel,
   onCancel,
 }: Readonly<{ state: CustomerFormState; pending: boolean } & Pick<CustomerFormProps, "submitLabel" | "onCancel">>) {
+  const t = useMessages(FORM_TEXT);
   return (
     <>
-      {state?.limitReached ? <p role="alert">{limitMessage(state.limitReached)}</p> : null}
-      {state?.saved ? <output>Customer saved</output> : null}
-      {state?.created ? <output>Customer added</output> : null}
+      {state?.limitReached ? <LimitReached limit={state.limitReached} /> : null}
+      {state?.saved ? <output>{t("saved")}</output> : null}
+      {state?.created ? <output>{t("added")}</output> : null}
       <div className="ib-form-actions">
         <GlassButton type="submit" variant="neutral" disabled={pending}>
           {submitLabel}
         </GlassButton>
         {Object.keys(state?.warnings ?? {}).length > 0 ? (
           <GlassButton type="submit" variant="glass" name="confirmDuplicate" value="1" disabled={pending}>
-            Save anyway
+            {t("saveAnyway")}
           </GlassButton>
         ) : null}
         {onCancel ? (
           <GlassButton type="button" onClick={onCancel}>
-            Cancel
+            {t("cancel")}
           </GlassButton>
         ) : null}
       </div>
@@ -131,7 +146,7 @@ export function CustomerForm({
   }, [state, onSaved]);
   const values = state?.values ?? initial;
   const errors = state?.errors ?? {};
-  const helpers = createFieldHelpers(errors, state?.warnings ?? {}, formId);
+  const helpers = useFieldHelpers(errors, state?.warnings ?? {}, formId);
   // React resets an uncontrolled form after its action; remounting on each save makes the reset land on the returned values.
   const key = `${revision}:${JSON.stringify(values)}`;
   return (

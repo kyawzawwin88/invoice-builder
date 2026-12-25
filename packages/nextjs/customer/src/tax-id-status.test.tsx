@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { TaxIdCheckText } from "./tax-id-status";
+import { TaxIdCheckText } from "./tax-id-status-text";
 
 describe("TaxIdCheckText", () => {
   it("shows the status and when it was last checked", () => {

@@ -1,11 +1,14 @@
 "use client";
 
 import { Toast, ToolbarButton } from "@invoice-builder/nextjs-app-shell";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { useCallback, useEffect, useState } from "react";
 import { isOpen, useCsvJob, type CsvJobStatusAction } from "./csv-job-poller";
 import type { CsvJobView, StartResult } from "./csv-job-service";
 import { exportFilename } from "./export";
 import { listHref, type ListQuery } from "./list";
+import { localizeMessage } from "./localize";
+import { EXPORT_ERRORS, EXPORT_TEXT } from "./messages/export";
 
 interface ExportCustomersProps {
   /** Starts an export of the customers a list URL query shows; the server parses it again. */
@@ -24,17 +27,18 @@ function download(csvBase64: string) {
   URL.revokeObjectURL(link.href);
 }
 
+/** The English outcome; the Toast puts it in the reader's language. */
 type Outcome = { tone: "success" | "error"; text: string };
 
 /** The Toast text for a job that has stopped: `null` is a job that does not exist. */
 function outcome(view: CsvJobView | null): Outcome {
   if (view === null) {
-    return { tone: "error", text: "The export could not be found. Try again." };
+    return { tone: "error", text: EXPORT_TEXT.en.notFound };
   }
   if (view.status === "failed") {
-    return { tone: "error", text: view.failureMessage ?? "The export failed. Try again." };
+    return { tone: "error", text: view.failureMessage ?? EXPORT_ERRORS.en.exportFailed };
   }
-  return { tone: "success", text: "Your export was downloaded." };
+  return { tone: "success", text: EXPORT_TEXT.en.downloaded };
 }
 
 /** Follows one export job, downloads its file once the worker has written it, and reports how it ended. */
@@ -58,6 +62,10 @@ export function ExportCustomers({ start, status, query }: Readonly<ExportCustome
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<Outcome | undefined>();
 
+  const locale = useLocale();
+  const t = useMessages(EXPORT_TEXT);
+  const localized = (text: string) => localizeMessage([EXPORT_TEXT, EXPORT_ERRORS], text, locale);
+
   const finish = useCallback((result: Outcome) => {
     setJobId(undefined);
     setBusy(false);
@@ -69,7 +77,7 @@ export function ExportCustomers({ start, status, query }: Readonly<ExportCustome
     setToast(undefined);
     const started = await start(new URL(listHref(query), "http://list.local").search.slice(1)).catch(() => ({
       ok: false as const,
-      error: "The export could not be started. Try again.",
+      error: EXPORT_ERRORS.en.exportNotStarted,
     }));
     if (started.ok) {
       setJobId(started.jobId);
@@ -81,12 +89,12 @@ export function ExportCustomers({ start, status, query }: Readonly<ExportCustome
   return (
     <>
       <ToolbarButton loading={busy} onClick={begin}>
-        Export customers to CSV
+        {t("button")}
       </ToolbarButton>
       {jobId ? <ExportJob key={jobId} jobId={jobId} status={status} onDone={finish} /> : null}
       {toast ? (
         <Toast tone={toast.tone} onDismiss={() => setToast(undefined)}>
-          {toast.text}
+          {localized(toast.text)}
         </Toast>
       ) : null}
     </>

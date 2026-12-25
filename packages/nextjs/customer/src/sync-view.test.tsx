@@ -2,7 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import { optionTexts, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import type { ProviderView } from "./sync-service";
 import type { RunDoc } from "./sync-store";
-import { CONFLICT_RULE, SyncPanel } from "./sync-view";
+import { SyncPanel } from "./sync-view";
+import { CONFLICT_RULE } from "./views";
 
 const actions = { connect: vi.fn(), disconnect: vi.fn(), saveMapping: vi.fn(), sync: vi.fn() };
 const counts = { created: 1, updated: 2, linked: 3, unchanged: 4, conflicts: 0, failed: 0 };

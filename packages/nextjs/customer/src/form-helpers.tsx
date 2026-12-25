@@ -1,11 +1,16 @@
+import { useLocale } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { localizeMessage } from "./localize";
+import { FIELD_ERRORS } from "./messages/field-errors";
 import type { FieldErrors, FieldName } from "./validation";
 
 /** Props and messages that tie one field to the errors and warnings the server returned for it. */
-export function createFieldHelpers(
+export function useFieldHelpers(
   errors: FieldErrors,
   warnings: FieldErrors,
   formId: string,
 ) {
+  const locale = useLocale();
+  const localized = (text: string) => localizeMessage(FIELD_ERRORS, text, locale);
 
   /** `form` attaches fields that sit outside the form element, such as fields in a tab panel. */
   function describe(name: FieldName) {
@@ -22,7 +27,7 @@ export function createFieldHelpers(
   function error(name: FieldName) {
     return errors[name] ? (
       <p id={`${name}-error`} role="alert">
-        {errors[name]}
+        {localized(errors[name])}
       </p>
     ) : null;
   }
@@ -30,7 +35,7 @@ export function createFieldHelpers(
   function warning(name: FieldName) {
     return warnings[name] ? (
       <output id={`${name}-warning`} className="ib-warning">
-        {warnings[name]}
+        {localized(warnings[name])}
       </output>
     ) : null;
   }
@@ -38,4 +43,4 @@ export function createFieldHelpers(
   return { describe, error, warning };
 }
 
-export type FieldHelpers = ReturnType<typeof createFieldHelpers>;
+export type FieldHelpers = ReturnType<typeof useFieldHelpers>;

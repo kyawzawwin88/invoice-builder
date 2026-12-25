@@ -1,9 +1,14 @@
 "use client";
 
 import { RemovableItemMenu, RemovedToast } from "@invoice-builder/nextjs-app-shell";
+import { translator } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { TextFormState } from "./actions";
+import { localizeMessage } from "./localize";
+import { TAGS_TEXT } from "./messages/tags";
+import { TEXT_ERRORS } from "./messages/text-errors";
 import { hasTag } from "./notes-tags";
 import { TextForm } from "./text-form";
 
@@ -20,6 +25,7 @@ interface TagsSectionProps {
 /** Adds a tag, refreshing the page once it is saved; a removed tag is added again the same way. */
 function useAddTag(addAction: TagsSectionProps["addAction"]) {
   const router = useRouter();
+  const locale = useLocale();
 
   async function add(state: TextFormState, formData: FormData) {
     const result = await addAction(state, formData);
@@ -32,7 +38,8 @@ function useAddTag(addAction: TagsSectionProps["addAction"]) {
   async function restore(tag: string) {
     const formData = new FormData();
     formData.set("tag", tag);
-    return (await add(undefined, formData))?.error;
+    const error = (await add(undefined, formData))?.error;
+    return error && localizeMessage(TEXT_ERRORS, error, locale);
   }
 
   return { add, restore };
@@ -62,29 +69,31 @@ export function TagsSection({
   removeAction,
   removeConflict,
 }: Readonly<TagsSectionProps>) {
+  const locale = useLocale();
+  const t = useMessages(TAGS_TEXT);
   const { add, restore } = useAddTag(addAction);
   const { heading, removed, setTarget } = useRemovedTag(tags);
 
   return (
     <section aria-labelledby="customer-tags">
       <h2 id="customer-tags" ref={heading} tabIndex={-1} className="ib-focus-target">
-        Tags
+        {t("title")}
       </h2>
-      <p>Internal only. Tags never appear on invoices or emails.</p>
+      <p>{t("internal")}</p>
       {removeConflict ? (
-        <p role="alert">The customer changed while you were editing. Try again.</p>
+        <p role="alert">{translator(TEXT_ERRORS, locale)("conflict")}</p>
       ) : null}
       {tags.length === 0 ? (
-        <p>No tags yet.</p>
+        <p>{t("empty")}</p>
       ) : (
-        <ul className="ib-tag-list" aria-label="Tags">
+        <ul className="ib-tag-list" aria-label={t("title")}>
           {tags.map((tag) => (
             <li key={tag}>
               <RemovableItemMenu
-                items={[{ label: "Filter customers", href: `/customers?tag=${encodeURIComponent(tag)}` }]}
+                items={[{ label: t("filter"), href: `/customers?tag=${encodeURIComponent(tag)}` }]}
                 removeAction={removeAction.bind(null, tag)}
                 onRemove={() => setTarget(tag)}
-                confirmation={() => ({ title: `Remove tag ${tag}?`, description: "You can undo this right after." })}
+                confirmation={() => ({ title: t("removeTitle", { tag }), description: t("removeDescription") })}
               >
                 {tag}
               </RemovableItemMenu>
@@ -95,17 +104,17 @@ export function TagsSection({
       <TextForm
         action={add}
         name="tag"
-        label="Add tag"
+        label={t("add")}
         initial=""
         idPrefix="new-tag"
-        submitLabel="Add tag"
-        savedLabel="Tag added"
+        submitLabel={t("add")}
+        savedLabel={t("added")}
         suggestions={suggestions.filter((suggestion) => !hasTag(tags, suggestion))}
       />
       {removed !== undefined ? (
         <RemovedToast
           key={removed}
-          name={`Tag ${removed}`}
+          name={t("tagName", { tag: removed })}
           restore={() => restore(removed)}
           onDone={() => setTarget(undefined)}
         />

@@ -1,8 +1,11 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { ListTable, SortableHeader } from "@invoice-builder/nextjs-app-shell";
+import { formatDate } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import {
   clearFilters,
-  formatDate,
   listHref,
   sortHref,
   type CustomerRow,
@@ -10,6 +13,7 @@ import {
   type SortKey,
 } from "./list";
 import { ListFilters, ListSummary, SearchForm } from "./list-filters";
+import { LIST_TEXT } from "./messages/list";
 
 interface CustomerListProps {
   rows: readonly CustomerRow[];
@@ -43,30 +47,33 @@ function SortHeader({ query, sortKey, label, numeric }: Readonly<SortHeaderProps
 }
 
 function NoMatches({ query }: Readonly<{ query: ListQuery }>) {
+  const t = useMessages(LIST_TEXT);
+  const filters = [
+    query.q ? t("matchQuery", { query: query.q }) : "",
+    query.tag ? t("matchTag", { tag: query.tag }) : "",
+    query.late ? t("matchLate") : "",
+  ].join("");
   return (
     <section className="ib-empty">
-      <h2>No customers match your search</h2>
+      <h2>{t("noMatchTitle")}</h2>
+      <p>{t("noMatch", { filters })}</p>
       <p>
-        Nothing matches
-        {query.q ? ` “${query.q}”` : ""}
-        {query.tag ? ` with the tag “${query.tag}”` : ""}
-        {query.late ? " among late payers" : ""}. Check the spelling or try a shorter term.
-      </p>
-      <p>
-        <a href={listHref(clearFilters(query))}>Clear search</a>
+        <a href={listHref(clearFilters(query))}>{t("clearSearch")}</a>
       </p>
     </section>
   );
 }
 
 function CustomerRowView({ row, query }: Readonly<{ row: CustomerRow; query: ListQuery }>) {
+  const t = useMessages(LIST_TEXT);
+  const { language } = useLocale();
   return (
     <tr>
-      <th scope="row" data-label="Name">
+      <th scope="row" data-label={t("name")}>
         <div className="ib-name-cell">
           <a href={`/customers/${row.id}`}>{row.name}</a>
-          {row.archived ? <span className="ib-badge ib-badge--neutral">Archived</span> : null}
-          {row.latePayer ? <span className="ib-badge ib-badge--critical">Late payer</span> : null}
+          {row.archived ? <span className="ib-badge ib-badge--neutral">{t("archived")}</span> : null}
+          {row.latePayer ? <span className="ib-badge ib-badge--critical">{t("latePayer")}</span> : null}
           {(row.tags ?? []).map((tag) => (
             <a key={tag} href={listHref({ ...query, tag })} className="ib-tag">
               {tag}
@@ -74,31 +81,30 @@ function CustomerRowView({ row, query }: Readonly<{ row: CustomerRow; query: Lis
           ))}
         </div>
       </th>
-      <td data-label="Email">
-        {row.billingEmail ? <a href={`mailto:${row.billingEmail}`}>{row.billingEmail}</a> : "No email"}
+      <td data-label={t("email")}>
+        {row.billingEmail ? <a href={`mailto:${row.billingEmail}`}>{row.billingEmail}</a> : t("noEmail")}
       </td>
-      <td data-label="Outstanding" className="ib-num">
+      <td data-label={t("outstanding")} className="ib-num">
         {row.outstanding.map((total) => (
           <div key={total.currency}>{total.text}</div>
         ))}
       </td>
-      <td data-label="Last invoice">{row.lastInvoiceAt ? formatDate(row.lastInvoiceAt) : "No invoices"}</td>
+      <td data-label={t("lastInvoice")}>{row.lastInvoiceAt ? formatDate(row.lastInvoiceAt, language) : t("noInvoices")}</td>
     </tr>
   );
 }
 
 function CustomerTable({ rows, total, query }: Readonly<{ rows: readonly CustomerRow[]; total: number; query: ListQuery }>) {
+  const t = useMessages(LIST_TEXT);
   return (
     <table className="ib-table">
-      <caption className="ib-visually-hidden">
-        Customers, {rows.length} of {total} shown
-      </caption>
+      <caption className="ib-visually-hidden">{t("caption", { shown: rows.length, total })}</caption>
       <thead>
         <tr>
-          <SortHeader query={query} sortKey="name" label="Name" />
-          <th scope="col">Email</th>
-          <SortHeader query={query} sortKey="outstanding" label="Outstanding" numeric />
-          <SortHeader query={query} sortKey="lastInvoice" label="Last invoice" />
+          <SortHeader query={query} sortKey="name" label={t("name")} />
+          <th scope="col">{t("email")}</th>
+          <SortHeader query={query} sortKey="outstanding" label={t("outstanding")} numeric />
+          <SortHeader query={query} sortKey="lastInvoice" label={t("lastInvoice")} />
         </tr>
       </thead>
       <tbody>
@@ -112,15 +118,16 @@ function CustomerTable({ rows, total, query }: Readonly<{ rows: readonly Custome
 
 /** Presentational customer list: it renders what the route composed and holds no rules. */
 export function CustomerList({ rows, total, archivedCount, lateCount = 0, query, actions }: Readonly<CustomerListProps>) {
+  const t = useMessages(LIST_TEXT);
   const filters = <ListFilters query={query} total={total} lateCount={lateCount} archivedCount={archivedCount} />;
   if (total === 0) {
     return (
-      <ListTable title="Customers" actions={actions}>
+      <ListTable title={t("title")} actions={actions}>
         <section className="ib-empty">
-          <h2>No customers yet</h2>
-          <p>Add a customer to start building invoices for them.</p>
+          <h2>{t("noneTitle")}</h2>
+          <p>{t("noneHint")}</p>
           <p>
-            <a href="/customers/new">Add your first customer</a>
+            <a href="/customers/new">{t("addFirst")}</a>
           </p>
           {filters}
         </section>
@@ -129,7 +136,7 @@ export function CustomerList({ rows, total, archivedCount, lateCount = 0, query,
   }
   return (
     <ListTable
-      title="Customers"
+      title={t("title")}
       actions={actions}
       toolbar={
         <>
