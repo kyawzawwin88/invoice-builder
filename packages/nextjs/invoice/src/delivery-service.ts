@@ -139,10 +139,35 @@ function createStart(deliveries: DeliveryStore, now: () => Date, newAttemptId: (
   };
 }
 
-export function createDeliveryService({ deliveries, now = () => new Date(), newAttemptId = () => crypto.randomUUID() }: DeliveryServiceDeps) {
+/** Runs one more attempt of a stored delivery, when it may still be retried. */
+function createRetry(deliveries: DeliveryStore, now: () => Date, newAttemptId: () => string) {
   const run = createRun(deliveries, now);
-  const start = createStart(deliveries, now, newAttemptId);
   const attempt = () => ({ id: newAttemptId(), startedAt: now() });
+  return async function retry(ownerId: string, invoiceId: string, id: string, transmit: Transmit): Promise<DeliveryReport | null> {
+    const doc = await deliveries.find(ownerId, invoiceId, id);
+    if (!doc) {
+      return null;
+    }
+    if (doc.kind === "reminder") {
+      return { status: "no-retry" };
+    }
+    const offer = retryOf(doc, now());
+    if (offer !== "offered") {
+      return offer === "expired" ? { status: "expired" } : reportOf(doc);
+    }
+    const next = attempt();
+    if (await deliveries.restart(doc, next)) {
+      const attempts = [...doc.attempts, next];
+      return run({ ...doc, attempts }, doc.status === "unconfirmed", transmit);
+    }
+    const current = (await deliveries.find(ownerId, invoiceId, id)) as DeliveryDoc;
+    return current.attempts.length > doc.attempts.length ? reportOf(current) : { status: "busy" };
+  };
+}
+
+export function createDeliveryService({ deliveries, now = () => new Date(), newAttemptId = () => crypto.randomUUID() }: DeliveryServiceDeps) {
+  const start = createStart(deliveries, now, newAttemptId);
+  const retryStored = createRetry(deliveries, now, newAttemptId);
   const expire = (ownerId: string, invoiceId: string) =>
     deliveries.expire(ownerId, invoiceId, new Date(now().getTime() - DELIVERY_STALE_AFTER_MS));
 
@@ -179,24 +204,7 @@ export function createDeliveryService({ deliveries, now = () => new Date(), newA
     /** Retries to the stored recipients. Null when the owner's invoice has no such delivery. */
     async retry(ownerId: string, invoiceId: string, id: string, transmit: Transmit): Promise<DeliveryReport | null> {
       await expire(ownerId, invoiceId);
-      const doc = await deliveries.find(ownerId, invoiceId, id);
-      if (!doc) {
-        return null;
-      }
-      if (doc.kind === "reminder") {
-        return { status: "no-retry" };
-      }
-      const retry = retryOf(doc, now());
-      if (retry !== "offered") {
-        return retry === "expired" ? { status: "expired" } : reportOf(doc);
-      }
-      const next = attempt();
-      if (await deliveries.restart(doc, next)) {
-        const attempts = [...doc.attempts, next];
-        return run({ ...doc, attempts }, doc.status === "unconfirmed", transmit);
-      }
-      const current = (await deliveries.find(ownerId, invoiceId, id)) as DeliveryDoc;
-      return current.attempts.length > doc.attempts.length ? reportOf(current) : { status: "busy" };
+      return retryStored(ownerId, invoiceId, id, transmit);
     },
   };
 }

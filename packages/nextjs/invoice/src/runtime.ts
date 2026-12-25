@@ -62,43 +62,36 @@ export function createInvoiceRuntime(
   const RUNTIME = Symbol.for(`invoice-builder.${appId}.invoice.runtime`);
   const holder = globalThis as unknown as Holder;
 
-  /** Queue and worker settings are read when used, so an app missing them still runs everything else. */
-  async function getInvoicePdfService(env: InvoiceEnv = process.env): Promise<InvoicePdfService> {
+  /** One MongoDB connection per server process, created on first use; a failure is cleared so the next call reconnects. */
+  async function withRuntime<T>(env: InvoiceEnv, build: (runtime: Runtime) => T): Promise<T> {
     const pending = (holder[RUNTIME] ??= connect(appId, env));
     try {
-      const { store, pdfJobs } = await pending;
-      return createInvoicePdfService({
+      return build(await pending);
+    } catch (error) {
+      delete holder[RUNTIME];
+      throw error;
+    }
+  }
+
+  /** Queue and worker settings are read when used, so an app missing them still runs everything else. */
+  function getInvoicePdfService(env: InvoiceEnv = process.env): Promise<InvoicePdfService> {
+    return withRuntime(env, ({ store, pdfJobs }) =>
+      createInvoicePdfService({
         invoices: store,
         jobs: pdfJobs,
         publish: createQstashPublisher(env),
         workerUrl: () => requireEnv(env, "INVOICE_PDF_WORKER_URL"),
         callbackUrl: () => invoicePdfCallbackUrl(appId, env),
-      });
-    } catch (error) {
-      delete holder[RUNTIME];
-      throw error;
-    }
+      }),
+    );
   }
 
-  async function getDeliveryService(env: InvoiceEnv = process.env): Promise<DeliveryService> {
-    const pending = (holder[RUNTIME] ??= connect(appId, env));
-    try {
-      return createDeliveryService({ deliveries: (await pending).deliveries });
-    } catch (error) {
-      delete holder[RUNTIME];
-      throw error;
-    }
+  function getDeliveryService(env: InvoiceEnv = process.env): Promise<DeliveryService> {
+    return withRuntime(env, ({ deliveries }) => createDeliveryService({ deliveries }));
   }
 
-  async function getReminderService(env: InvoiceEnv = process.env): Promise<ReminderService> {
-    const pending = (holder[RUNTIME] ??= connect(appId, env));
-    try {
-      const { store, reminders } = await pending;
-      return createReminderService({ reminders, invoices: store });
-    } catch (error) {
-      delete holder[RUNTIME];
-      throw error;
-    }
+  function getReminderService(env: InvoiceEnv = process.env): Promise<ReminderService> {
+    return withRuntime(env, ({ store, reminders }) => createReminderService({ reminders, invoices: store }));
   }
 
   return {
@@ -106,15 +99,10 @@ export function createInvoiceRuntime(
     getDeliveryService,
     getReminderService,
 
-    /** One MongoDB connection per server process, created on first use. */
-    async getInvoiceService(env: InvoiceEnv = process.env): Promise<InvoiceService> {
-      const pending = (holder[RUNTIME] ??= connect(appId, env));
-      try {
-        return createInvoiceService((await pending).store, ownsCustomer, undefined, listSelectable, customerName);
-      } catch (error) {
-        delete holder[RUNTIME];
-        throw error;
-      }
+    getInvoiceService(env: InvoiceEnv = process.env): Promise<InvoiceService> {
+      return withRuntime(env, ({ store }) =>
+        createInvoiceService(store, ownsCustomer, undefined, listSelectable, customerName),
+      );
     },
 
     async closeInvoiceRuntime(): Promise<void> {
