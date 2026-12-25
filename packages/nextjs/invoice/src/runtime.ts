@@ -1,3 +1,5 @@
+import { createDeliveryService, type DeliveryService } from "./delivery-service";
+import { createDeliveryStore, type DeliveryStore } from "./delivery-store";
 import { createQstashPublisher, requireEnv } from "@invoice-builder/nextjs-queue";
 import { MongoClient } from "mongodb";
 import { invoicePdfCallbackUrl } from "./pdf-route";
@@ -20,6 +22,7 @@ interface Runtime {
   client: MongoClient;
   store: InvoiceStore;
   pdfJobs: PdfJobStore;
+  deliveries: DeliveryStore;
 }
 
 type Holder = Record<symbol, Promise<Runtime> | undefined>;
@@ -37,8 +40,9 @@ async function connect(appId: string, env: InvoiceEnv): Promise<Runtime> {
   const db = client.db(invoiceDbName(appId, env));
   const store = createInvoiceStore(db);
   const pdfJobs = createPdfJobStore(db);
-  await Promise.all([store.ensureIndexes(), pdfJobs.ensureIndexes()]);
-  return { client, store, pdfJobs };
+  const deliveries = createDeliveryStore(db);
+  await Promise.all([store.ensureIndexes(), pdfJobs.ensureIndexes(), deliveries.ensureIndexes()]);
+  return { client, store, pdfJobs, deliveries };
 }
 
 /**
@@ -73,8 +77,19 @@ export function createInvoiceRuntime(
     }
   }
 
+  async function getDeliveryService(env: InvoiceEnv = process.env): Promise<DeliveryService> {
+    const pending = (holder[RUNTIME] ??= connect(appId, env));
+    try {
+      return createDeliveryService({ deliveries: (await pending).deliveries });
+    } catch (error) {
+      delete holder[RUNTIME];
+      throw error;
+    }
+  }
+
   return {
     getInvoicePdfService,
+    getDeliveryService,
 
     /** One MongoDB connection per server process, created on first use. */
     async getInvoiceService(env: InvoiceEnv = process.env): Promise<InvoiceService> {

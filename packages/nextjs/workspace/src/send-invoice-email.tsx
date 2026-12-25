@@ -17,6 +17,10 @@ interface SendInvoiceEmailProps {
   invoiceNumber: string;
   /** The name the PDF is attached under. */
   attachment: string;
+  /** Sent with the form, so one submitted twice makes one delivery. */
+  deliveryKey: string;
+  /** An earlier email of this invoice may have arrived. */
+  unconfirmed?: boolean;
 }
 
 /** Who the email goes to as the form stands now: each contact's chosen To or CC, or the billing email without contacts. */
@@ -33,10 +37,10 @@ function recipientsOf(form: HTMLFormElement, contacts: readonly Contact[], billi
   return { to: emails("to"), cc: emails("cc") };
 }
 
-type Review = Pick<SendInvoiceEmailProps, "invoiceNumber" | "attachment"> & { to: string; cc: string };
+type Review = Pick<SendInvoiceEmailProps, "invoiceNumber" | "attachment" | "unconfirmed"> & { to: string; cc: string };
 
 /** What the user confirms before anything is sent. */
-function review({ to, cc, invoiceNumber, attachment }: Review) {
+function review({ to, cc, invoiceNumber, attachment, unconfirmed }: Review) {
   return (
     <>
       To: {to}
@@ -46,18 +50,26 @@ function review({ to, cc, invoiceNumber, attachment }: Review) {
       Invoice: {invoiceNumber}
       <br />
       Attachment: {attachment}
+      {unconfirmed ? (
+        <>
+          <br />
+          An earlier email is unconfirmed and may have arrived, so the customer could get it twice.
+        </>
+      ) : null}
     </>
   );
 }
 
 /** The issued invoice's send step: To/CC per contact, starting from each contact's saved default. */
-export function SendInvoiceEmail({ action, contacts, billingEmail, invoiceNumber, attachment }: Readonly<SendInvoiceEmailProps>) {
+export function SendInvoiceEmail(props: Readonly<SendInvoiceEmailProps>) {
+  const { action, contacts, billingEmail, invoiceNumber, attachment, deliveryKey, unconfirmed } = props;
   const [state, formAction, pending] = useActionState(action, undefined);
   const { confirm, dialog } = useConfirm();
   return (
     <section aria-labelledby="send-invoice-email">
       <h2 id="send-invoice-email">Email invoice</h2>
       <form action={formAction}>
+        <input type="hidden" name="deliveryKey" value={deliveryKey} />
         {contacts.length === 0 ? (
           <p>This customer has no contacts, so the email goes to {billingEmail}.</p>
         ) : (
@@ -89,7 +101,7 @@ export function SendInvoiceEmail({ action, contacts, billingEmail, invoiceNumber
             confirm(
               {
                 title: "Send invoice email?",
-                description: review({ ...recipientsOf(form, contacts, billingEmail), invoiceNumber, attachment }),
+                description: review({ ...recipientsOf(form, contacts, billingEmail), invoiceNumber, attachment, unconfirmed }),
                 confirmLabel: "Send email",
               },
               () => form.requestSubmit(),

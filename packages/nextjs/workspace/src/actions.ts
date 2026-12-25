@@ -13,7 +13,7 @@ import { createInvoiceActions, createInvoicePdfActions } from "@invoice-builder/
 import { createPaymentsActions } from "@invoice-builder/nextjs-payments";
 import { createStatementActions } from "@invoice-builder/nextjs-statement";
 import { headers } from "next/headers";
-import { createDeleteCustomer, createSendInvoiceEmail, type SendInvoiceEmailState } from "./customer-invoice-actions";
+import { createDeleteCustomer, createRetryInvoiceEmail, createSendInvoiceEmail, type SendInvoiceEmailState } from "./customer-invoice-actions";
 import { outstandingByCustomer } from "./outstanding";
 import type { RecordSelection } from "./record-selection";
 import { createWorkspaceServices } from "./services";
@@ -62,6 +62,7 @@ export function createWorkspaceActions(appId: string, selection?: RecordSelectio
     ...createPortalActions(getPortalService, auth),
     deleteCustomer: createDeleteCustomer(auth, services),
     sendInvoiceEmail: createSendInvoiceEmail(auth, services),
+    retryInvoiceEmail: createRetryInvoiceEmail(auth, services),
   };
 }
 

@@ -5,6 +5,7 @@ import { DeleteInvoice, InvoiceDetail, InvoicePdf, IssueInvoice, RecordPayment, 
 import type { Contact } from "@invoice-builder/nextjs-customer/views";
 import { notFound } from "next/navigation";
 import type { ComponentProps } from "react";
+import { InvoiceDeliveries } from "./invoice-deliveries";
 import type { IdParams, PageContext } from "./page-context";
 import { SendInvoiceEmail } from "./send-invoice-email";
 
@@ -14,10 +15,12 @@ interface EmailStepProps {
   invoice: InvoiceDetailData;
   customer: { contacts: readonly Contact[]; billingEmail: string } | null;
   action: ComponentProps<typeof SendInvoiceEmail>["action"];
+  /** An earlier email may have arrived, so a new one is confirmed with a warning. */
+  unconfirmed: boolean;
 }
 
 /** The send step of an issued invoice; until its PDF is ready it says why nothing can be sent. */
-function EmailStep({ pdf, invoice, customer, action }: Readonly<EmailStepProps>) {
+function EmailStep({ pdf, invoice, customer, action, unconfirmed }: Readonly<EmailStepProps>) {
   if (!pdf || !customer) {
     return null;
   }
@@ -38,12 +41,15 @@ function EmailStep({ pdf, invoice, customer, action }: Readonly<EmailStepProps>)
       billingEmail={customer.billingEmail}
       invoiceNumber={number}
       attachment={pdfFilename(number)}
+      // A new key for each render of the page: submitting one form twice sends once.
+      deliveryKey={crypto.randomUUID()}
+      unconfirmed={unconfirmed}
     />
   );
 }
 
 /** The read-only invoice page, scoped to the signed-in user. */
-export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustomerService, getInvoicePdfService, getInvoiceService }: PageContext) {
+export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustomerService, getDeliveryService, getInvoicePdfService, getInvoiceService }: PageContext) {
   async function InvoiceDetailPage({ params }: Readonly<{ params: IdParams }>) {
     const user = await auth.requireSession();
     const { id } = await params;
@@ -56,6 +62,7 @@ export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustom
     const pdf = await (await getInvoicePdfService()).view(user.userId, id);
     // The lookup includes archived customers; without one there is nobody to email.
     const customer = await (await getCustomerService()).getContacts(user.userId, invoice.customerId);
+    const deliveries = await (await getDeliveryService()).list(user.userId, invoice.id);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
         <InvoiceDetail
@@ -72,7 +79,14 @@ export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustom
             balanceDue={invoice.balanceDue}
             currency={invoice.currency}
           />
-          <EmailStep pdf={pdf} invoice={invoice} customer={customer} action={actions.sendInvoiceEmail.bind(null, id)} />
+          <EmailStep
+            pdf={pdf}
+            invoice={invoice}
+            customer={customer}
+            action={actions.sendInvoiceEmail.bind(null, id)}
+            unconfirmed={deliveries.some((delivery) => delivery.status === "unconfirmed")}
+          />
+          <InvoiceDeliveries deliveries={deliveries} retry={actions.retryInvoiceEmail.bind(null, id)} />
           <VoidInvoice action={actions.voidInvoice.bind(null, id)} voidable={invoice.voidable} />
           <DeleteInvoice action={actions.deleteInvoice.bind(null, id)} draft={invoice.draft} />
         </InvoiceDetail>

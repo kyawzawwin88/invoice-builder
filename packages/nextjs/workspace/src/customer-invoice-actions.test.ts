@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { createNotifier, type NotificationEnv } from "@invoice-builder/nextjs-notification";
+import type { DeliveryService } from "@invoice-builder/nextjs-invoice";
+import { createNotifier, NotificationError, type NotificationEnv } from "@invoice-builder/nextjs-notification";
 import { createSendInvoiceEmail } from "./customer-invoice-actions";
 
 vi.mock("next/navigation", () => ({
@@ -8,6 +9,8 @@ vi.mock("next/navigation", () => ({
   },
   redirect: vi.fn(),
 }));
+
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 
 type Arguments = Parameters<typeof createSendInvoiceEmail>;
 
@@ -27,6 +30,15 @@ const customer = { name: "Acme renamed", billingEmail: "ap@acme.test", contacts:
 const attachments = [{ filename: "invoice-INV-0001.pdf", contentType: "application/pdf", content: ready.pdf.toString("base64") }];
 
 const mocks = { requireSession: vi.fn(), issuedEmail: vi.fn(), getContacts: vi.fn(), send: vi.fn() };
+const KEY = "00000000-0000-4000-8000-000000000001";
+
+/** Stands in for the delivery records, which have their own tests: it only calls the provider. */
+const deliveries = {
+  send: async (...[, , { to, cc }, transmit]: Parameters<DeliveryService["send"]>) => {
+    const result = await transmit({ to, cc }, "delivery-key");
+    return result.outcome === "sent" ? { status: "sent", to, cc } : { status: result.outcome, message: result.message };
+  },
+};
 
 const action = (notifier: () => unknown = () => ({ send: mocks.send })) =>
   createSendInvoiceEmail(
@@ -35,11 +47,13 @@ const action = (notifier: () => unknown = () => ({ send: mocks.send })) =>
       getInvoicePdfService: async () => ({ issuedEmail: mocks.issuedEmail }),
       getCustomerService: async () => ({ getContacts: mocks.getContacts }),
       getNotifier: notifier,
+      getDeliveryService: async () => deliveries,
     } as unknown as Arguments[1],
   );
 
 const form = (fields: Record<string, string> = {}) => {
   const data = new FormData();
+  data.set("deliveryKey", KEY);
   for (const [key, value] of Object.entries(fields)) {
     data.set(key, value);
   }
@@ -68,6 +82,7 @@ describe("sendInvoiceEmail", () => {
       subject: "Invoice INV-0001 for Acme as issued",
       text: "Hello,\n\nPlease find attached invoice INV-0001 for Acme as issued.\nInvoice total: USD 107.00\nDue date: Apr 3, 2026\n\nSeller Ltd",
       attachments,
+      idempotencyKey: "delivery-key",
     });
   });
 
@@ -109,7 +124,8 @@ describe("sendInvoiceEmail refusals", () => {
   });
 
   it.each([
-    [new Error("The email provider rejected the message (HTTP 500)"), "The email provider rejected the message (HTTP 500)"],
+    [new NotificationError("The email provider rejected the message (HTTP 500)", false), "The email provider rejected the message (HTTP 500)"],
+    [new Error("provider text with ann@acme.test"), "The email could not be sent"],
     ["boom", "The email could not be sent"],
   ])("reports a failed send (%s) without reporting it as sent", async (failure, error) => {
     mocks.send.mockRejectedValue(failure);

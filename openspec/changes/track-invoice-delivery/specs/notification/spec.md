@@ -15,6 +15,10 @@ The system SHALL store each send of an invoice email as a delivery with its reci
 - **WHEN** the provider cannot be reached, gives an answer that does not settle the outcome, or the attempt has had no recorded outcome for five minutes
 - **THEN** the delivery is shown as unconfirmed, not as sent or failed
 
+#### Scenario: Rejected retry of an unconfirmed delivery
+- **WHEN** an unconfirmed delivery is retried and the provider rejects the retry
+- **THEN** the delivery stays unconfirmed, because the earlier attempt may have been accepted
+
 #### Scenario: Refused before sending
 - **WHEN** the invoice cannot be emailed or no valid recipient is chosen
 - **THEN** the existing error is shown and no delivery is stored
