@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import type { InvoiceService } from "./service";
 import { issuesOf } from "./issuance";
 import { createPaymentAction } from "./payment-action";
+import { createReversalAction } from "./reversal-action";
 import { createVoidAction } from "./void-action";
 import { readLineItems } from "./line-items";
 import { readRecordIds } from "./record-selection";
@@ -117,6 +118,7 @@ export function createInvoiceActions(getService: GetInvoiceService) {
     issueInvoice: createIssueAction(getService, auth),
     deleteInvoice: createDeleteAction(getService, auth),
     recordPayment: createPaymentAction(getService, auth),
+    reversePayment: createReversalAction(getService, auth),
     voidInvoice: createVoidAction(getService, auth),
   };
 }

@@ -6,7 +6,7 @@ const day = (value: string) => new Date(`${value}T00:00:00Z`);
 const none: PaymentHistory = { payments: [], totalPaid: 0, remaining: 10000, markedPaid: false };
 
 const show = (history: Partial<PaymentHistory>, currency = "USD") =>
-  render(<PaymentHistorySection history={{ ...none, ...history }} currency={currency} />);
+  render(<PaymentHistorySection history={{ ...none, ...history }} currency={currency} reversePayment={vi.fn()} />);
 
 const value = (label: string) => screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
 const amounts = () => ["Total paid", "Remaining balance"].map(value);
@@ -14,7 +14,7 @@ const rows = () =>
   within(screen.getByRole("table", { name: "Payments" }))
     .getAllByRole("row")
     .slice(1)
-    .map((row) => [...row.children].map((cell) => cell.textContent));
+    .map((row) => [...row.children].slice(0, 3).map((cell) => cell.textContent));
 
 describe("payment history section", () => {
   it("lists every payment with its reference, date and amount, in the order given", () => {
@@ -24,7 +24,7 @@ describe("payment history section", () => {
     ];
     show({ payments, totalPaid: 6500, remaining: 3500 });
     expect(screen.getByRole("region", { name: "Payments" })).toBeTruthy();
-    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Reference", "Date", "Amount"]);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Reference", "Date", "Amount", "Reversal"]);
     expect(rows()).toEqual([
       ["TX-2", "Mar 12, 2026", "$25.00"],
       ["TX-1", "Mar 10, 2026", "$40.00"],

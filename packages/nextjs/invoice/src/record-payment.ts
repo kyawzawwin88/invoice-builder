@@ -2,6 +2,7 @@ import {
   isPayableStatus,
   issuedTotalOf,
   remainingBalanceOf,
+  samePayment,
   validatePayment,
   type PaymentErrors,
   type PaymentValues,
@@ -14,11 +15,6 @@ export type RecordPaymentResult =
   | { ok: false; reason: "not-found" | "draft" | "void" | "paid" | "duplicate" }
   | { ok: false; reason: "over-balance"; remaining: number; currency: string }
   | { ok: false; reason: "invalid"; errors: PaymentErrors };
-
-const samePayment = (payment: Payment) => (stored: Payment) =>
-  stored.amount === payment.amount &&
-  stored.date.getTime() === payment.date.getTime() &&
-  stored.reference === payment.reference;
 
 /** Why the write refused, from the invoice as it is now. A repeat is named before "already paid". */
 function refusalOf(doc: InvoiceDoc | null, payment: Payment): RecordPaymentResult {
