@@ -1,6 +1,6 @@
 "use client";
 
-import { GlassButton, GlassInput, GlassSelect } from "@invoice-builder/nextjs-app-shell";
+import { GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
 import { useActionState, useState, type ComponentProps } from "react";
 import { type ScheduleFormState, type ScheduleItem } from "./schedule-form";
 
@@ -11,11 +11,6 @@ interface RecurringInvoiceFormProps {
   /** The saved schedule to edit. */
   item: ScheduleItem;
 }
-
-export const STATUSES = [
-  { value: "active", label: "Active" },
-  { value: "paused", label: "Paused" },
-];
 
 function Field({ id, label, ...input }: Readonly<{ label: string } & ComponentProps<typeof GlassInput>>) {
   return (
@@ -64,7 +59,6 @@ export function RecurringInvoiceForm({ action, item }: Readonly<RecurringInvoice
           defaultValue={values.intervalMonths}
         />
         <Field id={id("due")} label="Next due date" name="nextDue" type="date" defaultValue={values.nextDue} />
-        <GlassSelect label="Status" options={STATUSES} id={id("status")} name="status" defaultValue={values.status} />
       </div>
       {state?.error ? (
         <p id={id("error")} role="alert">

@@ -1,6 +1,7 @@
 "use client";
 
 import { ListDetail } from "@invoice-builder/nextjs-app-shell";
+import { usePauseControl, type SetPaused } from "./pause-control";
 import { RecurringInvoiceForm, type SaveSchedule } from "./recurring-form";
 import { EMPTY_SCHEDULE, type ScheduleItem, type TemplateText } from "./schedule-form";
 import { TemplateForm, templateFormValues } from "./template-form";
@@ -12,10 +13,12 @@ interface RecurringInvoicesProps {
   blank: TemplateText;
   saveAction: SaveSchedule;
   removeAction: (scheduleId: string) => Promise<void>;
+  pauseAction: SetPaused;
 }
 
 /** The customer's recurring invoices, beside one form that edits the selected one or adds another. */
-export function RecurringInvoices({ items, blank, saveAction, removeAction }: Readonly<RecurringInvoicesProps>) {
+export function RecurringInvoices({ items, blank, saveAction, removeAction, pauseAction }: Readonly<RecurringInvoicesProps>) {
+  const pause = usePauseControl(pauseAction);
   return (
     <section aria-labelledby="recurring">
       <h2 id="recurring">Recurring invoices</h2>
@@ -27,11 +30,12 @@ export function RecurringInvoices({ items, blank, saveAction, removeAction }: Re
         items={items}
         empty="No recurring invoices for this customer yet."
         newLabel="New recurring invoice"
-        renderItem={({ title, summary, paused }) => (
+        itemActions={pause.actions}
+        renderItem={({ id, title, summary, paused }) => (
           <>
             <span>
               <strong>{title}</strong>{" "}
-              <span className={`ib-badge ib-badge--${paused ? "neutral" : "success"}`}>{paused ? "Paused" : "Active"}</span>
+              <span className={`ib-badge ib-badge--${paused ? "neutral" : "success"}`}>{pause.pendingLabel(id) ?? (paused ? "Paused" : "Active")}</span>
             </span>
             <span>{summary}</span>
           </>
@@ -52,6 +56,7 @@ export function RecurringInvoices({ items, blank, saveAction, removeAction }: Re
           )
         }
       </ListDetail>
+      {pause.toast}
     </section>
   );
 }

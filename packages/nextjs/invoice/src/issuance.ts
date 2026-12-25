@@ -1,3 +1,4 @@
+import { BILLING_TEXT, billingErrors, type BillingText } from "./billing";
 import { fieldValuesOf } from "./detail";
 import { lineItemsOf } from "./line-items";
 import { isDraft, type InvoiceDoc, type InvoiceStore } from "./store";
@@ -11,8 +12,15 @@ export type IssuanceCheck =
   | { ok: false; reason: "not-found" | "not-draft" }
   | ({ ok: false; reason: "incomplete" } & IssuanceIssues);
 
+/** What checking a draft reads: its owner's customers and billed sources. */
+export interface CheckPorts {
+  store: InvoiceStore;
+  ownsCustomer: OwnsCustomer;
+  billingText?: BillingText;
+}
+
 /** The draft and row rules on the stored draft, plus what only issuance requires. */
-async function issuesIn(doc: InvoiceDoc, ownsCustomer: OwnsCustomer): Promise<IssuanceIssues> {
+async function issuesIn(doc: InvoiceDoc, { store, ownsCustomer, billingText = BILLING_TEXT }: CheckPorts): Promise<IssuanceIssues> {
   const values = fieldValuesOf(doc);
   const rows = lineItemsOf(doc);
   const draft = validateDraft(values, rows);
@@ -30,30 +38,29 @@ async function issuesIn(doc: InvoiceDoc, ownsCustomer: OwnsCustomer): Promise<Is
   if (items.ok && items.value.length === 0) {
     errors.lineItems = "Add at least one line item";
   }
-  return { errors, lineItemErrors: draft.ok ? {} : draft.lineItemErrors };
+  const lineItemErrors = { ...(draft.ok ? {} : draft.lineItemErrors) };
+  for (const [index, found] of Object.entries(await billingErrors(store, doc, billingText))) {
+    lineItemErrors[Number(index)] = { ...lineItemErrors[Number(index)], ...found };
+  }
+  return { errors, lineItemErrors };
 }
 
 /** The check of one stored invoice, null when the owner has none. */
-export async function checkStoredDraft(doc: InvoiceDoc | null, ownsCustomer: OwnsCustomer): Promise<IssuanceCheck> {
+export async function checkStoredDraft(doc: InvoiceDoc | null, ports: CheckPorts): Promise<IssuanceCheck> {
   if (!doc) {
     return { ok: false, reason: "not-found" };
   }
   if (!isDraft(doc)) {
     return { ok: false, reason: "not-draft" };
   }
-  const issues = await issuesIn(doc, ownsCustomer);
+  const issues = await issuesIn(doc, ports);
   const clean = Object.keys(issues.errors).length === 0 && Object.keys(issues.lineItemErrors).length === 0;
   return clean ? { ok: true } : { ok: false, reason: "incomplete", ...issues };
 }
 
 /** Whether the owner's stored draft can be issued. It only reads: no status, number or date changes. */
-export async function checkIssuance(
-  store: InvoiceStore,
-  ownsCustomer: OwnsCustomer,
-  ownerId: string,
-  id: string,
-): Promise<IssuanceCheck> {
-  return checkStoredDraft(await store.findOwned(id, ownerId), ownsCustomer);
+export async function checkIssuance(ports: CheckPorts, ownerId: string, id: string): Promise<IssuanceCheck> {
+  return checkStoredDraft(await ports.store.findOwned(id, ownerId), ports);
 }
 
 /** The errors to show before issuance; none when the draft is ready or is not an open draft. */

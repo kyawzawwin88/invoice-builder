@@ -26,7 +26,7 @@ const saved: ScheduleItem = {
 };
 
 const page = (saveAction: SaveSchedule, items: readonly ScheduleItem[] = []) => (
-  <RecurringInvoices items={items} blank={blank} saveAction={saveAction} removeAction={async () => undefined} />
+  <RecurringInvoices items={items} blank={blank} saveAction={saveAction} removeAction={async () => undefined} pauseAction={async () => ({})} />
 );
 const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
 const submit = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
@@ -68,7 +68,7 @@ describe("template form", () => {
     type(/Quantity 1/, "abc");
     await submit("Add recurring invoice");
     const data = save.mock.calls[0][1];
-    expect([data.get("name"), data.get("status"), data.get("scheduleId")]).toEqual(["Typed", "active", null]);
+    expect([data.get("name"), data.has("status"), data.get("scheduleId")]).toEqual(["Typed", false, null]);
     expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toEqual([
       "Bad name",
       "Bad address",
@@ -111,11 +111,11 @@ describe("template form for a saved series", () => {
     const save = vi.fn<SaveSchedule>(async () => ({ saved: true, values: saved.values }));
     selectSaved();
     const { rerender } = render(page(save, [saved]));
-    await chooseOption("Status", "Paused");
+    expect(screen.queryByRole("combobox", { name: "Status" })).toBeNull();
     type(/Quantity 1/, "3");
     await submit("Save recurring invoice");
     const data = save.mock.calls[0][1];
-    expect([data.get("scheduleId"), data.get("status")]).toEqual(["s1", "paused"]);
+    expect([data.get("scheduleId"), data.has("status")]).toEqual(["s1", false]);
     expect(JSON.parse(String(data.get("lineItems")))).toEqual([{ description: "Hosting", quantity: "3", unitPrice: "10" }]);
     rerender(page(save, [{ ...saved, values: { ...saved.values, name: "Renamed" } }]));
     expect(field(/^Name/).value).toBe("Renamed");

@@ -8,7 +8,6 @@ export const TEMPLATE_FIELDS: Record<string, string> = {
   name: "Retainer",
   intervalMonths: "1",
   nextDue: "2026-03-15",
-  status: "active",
   sellerName: "Kim Studio",
   sellerBillingAddress: "1 Main St",
   currency: "USD",

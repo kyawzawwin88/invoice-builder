@@ -1,10 +1,12 @@
 import { ObjectId, type Collection, type Db } from "mongodb";
+import { createIssueStore, DRAFT } from "./issue-store";
 import type { StoredLineItem } from "./line-items";
-import { createNumberStore, draftEditPipeline, type Assignment } from "./number-store";
+import { createNumberStore, draftEditPipeline } from "./number-store";
 import { createPaymentStore, type PaymentEntry } from "./payment-store";
 import { createRecurringStore, type RecurringSource } from "./recurring-store";
 import { createReversalStore } from "./reversal-store";
-import type { InvoiceStatus } from "./status";
+import type { Settlement } from "./settlement";
+import { OPEN_STATUSES, type InvoiceStatus } from "./status";
 import type { InvoiceTotals } from "./totals";
 import type { DraftDetails, InvoiceDetails } from "./validation";
 import { createVoidStore, type VoidRecord } from "./void-store";
@@ -50,12 +52,16 @@ export interface InvoiceDoc extends Omit<InvoiceDetails, SellerField>, Partial<P
   payments?: PaymentEntry[];
   /** Present once the invoice is voided. */
   voided?: VoidRecord;
+  /** Sources this issued invoice holds, so that no other invoice bills them; gone once void. */
+  billedSourceIds?: string[];
+  /** What the invoice is settled in, when not its own currency. */
+  settlement?: Settlement;
   /** Present on a draft generated from a recurring series. */
   recurringSource?: RecurringSource;
 }
 
 /** The fields the payment rule reads from an issued invoice. */
-export interface PaymentRecord {
+export interface PaymentRecord extends Pick<InvoiceDoc, "totals" | "lineItems" | "payments" | "snapshot" | "currency" | "taxRate"> {
   customerId: string;
   status: InvoiceStatus;
   issuedAt?: Date | null;
@@ -72,12 +78,14 @@ export interface CustomerPaymentRecords {
 /** Issued invoices only: drafts are not part of anyone's payment behaviour. */
 const ISSUED_STATUSES: InvoiceStatus[] = ["issued", "due-soon", "overdue", "paid"];
 
+/** What deciding whether an invoice is settled, and when it was last paid, reads besides its dates. */
+const OWED_FIELDS = ["totals", "lineItems", "payments", "currency", "taxRate", "snapshot"] as const;
+const owedFields = <Value>(value: (field: string) => Value) =>
+  Object.fromEntries(OWED_FIELDS.map((field) => [field, value(field)]));
+
 type NewInvoiceDoc = Omit<InvoiceDoc, "_id">;
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
-
-/** Only an invoice matching this may be issued, edited or deleted. */
-const DRAFT = { status: "draft" as const, snapshot: { $exists: false } };
 
 /** `DRAFT` for a document already read, to say why a write was or would be refused. */
 export const isDraft = ({ status, snapshot }: InvoiceDoc) => status === "draft" && snapshot === undefined;
@@ -112,6 +120,11 @@ function invoiceReads(invoices: Invoices) {
         .toArray()) as InvoiceDoc[];
     },
 
+    /** The owner's invoices that are not yet stored as draft, paid or void, for all customers at once. */
+    async listOpen(ownerId: string): Promise<InvoiceDoc[]> {
+      return (await invoices.find({ ownerId, status: { $in: [...OPEN_STATUSES] } }).toArray()) as InvoiceDoc[];
+    },
+
     /** Every invoice the owner has; another owner's never count. */
     countOwned(ownerId: string): Promise<number> {
       return invoices.countDocuments({ ownerId });
@@ -143,7 +156,7 @@ function paymentReads(invoices: Invoices) {
       return (await invoices
         .find(
           { ownerId, ...forCustomer(customerId), status: { $in: ISSUED_STATUSES } },
-          { projection: { _id: 0, customerId: CUSTOMER_ID, status: 1, issuedAt: 1, dueDate: 1, paidAt: 1 } },
+          { projection: { _id: 0, customerId: CUSTOMER_ID, status: 1, issuedAt: 1, dueDate: 1, paidAt: 1, ...owedFields(() => 1) } },
         )
         .toArray()) as PaymentRecord[];
     },
@@ -164,45 +177,20 @@ function paymentReads(invoices: Invoices) {
               issuedAt: { $ifNull: ["$issuedAt", null] },
               dueDate: { $ifNull: ["$dueDate", null] },
               paidAt: { $ifNull: ["$paidAt", null] },
+              ...owedFields(() => 1),
             },
           },
           {
             $group: {
               _id: "$customerId",
-              records: { $push: { status: "$status", issuedAt: "$issuedAt", dueDate: "$dueDate", paidAt: "$paidAt" } },
+              records: {
+                $push: { status: "$status", issuedAt: "$issuedAt", dueDate: "$dueDate", paidAt: "$paidAt", ...owedFields((field) => `$${field}`) },
+              },
             },
           },
           { $project: { _id: 0, customerId: "$_id", records: 1 } },
         ])
         .toArray();
-    },
-  };
-}
-
-function issueWrites(invoices: Invoices) {
-  return {
-    /**
-     * Issues the draft only as it was checked: same version, same number state and no snapshot
-     * yet. Values in a `$set` document are stored as written. False, with nothing written, otherwise.
-     */
-    async writeIssue(
-      { _id, ownerId, updatedAt, number }: InvoiceDoc,
-      assignment: Assignment,
-      snapshot: IssuedSnapshot,
-      at: Date,
-    ): Promise<boolean> {
-      const result = await invoices.updateOne(
-        { _id, ownerId, ...DRAFT, number: number ?? null, updatedAt },
-        {
-          $set: {
-            status: "issued",
-            ...assignment,
-            snapshot,
-            updatedAt: new Date(Math.max(at.getTime(), updatedAt.getTime() + 1)),
-          },
-        },
-      );
-      return result.matchedCount === 1;
     },
   };
 }
@@ -217,7 +205,8 @@ function invoiceWrites(invoices: Invoices) {
     /**
      * Sets the status. `paidAt` is stamped on the change into paid, kept when already paid, and
      * cleared on any other status. False when the owner has no such invoice. A void invoice is
-     * final and only `writeVoid` makes one, so neither is written here.
+     * final and only `writeVoid` makes one, so neither is written here. A never-issued draft with
+     * sourced lines leaves draft only by issuing, which is what claims the sources.
      */
     async setStatusOwned(id: string, ownerId: string, status: InvoiceStatus, at: Date): Promise<boolean> {
       if (!OBJECT_ID.test(id) || status === "void") {
@@ -227,9 +216,9 @@ function invoiceWrites(invoices: Invoices) {
         status === "paid"
           ? { $cond: [{ $eq: ["$status", "paid"] }, { $ifNull: ["$paidAt", null] }, at] }
           : null;
-      const result = await invoices.updateOne({ _id: new ObjectId(id), ownerId, status: { $ne: "void" } }, [
-        { $set: { status, paidAt, updatedAt: at } },
-      ]);
+      const unclaimed = { ...DRAFT, "lineItems.sourceId": { $exists: true } };
+      const filter = { _id: new ObjectId(id), ownerId, status: { $ne: "void" as const }, ...(status !== "draft" && { $nor: [unclaimed] }) };
+      const result = await invoices.updateOne(filter, [{ $set: { status, paidAt, updatedAt: at } }]);
       return result.matchedCount === 1;
     },
 
@@ -237,7 +226,8 @@ function invoiceWrites(invoices: Invoices) {
     async updateOwned(
       id: string,
       ownerId: string,
-      details: DraftDetails & { totals: InvoiceTotals; selectedRecordIds?: string[] },
+      /** A null `settlement` removes the stored one; an absent one leaves it. */
+      details: DraftDetails & { totals: InvoiceTotals; selectedRecordIds?: string[]; settlement?: Settlement | null },
       updatedAt: Date,
     ): Promise<boolean> {
       if (!OBJECT_ID.test(id)) {
@@ -262,7 +252,7 @@ function invoiceWrites(invoices: Invoices) {
 /** Every read and write is scoped to the owner, so another user's invoice looks missing. */
 export function createInvoiceStore(db: Db) {
   const invoices = db.collection<NewInvoiceDoc>("invoices");
-  return { ...createNumberStore(db), ...createRecurringStore(db), ...invoiceReads(invoices), ...paymentReads(invoices), ...createPaymentStore(db), ...createReversalStore(db), ...createVoidStore(db), ...invoiceWrites(invoices), ...issueWrites(invoices) };
+  return { ...createNumberStore(db), ...createRecurringStore(db), ...invoiceReads(invoices), ...paymentReads(invoices), ...createPaymentStore(db), ...createReversalStore(db), ...createVoidStore(db), ...invoiceWrites(invoices), ...createIssueStore(db) };
 }
 
 export type InvoiceStore = ReturnType<typeof createInvoiceStore>;

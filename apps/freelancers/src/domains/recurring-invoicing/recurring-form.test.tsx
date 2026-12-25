@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { escapeDialog, findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
 import { chooseMenuItem } from "@invoice-builder/nextjs-app-shell/vitest-menu";
-import { chooseOption, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
+import { selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import { RecurringInvoices } from "./recurring-list";
 import type { SaveSchedule } from "./recurring-form";
 import { EMPTY_TEMPLATE, type ScheduleItem } from "./schedule-form";
@@ -13,7 +13,7 @@ const hosting: ScheduleItem = {
   title: "Hosting",
   summary: "USD 42.00 · Every month · Next Mar 15, 2026",
   paused: false,
-  values: { name: "Hosting", amount: "42.00", currency: "USD", intervalMonths: "1", nextDue: "2026-03-15", status: "active" },
+  values: { name: "Hosting", amount: "42.00", currency: "USD", intervalMonths: "1", nextDue: "2026-03-15" },
 };
 const support: ScheduleItem = {
   ...hosting,
@@ -21,12 +21,12 @@ const support: ScheduleItem = {
   title: "Support",
   summary: "EUR 99.00 · Every 3 months",
   paused: true,
-  values: { ...hosting.values, name: "Support", currency: "EUR", status: "paused" },
+  values: { ...hosting.values, name: "Support", currency: "EUR" },
 };
 
 const removeAction = vi.fn(async (id: string) => void id);
 const page = (saveAction: SaveSchedule, items: readonly ScheduleItem[] = [hosting, support]) => (
-  <RecurringInvoices items={items} blank={EMPTY_TEMPLATE} saveAction={saveAction} removeAction={removeAction} />
+  <RecurringInvoices items={items} blank={EMPTY_TEMPLATE} saveAction={saveAction} removeAction={removeAction} pauseAction={async () => ({})} />
 );
 const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
 const row = (name: RegExp) => screen.getByRole("button", { name });
@@ -63,13 +63,12 @@ describe("RecurringInvoices editing", () => {
     expect(screen.getByRole("heading", { name: "Edit Hosting" })).toBeTruthy();
     expect(field(/Next due date/).value).toBe("2026-03-15");
     fireEvent.change(field(/Amount \(/), { target: { value: "50.00" } });
-    await chooseOption("Status", "Paused");
+    expect(screen.queryByRole("combobox", { name: "Status" })).toBeNull();
     await submit("Save recurring invoice");
     const data = save.mock.calls[0][1];
-    expect([data.get("scheduleId"), data.get("amount"), data.get("status")]).toEqual(["s1", "50.00", "paused"]);
-    rerender(page(save, [{ ...hosting, paused: true, values: { ...hosting.values, amount: "50.00", status: "paused" } }, support]));
+    expect([data.get("scheduleId"), data.get("amount"), data.has("status")]).toEqual(["s1", "50.00", false]);
+    rerender(page(save, [{ ...hosting, values: { ...hosting.values, amount: "50.00" } }, support]));
     expect(field(/Amount \(/).value).toBe("50.00");
-    expect(selectInput("Status").value).toBe("paused");
     expect(screen.getByRole("status").textContent).toContain("saved");
   });
 

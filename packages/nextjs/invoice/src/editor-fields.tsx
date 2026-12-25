@@ -1,7 +1,7 @@
 "use client";
 
 import { GlassInput, GlassSelect, GlassTextarea } from "@invoice-builder/nextjs-app-shell";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import {
   CURRENCIES,
   LABELS,
@@ -32,6 +32,8 @@ export interface EditorFieldsProps {
   picker?: CustomerPicker;
   /** Put before every element id, so the fields can share a page with other forms. */
   idPrefix?: string;
+  /** Fields that go right after the currency. */
+  afterCurrency?: ReactNode;
 }
 
 const NOT_SET = { value: "", label: "Not set" };
@@ -132,20 +134,24 @@ function CustomerFields(props: Readonly<EditorFieldsProps>) {
 
 /** Currency, payment terms and tax rate. */
 function TermsFields(props: Readonly<EditorFieldsProps>) {
-  const { values, errors, onChange, idPrefix = "" } = props;
+  const { values, errors, onChange, idPrefix = "", afterCurrency } = props;
+  const currency = (
+    <Row key="currency" errors={errors} idPrefix={idPrefix} name="currency">
+      <GlassSelect
+        label={LABELS.currency}
+        options={CURRENCIES.map((code) => ({ value: code, label: code }))}
+        id={`${idPrefix}currency`}
+        name="currency"
+        value={values.currency}
+        onValueChange={(value) => onChange("currency", value)}
+        {...describe(props, "currency")}
+      />
+    </Row>
+  );
   return (
     <>
-      <Row errors={errors} idPrefix={idPrefix} name="currency">
-        <GlassSelect
-          label={LABELS.currency}
-          options={CURRENCIES.map((code) => ({ value: code, label: code }))}
-          id={`${idPrefix}currency`}
-          name="currency"
-          value={values.currency}
-          onValueChange={(value) => onChange("currency", value)}
-          {...describe(props, "currency")}
-        />
-      </Row>
+      {/* One child slot either way, so the generated ids of the later fields never move. */}
+      {afterCurrency ? [currency, <Fragment key="after">{afterCurrency}</Fragment>] : currency}
       <Row errors={errors} idPrefix={idPrefix} name="paymentTerms">
         <label htmlFor={`${idPrefix}paymentTerms`}>{LABELS.paymentTerms}</label>
         <GlassInput

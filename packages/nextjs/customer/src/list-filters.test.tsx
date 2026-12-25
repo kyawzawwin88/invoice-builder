@@ -7,7 +7,7 @@ const row: CustomerRow = {
   name: "Alpha Co",
   billingEmail: "a@alpha.test",
   currency: "SGD",
-  outstanding: 0,
+  outstanding: [],
   lastInvoiceAt: null,
   latePayer: true,
 };

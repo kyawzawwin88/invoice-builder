@@ -116,7 +116,7 @@ describe("reading an issued invoice", () => {
     await issued();
     const open = await service().listForCustomer("u1", "c1");
     expect(openInvoicesOf(open)).toHaveLength(1);
-    expect(totalsOf([{ ...open[0]!, amount: 5 }])).toEqual({ outstanding: 5, overdue: 0 });
+    expect(totalsOf(open, "USD")).toMatchObject({ outstanding: [{ currency: open[0]!.currency, amount: open[0]!.balance }] });
   });
 
   it("reads an invoice without a snapshot from its own fields, with no stored name", async () => {

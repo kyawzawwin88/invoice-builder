@@ -6,10 +6,13 @@ export function startMongo(): Promise<MongoMemoryServer> {
   return MongoMemoryServer.create();
 }
 
-export const row = (id: string, status: InvoiceRow["status"], amount: number, day = "2026-02-01"): InvoiceRow => ({
+/** `balance` is in minor units and is owed only while the invoice is open. */
+export const row = (id: string, status: InvoiceRow["status"], balance: number, day = "2026-02-01", currency = "USD"): InvoiceRow => ({
   id,
   status,
-  amount,
+  currency,
+  total: balance,
+  balance: status === "paid" || status === "draft" || status === "void" ? 0 : balance,
   createdAt: new Date(`${day}T00:00:00Z`),
 });
 
@@ -18,8 +21,8 @@ export const subject = (overrides: Partial<StatementSubject> = {}): StatementSub
   currency: "USD",
   recipient: "ap@acme.test",
   invoices: [
-    row("i3", "due-soon", 50, "2026-02-10"),
-    row("i1", "overdue", 100, "2026-01-05"),
+    row("i3", "due-soon", 5000, "2026-02-10"),
+    row("i1", "overdue", 10000, "2026-01-05"),
     row("i2", "paid", 900),
     row("i4", "draft", 7),
   ],

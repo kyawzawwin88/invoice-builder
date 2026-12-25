@@ -1,4 +1,3 @@
-import { withoutSources } from "./line-items";
 import type { InvoiceDoc, IssuedSnapshot } from "./store";
 import { storedTotals } from "./totals";
 
@@ -13,7 +12,8 @@ export function snapshotOf(doc: InvoiceDoc, customerName: string): IssuedSnapsho
     currency: doc.currency,
     paymentTerms: doc.paymentTerms,
     taxRate: doc.taxRate ?? null,
-    lineItems: withoutSources(doc.lineItems!),
+    // Each line keeps its source; whatever shows the snapshot leaves it out.
+    lineItems: doc.lineItems!,
     totals: storedTotals(doc),
   };
 }

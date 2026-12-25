@@ -53,7 +53,9 @@ describe("workspace customer list page", () => {
     expect(screen.getAllByRole("rowheader")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Beta" })).toBeTruthy();
   });
+});
 
+describe("workspace customer list page empty and filtered", () => {
   it("shows the empty state when the user has no customers", async () => {
     mocks.listSummaries.mockResolvedValue([]);
     mocks.lastInvoiceDates.mockResolvedValue(new Map());
@@ -106,5 +108,24 @@ describe("workspace customer list page toggles and links", () => {
     mocks.lastInvoiceDates.mockResolvedValue(new Map());
     render((await pages.CustomersPage({ searchParams: Promise.resolve({}) })) as ReactNode);
     expect(screen.queryByRole("link", { name: /Sync with/ })).toBeNull();
+  });
+});
+
+describe("workspace customer list outstanding amounts", () => {
+  it("shows and sorts each customer's outstanding amounts from one owner-scoped lookup", async () => {
+    mocks.listSummaries.mockResolvedValue([
+      { id: "A1", name: "Acme", billingEmail: "a@acme.test", currency: "USD" },
+      { id: "B2", name: "Beta", billingEmail: "b@beta.test", currency: "USD" },
+    ]);
+    mocks.lastInvoiceDates.mockResolvedValue(new Map());
+    const owed = (currency: string, balance: number) => ({ id: currency, status: "issued", createdAt: new Date(), currency, total: balance, balance });
+    mocks.openRowsByCustomer.mockResolvedValue(new Map([["b2", [owed("JPY", 5000), owed("USD", 6000)]]]));
+    render((await pages.CustomersPage({ searchParams: Promise.resolve({ sort: "outstanding", dir: "desc" }) })) as ReactNode);
+    expect(mocks.openRowsByCustomer).toHaveBeenCalledTimes(1);
+    expect(mocks.openRowsByCustomer).toHaveBeenCalledWith("u1");
+    expect(screen.getAllByRole("rowheader").map((cell) => cell.textContent)).toEqual(["Beta", "Acme"]);
+    expect(screen.getByText(/^USD\s60\.00$/)).toBeTruthy();
+    expect(screen.getByText(/^JPY\s5,000$/)).toBeTruthy();
+    expect(screen.getByText(/^USD\s0\.00$/)).toBeTruthy();
   });
 });

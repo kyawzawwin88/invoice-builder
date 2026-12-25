@@ -1,17 +1,15 @@
 import { numbering, withCheckedDraft, type Refusal } from "./assign-number";
-import type { OwnsCustomer } from "./issuance";
+import type { CheckPorts } from "./issuance";
 import type { Assignment } from "./number-store";
 import { snapshotOf } from "./snapshot";
-import type { InvoiceDoc, InvoiceStore, IssuedSnapshot } from "./store";
+import type { InvoiceDoc, IssuedSnapshot } from "./store";
 
 /** The customer's current name, or null when the owner has no such customer; the route layer supplies it. */
 export type CustomerName = (ownerId: string, customerId: string) => Promise<string | null>;
 
 export type IssueResult = ({ ok: true; snapshot: IssuedSnapshot } & Assignment) | Refusal;
 
-export interface IssuePorts {
-  store: InvoiceStore;
-  ownsCustomer: OwnsCustomer;
+export interface IssuePorts extends CheckPorts {
   customerName: CustomerName;
   now: () => Date;
 }

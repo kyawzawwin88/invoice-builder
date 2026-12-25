@@ -24,7 +24,7 @@ export type ImportHeaders = { ok: true; headers: string[] } | { ok: false; error
  * The header row only, for column mapping. The full parse and the row count belong to the Go
  * worker, which reports an unreadable file or too many rows as a failed job.
  */
-export function readImportHeaders(text: string): ImportHeaders {
+export function readImportHeaders(text: string, noun = "customer"): ImportHeaders {
   if (Buffer.byteLength(text) > MAX_IMPORT_BYTES) {
     return { ok: false, error: `The file is larger than ${MAX_IMPORT_BYTES / 1000} KB. Split it into smaller files.` };
   }
@@ -33,7 +33,7 @@ export function readImportHeaders(text: string): ImportHeaders {
     return { ok: false, error: "The file has a quoted value that is never closed. Check the quotes and try again." };
   }
   if (table.length === 0) {
-    return { ok: false, error: "The file needs a header row and at least one customer row." };
+    return { ok: false, error: `The file needs a header row and at least one ${noun} row.` };
   }
   return { ok: true, headers: table[0].map((header) => header.trim()) };
 }

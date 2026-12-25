@@ -2,11 +2,14 @@
   "name": "@invoice-builder/go-customer-csv",
   "version": "0.0.0",
   "private": true,
-  "description": "Go worker that parses customer CSV imports and writes CSV exports. These scripts let turbo run the Go checks.",
+  "description": "Go worker that parses customer and payment record CSV imports and writes customer CSV exports. These scripts let turbo run the Go checks.",
   "scripts": {
     "dev": "node --env-file-if-exists=../../../.env --env-file-if-exists=../../../.env.local -e \"process.exit(require('node:child_process').spawnSync('go', ['run', '.'], { stdio: 'inherit' }).status ?? 1)\"",
     "lint": "go vet ./...",
     "typecheck": "go build ./...",
     "test": "go test -cover ./..."
+  },
+  "dependencies": {
+    "@invoice-builder/go-qstash": "workspace:*"
   }
 }

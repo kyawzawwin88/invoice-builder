@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
     "@invoice-builder/nextjs-customer",
     "@invoice-builder/nextjs-invoice",
     "@invoice-builder/nextjs-notification",
+    "@invoice-builder/nextjs-payment-records",
     "@invoice-builder/nextjs-statement",
     "@invoice-builder/nextjs-workspace",
   ],

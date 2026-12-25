@@ -25,13 +25,16 @@ export function readPayment(formData: FormData): PaymentValues {
   return { amount: text("amount"), date: text("date"), reference: text("reference") };
 }
 
+/** What deciding how much is owed reads from an invoice. */
+export type OwedInvoice = Pick<InvoiceDoc, "status" | "totals" | "lineItems" | "payments" | "snapshot" | "currency" | "taxRate">;
+
 /** The issued total: the snapshot's, else the stored or recomputed one. */
-export function issuedTotalOf(doc: InvoiceDoc): number {
+export function issuedTotalOf(doc: OwedInvoice): number {
   return storedTotals({ ...doc, ...doc.snapshot }).total;
 }
 
 /** What is still owed, in minor units; nothing on an invoice marked paid, also without payments. */
-export function remainingBalanceOf(doc: InvoiceDoc): number {
+export function remainingBalanceOf(doc: OwedInvoice): number {
   if (doc.status === "paid") {
     return 0;
   }
@@ -42,7 +45,7 @@ export function remainingBalanceOf(doc: InvoiceDoc): number {
  * Stored as paid, or a known amount with nothing left to pay. Without stored totals or line items
  * (saved before amounts existed) the total of 0 only means unknown, so the invoice stays open.
  */
-export function isSettled(doc: InvoiceDoc): boolean {
+export function isSettled(doc: OwedInvoice): boolean {
   const { totals, lineItems } = { ...doc, ...doc.snapshot };
   const known = totals !== undefined || Boolean(lineItems?.length);
   return doc.status === "paid" || (known && remainingBalanceOf(doc) <= 0);
@@ -89,10 +92,13 @@ export function parseMinorUnits(text: string, digits: number): number | null {
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
 /** The day as UTC midnight; null unless it is a real `YYYY-MM-DD` day. */
-function parseDay(text: string): Date | null {
+export function parseDay(text: string): Date | null {
   const date = new Date(`${text}T00:00:00Z`);
   return /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(date.getTime()) && isoDay(date) === text ? date : null;
 }
+
+/** Later than today in every time zone, so nobody is refused their own today. */
+export const isFutureDay = (date: Date, now: Date) => isoDay(date) > isoDay(new Date(now.getTime() + FURTHEST_AHEAD_MS));
 
 export const amountAboveBalance = (remaining: number, currency: string) =>
   `The amount is more than the remaining balance of ${formatMoney(remaining, currency)}`;
@@ -113,7 +119,7 @@ function dateError(date: Date | null, issued: Date, now: Date) {
   if (isoDay(date) < isoDay(issued)) {
     return "The date cannot be before the issue date";
   }
-  return isoDay(date) > isoDay(new Date(now.getTime() + FURTHEST_AHEAD_MS)) ? "The date cannot be in the future" : undefined;
+  return isFutureDay(date, now) ? "The date cannot be in the future" : undefined;
 }
 
 function referenceError(reference: string) {

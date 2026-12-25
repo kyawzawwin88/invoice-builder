@@ -1,7 +1,7 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { valuesForCustomer } from "@invoice-builder/nextjs-invoice/views";
 import { createWorkspaceServices } from "@invoice-builder/nextjs-workspace";
-import { removeRecurringInvoice, saveRecurringInvoice } from "./actions";
+import { removeRecurringInvoice, saveRecurringInvoice, setRecurringInvoicePaused } from "./actions";
 import { app } from "../domains/recurring-invoicing/entry";
 import { RecurringInvoices } from "../domains/recurring-invoicing/recurring-list";
 import { createRecurringService } from "../domains/recurring-invoicing/runtime";
@@ -21,12 +21,14 @@ export async function RecurringInvoiceSection({ customerId }: Readonly<{ custome
     createRecurringService().listSchedules(user.userId, customerId),
     blankTemplate(user.userId, customerId),
   ]);
+  const now = new Date();
   return (
     <RecurringInvoices
-      items={schedules.map(toScheduleItem)}
+      items={schedules.map((schedule) => toScheduleItem(schedule, now))}
       blank={blank}
       saveAction={saveRecurringInvoice.bind(null, customerId)}
       removeAction={removeRecurringInvoice.bind(null, customerId)}
+      pauseAction={setRecurringInvoicePaused.bind(null, customerId)}
     />
   );
 }

@@ -48,10 +48,10 @@ export const TIMESHEET_SELECTION: RecordSelection = {
   }),
   title: "Approved timesheets",
   noCustomerText: "Choose a customer to see their approved timesheets.",
-  emptyText: "This customer has no approved timesheets.",
-  staleText: "Some selected timesheets are no longer approved or no longer exist. They will be left out when you save.",
-  invalidText: "The draft was not saved. Clear the timesheets that are not approved for this customer, then save again.",
-  unavailableText: "No longer approved",
+  emptyText: "This customer has no approved timesheets left to bill.",
+  staleText: "Some selected timesheets are billed, no longer approved or no longer exist. They will be left out when you save.",
+  invalidText: "The draft was not saved. Clear the timesheets that are billed or not approved for this customer, then save again.",
+  unavailableText: "No longer available",
   lines: {
     refField: "placement",
     refKind: PLACEMENT.kind,
@@ -60,6 +60,11 @@ export const TIMESHEET_SELECTION: RecordSelection = {
       description: "the candidate name and role are too long for a line description",
       quantity: "its hours must be greater than 0 with at most 2 decimals",
       unitPrice: NO_RATE,
+    },
+    billingText: {
+      billed: (number) =>
+        `This timesheet is already billed on ${number ? `invoice ${number}` : "another invoice"}. Delete this line to issue.`,
+      repeated: (line) => `This timesheet is already on line item ${line}. Delete one of the two lines to issue.`,
     },
     text: {
       buttonLabel: "Add lines from selected timesheets",

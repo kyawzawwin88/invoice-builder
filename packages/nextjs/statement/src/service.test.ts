@@ -17,16 +17,15 @@ describe("generate", () => {
       ownerId: "u1",
       callbackUrl: "https://app.test/api/webhooks/statements",
       customerName: "Acme",
-      currency: "USD",
       generatedAt: "2026-03-01",
-      balance: 150,
+      balances: [{ currency: "USD", amount: 15000 }],
       invoices: [
-        { id: "i1", createdAt: "2026-01-05", status: "overdue", amount: 100 },
-        { id: "i3", createdAt: "2026-02-10", status: "due-soon", amount: 50 },
+        { id: "i1", createdAt: "2026-01-05", status: "overdue", currency: "USD", amount: 10000 },
+        { id: "i3", createdAt: "2026-02-10", status: "due-soon", currency: "USD", amount: 5000 },
       ],
     });
     const { statement } = await service.panel("u1", "c1");
-    expect(statement).toMatchObject({ status: "requested", balance: 150, hasPdf: false });
+    expect(statement).toMatchObject({ status: "requested", balances: [{ currency: "USD", amount: 15000 }], hasPdf: false });
     expect(statement?.invoices.map((line) => line.id)).toEqual(["i1", "i3"]);
   });
 
@@ -44,7 +43,9 @@ describe("generate", () => {
     expect(await service.generate("u1", "c1")).toEqual({ ok: false, error: "A statement is already being generated" });
     expect(published).toHaveLength(1);
   });
+});
 
+describe("generate after a queueing failure or a finished statement", () => {
   it("marks the statement failed and says so when the event cannot be queued", async () => {
     const service = build();
     state.publishError = new Error("QStash rejected the event (HTTP 500) token=secret");

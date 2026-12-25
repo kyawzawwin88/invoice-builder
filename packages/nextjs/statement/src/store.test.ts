@@ -12,7 +12,7 @@ const T0 = new Date("2026-03-01T10:00:00Z");
 const T1 = new Date("2026-03-01T10:01:00Z");
 const LONG_AGO = new Date("2026-03-01T09:00:00Z");
 const FUTURE = new Date("2026-03-01T11:00:00Z");
-const content = { customerName: "Acme", currency: "USD", balance: 10, invoices: [] };
+const content = { customerName: "Acme", balances: [{ currency: "USD", amount: 10 }], invoices: [] };
 const pdf = Buffer.from("%PDF-1.4 test");
 
 beforeAll(async () => {
@@ -62,8 +62,8 @@ describe("statement store", () => {
     expect(failed).toMatchObject({ status: "failed", failureStage: "generation", failureMessage: "Could not render" });
     expect(await store.resetForRetry(id, "intruder", "c-fail", { ...content }, FUTURE, FUTURE)).toBeNull();
     expect(await store.resetForRetry(id, "u-fail", "c-other", { ...content }, FUTURE, FUTURE)).toBeNull();
-    const reset = await store.resetForRetry(id, "u-fail", "c-fail", { ...content, balance: 99 }, LONG_AGO, FUTURE);
-    expect(reset).toMatchObject({ status: "requested", balance: 99, requestedAt: FUTURE });
+    const reset = await store.resetForRetry(id, "u-fail", "c-fail", { ...content, balances: [{ currency: "USD", amount: 99 }] }, LONG_AGO, FUTURE);
+    expect(reset).toMatchObject({ status: "requested", balances: [{ currency: "USD", amount: 99 }], requestedAt: FUTURE });
     expect(reset).not.toHaveProperty("failureStage");
     expect(await store.resetForRetry(id, "u-fail", "c-fail", { ...content }, LONG_AGO, FUTURE)).toBeNull();
   });
@@ -73,7 +73,9 @@ describe("statement store", () => {
     expect(await store.resetForRetry(id, "u-stale", "c-stale", { ...content }, LONG_AGO, FUTURE)).toBeNull();
     expect(await store.resetForRetry(id, "u-stale", "c-stale", { ...content }, FUTURE, FUTURE)).not.toBeNull();
   });
+});
 
+describe("statement store sending", () => {
   it("claims a generated statement for sending once and records the outcome", async () => {
     const id = await make("u-send", "c-send");
     expect(await store.beginSending(id, "u-send", "c-send", FUTURE, T1)).toBeNull();
@@ -114,5 +116,17 @@ describe("statement store", () => {
     const id = await make("u-nogen", "c-nogen");
     await store.failGeneration(id, "u-nogen", "boom", T1);
     expect(await store.beginSending(id, "u-nogen", "c-nogen", FUTURE, T1)).toBeNull();
+  });
+});
+
+describe("statement store and earlier statements", () => {
+  it("drops the single currency and balance when a retry replaces them", async () => {
+    const id = await make("u-old", "c-old");
+    const statements = client.db("statement_store_test").collection("statements");
+    await statements.updateOne({ ownerId: "u-old" }, { $set: { currency: "USD", balance: 10 } });
+    await store.failGeneration(id, "u-old", "boom", T1);
+    const reset = await store.resetForRetry(id, "u-old", "c-old", content, LONG_AGO, FUTURE);
+    expect(reset).not.toHaveProperty("currency");
+    expect(reset).not.toHaveProperty("balance");
   });
 });

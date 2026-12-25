@@ -1,4 +1,4 @@
-// Command customer-csv is the Go worker that renders customer CSV imports and exports.
+// Command customer-csv is the Go worker that parses customer and payment record CSV imports and writes customer CSV exports.
 package main
 
 import (
@@ -8,8 +8,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/kyawzawwin88/invoice-builder/packages/go/customer-csv/internal/qstash"
 	"github.com/kyawzawwin88/invoice-builder/packages/go/customer-csv/internal/worker"
+	"github.com/kyawzawwin88/invoice-builder/packages/go/qstash"
 )
 
 // requiredEnv names every missing variable, never its value.

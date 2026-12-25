@@ -1,4 +1,12 @@
+import { unbilledOnly, type BillingText } from "./billing";
+import { createDeliveryService, type DeliveryService } from "./delivery-service";
+import { createDeliveryStore, type DeliveryStore } from "./delivery-store";
+import { createQstashPublisher, requireEnv } from "@invoice-builder/nextjs-queue";
 import { MongoClient } from "mongodb";
+import { invoicePdfCallbackUrl } from "./pdf-route";
+import { createReminderService, createReminderStore, type ReminderService } from "./reminder-due";
+import { createInvoicePdfService, type InvoicePdfService } from "./pdf-service";
+import { createPdfJobStore, type PdfJobStore } from "./pdf-store";
 import {
   createInvoiceService,
   noCustomerName,
@@ -15,6 +23,9 @@ export type InvoiceEnv = Readonly<Record<string, string | undefined>>;
 interface Runtime {
   client: MongoClient;
   store: InvoiceStore;
+  pdfJobs: PdfJobStore;
+  deliveries: DeliveryStore;
+  reminders: ReturnType<typeof createReminderStore>;
 }
 
 type Holder = Record<symbol, Promise<Runtime> | undefined>;
@@ -29,9 +40,62 @@ async function connect(appId: string, env: InvoiceEnv): Promise<Runtime> {
     throw new Error("Missing required environment variable MONGODB_URI");
   }
   const client = await new MongoClient(env.MONGODB_URI).connect();
-  const store = createInvoiceStore(client.db(invoiceDbName(appId, env)));
-  await store.ensureIndexes();
-  return { client, store };
+  const db = client.db(invoiceDbName(appId, env));
+  const store = createInvoiceStore(db);
+  const pdfJobs = createPdfJobStore(db);
+  const deliveries = createDeliveryStore(db);
+  const reminders = createReminderStore(db);
+  await Promise.all([store.ensureIndexes(), pdfJobs.ensureIndexes(), deliveries.ensureIndexes(), reminders.ensureIndexes()]);
+  return { client, store, pdfJobs, deliveries, reminders };
+}
+
+/** One connection per app and server process, opened on first use; a failed attempt is not kept. */
+function connector(appId: string) {
+  const RUNTIME = Symbol.for(`invoice-builder.${appId}.invoice.runtime`);
+  const holder = globalThis as unknown as Holder;
+  return {
+    async connected(env: InvoiceEnv): Promise<Runtime> {
+      const pending = (holder[RUNTIME] ??= connect(appId, env));
+      try {
+        return await pending;
+      } catch (error) {
+        delete holder[RUNTIME];
+        throw error;
+      }
+    },
+
+    async close(): Promise<void> {
+      const pending = holder[RUNTIME];
+      delete holder[RUNTIME];
+      await (await pending)?.client.close();
+    },
+  };
+}
+
+/** The services that only need the connection. Settings are read when used. */
+function workerServices(appId: string, connected: (env: InvoiceEnv) => Promise<Runtime>) {
+  return {
+    /** Queue and worker settings are read when used, so an app missing them still runs everything else. */
+    async getInvoicePdfService(env: InvoiceEnv = process.env): Promise<InvoicePdfService> {
+      const { store, pdfJobs } = await connected(env);
+      return createInvoicePdfService({
+        invoices: store,
+        jobs: pdfJobs,
+        publish: createQstashPublisher(env),
+        workerUrl: () => requireEnv(env, "INVOICE_PDF_WORKER_URL"),
+        callbackUrl: () => invoicePdfCallbackUrl(appId, env),
+      });
+    },
+
+    async getDeliveryService(env: InvoiceEnv = process.env): Promise<DeliveryService> {
+      return createDeliveryService({ deliveries: (await connected(env)).deliveries });
+    },
+
+    async getReminderService(env: InvoiceEnv = process.env): Promise<ReminderService> {
+      const { store, reminders } = await connected(env);
+      return createReminderService({ reminders, invoices: store });
+    },
+  };
 }
 
 /**
@@ -44,27 +108,25 @@ export function createInvoiceRuntime(
   ownsCustomer: OwnsCustomer = ownsNoCustomer,
   listSelectable?: ListSelectable,
   customerName: CustomerName = noCustomerName,
+  billingText?: BillingText,
 ) {
-  const RUNTIME = Symbol.for(`invoice-builder.${appId}.invoice.runtime`);
-  const holder = globalThis as unknown as Holder;
+  const { connected, close } = connector(appId);
+  /** The selectable records without the billed ones, for the pages; undefined without a selection. */
+  const unbilled: ListSelectable | undefined =
+    listSelectable &&
+    (async (ownerId, customerIds) =>
+      unbilledOnly((await connected(process.env)).store, listSelectable)(ownerId, customerIds));
 
   return {
-    /** One MongoDB connection per server process, created on first use. */
+    ...workerServices(appId, connected),
+    listSelectable: unbilled,
+
     async getInvoiceService(env: InvoiceEnv = process.env): Promise<InvoiceService> {
-      const pending = (holder[RUNTIME] ??= connect(appId, env));
-      try {
-        return createInvoiceService((await pending).store, ownsCustomer, undefined, listSelectable, customerName);
-      } catch (error) {
-        delete holder[RUNTIME];
-        throw error;
-      }
+      const { store } = await connected(env);
+      return createInvoiceService(store, ownsCustomer, undefined, listSelectable, customerName, billingText);
     },
 
-    async closeInvoiceRuntime(): Promise<void> {
-      const pending = holder[RUNTIME];
-      delete holder[RUNTIME];
-      await (await pending)?.client.close();
-    },
+    closeInvoiceRuntime: close,
   };
 }
 

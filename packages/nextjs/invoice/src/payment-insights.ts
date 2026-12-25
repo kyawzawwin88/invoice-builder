@@ -39,13 +39,14 @@ function dayOf(date: Date): number {
 
 /**
  * The payment rule. Days to pay is paid minus issue date in UTC days; on time means paid on or
- * before the due date. A late payer has enough data and an on-time rate below the limit, or an
+ * before the due date. The last payment is `lastPaymentAt`, else the latest paid date. A late payer has enough data and an on-time rate below the limit, or an
  * open invoice more than the limit of days past due.
  */
 export function paymentInsightsOf(
   paid: readonly PaidSample[],
   open: readonly OpenSample[],
   now: Date,
+  lastPaymentAt?: Date,
 ): PaymentInsights {
   const severelyOverdue = open.some((invoice) => dayOf(now) - dayOf(invoice.dueDate) > SEVERELY_OVERDUE_DAYS);
   if (paid.length < MIN_PAID_INVOICES) {
@@ -60,7 +61,7 @@ export function paymentInsightsOf(
     averageDaysToPay: days / paid.length,
     onTimeRate,
     lateCount: paid.length - onTime,
-    lastPaidAt: new Date(Math.max(...paid.map((invoice) => invoice.paidAt.getTime()))),
+    lastPaidAt: lastPaymentAt ?? new Date(Math.max(...paid.map((invoice) => invoice.paidAt.getTime()))),
     latePayer: onTimeRate < LATE_ON_TIME_RATE || severelyOverdue,
   };
 }

@@ -21,6 +21,7 @@ describe("buildBreadcrumbs", () => {
     ["/customers/abc123", ["Dashboard", "Customers", "Details"]],
     ["/customers/abc123/edit", ["Dashboard", "Customers", "Details", "Edit"]],
     ["/invoices/new", ["Dashboard", "Invoice", "New"]],
+    ["/payment-records/import", ["Dashboard", "Payment records", "Import"]],
   ])("labels %s", (path, expected) => {
     expect(labels(path)).toEqual(expected);
   });

@@ -11,11 +11,10 @@ const view = (overrides: Partial<StatementView> = {}): StatementView => ({
   id: "s1",
   status: "generated",
   customerName: "Acme",
-  currency: "USD",
-  balance: 150,
+  balances: [{ currency: "USD", amount: 15000 }],
   invoices: [
-    { id: "i1", createdAt: "2026-01-05", status: "overdue", amount: 100 },
-    { id: "i3", createdAt: "2026-02-10", status: "due-soon", amount: 50 },
+    { id: "i1", createdAt: "2026-01-05", status: "overdue", currency: "USD", amount: 10000 },
+    { id: "i3", createdAt: "2026-02-10", status: "due-soon", currency: "USD", amount: 5000 },
   ],
   requestedAt: new Date("2026-03-01T10:00:00Z"),
   hasPdf: true,
@@ -83,11 +82,20 @@ describe("StatementPanel", () => {
 
 describe("StatementPanel summary", () => {
   it("says what the statement covers when there is little on it", () => {
-    show({ statement: view({ invoices: [], balance: 0 }), recipient: "ap@acme.test", lastSent: LAST_SENT });
+    show({ statement: view({ invoices: [], balances: [{ currency: "USD", amount: 0 }] }), recipient: "ap@acme.test", lastSent: LAST_SENT });
     expect(screen.getByText("No open invoices on it.")).toBeTruthy();
     cleanup();
-    show({ statement: view({ invoices: view().invoices.slice(1), balance: 50 }), recipient: null });
+    show({ statement: view({ invoices: view().invoices.slice(1), balances: [{ currency: "USD", amount: 5000 }] }), recipient: null });
     expect(screen.getByText("Covers 1 open invoice, $50.00 in total.")).toBeTruthy();
+  });
+
+  it("shows each currency's balance and no combined total", () => {
+    const balances = [
+      { currency: "USD", amount: 6000 },
+      { currency: "JPY", amount: 5000 },
+    ];
+    show({ statement: view({ balances }), recipient: null });
+    expect(screen.getByText("Covers 2 open invoices, $60.00 and ¥5,000 in total.")).toBeTruthy();
   });
 
   it("still tells when an earlier statement was sent after a newer one was generated", () => {

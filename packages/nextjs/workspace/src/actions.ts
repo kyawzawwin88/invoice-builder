@@ -9,11 +9,12 @@ import {
   type StartResult,
 } from "@invoice-builder/nextjs-customer";
 import type { RecordActions, RecordKind } from "@invoice-builder/nextjs-customer-records";
-import { createInvoiceActions } from "@invoice-builder/nextjs-invoice";
+import { createInvoiceActions, createInvoicePdfActions } from "@invoice-builder/nextjs-invoice";
 import { createPaymentsActions } from "@invoice-builder/nextjs-payments";
 import { createStatementActions } from "@invoice-builder/nextjs-statement";
 import { headers } from "next/headers";
-import { createDeleteCustomer, createSendInvoiceEmail, type SendInvoiceEmailState } from "./customer-invoice-actions";
+import { createDeleteCustomer, createRetryInvoiceEmail, createSendInvoiceEmail, type SendInvoiceEmailState } from "./customer-invoice-actions";
+import { outstandingByCustomer } from "./outstanding";
 import type { RecordSelection } from "./record-selection";
 import { createWorkspaceServices } from "./services";
 
@@ -30,12 +31,14 @@ function createCustomerExport(auth: ReturnType<typeof createAuth>, services: Wor
   return async function startCustomerExport(search: string): Promise<StartResult> {
     const user = await auth.requireSession();
     const query = parseListQuery(Object.fromEntries(new URLSearchParams(search)));
-    const [customers, lastInvoices, latePayers] = await Promise.all([
+    const [customers, lastInvoices, latePayers, openRows] = await Promise.all([
       services.getCustomerService().then((service) => service.listSummaries(user.userId)),
       services.getInvoiceService().then((service) => service.lastInvoiceDates(user.userId)),
       services.getInvoiceService().then((service) => service.latePayerIds(user.userId)),
+      services.getInvoiceService().then((service) => service.openRowsByCustomer(user.userId)),
     ]);
-    const list = buildCustomerList(customers, lastInvoices, query, latePayers);
+    const outstanding = outstandingByCustomer(customers, openRows);
+    const list = buildCustomerList(customers, lastInvoices, query, latePayers, outstanding);
     return (await services.getCsvJobService()).startExport(user.userId, exportCustomers(list));
   };
 }
@@ -44,20 +47,22 @@ function createCustomerExport(auth: ReturnType<typeof createAuth>, services: Wor
  * Every customer and invoice action of one app. Plain functions, not server actions: the app
  * re-exports them from its own `"use server"` module.
  */
-export function createWorkspaceActions(appId: string, selection?: RecordSelection) {
+export function createWorkspaceActions(appId: string, selection?: RecordSelection, settlementDetails?: boolean) {
   const auth = createAuth();
   const services = createWorkspaceServices(appId, selection);
-  const { getCsvJobService, getCustomerService, getInvoiceService, getPortalService, getStatementService, getSyncService } = services;
+  const { getCsvJobService, getCustomerService, getInvoicePdfService, getInvoiceService, getPortalService, getStatementService, getSyncService } = services;
 
   return {
     ...createCustomerActions(getCustomerService, getCsvJobService),
     startCustomerExport: createCustomerExport(auth, services),
     ...createSyncActions(getSyncService, headers, auth),
     ...createStatementActions(getStatementService, auth),
-    ...createInvoiceActions(getInvoiceService),
+    ...createInvoiceActions(getInvoiceService, settlementDetails),
+    ...createInvoicePdfActions(getInvoicePdfService, auth),
     ...createPortalActions(getPortalService, auth),
     deleteCustomer: createDeleteCustomer(auth, services),
     sendInvoiceEmail: createSendInvoiceEmail(auth, services),
+    retryInvoiceEmail: createRetryInvoiceEmail(auth, services),
   };
 }
 

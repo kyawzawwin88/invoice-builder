@@ -10,25 +10,56 @@ import (
 
 // Invoice is one open invoice line, as the Next.js app snapshotted it.
 type Invoice struct {
-	ID        string  `json:"id"`
-	CreatedAt string  `json:"createdAt"`
-	Status    string  `json:"status"`
-	Amount    float64 `json:"amount"`
+	ID        string
+	CreatedAt string
+	Status    string
+	Currency  string
+	// Amount is what is still owed, in the currency's minor units.
+	Amount int64
+}
+
+// Balance is the total owed in one currency, in its minor units.
+type Balance struct {
+	Currency string
+	Amount   int64
 }
 
 // Statement is everything the PDF shows; the worker never reads a database.
 type Statement struct {
 	CustomerName string
-	Currency     string
 	GeneratedAt  string
-	Balance      float64
-	Invoices     []Invoice
+	// Balances are never added together; they are listed in the order given.
+	Balances []Balance
+	Invoices []Invoice
 }
 
 var statusLabels = map[string]string{"issued": "Issued", "due-soon": "Due soon", "overdue": "Overdue"}
 
-func money(currency string, amount float64) string {
-	return fmt.Sprintf("%s %.2f", currency, amount)
+// Digits is the ISO 4217 minor-unit precision, the same rule the apps use.
+func Digits(currency string) int {
+	if currency == "JPY" {
+		return 0
+	}
+	return 2
+}
+
+// grouped writes a whole number with a comma between thousands.
+func grouped(whole string) string {
+	for i := len(whole) - 3; i > 0; i -= 3 {
+		whole = whole[:i] + "," + whole[i:]
+	}
+	return whole
+}
+
+// money formats non-negative minor units with integer arithmetic, so no float error appears.
+func money(currency string, amount int64) string {
+	digits := Digits(currency)
+	text := fmt.Sprintf("%0*d", digits+1, amount)
+	whole, fraction := text[:len(text)-digits], text[len(text)-digits:]
+	if digits > 0 {
+		fraction = "." + fraction
+	}
+	return currency + " " + grouped(whole) + fraction
 }
 
 func label(status string) string {
@@ -36,6 +67,17 @@ func label(status string) string {
 		return text
 	}
 	return status
+}
+
+// totals writes one total line for each currency.
+func totals(pdf *fpdf.Fpdf, tr func(string) string, balances []Balance) {
+	pdf.SetFont("Helvetica", "B", 12)
+	border := "T"
+	for _, balance := range balances {
+		pdf.CellFormat(140, 10, "Total balance", border, 0, "L", false, 0, "")
+		pdf.CellFormat(40, 10, tr(money(balance.Currency, balance.Amount)), border, 1, "R", false, 0, "")
+		border = ""
+	}
 }
 
 // Render returns the PDF bytes. Text is Latin-1 transliterated by the core fonts, so
@@ -69,15 +111,11 @@ func Render(s Statement) ([]byte, error) {
 		pdf.CellFormat(70, 8, tr(invoice.ID), "", 0, "L", false, 0, "")
 		pdf.CellFormat(40, 8, tr(invoice.CreatedAt), "", 0, "L", false, 0, "")
 		pdf.CellFormat(30, 8, tr(label(invoice.Status)), "", 0, "L", false, 0, "")
-		pdf.CellFormat(40, 8, tr(money(s.Currency, invoice.Amount)), "", 1, "R", false, 0, "")
+		pdf.CellFormat(40, 8, tr(money(invoice.Currency, invoice.Amount)), "", 1, "R", false, 0, "")
 	}
-	pdf.SetFont("Helvetica", "B", 12)
-	pdf.CellFormat(140, 10, "Total balance", "T", 0, "L", false, 0, "")
-	pdf.CellFormat(40, 10, tr(money(s.Currency, s.Balance)), "T", 1, "R", false, 0, "")
+	totals(pdf, tr, s.Balances)
 
 	var out bytes.Buffer
-	if err := pdf.Output(&out); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), nil
+	err := pdf.Output(&out)
+	return out.Bytes(), err
 }

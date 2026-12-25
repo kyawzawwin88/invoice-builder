@@ -86,3 +86,20 @@ describe("workspace invoice list page filtering and states", () => {
     expect(mocks.listInvoices).not.toHaveBeenCalled();
   });
 });
+
+describe("workspace invoice list links", () => {
+  it("adds the app's own links to the toolbar", async () => {
+    const linked = createTestPages("small-business", undefined, undefined, undefined, undefined, [
+      { href: "/payment-records", label: "Review queue" },
+    ]);
+    mocks.listInvoices.mockResolvedValue([]);
+    render((await linked.InvoicesPage({ searchParams: Promise.resolve({}) })) as ReactNode);
+    expect(screen.getByRole("link", { name: "Review queue" }).getAttribute("href")).toBe("/payment-records");
+  });
+
+  it("adds none for an app that passes none", async () => {
+    mocks.listInvoices.mockResolvedValue([]);
+    await show();
+    expect(screen.queryByRole("link", { name: "Review queue" })).toBeNull();
+  });
+});

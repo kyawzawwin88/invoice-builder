@@ -20,10 +20,10 @@ import { ScheduleFields } from "./schedule-fields";
 
 /** What the form posts when nothing was typed, by field name; used to notice unsaved changes. */
 export function templateFormValues(schedule: ScheduleFormValues, { fields, lineItems }: TemplateText) {
-  const { name, intervalMonths, nextDue, status } = schedule;
+  const { name, intervalMonths, nextDue } = schedule;
   // The page fixes the customer, so the form does not post it.
   const defaults = Object.fromEntries(Object.entries(fields).filter(([field]) => field !== "customerId"));
-  return { name, intervalMonths, nextDue, status, ...defaults, lineItems: JSON.stringify(lineItems) };
+  return { name, intervalMonths, nextDue, ...defaults, lineItems: JSON.stringify(lineItems) };
 }
 
 interface FieldsProps {
