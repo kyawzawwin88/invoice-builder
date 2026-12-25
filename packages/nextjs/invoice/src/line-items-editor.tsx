@@ -72,7 +72,6 @@ export function LineItemsEditor({ items, errors = {}, missingError, currency, to
   const t = useMessages(LINE_MESSAGES);
   const locale = useLocale();
   const { confirm, dialog } = useConfirm();
-
   const rowAdded = useRef(false);
 
   // A new row can only take focus once it is on the page.

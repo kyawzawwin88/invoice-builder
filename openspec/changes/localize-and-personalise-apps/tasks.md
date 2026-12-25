@@ -7,13 +7,13 @@
 ## 2. Interface text
 
 - [x] 2.1 Localize `app-shell` and `auth`
-- [ ] 2.2 Localize `customer`, `customer-records`, `client-portal`, and `statement`
-- [ ] 2.3 Localize `invoice`, `payments`, `payment-records`, and `workspace`
-- [ ] 2.4 Localize the text in the six apps
-- [ ] 2.5 Pass each app's terms to the shared packages
+- [x] 2.2 Localize `customer`, `customer-records`, `client-portal`, and `statement`
+- [x] 2.3 Localize `invoice`, `payments`, `payment-records`, and `workspace`
+- [x] 2.4 Localize the text in the six apps
+- [x] 2.5 Pass each app's terms to the shared packages
 
 ## 3. Checks
 
-- [ ] 3.1 Test catalogue parity, and guard against new hardcoded interface text
+- [x] 3.1 Test catalogue parity, and guard against new hardcoded interface text
 - [ ] 3.2 Pass lint, typecheck, unit tests with 100% coverage, and architecture checks
-- [ ] 3.3 `openspec validate localize-and-personalise-apps --strict` passes
+- [x] 3.3 `openspec validate localize-and-personalise-apps --strict` passes
