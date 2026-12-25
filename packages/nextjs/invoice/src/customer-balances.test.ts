@@ -105,6 +105,7 @@ describe("balances of all customers", () => {
   it("reads the owner's open invoices in one query, grouped by the issued customer", async () => {
     await seed(
       invoice(),
+      invoice({ snapshot: snapshot(250) }),
       invoice({ customerId: "other", snapshot: snapshot(500, "EUR", "c2") }),
       unsnapshotted({ customerId: "c3", totals: totalled(70) }),
       invoice({ status: "paid" }),
@@ -116,6 +117,7 @@ describe("balances of all customers", () => {
     expect(find.mock.calls[0]?.[0]).toEqual({ ownerId: "user-1", status: { $in: ["issued", "due-soon", "overdue"] } });
     find.mockRestore();
     expect([...groups.keys()].sort()).toEqual(["c1", "c2", "c3"]);
+    expect(groups.get("c1")?.map((row) => row.balance).sort((a, b) => a - b)).toEqual([250, 10000]);
     expect(groups.get("c2")).toMatchObject([{ currency: "EUR", balance: 500 }]);
     expect(groups.get("c3")).toMatchObject([{ balance: 70 }]);
   });

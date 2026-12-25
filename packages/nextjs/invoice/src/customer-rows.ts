@@ -23,7 +23,9 @@ export function rowsByCustomer(docs: readonly InvoiceDoc[], now: Date): Map<stri
   const groups = new Map<string, InvoiceRow[]>();
   for (const doc of docs) {
     const customerId = doc.snapshot?.customerId ?? doc.customerId;
-    groups.set(customerId, [...(groups.get(customerId) ?? []), customerRowOf(doc, now)]);
+    const rows = groups.get(customerId) ?? [];
+    rows.push(customerRowOf(doc, now));
+    groups.set(customerId, rows);
   }
   return groups;
 }
