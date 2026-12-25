@@ -8,6 +8,7 @@ import { createReversalAction } from "./reversal-action";
 import { createVoidAction } from "./void-action";
 import { readLineItems } from "./line-items";
 import { readRecordIds } from "./record-selection";
+import { readSettlement } from "./settlement";
 import { readFields, type InvoiceFormState } from "./validation";
 
 /** Gets the app's invoice service; the actions never know which app they serve. */
@@ -65,12 +66,10 @@ function createDeleteAction(getService: GetInvoiceService, auth: ReturnType<type
   };
 }
 
-/**
- * Plain functions, not server actions: each app re-exports them from its own `"use server"`
- * module so Next.js sees them as actions of that app.
- */
-export function createInvoiceActions(getService: GetInvoiceService) {
-  const auth = createAuth();
+/** Saving a new or an edited draft. */
+function createSaveActions(getService: GetInvoiceService, auth: ReturnType<typeof createAuth>, capturesSettlement: boolean) {
+  /** Empty for an app that captures no settlement, so what a client submits for it is never read. */
+  const settlementOf = (formData: FormData) => (capturesSettlement ? [readSettlement(formData)] as const : ([] as const));
 
   async function createInvoice(
     _state: InvoiceFormState,
@@ -79,10 +78,11 @@ export function createInvoiceActions(getService: GetInvoiceService) {
     const user = await auth.requireSession();
     const values = readFields(formData);
     const lineItems = readLineItems(formData);
-    const result = await (await getService()).create(user.userId, values, lineItems, readRecordIds(formData));
+    const settlement = settlementOf(formData);
+    const result = await (await getService()).create(user.userId, values, lineItems, readRecordIds(formData), ...settlement);
     if (!result.ok) {
       const { errors, lineItemErrors, invalidRecordIds } = result;
-      return { errors, lineItemErrors, invalidRecordIds, values, lineItems };
+      return { errors, lineItemErrors, invalidRecordIds, values: { ...values, ...settlement[0] }, lineItems };
     }
     redirect(`/invoices/${result.id}/edit`);
   }
@@ -93,10 +93,12 @@ export function createInvoiceActions(getService: GetInvoiceService) {
     formData: FormData,
   ): Promise<InvoiceFormState> {
     const user = await auth.requireSession();
-    const values = readFields(formData);
+    const fields = readFields(formData);
     const lineItems = readLineItems(formData);
+    const settlement = settlementOf(formData);
+    const values = { ...fields, ...settlement[0] };
     const service = await getService();
-    const result = await service.update(user.userId, id, values, lineItems, readRecordIds(formData));
+    const result = await service.update(user.userId, id, fields, lineItems, readRecordIds(formData), ...settlement);
     if (!result.ok && "notFound" in result) {
       notFound();
     }
@@ -112,9 +114,17 @@ export function createInvoiceActions(getService: GetInvoiceService) {
     return { errors, lineItemErrors, invalidRecordIds, values, lineItems, issues };
   }
 
+  return { createInvoice, updateInvoice };
+}
+
+/**
+ * Plain functions, not server actions: each app re-exports them from its own `"use server"`
+ * module so Next.js sees them as actions of that app.
+ */
+export function createInvoiceActions(getService: GetInvoiceService, capturesSettlement = false) {
+  const auth = createAuth();
   return {
-    createInvoice,
-    updateInvoice,
+    ...createSaveActions(getService, auth, capturesSettlement),
     issueInvoice: createIssueAction(getService, auth),
     deleteInvoice: createDeleteAction(getService, auth),
     recordPayment: createPaymentAction(getService, auth),

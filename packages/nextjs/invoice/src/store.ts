@@ -5,6 +5,7 @@ import { createNumberStore, draftEditPipeline } from "./number-store";
 import { createPaymentStore, type PaymentEntry } from "./payment-store";
 import { createRecurringStore, type RecurringSource } from "./recurring-store";
 import { createReversalStore } from "./reversal-store";
+import type { Settlement } from "./settlement";
 import { OPEN_STATUSES, type InvoiceStatus } from "./status";
 import type { InvoiceTotals } from "./totals";
 import type { DraftDetails, InvoiceDetails } from "./validation";
@@ -53,6 +54,8 @@ export interface InvoiceDoc extends Omit<InvoiceDetails, SellerField>, Partial<P
   voided?: VoidRecord;
   /** Sources this issued invoice holds, so that no other invoice bills them; gone once void. */
   billedSourceIds?: string[];
+  /** What the invoice is settled in, when not its own currency. */
+  settlement?: Settlement;
   /** Present on a draft generated from a recurring series. */
   recurringSource?: RecurringSource;
 }
@@ -223,7 +226,8 @@ function invoiceWrites(invoices: Invoices) {
     async updateOwned(
       id: string,
       ownerId: string,
-      details: DraftDetails & { totals: InvoiceTotals; selectedRecordIds?: string[] },
+      /** A null `settlement` removes the stored one; an absent one leaves it. */
+      details: DraftDetails & { totals: InvoiceTotals; selectedRecordIds?: string[]; settlement?: Settlement | null },
       updatedAt: Date,
     ): Promise<boolean> {
       if (!OBJECT_ID.test(id)) {

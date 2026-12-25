@@ -20,6 +20,8 @@ export interface WorkspacePagesOptions {
   records?: RecordActions & { kinds: readonly RecordKind[] };
   /** The customer records its invoices can include; the app passes the same to its actions. */
   recordSelection?: RecordSelection;
+  /** Whether drafts capture a settlement currency and rate; the app passes the same to its actions. */
+  settlementDetails?: boolean;
   /** App-specific sections shown on the customer page after autopay, such as the app's own billing setup. */
   customerSections?: (customerId: string) => ReactNode;
   /** App-specific pages reached from the invoice list's toolbar, beside New invoice. */
