@@ -21,7 +21,7 @@ beforeEach(() => {
   service.startImport.mockResolvedValue({ ok: true, jobId: "j1" });
 });
 
-describe("importPaymentRecords", () => {
+describe("importPaymentRecords upload step", () => {
   it("does nothing without a session", async () => {
     auth.requireSession.mockRejectedValue(new Error("redirect"));
     await expect(run(mapped)).rejects.toThrow("redirect");
@@ -45,6 +45,9 @@ describe("importPaymentRecords", () => {
     });
   });
 
+});
+
+describe("importPaymentRecords mapping step", () => {
   it("keeps the choices when the mapping is incomplete", async () => {
     expect(await run({ ...mapped, "map-1": "" })).toMatchObject({
       step: "map", mapping: ["date", "", ""], dateFormat: "YYYY-MM-DD", currency: "SGD",
@@ -76,6 +79,9 @@ describe("importPaymentRecords", () => {
     });
   });
 
+});
+
+describe("payment record action wiring", () => {
   it("reads only the user's own import status", async () => {
     service.status.mockResolvedValue({ status: "queued" });
     expect(await actions.paymentImportStatus("j9")).toEqual({ status: "queued" });
