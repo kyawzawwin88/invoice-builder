@@ -48,6 +48,7 @@ describe("invoice detail", () => {
     expect(await service.detail("u1", id)).toEqual({
       id,
       draft: true,
+      voidable: false,
       status: "draft",
       customerId: "c1",
       number: "INV-1",
@@ -67,6 +68,7 @@ describe("invoice detail", () => {
     expect(await service.detail("u1", id)).toEqual({
       id,
       draft: true,
+      voidable: false,
       status: "draft",
       customerId: "c1",
       currency: "USD",

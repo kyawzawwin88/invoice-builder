@@ -10,6 +10,7 @@ const BLANK: PaymentValues = { amount: "", date: "", reference: "" };
 
 const MESSAGES = {
   draft: "The payment was not recorded because the invoice has not been issued.",
+  void: "The payment was not recorded because the invoice is void.",
   paid: "The payment was not recorded because the invoice is already paid.",
   duplicate: "This payment was already recorded, so it was not added again.",
   failed: "The payment could not be recorded. Reload the page and try again.",

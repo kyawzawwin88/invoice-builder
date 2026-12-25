@@ -14,6 +14,7 @@ const full: InvoiceDetailData = {
   paymentTerms: 14,
   billingAddress: "1 Main St\nSpringfield",
   taxRate: 8,
+  voidable: false,
   createdAt: day("2026-03-01"),
   issuedAt: day("2026-03-02"),
   dueDate: day("2026-03-16"),
@@ -141,5 +142,21 @@ describe("InvoiceDetail issuance", () => {
   it("offers no edit link on an invoice that is not a draft", () => {
     show({ ...full, draft: false });
     expect(screen.queryByRole("link", { name: "Edit invoice" })).toBeNull();
+  });
+});
+
+describe("a void invoice", () => {
+  const voided = { reason: "Sent by mistake", by: "u1", at: day("2026-03-12") };
+  const invoice: InvoiceDetailData = { ...full, draft: false, status: "void", voided };
+
+  it("shows a Void badge with the reason, actor and date", () => {
+    render(<InvoiceDetail invoice={invoice} customerName="Acme" voidedByName="ada@example.com" />);
+    expect(badges()).toEqual(["Void"]);
+    expect(["Reason", "Voided by", "Voided on"].map(value)).toEqual(["Sent by mistake", "ada@example.com", "Mar 12, 2026"]);
+  });
+
+  it("shows the stored id without a name for the actor", () => {
+    show(invoice);
+    expect(value("Voided by")).toBe("u1");
   });
 });

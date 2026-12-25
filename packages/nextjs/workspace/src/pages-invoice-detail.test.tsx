@@ -59,6 +59,25 @@ describe("workspace invoice detail page", () => {
     expect(screen.queryByRole("button", { name: "Issue invoice" })).toBeNull();
   });
 
+  it("offers voiding only when the invoice allows it", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue(invoice);
+    await show();
+    expect(screen.queryByRole("button", { name: "Void invoice" })).toBeNull();
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false, status: "issued", voidable: true });
+    await show();
+    expect(screen.getByRole("button", { name: "Void invoice" })).toBeTruthy();
+  });
+
+  it.each([
+    ["u1", "ada@example.com"],
+    ["u9", "u9"],
+  ])("names the actor %s as %s", async (by, shown) => {
+    const voided = { reason: "Mistake", by, at: new Date("2026-03-12T00:00:00Z") };
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false, status: "void", voided });
+    await show();
+    expect(screen.getByText("Voided by").nextElementSibling?.textContent).toBe(shown);
+  });
+
   it("names a missing customer as unknown and offers no email", async () => {
     mocks.getInvoiceDetail.mockResolvedValue(invoice);
     mocks.getContacts.mockResolvedValue(null);

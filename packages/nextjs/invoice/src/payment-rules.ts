@@ -37,7 +37,7 @@ export function remainingBalanceOf(doc: InvoiceDoc): number {
  * Stored as paid, or a known amount with nothing left to pay. Without stored totals or line items
  * (saved before amounts existed) the total of 0 only means unknown, so the invoice stays open.
  */
-function isSettled(doc: InvoiceDoc): boolean {
+export function isSettled(doc: InvoiceDoc): boolean {
   const { totals, lineItems } = { ...doc, ...doc.snapshot };
   const known = totals !== undefined || Boolean(lineItems?.length);
   return doc.status === "paid" || (known && remainingBalanceOf(doc) <= 0);
@@ -50,6 +50,10 @@ function isSettled(doc: InvoiceDoc): boolean {
 export function invoiceStatusOf(doc: InvoiceDoc, now: Date): ReadStatus {
   if (doc.status === "draft") {
     return { status: "draft" };
+  }
+  // Before the settled check: a void invoice owes nothing and is not paid either.
+  if (doc.status === "void") {
+    return { status: "void" };
   }
   if (isSettled(doc)) {
     return { status: "paid", paymentStatus: "paid" };

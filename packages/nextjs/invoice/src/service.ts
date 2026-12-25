@@ -17,6 +17,7 @@ import { draftWrites, type CreateResult, type DeleteResult, type SeriesDraftResu
 import type { RecurringSource } from "./recurring-store";
 import type { ListSelectable } from "./record-selection";
 import type { FieldValues } from "./validation";
+import { voidInvoice, type VoidResult } from "./record-void";
 import { recordPayment, type RecordPaymentResult } from "./record-payment";
 import { invoiceStatusOf, type PaymentValues } from "./payment-rules";
 
@@ -46,7 +47,7 @@ export interface InvoiceService {
   paymentInsights(ownerId: string, customerId: string): Promise<PaymentInsights>;
   /** Ids of the owner's customers flagged as late payers, from one query. */
   latePayerIds(ownerId: string): Promise<Set<string>>;
-  /** Changes the status, stamping the paid date on the change into paid and clearing it on any other status; false when not found. */
+  /** Changes the status, stamping the paid date on the change into paid and clearing it on any other status. False when not found or void, and for void itself. */
   setStatus(ownerId: string, id: string, status: InvoiceStatus): Promise<boolean>;
   get(ownerId: string, id: string): Promise<FieldValues | null>;
   /** Everything the read-only page shows, from one owner-scoped read; null when not found. */
@@ -74,6 +75,8 @@ export interface InvoiceService {
    * payment that settles the balance marks the invoice paid.
    */
   recordPayment(ownerId: string, id: string, values: PaymentValues): Promise<RecordPaymentResult>;
+  /** Voids an issued invoice that has no payment and is not paid, keeping everything else on it. */
+  voidInvoice(ownerId: string, id: string, reason: string): Promise<VoidResult>;
   /** Removes a draft permanently; anything else is refused and kept. */
   delete(ownerId: string, id: string): Promise<DeleteResult>;
   /** Saves an edit of a draft; anything else is refused and unchanged. */
@@ -212,6 +215,7 @@ export function createInvoiceService(
     issue: (ownerId, id) => issueInvoice({ store, ownsCustomer, customerName, now }, ownerId, id),
 
     recordPayment: (ownerId, id, values) => recordPayment(store, now, ownerId, id, values),
+    voidInvoice: (ownerId, id, reason) => voidInvoice(store, now, ownerId, id, reason),
 
     async setStatus(ownerId, id, status) {
       return store.setStatusOwned(id, ownerId, status, now());

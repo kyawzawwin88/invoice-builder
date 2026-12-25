@@ -1,26 +1,27 @@
-export type InvoiceStatus = "draft" | "issued" | "due-soon" | "overdue" | "paid";
+export type InvoiceStatus = "draft" | "issued" | "due-soon" | "overdue" | "paid" | "void";
 export type Tone = "neutral" | "success" | "warning" | "critical";
 /** How much of an issued invoice is paid. A draft has none. */
 export type PaymentStatus = "unpaid" | "partially-paid" | "paid";
 export type DueFlag = "due-soon" | "overdue";
 /** What the invoice list can be filtered by. */
-export type StatusFilter = "draft" | PaymentStatus | DueFlag;
+export type StatusFilter = "draft" | "void" | PaymentStatus | DueFlag;
 
 /** An invoice's statuses on the day it is read; `invoiceStatusOf` derives them. */
 export interface ReadStatus {
-  /** The due-date flag when there is one, else draft, issued or paid. */
+  /** The due-date flag when there is one, else draft, issued, paid or void. */
   status: InvoiceStatus;
-  /** Absent on drafts. */
+  /** Absent on drafts and void invoices. */
   paymentStatus?: PaymentStatus;
 }
 
-/** DESIGN.md status tones. Draft and Issued have no DESIGN.md color, so they are neutral. */
+/** DESIGN.md status tones. Draft, Issued and Void have no DESIGN.md color, so they are neutral. */
 export const STATUS_BADGES: Readonly<Record<InvoiceStatus, { label: string; tone: Tone }>> = {
   draft: { label: "Draft", tone: "neutral" },
   issued: { label: "Issued", tone: "neutral" },
   "due-soon": { label: "Due soon", tone: "warning" },
   overdue: { label: "Overdue", tone: "critical" },
   paid: { label: "Paid", tone: "success" },
+  void: { label: "Void", tone: "neutral" },
 };
 
 /** DESIGN.md has a color only for Paid, so the unsettled payment statuses are neutral. */
@@ -50,7 +51,7 @@ export interface Totals {
   overdue: number;
 }
 
-/** Issued and unpaid: what a customer still owes. Drafts and paid invoices are not open. */
+/** Issued and unpaid: what a customer still owes. Drafts, paid and void invoices are not open. */
 export const OPEN_STATUSES: readonly InvoiceStatus[] = ["issued", "due-soon", "overdue"];
 
 /** The invoices a customer still owes for, in the order given. */
