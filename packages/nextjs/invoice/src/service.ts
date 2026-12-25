@@ -16,6 +16,7 @@ import { listRowOf, newestFirst, type InvoiceListRow } from "./list";
 import { storedTotals, type InvoiceTotals } from "./totals";
 import { draftWrites, type CreateResult, type DeleteResult, type SeriesDraftResult, type UpdateResult } from "./draft-writes";
 import type { RecurringSource } from "./recurring-store";
+import { settlementValuesOf, type SettlementValues } from "./settlement";
 import type { ListSelectable } from "./record-selection";
 import type { FieldValues } from "./validation";
 import { voidInvoice, type VoidResult } from "./record-void";
@@ -33,7 +34,13 @@ export const ownsNoCustomer: OwnsCustomer = async () => false;
 export const noCustomerName: CustomerName = async () => null;
 
 export interface InvoiceService {
-  create(ownerId: string, raw: FieldValues, lineItems?: readonly LineItem[], recordIds?: readonly string[]): Promise<CreateResult>;
+  create(
+    ownerId: string,
+    raw: FieldValues,
+    lineItems?: readonly LineItem[],
+    recordIds?: readonly string[],
+    settlement?: SettlementValues,
+  ): Promise<CreateResult>;
   /** The one draft of a recurring series and billing period, created if it does not exist yet. */
   createForSeries(ownerId: string, source: RecurringSource, raw: FieldValues, lineItems: readonly LineItem[]): Promise<SeriesDraftResult>;
   /** Creation date of each customer's most recent invoice, drafts included. */
@@ -60,6 +67,8 @@ export interface InvoiceService {
   lineItems(ownerId: string, id: string): Promise<LineItem[]>;
   /** The record ids chosen on the draft; empty when none were stored or it is not found. */
   selectedRecordIds(ownerId: string, id: string): Promise<string[]>;
+  /** The draft's settlement as form text; all empty when it has none or is not found. */
+  settlementValues(ownerId: string, id: string): Promise<SettlementValues>;
   /** The draft's stored totals, or the totals of its rows when it was saved before totals existed; null when not found. */
   totals(ownerId: string, id: string): Promise<InvoiceTotals | null>;
   /** Whether the stored draft can be issued, with every reason it cannot; changes nothing. */
@@ -95,6 +104,7 @@ export interface InvoiceService {
     raw: FieldValues,
     lineItems?: readonly LineItem[],
     recordIds?: readonly string[],
+    settlement?: SettlementValues,
   ): Promise<UpdateResult>;
 }
 
@@ -170,6 +180,10 @@ function drafts(store: InvoiceStore, now: Clock) {
 
     async selectedRecordIds(ownerId: string, id: string) {
       return (await store.findOwned(id, ownerId))?.selectedRecordIds ?? [];
+    },
+
+    async settlementValues(ownerId: string, id: string) {
+      return settlementValuesOf((await store.findOwned(id, ownerId))?.settlement);
     },
 
     async totals(ownerId: string, id: string) {

@@ -1,11 +1,13 @@
 import { AppShell } from "@invoice-builder/nextjs-app-shell";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
-import { EMPTY_VALUES as EMPTY_INVOICE, valuesForCustomer } from "@invoice-builder/nextjs-invoice/views";
+import { EMPTY_SETTLEMENT, EMPTY_VALUES as EMPTY_INVOICE, valuesForCustomer } from "@invoice-builder/nextjs-invoice/views";
 import { InvoiceEditorWithCustomers } from "./invoice-editor";
 import type { PageContext, SearchParams } from "./page-context";
 import { selectionProps } from "./record-selection";
 
-export function createNewInvoicePage({ app, auth, sideNav, actions, getCustomerService, recordSelection, listSelectable }: PageContext) {
+export function createNewInvoicePage(context: PageContext) {
+  const { app, auth, sideNav, actions, getCustomerService, recordSelection, listSelectable, settlementDetails } = context;
+
   async function NewInvoicePage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
     const user = await auth.requireSession();
     const customers = await (await getCustomerService()).list(user.userId);
@@ -22,6 +24,7 @@ export function createNewInvoicePage({ app, auth, sideNav, actions, getCustomerS
           initial={customer ? valuesForCustomer(customer) : EMPTY_INVOICE}
           customers={customers}
           selection={selection}
+          {...(settlementDetails && { settlement: EMPTY_SETTLEMENT })}
           submitLabel="Create draft"
         />
       </AppShell>

@@ -30,6 +30,17 @@ function Details({ id, title, fields }: Readonly<{ id: string; title: string; fi
   );
 }
 
+function settlementFields({ currency, settlement }: InvoiceDetailData): Field[] {
+  if (!settlement) {
+    return [];
+  }
+  return [
+    ["Settlement currency", settlement.currency],
+    ["Exchange rate", `1 ${currency} = ${settlement.rate} ${settlement.currency}`],
+    ["Rate date", formatDay(new Date(settlement.rateDate))],
+  ];
+}
+
 function billingFields(invoice: InvoiceDetailData, customerName: string): Field[] {
   const number: Field[] = invoice.number ? [["Invoice number", invoice.number]] : [];
   return [
@@ -39,6 +50,7 @@ function billingFields(invoice: InvoiceDetailData, customerName: string): Field[
     ["Customer", customerName],
     ["Billing address", invoice.billingAddress, "ib-address"],
     ["Currency", invoice.currency],
+    ...settlementFields(invoice),
     ["Payment terms", `${invoice.paymentTerms} days`],
     ["Tax rate", invoice.taxRate === null ? "–" : `${invoice.taxRate}%`],
   ];

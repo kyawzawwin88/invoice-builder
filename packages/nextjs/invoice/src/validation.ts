@@ -1,4 +1,5 @@
 import { isBlankLine, type LineItem, type LineItemField, type StoredLineItem } from "./line-items";
+import type { SettlementField } from "./settlement";
 
 export const CURRENCIES = [
   "AUD", "CAD", "CHF", "CNY", "DKK", "EUR", "GBP", "HKD", "IDR", "INR", "JPY", "MMK",
@@ -40,7 +41,7 @@ export const FIELD_NAMES = [
 
 export type FieldName = (typeof FIELD_NAMES)[number];
 export type FieldValues = Record<FieldName, string>;
-export type FieldErrors = Partial<Record<FieldName, string>>;
+export type FieldErrors = Partial<Record<FieldName | SettlementField, string>>;
 
 /** Errors of one line-item row, by field. */
 export type LineItemRowErrors = Partial<Record<LineItemField, string>>;

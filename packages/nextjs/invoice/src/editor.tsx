@@ -7,6 +7,8 @@ import type { LineItem } from "./line-items";
 import { LineItemsEditor } from "./line-items-editor";
 import { RecordSelectionCard, type RecordSelectionProps } from "./record-selection-card";
 import { shownErrors } from "./issuance-notices";
+import type { SettlementValues } from "./settlement";
+import { useSettlementFields } from "./settlement-fields";
 import { previewTotals, type InvoiceTotals } from "./totals";
 import { useEditorValues } from "./use-editor-values";
 import { useLineItems } from "./use-line-items";
@@ -27,6 +29,8 @@ interface InvoiceEditorProps {
   /** What still stops the stored draft from being issued; omitted for a new invoice. */
   initialIssues?: IssuanceIssues;
   customers: CustomerOption[];
+  /** The draft's settlement as form text; omitted by apps that do not capture it. */
+  settlement?: SettlementValues;
   /** The customer's records that can go on the invoice; omitted by apps that select none. */
   selection?: RecordSelectionProps;
   submitLabel: string;
@@ -61,6 +65,7 @@ export function InvoiceEditor({
   initialIssues,
   customers: initialCustomers,
   selection,
+  settlement,
   submitLabel,
   renderAddCustomer,
 }: Readonly<InvoiceEditorProps>) {
@@ -70,6 +75,7 @@ export function InvoiceEditor({
   const { values, customers, added, pick, change } = useEditorValues(initial, initialCustomers, closeDrawer);
   const { lineItems, setLineItems, status, convert } = useLineItems(initialLineItems, state, values.customerId, selection?.convert);
   const shown = shownErrors(state, initialIssues, lineItems);
+  const settlementFields = useSettlementFields(settlement, values.currency, shown.errors);
   const totals = useShownTotals(lineItems, values, initialTotals);
 
   return (
@@ -79,6 +85,7 @@ export function InvoiceEditor({
           values={values}
           errors={shown.errors}
           onChange={change}
+          afterCurrency={settlementFields}
           picker={{ customers, onPick: pick, onAddCustomer: () => setAdding(true) }}
         />
         {selection ? (

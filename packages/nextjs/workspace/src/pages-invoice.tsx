@@ -13,7 +13,7 @@ import { selectionProps } from "./record-selection";
  * The owner's draft with what its edit page shows, or null when the user has no such invoice. An
  * invoice that is no longer a draft is sent to its read-only page.
  */
-async function loadInvoiceForEdit({ getCustomerService, getInvoiceService }: PageContext, userId: string, id: string) {
+async function loadInvoiceForEdit({ getCustomerService, getInvoiceService, settlementDetails }: PageContext, userId: string, id: string) {
   const invoiceService = await getInvoiceService();
   const invoice = await invoiceService.get(userId, id);
   if (!invoice) {
@@ -26,9 +26,10 @@ async function loadInvoiceForEdit({ getCustomerService, getInvoiceService }: Pag
   const lineItems = await invoiceService.lineItems(userId, id);
   const totals = (await invoiceService.totals(userId, id)) ?? undefined;
   const selected = await invoiceService.selectedRecordIds(userId, id);
+  const settlement = settlementDetails ? await invoiceService.settlementValues(userId, id) : undefined;
   const customerService = await getCustomerService();
   const customers = await customerService.list(userId, invoice.customerId);
-  return { invoice, lineItems, totals, issues: issuesOf(check), selected, customers };
+  return { invoice, lineItems, totals, issues: issuesOf(check), selected, settlement, customers };
 }
 
 /** The invoice pages: list, detail, new and edit. */
@@ -42,7 +43,7 @@ export function createInvoicePages(context: PageContext) {
     if (!data) {
       notFound();
     }
-    const { invoice, lineItems, totals, issues, selected, customers } = data;
+    const { invoice, lineItems, totals, issues, selected, settlement, customers } = data;
     const selection = await selectionProps(recordSelection, listSelectable, user.userId, customers, selected);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
@@ -59,6 +60,8 @@ export function createInvoicePages(context: PageContext) {
           initialIssues={issues}
           customers={customers}
           selection={selection}
+          // Spread, so an app without it sends the client no such prop at all.
+          {...(settlement && { settlement })}
           submitLabel="Save draft"
         />
       </AppShell>

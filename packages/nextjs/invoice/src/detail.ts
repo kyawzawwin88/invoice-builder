@@ -1,6 +1,7 @@
 import { withoutSources, type StoredLineItem } from "./line-items";
 import { invoiceStatusOf, isPayableStatus, issuedTotalOf, remainingBalanceOf } from "./payment-rules";
 import type { PaymentEntry } from "./payment-store";
+import type { Settlement } from "./settlement";
 import type { ReadStatus } from "./status";
 import { isDraft, type InvoiceDoc } from "./store";
 import { storedTotals, type InvoiceTotals } from "./totals";
@@ -32,6 +33,8 @@ export interface InvoiceDetailData extends ReadStatus {
   /** Absent until a number is assigned. */
   number?: string;
   currency: string;
+  /** Absent when the invoice is settled in its own currency. */
+  settlement?: Settlement;
   /** Days net. */
   paymentTerms: number;
   billingAddress: string;
@@ -83,6 +86,7 @@ export function detailOf(doc: InvoiceDoc, now: Date): InvoiceDetailData {
     ...(shown.sellerBillingAddress && { sellerBillingAddress: shown.sellerBillingAddress }),
     ...(doc.number && { number: doc.number }),
     currency: shown.currency,
+    ...(doc.settlement && { settlement: doc.settlement }),
     paymentTerms: shown.paymentTerms,
     billingAddress: shown.billingAddress,
     taxRate: shown.taxRate ?? null,
