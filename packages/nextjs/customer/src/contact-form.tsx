@@ -1,15 +1,11 @@
 "use client";
 
 import { GlassButton, GlassInput, GlassSelect } from "@invoice-builder/nextjs-app-shell";
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { useActionState, useEffect, useState } from "react";
 import type { ContactFormState } from "./actions";
-import {
-  CONTACT_LABELS,
-  RECIPIENT_KINDS,
-  RECIPIENT_LABELS,
-  type ContactFieldName,
-  type ContactValues,
-} from "./contacts";
+import { RECIPIENT_KINDS, type ContactFieldName, type ContactValues } from "./contacts";
+import { CONTACT_FIELDS, CONTACTS_TEXT, RECIPIENT_MESSAGES } from "./messages/contacts";
 
 interface ContactFormProps {
   action: (state: ContactFormState, formData: FormData) => Promise<ContactFormState>;
@@ -39,6 +35,9 @@ export function ContactForm({
   onSaved,
 }: Readonly<ContactFormProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
+  const t = useMessages(CONTACTS_TEXT);
+  const label = useMessages(CONTACT_FIELDS);
+  const recipient = useMessages(RECIPIENT_MESSAGES);
   // An added contact leaves the form ready for the next one, with its usual recipient choice.
   const added = state?.saved && !contactId;
   const values = state && !added ? state.values : initial;
@@ -75,7 +74,7 @@ export function ContactForm({
         {contactId ? <input type="hidden" name="contactId" value={contactId} /> : null}
         {TEXT_FIELDS.map(({ name, type = "text", autoComplete }) => (
           <div key={name}>
-            <label htmlFor={`${idPrefix}-${name}`}>{CONTACT_LABELS[name]}</label>
+            <label htmlFor={`${idPrefix}-${name}`}>{label(name)}</label>
             <GlassInput
               id={`${idPrefix}-${name}`}
               name={name}
@@ -89,8 +88,8 @@ export function ContactForm({
         ))}
         <div>
           <GlassSelect
-            label={CONTACT_LABELS.recipient}
-            options={RECIPIENT_KINDS.map((kind) => ({ value: kind, label: RECIPIENT_LABELS[kind] }))}
+            label={label("recipient")}
+            options={RECIPIENT_KINDS.map((kind) => ({ value: kind, label: recipient(kind) }))}
             id={`${idPrefix}-recipient`}
             name="recipient"
             defaultValue={values.recipient}
@@ -100,7 +99,7 @@ export function ContactForm({
         </div>
       </div>
       {errors.form ? <p role="alert">{errors.form}</p> : null}
-      {state?.saved ? <output>Contact saved</output> : null}
+      {state?.saved ? <output>{t("saved")}</output> : null}
       <GlassButton type="submit" disabled={pending}>
         {submitLabel}
       </GlassButton>

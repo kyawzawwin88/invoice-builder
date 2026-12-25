@@ -37,7 +37,7 @@ describe("validateContact", () => {
   it("requires name, email and role", () => {
     expect(validateContact(emptyContactValues())).toEqual({
       ok: false,
-      errors: { name: "Name is required", email: "Email is required", role: "Role is required" },
+      errors: { name: { key: "nameRequired" }, email: { key: "emailRequired" }, role: { key: "roleRequired" } },
     });
   });
 
@@ -45,21 +45,21 @@ describe("validateContact", () => {
     expect(validateContact({ ...valid, role: "r".repeat(100) }).ok).toBe(true);
     expect(validateContact({ ...valid, role: "r".repeat(101) })).toEqual({
       ok: false,
-      errors: { role: "Role must be at most 100 characters" },
+      errors: { role: { key: "roleTooLong", values: { max: 100 } } },
     });
   });
 
   it("uses the customer email rule", () => {
     expect(validateContact({ ...valid, email: "not-an-email" })).toEqual({
       ok: false,
-      errors: { email: "Enter a valid email address" },
+      errors: { email: { key: "invalidEmail" } },
     });
   });
 
   it("rejects an unknown recipient choice", () => {
     expect(validateContact({ ...valid, recipient: "bcc" })).toEqual({
       ok: false,
-      errors: { recipient: "Choose To, CC or Not sent" },
+      errors: { recipient: { key: "invalidRecipient" } },
     });
   });
 });
@@ -67,13 +67,13 @@ describe("validateContact", () => {
 describe("contactSetErrors", () => {
   it("rejects a repeated email in any case", () => {
     const set = [contact("1", "Ann@Acme.test", "to"), contact("2", "ann@acme.test", "none")];
-    expect(contactSetErrors(set, "2")).toEqual({ email: "Another contact already uses this email" });
+    expect(contactSetErrors(set, "2")).toEqual({ email: { key: "duplicateEmail" } });
   });
 
   it("requires a To contact whenever contacts exist", () => {
     const set = [contact("1", "a@x.test", "cc")];
     expect(contactSetErrors(set, "1")).toEqual({
-      form: "Choose at least one contact to receive invoice emails as To",
+      form: { key: "needsTo" },
     });
   });
 
@@ -112,6 +112,7 @@ describe("resolveRecipients", () => {
     expect(resolveRecipients("b@x.test", contacts, new Map([["1", "none"]]))).toEqual({
       ok: false,
       error: "Choose at least one contact to receive invoice emails as To",
+      problem: { key: "needsTo" },
     });
   });
 
@@ -119,6 +120,7 @@ describe("resolveRecipients", () => {
     expect(resolveRecipients("b@x.test", contacts, new Map([["1", "bcc"]]))).toEqual({
       ok: false,
       error: "Choose To, CC or Not sent for Name 1",
+      problem: { key: "invalidRecipientFor", values: { name: "Name 1" } },
     });
   });
 });

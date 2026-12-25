@@ -1,4 +1,6 @@
 import { csvField, parseCsv } from "./csv";
+import { IMPORT_ERRORS } from "./messages/import-errors";
+import { englishText, type Problem } from "./problem";
 import { FIELD_NAMES, type FieldName } from "./validation";
 
 /** Half of the 1 MB default server action body, in UTF-8 bytes: the text is sent again with each step. */
@@ -18,22 +20,33 @@ export interface ImportRow {
   reasons: string[];
 }
 
-export type ImportHeaders = { ok: true; headers: string[] } | { ok: false; error: string };
+export type ImportProblem = Problem<(typeof IMPORT_ERRORS)["en"]>;
+export type ImportHeaders =
+  | { ok: true; headers: string[] }
+  /** `error` is the English of `problem`; a page translates `problem`. */
+  | { ok: false; error: string; problem: ImportProblem };
+
+const unreadable = (problem: ImportProblem): ImportHeaders => ({
+  ok: false,
+  error: englishText(IMPORT_ERRORS, problem),
+  problem,
+});
 
 /**
  * The header row only, for column mapping. The full parse and the row count belong to the Go
  * worker, which reports an unreadable file or too many rows as a failed job.
  */
-export function readImportHeaders(text: string, noun = "customer"): ImportHeaders {
+export function readImportHeaders(text: string, noun: "customer" | "payment" = "customer"): ImportHeaders {
   if (Buffer.byteLength(text) > MAX_IMPORT_BYTES) {
-    return { ok: false, error: `The file is larger than ${MAX_IMPORT_BYTES / 1000} KB. Split it into smaller files.` };
+    return unreadable({ key: "fileTooLarge", values: { max: MAX_IMPORT_BYTES / 1000 } });
   }
   const table = parseCsv(text, 1);
   if (!table) {
-    return { ok: false, error: "The file has a quoted value that is never closed. Check the quotes and try again." };
+    return unreadable({ key: "openQuote" });
   }
   if (table.length === 0) {
-    return { ok: false, error: `The file needs a header row and at least one ${noun} row.` };
+    const key = noun === "payment" ? "noPaymentRows" : "noRows";
+    return unreadable({ key });
   }
   return { ok: true, headers: table[0].map((header) => header.trim()) };
 }

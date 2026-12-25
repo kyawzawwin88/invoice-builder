@@ -88,7 +88,7 @@ describe("validateCustomer", () => {
     for (const rate of ["-1", "100.01", "101", "1.234", "abc", ".5", "5.", "1e2"]) {
       expect(validateCustomer({ ...valid, defaultTaxRate: rate })).toEqual({
         ok: false,
-        errors: { defaultTaxRate: "Enter a percentage from 0 to 100 with at most 2 decimals" },
+        errors: { defaultTaxRate: { key: "invalidTaxRate", values: { max: 100 } } },
       });
     }
   });
@@ -99,8 +99,8 @@ describe("validateCustomer", () => {
     ).toEqual({
       ok: false,
       errors: {
-        defaultLanguage: "Choose a language from the list",
-        defaultReminderSchedule: "Choose a reminder schedule from the list",
+        defaultLanguage: { key: "invalidLanguage" },
+        defaultReminderSchedule: { key: "invalidReminder" },
       },
     });
     for (const schedule of ["none", "on-due", "after-3", "after-7", "after-14"]) {
@@ -114,10 +114,10 @@ describe("validateCustomer", () => {
     expect(result).toEqual({
       ok: false,
       errors: {
-        name: "Name is required",
-        billingEmail: "Billing email is required",
-        line1: "Address line 1 is required",
-        country: "Country is required",
+        name: { key: "nameRequired" },
+        billingEmail: { key: "billingEmailRequired" },
+        line1: { key: "line1Required" },
+        country: { key: "countryRequired" },
       },
     });
   });
@@ -134,7 +134,7 @@ describe("validateCustomer", () => {
   it.each(["366", "-1", "1.5", "abc", "1e2"])("rejects payment terms %s", (terms) => {
     expect(validateCustomer({ ...valid, defaultPaymentTerms: terms })).toEqual({
       ok: false,
-      errors: { defaultPaymentTerms: "Enter a whole number of days from 0 to 365" },
+      errors: { defaultPaymentTerms: { key: "invalidPaymentTerms", values: { max: 365 } } },
     });
   });
 
@@ -151,14 +151,14 @@ describe("validateCustomer", () => {
   ])("rejects malformed billing email %s", (billingEmail) => {
     expect(validateCustomer({ ...valid, billingEmail })).toEqual({
       ok: false,
-      errors: { billingEmail: "Enter a valid email address" },
+      errors: { billingEmail: { key: "invalidEmail" } },
     });
   });
 
   it("rejects a currency outside the list and accepts every listed one", () => {
     expect(validateCustomer({ ...valid, defaultCurrency: "XXX" })).toEqual({
       ok: false,
-      errors: { defaultCurrency: "Choose a currency from the list" },
+      errors: { defaultCurrency: { key: "invalidCurrency" } },
     });
     for (const code of CURRENCIES) {
       expect(validateCustomer({ ...valid, defaultCurrency: code }).ok).toBe(true);
@@ -170,8 +170,8 @@ describe("validateCustomer", () => {
     expect(long).toEqual({
       ok: false,
       errors: {
-        name: "Name must be at most 200 characters",
-        taxId: "Tax ID must be at most 50 characters",
+        name: { key: "nameTooLong", values: { max: 200 } },
+        taxId: { key: "taxIdTooLong", values: { max: 50 } },
       },
     });
     const email = `${"a".repeat(245)}@acme.test`;

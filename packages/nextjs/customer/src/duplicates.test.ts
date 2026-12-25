@@ -29,10 +29,10 @@ describe("duplicateWarnings", () => {
 
   it("matches the name and the email ignoring case, each on its own field", () => {
     expect(duplicateWarnings([doc("ACME", "x@x.test")], probe)).toEqual({
-      name: 'A customer named "ACME" already exists',
+      name: { key: "duplicateName", values: { name: "ACME" } },
     });
     expect(duplicateWarnings([doc("Other", "Billing@Acme.TEST")], probe)).toEqual({
-      billingEmail: "A customer with billing email Billing@Acme.TEST already exists",
+      billingEmail: { key: "duplicateEmail", values: { email: "Billing@Acme.TEST" } },
     });
     expect(Object.keys(duplicateWarnings([doc("acme", "billing@acme.test")], probe))).toEqual([
       "name",
@@ -45,17 +45,15 @@ describe("duplicateWarnings", () => {
   });
 
   it("includes archived customers and says so", () => {
-    expect(duplicateWarnings([doc("Acme", "x@x.test", true)], probe).name).toBe(
-      'A customer named "Acme" already exists (archived)',
+    expect(duplicateWarnings([doc("Acme", "x@x.test", true)], probe).name).toEqual(
+      { key: "duplicateNameArchived", values: { name: "Acme" } },
     );
-    expect(duplicateWarnings([doc("o", "billing@acme.test", true)], probe).billingEmail).toMatch(
-      /\(archived\)$/,
-    );
+    expect(duplicateWarnings([doc("o", "billing@acme.test", true)], probe).billingEmail?.key).toBe("duplicateEmailArchived");
   });
 
   it("reports an active match before an archived one", () => {
     const warnings = duplicateWarnings([doc("Acme", "a@x.test", true), doc("acme", "b@x.test")], probe);
-    expect(warnings.name).toBe('A customer named "acme" already exists');
+    expect(warnings.name).toEqual({ key: "duplicateName", values: { name: "acme" } });
   });
 
   it("skips the customer being edited, whatever the id's case", () => {

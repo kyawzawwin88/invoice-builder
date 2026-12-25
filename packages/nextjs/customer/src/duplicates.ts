@@ -19,11 +19,13 @@ export function duplicateWarnings(
   const warnings: FieldErrors = {};
   const byName = others.find((doc) => same(doc.name, details.name));
   if (byName) {
-    warnings.name = `A customer named "${byName.name}" already exists${byName.archivedAt ? " (archived)" : ""}`;
+    const key = byName.archivedAt ? "duplicateNameArchived" : "duplicateName";
+    warnings.name = { key, values: { name: byName.name } };
   }
   const byEmail = others.find((doc) => same(doc.billingEmail, details.billingEmail));
   if (byEmail) {
-    warnings.billingEmail = `A customer with billing email ${byEmail.billingEmail} already exists${byEmail.archivedAt ? " (archived)" : ""}`;
+    const key = byEmail.archivedAt ? "duplicateEmailArchived" : "duplicateEmail";
+    warnings.billingEmail = { key, values: { email: byEmail.billingEmail } };
   }
   return warnings;
 }

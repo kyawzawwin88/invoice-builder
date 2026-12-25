@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   csvJobs: { startImport: vi.fn(), status: vi.fn() },
 }));
 
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => "en" }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({
   createAuth: () => ({ requireSession: mocks.requireSession }),
 }));

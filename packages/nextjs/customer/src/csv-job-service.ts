@@ -7,17 +7,20 @@ import {
   type ExportCustomer,
 } from "./csv-job-contracts";
 import type { Mapping } from "./import";
+import { englishText } from "./problem";
+import { EXPORT_ERRORS } from "./messages/export";
+import { IMPORT_ERRORS } from "./messages/import-errors";
 import type { CsvJobKind, CsvJobStore } from "./csv-job-store";
 import { toCsvJobView, type CsvJobView } from "./csv-job-view";
 import type { CustomerService } from "./service-types";
 
 export { STALE_AFTER_MS, type CsvJobView } from "./csv-job-view";
 
-const TOO_LARGE_IMPORT = "The file is too large to import. Split it into smaller files.";
-const TOO_LARGE_EXPORT = "There are too many customers to export at once. Narrow the list with a search or filter.";
-const QUEUE_FAILED = "The job could not be queued. Try again.";
-const NOT_STARTED = "The job could not be started. Try again.";
-const APPLY_FAILED = "The import could not be completed. Try again.";
+const TOO_LARGE_IMPORT = englishText(IMPORT_ERRORS, { key: "tooLargeToImport" });
+const TOO_LARGE_EXPORT = englishText(EXPORT_ERRORS, { key: "tooLarge" });
+const QUEUE_FAILED = englishText(IMPORT_ERRORS, { key: "queueFailed" });
+const NOT_STARTED = englishText(IMPORT_ERRORS, { key: "notStarted" });
+const APPLY_FAILED = englishText(IMPORT_ERRORS, { key: "applyFailed" });
 
 export interface CsvJobDeps {
   store: CsvJobStore;
