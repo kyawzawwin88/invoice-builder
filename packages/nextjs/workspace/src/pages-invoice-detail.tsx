@@ -1,7 +1,7 @@
 import { AppShell } from "@invoice-builder/nextjs-app-shell";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
 import { issuesOf } from "@invoice-builder/nextjs-invoice";
-import { DeleteInvoice, InvoiceDetail, IssueInvoice } from "@invoice-builder/nextjs-invoice/views";
+import { DeleteInvoice, InvoiceDetail, IssueInvoice, RecordPayment } from "@invoice-builder/nextjs-invoice/views";
 import { notFound } from "next/navigation";
 import type { IdParams, PageContext } from "./page-context";
 import { SendInvoiceEmail } from "./send-invoice-email";
@@ -27,6 +27,11 @@ export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustom
           issues={issuesOf(check)}
           issueStep={<IssueInvoice action={actions.issueInvoice.bind(null, id)} ready={check.ok} />}
         >
+          <RecordPayment
+            action={actions.recordPayment.bind(null, id)}
+            balanceDue={invoice.balanceDue}
+            currency={invoice.currency}
+          />
           {customer ? (
             <SendInvoiceEmail
               action={actions.sendInvoiceEmail.bind(null, id)}

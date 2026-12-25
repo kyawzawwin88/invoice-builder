@@ -20,4 +20,5 @@ export type { InvoiceTotals } from "./totals";
 export { InvoiceDetail } from "./invoice-detail-view";
 export { IssueInvoice } from "./issue-invoice";
 export { DeleteInvoice } from "./delete-invoice";
+export { RecordPayment } from "./record-payment-form";
 export { InvoiceList, type InvoiceListItem } from "./invoice-list-view";

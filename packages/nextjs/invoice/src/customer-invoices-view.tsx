@@ -1,5 +1,6 @@
 import { GlassButton } from "@invoice-builder/nextjs-app-shell";
-import { formatDay, formatMoney, openInvoicesOf, STATUS_BADGES, totalsOf, type InvoiceRow } from "./status";
+import { formatDay, formatMoney, openInvoicesOf, totalsOf, type InvoiceRow } from "./status";
+import { StatusBadges } from "./status-badges";
 
 interface CustomerInvoicesProps {
   invoices: readonly InvoiceRow[];
@@ -37,15 +38,6 @@ function Summary({ invoices, currency, lastStatementAt }: Readonly<Omit<Customer
   );
 }
 
-function StatusBadge({ status, daysOverdue }: Readonly<Pick<InvoiceRow, "status" | "daysOverdue">>) {
-  const { tone, label } = STATUS_BADGES[status];
-  return (
-    <span className={`ib-badge ib-badge--${tone}`}>
-      {daysOverdue ? `${daysOverdue} ${daysOverdue === 1 ? "day" : "days"} overdue` : label}
-    </span>
-  );
-}
-
 const dayOrDash = (date?: Date) => (date ? formatDay(date) : "–");
 
 function InvoiceTable({ invoices, currency }: Readonly<Pick<CustomerInvoicesProps, "invoices" | "currency">>) {
@@ -74,7 +66,11 @@ function InvoiceTable({ invoices, currency }: Readonly<Pick<CustomerInvoicesProp
                 <td data-label="Issue date">{dayOrDash(invoice.issuedAt)}</td>
                 <td data-label="Due date">{dayOrDash(invoice.dueDate)}</td>
                 <td data-label="Status">
-                  <StatusBadge status={invoice.status} daysOverdue={invoice.daysOverdue} />
+                  <StatusBadges
+                    status={invoice.status}
+                    paymentStatus={invoice.paymentStatus}
+                    daysOverdue={invoice.daysOverdue}
+                  />
                 </td>
                 <td data-label="Amount" className="ib-num">
                   {formatMoney(invoice.amount, currency)}
