@@ -89,6 +89,11 @@ describe("app selection tiles", () => {
     expect(rule(".ib-app-grid", media("max-width: 640px"))).toContain("grid-template-columns: minmax(0, 1fr)");
   });
 
+  it("fades every disabled tile but the chosen one and keeps hover off them", () => {
+    expect(rule('.ib-app-tile:disabled:not([aria-busy="true"])')).toContain("opacity: 0.5");
+    expect(rule(".ib-app-tile:hover:not(:disabled)")).toContain("background");
+  });
+
   it("gives the chooser the wide content width while ordinary forms stay narrow", () => {
     expect(rule(".ib-main form.ib-app-selection")).toContain("max-width: 960px");
     expect(rule(":is(.ib-main, .ib-drawer) form:not(.ib-search)")).toContain("max-width: 560px");

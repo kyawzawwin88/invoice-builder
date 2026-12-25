@@ -19,10 +19,10 @@ export function AppSwitcher({ appId, action }: Readonly<AppSwitcherProps>) {
   const name = useMessages(APP_NAMES);
   const items = APP_LIST.map((app) => ({ value: app.id, label: name(app.id) }));
 
+  // The current app's option is disabled and no option is empty, so `next` is always another app.
   function select(next: AppId | null) {
-    if (!next || next === appId) return;
     const formData = new FormData();
-    formData.set("appId", next);
+    formData.set("appId", next as AppId);
     startTransition(() => action(formData));
   }
 
@@ -33,7 +33,7 @@ export function AppSwitcher({ appId, action }: Readonly<AppSwitcherProps>) {
       </SelectTrigger>
       <SelectContent>
         {items.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
+          <SelectItem key={item.value} value={item.value} disabled={item.value === appId}>
             {item.label}
           </SelectItem>
         ))}

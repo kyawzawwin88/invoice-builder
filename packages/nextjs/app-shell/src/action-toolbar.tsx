@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Toolbar, ToolbarButton as LiquiToolbarButton, ToolbarLink as LiquiToolbarLink } from "./liqui/toolbar";
+import { Spinner } from "./spinner";
 
 export interface ActionToolbarProps {
   /** Accessible name of the toolbar, for example the list title. */
@@ -41,12 +42,7 @@ export type ToolbarButtonProps = ComponentProps<typeof LiquiToolbarButton> & {
 export function ToolbarButton({ loading, disabled, children, ...props }: Readonly<ToolbarButtonProps>) {
   return (
     <LiquiToolbarButton {...props} disabled={disabled || loading} aria-busy={loading}>
-      {loading ? (
-        <span
-          aria-hidden="true"
-          className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
-        />
-      ) : null}
+      {loading ? <Spinner /> : null}
       {children}
     </LiquiToolbarButton>
   );
