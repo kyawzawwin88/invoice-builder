@@ -58,8 +58,8 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
 });
 vi.mock("../domains/identity/actions", () => ({ signOut: "sign-out" }));
 
-import { CONTRACT_AND_PROJECT_KINDS } from "@invoice-builder/nextjs-customer-records";
 import { app } from "../domains/progress-billing/entry";
+import { RECORD_KINDS } from "../domains/progress-billing/record-kinds";
 
 const actionsCall = mocks.createWorkspaceActions.mock.calls[0];
 const recordsCall = mocks.createCustomerRecordActions.mock.calls[0];
@@ -73,7 +73,7 @@ describe("subcontractors workspace wiring", () => {
       appId: app.id,
       actions: appActions,
       signOut: "sign-out",
-      records: { kinds: CONTRACT_AND_PROJECT_KINDS, saveRecord: appActions.saveRecord, removeRecord: appActions.removeRecord },
+      records: { kinds: RECORD_KINDS, saveRecord: appActions.saveRecord, removeRecord: appActions.removeRecord },
     }]);
   });
 
@@ -95,8 +95,8 @@ describe("subcontractors workspace wiring", () => {
   });
 
   it("keeps this app's record kinds on its customers", async () => {
-    expect(recordsCall).toEqual([app.id, CONTRACT_AND_PROJECT_KINDS]);
-    expect(CONTRACT_AND_PROJECT_KINDS.map(({ kind }) => kind)).toEqual(["contract", "project"]);
+    expect(recordsCall).toEqual([app.id, RECORD_KINDS]);
+    expect(RECORD_KINDS.map(({ kind }) => kind)).toEqual(["contract", "project", "billing-item"]);
     const data = new FormData();
     await expect(appActions.saveRecord("c1", "k", {}, data)).resolves.toEqual(["c1", "k", {}, data]);
     await expect(appActions.removeRecord("c1", "k", "r1")).resolves.toEqual(["c1", "k", "r1"]);

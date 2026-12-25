@@ -23,7 +23,7 @@ interface RecordFormProps {
   references: Readonly<Record<string, readonly ReferenceOption[]>>;
 }
 
-const INPUT_TYPES = { text: "text", date: "date", amount: "text" } as const;
+const INPUT_TYPES = { text: "text", date: "date", amount: "text", percent: "text" } as const;
 
 type ChoiceField = Extract<RecordKind["fields"][number], { type: "select" | "reference" }>;
 
@@ -66,7 +66,7 @@ export function RecordForm({ kind, action, initial, recordId, idPrefix, submitLa
                 id={id}
                 name={field.name}
                 type={INPUT_TYPES[field.type]}
-                inputMode={field.type === "amount" ? "decimal" : undefined}
+                inputMode={field.type === "amount" || field.type === "percent" ? "decimal" : undefined}
                 defaultValue={values[field.name]}
                 autoComplete="off"
               />

@@ -1,4 +1,4 @@
-export type FieldType = "text" | "date" | "amount" | "select" | "reference";
+export type FieldType = "text" | "date" | "amount" | "percent" | "select" | "reference";
 
 interface FieldBase {
   name: string;
@@ -10,7 +10,7 @@ interface FieldBase {
 
 /** One field of a record kind; the definition drives validation, storage and the form. */
 export type FieldDef =
-  | (FieldBase & { type: "text" | "date" | "amount" })
+  | (FieldBase & { type: "text" | "date" | "amount" | "percent" })
   /** The allowed values of a `select` field. */
   | (FieldBase & { type: "select"; options: readonly string[] })
   /** A `reference` field holds the id of a record of the kind `refKind`. */

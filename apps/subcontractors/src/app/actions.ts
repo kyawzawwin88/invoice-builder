@@ -1,11 +1,11 @@
 "use server";
 
-import { CONTRACT_AND_PROJECT_KINDS } from "@invoice-builder/nextjs-customer-records";
 import { createCustomerRecordActions, createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
 import { app } from "../domains/progress-billing/entry";
+import { RECORD_KINDS } from "../domains/progress-billing/record-kinds";
 
 const actions = createWorkspaceActions(app.id);
-const records = createCustomerRecordActions(app.id, CONTRACT_AND_PROJECT_KINDS);
+const records = createCustomerRecordActions(app.id, RECORD_KINDS);
 
 export async function createCustomer(...args: Parameters<typeof actions.createCustomer>) {
   return actions.createCustomer(...args);

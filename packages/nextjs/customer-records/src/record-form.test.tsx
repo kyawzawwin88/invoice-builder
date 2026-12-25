@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { optionTexts, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import type { RecordFormState } from "./actions";
-import { CONTRACT, PROJECT } from "./definition";
+import { CONTRACT, PROJECT, type RecordKind } from "./definition";
 import { RecordForm } from "./record-form";
 
 const blank = { title: "", reference: "", startDate: "", endDate: "", value: "" };
@@ -19,6 +19,13 @@ describe("RecordForm", () => {
     expect(screen.getByRole("button", { name: "Add contract" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(document.querySelector("input[name=recordId]")).toBeNull();
+  });
+
+  it("asks for a percentage with a decimal keyboard", () => {
+    const kind: RecordKind = { kind: "task", title: "Tasks", noun: "task", fields: [{ name: "done", label: "Done (%)", type: "percent", required: true }] };
+    render(<RecordForm kind={kind} action={async () => ({})} initial={{ done: "33.33" }} idPrefix="t" submitLabel="Add task" references={{}} />);
+    const input = screen.getByLabelText("Done (%)") as HTMLInputElement;
+    expect([input.type, input.getAttribute("inputmode"), input.value]).toEqual(["text", "decimal", "33.33"]);
   });
 
   it("offers the statuses, and the customer's contracts or None for the optional link", async () => {
