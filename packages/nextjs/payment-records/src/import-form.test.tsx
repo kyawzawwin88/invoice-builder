@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ImportState } from "./actions";
 import { ImportForm } from "./import-form";
 import type { ImportView } from "./service";
@@ -103,5 +103,28 @@ describe("ImportForm import job", () => {
     upload();
     expect((await screen.findByRole("alert")).textContent).toContain(message);
     expect(screen.getByRole("link", { name: "Start again" }).getAttribute("href")).toBe("/payment-records/import");
+  });
+});
+
+describe("ImportForm focus", () => {
+  const focusOn = (name: string) =>
+    waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name })));
+
+  it("moves to the mapping heading once, and leaves a mapping error to its alert", async () => {
+    const { action } = setup(mapState);
+    upload();
+    await focusOn("Map columns");
+    action.mockResolvedValue({ ...mapState, error: "Choose the date column and the amount column." } as ImportState);
+    const submit = screen.getByRole("button", { name: "Import records" });
+    submit.focus();
+    fireEvent.click(submit);
+    expect((await screen.findByRole("alert")).textContent).toContain("amount column");
+    expect(document.activeElement).toBe(submit);
+  });
+
+  it("moves to the result heading when the import finishes", async () => {
+    setup(job, { status: "finished", created: 1, skipped: [] });
+    upload();
+    await focusOn("1 record imported");
   });
 });

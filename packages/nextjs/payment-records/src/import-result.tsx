@@ -1,5 +1,8 @@
 import type { SkippedRow } from "./rows";
 
+/** Moves focus to a heading that appears in place of the control just used, so it is announced. */
+export const focusOnMount = (heading: HTMLHeadingElement | null) => heading?.focus();
+
 function SkippedTable({ rows }: Readonly<{ rows: readonly SkippedRow[] }>) {
   return (
     <table className="ib-table">
@@ -26,7 +29,7 @@ function SkippedTable({ rows }: Readonly<{ rows: readonly SkippedRow[] }>) {
 export function ImportResult({ created, skipped }: Readonly<{ created: number; skipped: readonly SkippedRow[] }>) {
   return (
     <section aria-labelledby="import-result">
-      <h2 id="import-result" tabIndex={-1}>
+      <h2 id="import-result" ref={focusOnMount} tabIndex={-1}>
         {created} {created === 1 ? "record" : "records"} imported
       </h2>
       {skipped.length === 0 ? (

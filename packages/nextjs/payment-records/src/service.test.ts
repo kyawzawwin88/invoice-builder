@@ -85,6 +85,22 @@ describe("startImport", () => {
   });
 });
 
+describe("startImport with a failing database", () => {
+  const notStarted = { ok: false, error: "The import could not be started. Try again." };
+  const down = async () => Promise.reject(new Error("secret"));
+
+  it("answers with the fixed message when the import cannot be created", async () => {
+    const broken = { ...store, createImport: down };
+    expect(await service({ store: broken }).startImport("d1", "a,b", ["date", "amount"], settings)).toEqual(notStarted);
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("answers with the fixed message when a queue failure cannot be recorded", async () => {
+    const failing = service({ store: { ...store, failImport: down }, publish: down });
+    expect(await failing.startImport("d2", "a,b", ["date", "amount"], settings)).toEqual(notStarted);
+  });
+});
+
 describe("applyCallback", () => {
   it("stores the valid rows and lists the skipped ones", async () => {
     const { view } = await importRows("a1", [row(2), row(3, { amount: "-1" })]);

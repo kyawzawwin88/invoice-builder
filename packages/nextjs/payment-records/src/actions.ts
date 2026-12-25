@@ -2,7 +2,7 @@ import { createAuth } from "@invoice-builder/nextjs-auth";
 import { readImportHeaders } from "@invoice-builder/nextjs-customer";
 import { CURRENCIES, MAX_IMPORT_BYTES } from "@invoice-builder/nextjs-customer/views";
 import { DATE_FORMATS, mappingError, readMapping, suggestMapping, type Mapping } from "./fields";
-import type { ImportView, PaymentRecordService } from "./service";
+import { NOT_STARTED, type ImportView, type PaymentRecordService, type StartResult } from "./service";
 
 /** Where the import stands; the file text travels in `csv` so no step trusts an earlier one. */
 export type ImportState =
@@ -55,7 +55,10 @@ export function createPaymentRecordActionsFor(
     if (error || !dateFormat || !currency) {
       return again(error ?? "Choose the date format and the currency of the file.");
     }
-    const started = await (await getService()).startImport(user.userId, csv, mapping, { dateFormat, currency });
+    // Connecting to the database can fail too, and must not lose the mapping step.
+    const started = await getService()
+      .then((service) => service.startImport(user.userId, csv, mapping, { dateFormat, currency }))
+      .catch((): StartResult => ({ ok: false, error: NOT_STARTED }));
     return started.ok ? { step: "job", jobId: started.jobId } : again(started.error);
   }
 

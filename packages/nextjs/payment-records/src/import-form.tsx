@@ -5,7 +5,7 @@ import { GlassButton, GlassDropzone, GlassSelect } from "@invoice-builder/nextjs
 import { CURRENCIES, MAX_IMPORT_BYTES, useCsvJob } from "@invoice-builder/nextjs-customer/views";
 import type { ImportState, PaymentRecordActions } from "./actions";
 import { DATE_FORMATS, FIELD_LABELS, PAYMENT_FIELDS } from "./fields";
-import { ImportResult } from "./import-result";
+import { focusOnMount, ImportResult } from "./import-result";
 
 const FIELD_OPTIONS = [
   { value: "", label: "Ignore this column" },
@@ -50,7 +50,9 @@ function MapStep({ state, formAction }: Readonly<{ state: MapState; formAction: 
   return (
     <form action={formAction} noValidate>
       <input type="hidden" name="csv" value={csv} />
-      <h2>Map columns</h2>
+      <h2 ref={focusOnMount} tabIndex={-1}>
+        Map columns
+      </h2>
       <p>
         Choose the field for each column of your file. Date and amount are required. Amounts use a dot for decimals;
         commas may separate thousands.

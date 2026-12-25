@@ -69,6 +69,13 @@ describe("importPaymentRecords", () => {
     expect(await run(mapped)).toMatchObject({ step: "map", error: "nope" });
   });
 
+  it("keeps the mapping step with a fixed message when the database cannot be reached", async () => {
+    const offline = createPaymentRecordActionsFor(async () => Promise.reject(new Error("secret")), auth as never);
+    expect(await offline.importPaymentRecords(undefined, form(mapped))).toMatchObject({
+      step: "map", dateFormat: "YYYY-MM-DD", currency: "SGD", error: "The import could not be started. Try again.",
+    });
+  });
+
   it("reads only the user's own import status", async () => {
     service.status.mockResolvedValue({ status: "queued" });
     expect(await actions.paymentImportStatus("j9")).toEqual({ status: "queued" });

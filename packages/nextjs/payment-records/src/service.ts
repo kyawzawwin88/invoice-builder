@@ -6,7 +6,7 @@ import { checkRows, type FileSettings, type SkippedRow } from "./rows";
 import type { ImportDoc, ImportStatus, PaymentRecordStore } from "./store";
 
 const TOO_LARGE = "The file is too large to import. Split it into smaller files.";
-const NOT_STARTED = "The import could not be started. Try again.";
+export const NOT_STARTED = "The import could not be started. Try again.";
 const TIMED_OUT = "The import took too long. Try again.";
 export const ALREADY_IMPORTED = "Already imported";
 
@@ -61,9 +61,17 @@ async function applyRows(store: PaymentRecordStore, { jobId, ownerId, rows }: Pa
 
 export function createPaymentRecordService({ store, publish, workerUrl, callbackUrl, now = () => new Date() }: PaymentRecordDeps) {
   return {
-    /** Queues the file for the worker; every failure leaves a failed import and a fixed message. */
+    /**
+     * Queues the file for the worker. It never rejects: every failure answers with a fixed message,
+     * and marks the import failed when the database allows it.
+     */
     async startImport(ownerId: string, csv: string, mapping: Mapping, settings: FileSettings): Promise<StartResult> {
-      const jobId = await store.createImport(ownerId, settings, now());
+      let jobId: string;
+      try {
+        jobId = await store.createImport(ownerId, settings, now());
+      } catch {
+        return { ok: false, error: NOT_STARTED };
+      }
       let error = NOT_STARTED;
       try {
         const event = { event: PAYMENT_CSV_EVENTS.requested, jobId, ownerId, callbackUrl: callbackUrl(), csv, mapping };
@@ -77,7 +85,8 @@ export function createPaymentRecordService({ store, publish, workerUrl, callback
       } catch {
         // The cause may quote the file, so only the fixed message leaves here.
       }
-      await store.failImport(jobId, ownerId, error, now());
+      // Best effort: an import left queued reads as failed after the deadline.
+      await store.failImport(jobId, ownerId, error, now()).catch(() => undefined);
       return { ok: false, error };
     },
 
