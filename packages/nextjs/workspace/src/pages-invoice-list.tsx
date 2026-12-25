@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { PageContext, SearchParams } from "./page-context";
 
 /** The invoice list page: searched and filtered from the URL, scoped to the signed-in user. */
-export function createInvoiceListPage({ app, auth, sideNav, getCustomerService, getInvoiceService }: PageContext) {
+export function createInvoiceListPage({ app, auth, sideNav, getCustomerService, getInvoiceService, invoiceListLinks = [] }: PageContext) {
   /** The user's invoices in this app, searched and filtered from the URL, newest first; a customer the user no longer lists reads "Unknown customer". */
   async function InvoicesPage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
     const user = await auth.requireSession();
@@ -23,7 +23,14 @@ export function createInvoiceListPage({ app, auth, sideNav, getCustomerService, 
           rows={filterInvoices(rows, query)}
           total={rows.length}
           query={query}
-          actions={<ToolbarLink primary render={<Link href="/invoices/new" />}>New invoice</ToolbarLink>}
+          actions={
+            <>
+              <ToolbarLink primary render={<Link href="/invoices/new" />}>New invoice</ToolbarLink>
+              {invoiceListLinks.map(({ href, label }) => (
+                <ToolbarLink key={href} render={<Link href={href} />}>{label}</ToolbarLink>
+              ))}
+            </>
+          }
         />
       </AppShell>
     );

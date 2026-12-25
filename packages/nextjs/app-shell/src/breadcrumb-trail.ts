@@ -13,6 +13,7 @@ const LABELS: Readonly<Record<string, string>> = {
   import: "Import",
   sync: "Sync",
   edit: "Edit",
+  "payment-records": "Payment records",
 };
 
 /** Builds the trail for a pathname: the Dashboard root, then one crumb per route segment. */

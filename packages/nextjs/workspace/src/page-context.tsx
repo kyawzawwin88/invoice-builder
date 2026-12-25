@@ -22,6 +22,8 @@ export interface WorkspacePagesOptions {
   recordSelection?: RecordSelection;
   /** App-specific sections shown on the customer page after autopay, such as the app's own billing setup. */
   customerSections?: (customerId: string) => ReactNode;
+  /** App-specific pages reached from the invoice list's toolbar, beside New invoice. */
+  invoiceListLinks?: readonly { href: string; label: string }[];
 }
 
 /** What every page of one app shares: its session checks, services, actions and side navigation. */

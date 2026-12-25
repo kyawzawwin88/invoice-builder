@@ -92,10 +92,13 @@ export function parseMinorUnits(text: string, digits: number): number | null {
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
 /** The day as UTC midnight; null unless it is a real `YYYY-MM-DD` day. */
-function parseDay(text: string): Date | null {
+export function parseDay(text: string): Date | null {
   const date = new Date(`${text}T00:00:00Z`);
   return /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(date.getTime()) && isoDay(date) === text ? date : null;
 }
+
+/** Later than today in every time zone, so nobody is refused their own today. */
+export const isFutureDay = (date: Date, now: Date) => isoDay(date) > isoDay(new Date(now.getTime() + FURTHEST_AHEAD_MS));
 
 export const amountAboveBalance = (remaining: number, currency: string) =>
   `The amount is more than the remaining balance of ${formatMoney(remaining, currency)}`;
@@ -116,7 +119,7 @@ function dateError(date: Date | null, issued: Date, now: Date) {
   if (isoDay(date) < isoDay(issued)) {
     return "The date cannot be before the issue date";
   }
-  return isoDay(date) > isoDay(new Date(now.getTime() + FURTHEST_AHEAD_MS)) ? "The date cannot be in the future" : undefined;
+  return isFutureDay(date, now) ? "The date cannot be in the future" : undefined;
 }
 
 function referenceError(reference: string) {
