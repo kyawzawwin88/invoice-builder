@@ -68,7 +68,9 @@ describe("customer service", () => {
       updatedAt: edited,
     });
   });
+});
 
+describe("customer service access and options", () => {
   it("treats another user's, unknown and malformed ids as not found", async () => {
     const service = createCustomerService(createCustomerStore(db));
     const result = await service.create("user-3", input);
@@ -122,7 +124,9 @@ describe("customer service", () => {
       },
     });
   });
+});
 
+describe("customer service lists", () => {
   it("lists only the owner's customers by name, with their defaults", async () => {
     const service = createCustomerService(createCustomerStore(db));
     await service.create("user-6", { ...input, name: "Zed", defaultCurrency: "EUR" });
@@ -159,7 +163,9 @@ describe("customer service", () => {
     const [option] = await service.list("user-10");
     expect(option).toMatchObject({ taxRate: "12.5", language: "en", reminderSchedule: "after-3" });
   });
+});
 
+describe("customer service defaults", () => {
   it("reads customers saved before these defaults existed as having none", async () => {
     const service = createCustomerService(createCustomerStore(db));
     await db.collection("customers").insertOne({

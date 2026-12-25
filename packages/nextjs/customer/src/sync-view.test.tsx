@@ -72,7 +72,9 @@ describe("SyncPanel", () => {
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
+});
 
+describe("SyncPanel run results", () => {
   it("a partial run lists conflicts and failed records, and offers Retry", () => {
     const partial = run({
       status: "partial",
@@ -110,7 +112,9 @@ describe("SyncPanel", () => {
     expect(screen.getByRole("alert").textContent).toBe("Xero could not be reached. Try again later.");
     expect(screen.getByRole("button", { name: "Retry sync" })).toBeTruthy();
   });
+});
 
+describe("SyncPanel notices", () => {
   it("announces a notice or a problem for the provider the action was about", () => {
     const { unmount } = show([view()], { provider: "xero", notice: "synced" });
     expect(screen.getByRole("status").textContent).toBe("Xero sync finished. See the result below.");

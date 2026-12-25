@@ -64,7 +64,9 @@ describe("errorText", () => {
       pdfTimedOut: "The PDF took too long.",
     });
   });
+});
 
+describe("errorText wording", () => {
   it("words a key, a key with values and the app's term", () => {
     expect(errorText("chooseCustomer", en)).toBe("Choose a client");
     expect(errorText({ key: "referenceLong", values: { max: 100 } }, en)).toContain("100");

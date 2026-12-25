@@ -20,10 +20,10 @@ afterAll(async () => {
   await server.stop();
 });
 
-describe("customer service duplicate warnings", () => {
-  const owner = "dup-owner";
-  const other = { ...input, name: "Other", billingEmail: "other@acme.test" };
+const owner = "dup-owner";
+const other = { ...input, name: "Other", billingEmail: "other@acme.test" };
 
+describe("customer service duplicate warnings", () => {
   it("blocks a create whose name matches, ignoring case and padding, until confirmed", async () => {
     const service = createCustomerService(createCustomerStore(db));
     await service.create(owner, input);
@@ -62,7 +62,9 @@ describe("customer service duplicate warnings", () => {
     await service.create("dup-a", input);
     expect((await service.create("dup-b", input)).ok).toBe(true);
   });
+});
 
+describe("customer service duplicate warnings on archived and edited customers", () => {
   it("counts archived customers and flags them", async () => {
     const service = createCustomerService(createCustomerStore(db));
     const first = await service.create("dup-arch", input);

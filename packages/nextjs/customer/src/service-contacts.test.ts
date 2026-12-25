@@ -79,7 +79,9 @@ describe("customer contacts", () => {
     });
     expect(await service.saveContact("u1", id, second.id, { ...bob, name: "Robert" })).toEqual({ ok: true });
   });
+});
 
+describe("customer contacts guards", () => {
   it("keeps at least one To once contacts exist", async () => {
     const noTo = { ...ann, recipient: "cc" };
     const refused = { ok: false, errors: { form: { key: "needsTo" } } };

@@ -86,6 +86,10 @@ describe("AppSelection progress", () => {
     expect(submit).toHaveBeenCalledTimes(1);
     expect(submit.mock.calls[0][0].get("appId")).toBe("subcontractors");
   });
+});
+
+describe("AppSelection progress announcements", () => {
+  afterEach(finishAll);
 
   it("clears the progress when the submission ends on the same page", async () => {
     const submit = pendingAction();

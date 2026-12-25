@@ -65,7 +65,9 @@ describe("statement callback route", () => {
     service.applyCallback.mockResolvedValue("ignored");
     expect((await post(failed, sign("current-key", failed))).status).toBe(200);
   });
+});
 
+describe("statement callback route refusals", () => {
   it.each([
     ["unsigned", () => undefined],
     ["signed with another key", () => sign("attacker-key", generated)],

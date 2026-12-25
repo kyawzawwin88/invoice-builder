@@ -141,7 +141,9 @@ describe("refusing a payment", () => {
     expect(await stored(id)).toEqual(before);
     expect(await balance(id)).toBeUndefined();
   });
+});
 
+describe("refusing a payment on a missing or changed invoice", () => {
   it("finds nothing for an unknown, malformed or other owner's id", async () => {
     const id = await invoice();
     const before = await stored(id);

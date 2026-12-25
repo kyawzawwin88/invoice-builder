@@ -87,7 +87,9 @@ describe("schedule store", () => {
     await store.add("u3", { ...valid, nextDueAt: new Date("2026-09-01T00:00:00Z") });
     expect((await store.dueOwners(new Date("2026-04-01T00:00:00Z"))).sort()).toEqual(["u1", "u2"]);
   });
+});
 
+describe("schedule store edits", () => {
   it("edits a schedule of this owner and customer only, and never its paused state", async () => {
     const store = createScheduleStore(client.db("sched_edit"));
     const id = await store.add("u1", valid);
@@ -121,20 +123,20 @@ describe("schedule store", () => {
   });
 });
 
+const now = new Date("2026-05-20T10:00:00Z");
+const later = new Date("2026-07-01T10:00:00Z");
+
+async function setUp(name: string, nextDueAt = valid.nextDueAt) {
+  const db = client.db(name);
+  const collection = db.collection("recurring_schedules");
+  const store = createScheduleStore({ collection: () => collection } as unknown as typeof db);
+  const id = await store.add("u1", { ...valid, name: "Hosting", nextDueAt });
+  const record = () => collection.findOne({ _id: new ObjectId(id) });
+  const set = (paused: boolean, at = now) => store.setPaused("u1", valid.customerId, id, paused, at);
+  return { store, collection, id, record, set };
+}
+
 describe("pausing and resuming", () => {
-  const now = new Date("2026-05-20T10:00:00Z");
-  const later = new Date("2026-07-01T10:00:00Z");
-
-  async function setUp(name: string, nextDueAt = valid.nextDueAt) {
-    const db = client.db(name);
-    const collection = db.collection("recurring_schedules");
-    const store = createScheduleStore({ collection: () => collection } as unknown as typeof db);
-    const id = await store.add("u1", { ...valid, name: "Hosting", nextDueAt });
-    const record = () => collection.findOne({ _id: new ObjectId(id) });
-    const set = (paused: boolean, at = now) => store.setPaused("u1", valid.customerId, id, paused, at);
-    return { store, collection, id, record, set };
-  }
-
   it("changes only the paused state, and a repeated request changes nothing", async () => {
     const { store, record, set } = await setUp("sched_pause");
     const before = await record();

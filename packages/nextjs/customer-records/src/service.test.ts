@@ -72,7 +72,9 @@ describe("record service", () => {
     expect(await service.save("u1", "cust", "contract", "bad", contract)).toMatchObject({ ok: false, problem: { key: "gone", values: { noun: "contract" } } });
     expect(await service.remove("u1", "cust", "contract", "bad")).toBe(false);
   });
+});
 
+describe("record service references", () => {
   it("links a project to the same customer's contract only", async () => {
     const { service } = setup();
     await service.save("u1", "cust", "contract", null, contract);

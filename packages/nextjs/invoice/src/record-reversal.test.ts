@@ -92,7 +92,9 @@ describe("reversing a payment", () => {
     expect(doc.paidAt).toEqual(paidAt);
     expect(doc.payments).toHaveLength(2);
   });
+});
 
+describe("reversing a payment afterwards", () => {
   it("keeps a due flag that was set on a settled invoice", async () => {
     const id = await invoice({ status: "overdue", payments: [entry(10000)] });
     expect(await reverse(id, entry(10000))).toEqual({ ok: true });
@@ -196,7 +198,9 @@ describe("the reversal write", () => {
       expect((await detail(id)).balanceDue).toBe(4000);
     }
   });
+});
 
+describe("the reversal write refusals", () => {
   it.each([
     ["was deleted", { $unset: { payments: "" } }, { ok: false, reason: "not-found" }],
     ["was reversed", { $push: { payments: { ...entry(-4000) } } }, { ok: false, reason: "already-reversed" }],

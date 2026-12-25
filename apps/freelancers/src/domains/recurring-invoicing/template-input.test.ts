@@ -44,7 +44,9 @@ describe("toTemplateInput", () => {
       },
     });
   });
+});
 
+describe("toTemplateInput currencies and errors", () => {
   it("keeps JPY in whole yen", () => {
     const data = templateForm({ currency: "JPY", taxRate: "10" }, row("1", "1000"));
     expect(parse(data)).toMatchObject({ ok: true, input: { currency: "JPY", amountMinor: 1100 } });

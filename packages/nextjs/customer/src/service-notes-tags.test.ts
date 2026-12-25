@@ -76,7 +76,9 @@ describe("customer notes", () => {
     expect(await service.saveNote("u1", id, note.id, " ")).toMatchObject({ ok: false });
     expect((await stored())?.notes).toEqual([note]);
   });
+});
 
+describe("customer notes guards", () => {
   it("treats another owner's customer, a missing customer and an unknown note as not found", async () => {
     await service.saveNote("u1", id, null, "mine");
     expect(await service.getNotesAndTags("u2", id)).toBeNull();

@@ -110,7 +110,9 @@ describe("voiding an invoice", () => {
     expect(await createInvoiceStore(db).writeVoid(before._id, "u2", { ...voided, by: "u2" })).toBe(false);
     expect(await stored(id)).toEqual(before);
   });
+});
 
+describe("refusing to void an invoice", () => {
   it.each([
     ["draft", { status: "draft", snapshot: undefined }, "draft"],
     ["partially paid", { payments: [{ amount: 1, date: NOW, reference: "x" }] }, "has-payments"],

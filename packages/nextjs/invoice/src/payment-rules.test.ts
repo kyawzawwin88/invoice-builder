@@ -140,7 +140,9 @@ describe("validatePayment", () => {
     expect(errorsOf({ date: "2026-03-01" }, doc)).toEqual({});
     expect(errorsOf({ date: "2026-02-28" }, doc)).toHaveProperty("date");
   });
+});
 
+describe("validatePayment reference and balance", () => {
   it.each([
     ["2026-03-20T09:59:59Z", "2026-03-20"],
     ["2026-03-20T10:00:00Z", "2026-03-21"],

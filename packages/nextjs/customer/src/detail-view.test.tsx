@@ -31,7 +31,9 @@ describe("CustomerDetail actions and notices", () => {
     expect(screen.queryByRole("button", { name: "Archive customer" })).toBeNull();
     expect(screen.getByRole("button", { name: "Delete customer" })).toBeTruthy();
   });
+});
 
+describe("CustomerDetail confirmations", () => {
   it("deletes only after the user confirms", async () => {
     const deleteAction = vi.fn(noop);
     render(<CustomerDetail locale={EN} {...base} archived deleteAction={deleteAction} />);

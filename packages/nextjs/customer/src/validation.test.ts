@@ -92,7 +92,9 @@ describe("validateCustomer", () => {
       });
     }
   });
+});
 
+describe("validateCustomer required fields and terms", () => {
   it("rejects a language or reminder schedule outside its list", () => {
     expect(
       validateCustomer({ ...valid, defaultLanguage: "xx", defaultReminderSchedule: "weekly" }),
@@ -137,7 +139,9 @@ describe("validateCustomer", () => {
       errors: { defaultPaymentTerms: { key: "invalidPaymentTerms", values: { max: 365 } } },
     });
   });
+});
 
+describe("validateCustomer lists and limits", () => {
   it.each([
     "not-an-email",
     "@acme.test",
