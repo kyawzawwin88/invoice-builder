@@ -153,6 +153,18 @@
   max-width: 280px;
 }
 
+/* Original and converted totals side by side, stacking when there is no room. */
+.ib-invoice-totals-pair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 16px;
+}
+
+.ib-invoice-detail .ib-invoice-totals-pair .ib-invoice-totals {
+  margin-left: 0;
+}
+
 .ib-invoice-detail .ib-table tbody th {
   overflow-wrap: anywhere;
 }
