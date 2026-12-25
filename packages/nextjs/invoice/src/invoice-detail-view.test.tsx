@@ -78,6 +78,24 @@ describe("InvoiceDetail", () => {
 
 });
 
+describe("InvoiceDetail payments", () => {
+  const paymentHistory = { payments: [], totalPaid: 0, remaining: 10800, markedPaid: false };
+
+  it("shows the Payments section after the line items and before the composed actions", () => {
+    show({ ...full, draft: false, status: "issued", paymentHistory }, <p>composed actions</p>);
+    const section = screen.getByRole("region", { name: "Payments" });
+    const follows = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(screen.getByRole("table", { name: "Line items" }).compareDocumentPosition(section) & follows).toBeTruthy();
+    expect(section.compareDocumentPosition(screen.getByText("composed actions")) & follows).toBeTruthy();
+    expect(value("Remaining balance")).toBe("$108.00");
+  });
+
+  it("has no Payments section without a history", () => {
+    show(full);
+    expect(screen.queryByRole("region", { name: "Payments" })).toBeNull();
+  });
+});
+
 describe("InvoiceDetail status", () => {
   it("shows Draft for a draft", () => {
     show(full);
