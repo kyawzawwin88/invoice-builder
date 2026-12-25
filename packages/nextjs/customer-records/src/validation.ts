@@ -1,6 +1,8 @@
 import type { FieldDef, RecordKind, RecordValues } from "./definition";
 
 const AMOUNT = /^\d{1,9}(\.\d{1,2})?$/;
+/** 0 to 100 with at most 2 decimals. */
+const PERCENT = /^(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_TEXT = 200;
 
@@ -29,6 +31,8 @@ function typeError(field: FieldDef, value: string, references: Readonly<Record<s
       return isDate(value) ? null : `${field.label} must be a date`;
     case "amount":
       return AMOUNT.test(value) ? null : `${field.label} must be an amount such as 42.00`;
+    case "percent":
+      return PERCENT.test(value) ? null : `${field.label} must be from 0 to 100 with at most 2 decimals`;
     case "select":
       return field.options.includes(value) ? null : `Choose a ${field.label.toLowerCase()} from the list`;
     case "reference":

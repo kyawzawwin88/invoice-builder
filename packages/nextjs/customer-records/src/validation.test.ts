@@ -1,4 +1,4 @@
-import { CONTRACT, PROJECT } from "./definition";
+import { CONTRACT, PROJECT, type RecordKind } from "./definition";
 import { readValues, validateValues } from "./validation";
 
 const contract = { title: "MSA", reference: "C-1", startDate: "2026-01-01", endDate: "", value: "1200.50" };
@@ -39,5 +39,17 @@ describe("validateValues", () => {
     expect(validateValues(PROJECT, { ...project, status: "Done" }, refs)).toEqual({ ok: false, error: "Choose a status from the list" });
     expect(validateValues(PROJECT, { ...project, contract: "other" }, refs)).toEqual({ ok: false, error: "Choose one of this customer's contracts" });
     expect(validateValues(PROJECT, project, {})).toEqual({ ok: false, error: "Choose one of this customer's contracts" });
+  });
+});
+
+describe("validateValues for a percentage", () => {
+  const task: RecordKind = { kind: "task", title: "Tasks", noun: "task", fields: [{ name: "done", label: "Done", type: "percent", required: true }] };
+
+  it.each(["0", "7", "33.33", "99.9", "100", "100.0", "100.00"])("accepts %s", (done) => {
+    expect(validateValues(task, { done }, {})).toEqual({ ok: true, values: { done } });
+  });
+
+  it.each(["-1", "100.01", "101", "1000", "1.234", "1e2", ".5", "5.", "50%", "abc"])("refuses %s", (done) => {
+    expect(validateValues(task, { done }, {})).toEqual({ ok: false, error: "Done must be from 0 to 100 with at most 2 decimals" });
   });
 });
