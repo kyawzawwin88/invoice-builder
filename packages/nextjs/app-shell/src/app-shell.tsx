@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AppSwitcher } from "./app-switcher";
 import { Breadcrumbs } from "./breadcrumbs";
 import { GlassButton } from "./glass-button";
+import { LanguageToggle } from "./language-toggle";
 import { APP_LIST, type AppId } from "./catalog";
 import { THEME_SCRIPT } from "./theme";
 import { ThemeToggle } from "./theme-toggle";
@@ -69,6 +70,7 @@ export function AppShell({
             </div>
             {sideNav ?? (
               <div className="ib-nav-bottom">
+                <LanguageToggle />
                 <ThemeToggle />
               </div>
             )}

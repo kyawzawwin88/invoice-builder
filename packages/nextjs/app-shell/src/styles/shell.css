@@ -54,12 +54,19 @@
   flex-direction: column;
 }
 
-/* The Theme toggle and Logout are pinned to the bottom of the nav column. Pages without a side nav
+/* The Language and Theme toggles and Logout are pinned to the bottom of the nav column. Pages without a side nav
    (app selection) end with the toggle. Sign-in and registration have no nav: they use the centered
    panel. */
 .ib-sidenav-theme,
 .ib-nav-bottom {
+  display: grid;
+  gap: 8px;
   margin-top: auto;
+}
+
+/* The language choice under the sign-in or registration form. */
+.ib-centered-language {
+  margin-top: 16px;
 }
 
 .ib-skip-link {

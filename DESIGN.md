@@ -41,9 +41,15 @@ We have three tokens of our own. Do not add more.
 
 - Offer three modes: **System** (the default), **Light**, and **Dark**. System follows `prefers-color-scheme` and tracks later OS changes. Light and Dark override it.
 - The shared app shell sets the resolved theme on `<html>` as `data-theme='light'|'dark'`, plus the `dark` class for dark. Apps never set the theme themselves.
-- Put the System / Light / Dark liqui Toggle Group at the bottom of the left nav, directly above Logout (the last item of the nav column when there is no workspace nav, such as on app selection; the sign-in and registration pages have no left nav and show only a centered panel as tall as its form). No separator sits above it. Show no visible **Theme** label; the group is named `Theme` with `aria-label`. One option is always on.
+- Put the System / Light / Dark liqui Toggle Group at the bottom of the left nav, directly above Logout (the last item of the nav column when there is no workspace nav, such as on app selection; the sign-in and registration pages have no left nav and show only a centered panel as tall as its form and the language choice). No separator sits above it. Show no visible **Theme** label; the group is named `Theme` with `aria-label`. One option is always on.
 - Persist the choice in the `ib-theme` cookie (path `/`, one year, `SameSite=Lax`). Cookies ignore ports, so apps on the same host share it. An inline script in the shell applies the theme before first paint, so the wrong theme never flashes. An unknown cookie value means System.
 - The app shell paints a fixed background photo on `<html>`: `bg-light.jpg` in light and `bg-dark.jpg` in dark, over the `--ib-canvas` colour. It is the only backdrop.
+
+### Language
+
+- Offer **English** (the default) and **မြန်မာ** (Burmese) with the shared `LanguageToggle`, a default liqui Toggle Group named `Language` with `aria-label`. Each option is written in its own language with a matching `lang` attribute. One option is always on.
+- It sits directly above the Theme toggle in the left nav, and under the form on the sign-in and registration pages, so it is reachable before sign-in.
+- The choice is stored in the `ib-lang` cookie (path `/`, one year, `SameSite=Lax`). The server reads it, renders in that language and sets `<html lang>`.
 
 ### Contrast
 

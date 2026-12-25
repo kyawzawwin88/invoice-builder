@@ -6,6 +6,8 @@ vi.mock("next/font/google", () => ({ Montserrat: () => ({ variable: "montserrat-
 describe("freelancers entry", () => {
   it("sets the document title and uses the shared root document", () => {
     expect(metadata.title).toBe("Freelancers | Invoice Builder");
-    expect(RootLayout({ children: null }).type).toBe(RootDocument);
+    const root = RootLayout({ children: null });
+    expect(root.type).toBe(RootDocument);
+    expect(root.props.term).toBe("client");
   });
 });

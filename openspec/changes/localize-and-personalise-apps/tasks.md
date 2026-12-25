@@ -1,7 +1,7 @@
 ## 1. Shared foundation
 
 - [x] 1.1 Add language resolution, cookie persistence, typed catalogues, and app terms in the shared Next.js packages
-- [ ] 1.2 Add the language control and set `<html lang>` on the server
+- [x] 1.2 Add the language control and set `<html lang>` on the server
 - [ ] 1.3 Make Burmese text readable with a font that covers Myanmar script
 
 ## 2. Interface text

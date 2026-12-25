@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { RootDocument } from "@invoice-builder/nextjs-app-shell/root-document";
 import "@invoice-builder/nextjs-app-shell/styles.css";
 import { app } from "../domains/recurring-invoicing/entry";
+import { term } from "./term";
 
 export const metadata: Metadata = {
   title: `${app.name} | Invoice Builder`,
@@ -10,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  return <RootDocument>{children}</RootDocument>;
+  return <RootDocument term={term}>{children}</RootDocument>;
 }
