@@ -36,7 +36,8 @@ describe("interface text", () => {
   it("reads choices, joins and lists, and ignores comparisons", () => {
     const code = `const a = <p title={x ?? ("One" as string)} alt={y === "two" ? z : ["Three"].join()}>{(q || "Four") satisfies string}</p>;
 const b = { "aria-label": x + "Five", [key]: "Six" };
-const c = <p title={y === "two"} alt={/* none */} />;`;
-    expect(findText("x.tsx", code)).toEqual(['x.tsx:1: "One"', 'x.tsx:1: "Four"', 'x.tsx:2: "Five"']);
+const c = <p title={y === "two"} alt={/* none */} />;
+const d = <ul>{["Seven"]}</ul>;`;
+    expect(findText("x.tsx", code)).toEqual(['x.tsx:1: "One"', 'x.tsx:1: "Four"', 'x.tsx:2: "Five"', 'x.tsx:4: "Seven"']);
   });
 });
