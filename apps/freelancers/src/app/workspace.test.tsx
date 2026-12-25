@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   listSchedules: vi.fn(),
   updateSchedule: vi.fn(),
   removeSchedule: vi.fn(),
+  setSchedulePaused: vi.fn(),
   getSchedule: vi.fn(),
   listCustomers: vi.fn(),
   refresh: vi.fn(),
@@ -78,6 +79,7 @@ vi.mock("../domains/recurring-invoicing/runtime", () => ({
     listSchedules: mocks.listSchedules,
     updateSchedule: mocks.updateSchedule,
     removeSchedule: mocks.removeSchedule,
+    setSchedulePaused: mocks.setSchedulePaused,
     getSchedule: mocks.getSchedule,
   }),
   GONE: "gone",
@@ -145,17 +147,21 @@ describe("freelancers recurring invoice section", () => {
     mocks.listSchedules.mockResolvedValue([
       { id: "s1", amountMinor: 4250, currency: "USD", intervalMonths: 1, nextDueAt: new Date("2026-03-15T00:00:00Z") },
       { id: "s2", amountMinor: 9900, currency: "EUR", intervalMonths: 3, nextDueAt: new Date("2026-04-01T00:00:00Z") },
+      { id: "s3", amountMinor: 100, currency: "USD", intervalMonths: 1, nextDueAt: new Date("2026-02-01T00:00:00Z") },
     ]);
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-03-01T00:00:00Z") });
     const { customerSections } = pagesCall[0] as { customerSections: (id: string) => { type: unknown; props: { customerId: string } } };
     const element = customerSections("c1");
     expect(element.type).toBe(RecurringInvoiceSection);
     render(await RecurringInvoiceSection(element.props));
+    vi.useRealTimers();
     expect(mocks.listSchedules).toHaveBeenCalledWith("u1", "c1");
     expect(mocks.listCustomers).toHaveBeenCalledWith("u1", "c1");
     expect((screen.getByLabelText("Billing address") as HTMLTextAreaElement).value).toBe("2 Side Rd");
     expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      "Recurring invoice ActiveUSD 42.50 · Every month · Next Mar 15, 2026",
-      "Recurring invoice ActiveEUR 99.00 · Every 3 months · Next Apr 1, 2026",
+      "Recurring invoice ActiveUSD 42.50 · Every month · Next run Mar 15, 2026",
+      "Recurring invoice ActiveEUR 99.00 · Every 3 months · Next run Apr 1, 2026",
+      "Recurring invoice ActiveUSD 1.00 · Every month · Due now",
     ]);
   });
 
@@ -198,12 +204,24 @@ describe("freelancers recurring invoice actions", () => {
     mocks.getSchedule.mockResolvedValue({ id: "s1" });
     mocks.refresh.mockClear();
     const data = new FormData();
-    const fields = { scheduleId: "s1", name: "Hosting", amount: "42", currency: "USD", intervalMonths: "1", nextDue: "2026-03-15", status: "paused" };
+    const fields = { scheduleId: "s1", name: "Hosting", amount: "42", currency: "USD", intervalMonths: "1", nextDue: "2026-03-15" };
     Object.entries(fields).forEach(([name, value]) => data.set(name, value));
     expect(await appActions.saveRecurringInvoice("c1", undefined, data)).toMatchObject({ saved: true });
-    expect(mocks.updateSchedule).toHaveBeenCalledWith("u1", "s1", expect.objectContaining({ customerId: "c1", amountMinor: 4200, paused: true }));
+    expect(mocks.updateSchedule).toHaveBeenCalledWith("u1", "s1", expect.objectContaining({ customerId: "c1", amountMinor: 4200 }));
     await appActions.removeRecurringInvoice("c1", "s1");
     expect(mocks.removeSchedule).toHaveBeenCalledWith("u1", "c1", "s1");
+    expect(mocks.refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("pauses or resumes a recurring invoice of the signed-in user, and refreshes also when it is gone", async () => {
+    mocks.requireSession.mockResolvedValue({ userId: "u1" });
+    mocks.refresh.mockClear();
+    mocks.setSchedulePaused.mockResolvedValueOnce({ ok: true, id: "s1" });
+    expect(await appActions.setRecurringInvoicePaused("c1", "s1", true)).toEqual({});
+    expect(mocks.setSchedulePaused).toHaveBeenLastCalledWith("u1", "c1", "s1", true);
+    mocks.setSchedulePaused.mockResolvedValueOnce({ ok: false, error: "gone" });
+    expect(await appActions.setRecurringInvoicePaused("c1", "s1", "yes" as unknown as boolean)).toEqual({ error: "gone" });
+    expect(mocks.setSchedulePaused).toHaveBeenLastCalledWith("u1", "c1", "s1", false);
     expect(mocks.refresh).toHaveBeenCalledTimes(2);
   });
 });

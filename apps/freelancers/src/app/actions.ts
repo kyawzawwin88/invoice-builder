@@ -157,6 +157,14 @@ export async function saveRecurringInvoice(customerId: string, _state: ScheduleF
   return state;
 }
 
+/** Pauses or resumes a recurring invoice. The page is refreshed either way, so one that is gone leaves the list. */
+export async function setRecurringInvoicePaused(customerId: string, scheduleId: string, paused: boolean): Promise<{ error?: string }> {
+  const user = await createAuth().requireSession();
+  const result = await createRecurringService().setSchedulePaused(user.userId, customerId, scheduleId, paused === true);
+  refresh();
+  return result.ok ? {} : { error: result.error };
+}
+
 /** Ends a recurring invoice. Past charges and invoices stay. */
 export async function removeRecurringInvoice(customerId: string, scheduleId: string): Promise<void> {
   const user = await createAuth().requireSession();

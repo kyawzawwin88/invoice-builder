@@ -33,6 +33,6 @@ export async function saveRecurring(
   const result =
     id === undefined
       ? await service.addSchedule(ownerId, parsed.input)
-      : await service.updateSchedule(ownerId, id, { ...parsed.input, paused: values.status === "paused" });
+      : await service.updateSchedule(ownerId, id, parsed.input);
   return result.ok ? { saved: true, values } : { error: result.error, values };
 }
