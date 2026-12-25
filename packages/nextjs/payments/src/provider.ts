@@ -36,6 +36,9 @@ export const SETUP_TOKEN = /^tok_\w{1,64}$/;
 /** A token the local provider answers with a declined charge, so the failure path can be driven. */
 export const DECLINE_TOKEN = "tok_decline";
 
+/** Setup tokens whose saved method has a fixed reference instead of a derived one. */
+const TEST_METHOD_REFS = new Map([[DECLINE_TOKEN, "pm_local_decline"]]);
+
 const digest = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 16);
 
 /**
@@ -58,7 +61,7 @@ export function createLocalPaymentProvider(): PaymentProvider & { readonly charg
       }
       return {
         customerRef: `cus_local_${digest(customerKey)}`,
-        methodRef: setupToken === DECLINE_TOKEN ? "pm_local_decline" : `pm_local_${digest(setupToken)}`,
+        methodRef: TEST_METHOD_REFS.get(setupToken) ?? `pm_local_${digest(setupToken)}`,
       };
     },
     async charge(request) {

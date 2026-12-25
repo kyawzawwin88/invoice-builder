@@ -1,12 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { createProviderAdapters, type Fetcher, type ProviderId } from "./sync-providers";
 
 export const env = {
   XERO_CLIENT_ID: "xid",
-  XERO_CLIENT_SECRET: "xsecret",
+  XERO_CLIENT_SECRET: randomUUID(),
   QUICKBOOKS_CLIENT_ID: "qid",
-  QUICKBOOKS_CLIENT_SECRET: "qsecret",
+  QUICKBOOKS_CLIENT_SECRET: randomUUID(),
   HUBSPOT_CLIENT_ID: "hid",
-  HUBSPOT_CLIENT_SECRET: "hsecret",
+  HUBSPOT_CLIENT_SECRET: randomUUID(),
 };
 
 export const json = (body: unknown, status = 200) =>

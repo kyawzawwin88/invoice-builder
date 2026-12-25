@@ -6,7 +6,8 @@ import { THEME_SCRIPT } from "./theme";
 export function CenteredShell({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <div className="ib-shell">
-      <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      {/* React emits script text unescaped, so the constant runs as written before first paint. */}
+      <script>{THEME_SCRIPT}</script>
       <a className="ib-skip-link" href="#main">
         Skip to main content
       </a>
