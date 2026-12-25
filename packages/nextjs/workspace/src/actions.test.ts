@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   customerRecords: vi.fn(),
   listSummaries: vi.fn(),
   lastInvoiceDates: vi.fn(),
+  openRowsByCustomer: vi.fn(),
   latePayerIds: vi.fn(),
   startExport: vi.fn(),
 }));
@@ -61,6 +62,7 @@ vi.mock("./services", () => ({
     getInvoiceService: async () => ({
       hasInvoicesForCustomer: mocks.hasInvoicesForCustomer,
       lastInvoiceDates: mocks.lastInvoiceDates,
+      openRowsByCustomer: mocks.openRowsByCustomer,
       latePayerIds: mocks.latePayerIds,
       get: mocks.getInvoice,
     }),
@@ -125,6 +127,8 @@ describe("startCustomerExport", () => {
     mocks.lastInvoiceDates.mockResolvedValue(new Map());
     mocks.latePayerIds.mockResolvedValue(new Set(["2"]));
     mocks.startExport.mockResolvedValue({ ok: true, jobId: "j1" });
+    const owed = { status: "issued", currency: "ZAR", total: 500, balance: 500 };
+    mocks.openRowsByCustomer.mockResolvedValue(new Map([["4", [owed]]]));
   });
 
   it("queues the signed-in user's own customers and returns the job", async () => {
@@ -149,6 +153,8 @@ describe("startCustomerExport", () => {
     expect(await names("late=1")).toEqual(["Alpha"]);
     expect(mocks.latePayerIds).toHaveBeenCalledWith("u1");
     expect(await names("sort=name&dir=desc")).toEqual(["Bravo", "Alpha", "=EVIL()"]);
+    // By currency code of what is owed: SGD, USD, then =EVIL()'s ZAR.
+    expect(await names("sort=outstanding")).toEqual(["Alpha", "Bravo", "=EVIL()"]);
   });
 
   it("returns the service's refusal as is", async () => {

@@ -75,6 +75,10 @@ function ActionForm({ action, label, busy, secondary, confirmation }: Readonly<A
   );
 }
 
+/** Each currency's balance; they are never added together. */
+const totalsText = (balances: StatementView["balances"]) =>
+  balances.map(({ amount, currency }) => formatMoney(amount, currency)).join(" and ");
+
 /** What the statement covers, and where the next email goes when the status line does not say it. */
 function StatementNote({ statement, data }: Readonly<{ statement: StatementView; data: StatementPanelData }>) {
   const { recipient, lastSent } = data;
@@ -82,7 +86,7 @@ function StatementNote({ statement, data }: Readonly<{ statement: StatementView;
   const covers =
     count === 0
       ? "No open invoices on it."
-      : `Covers ${count} open ${count === 1 ? "invoice" : "invoices"}, ${formatMoney(statement.balance, statement.currency)} in total.`;
+      : `Covers ${count} open ${count === 1 ? "invoice" : "invoices"}, ${totalsText(statement.balances)} in total.`;
   return (
     <>
       <p className="ib-action-card__note">

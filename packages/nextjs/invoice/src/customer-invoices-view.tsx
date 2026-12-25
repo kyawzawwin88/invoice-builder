@@ -1,10 +1,10 @@
 import { GlassButton } from "@invoice-builder/nextjs-app-shell";
-import { formatDay, formatMoney, openInvoicesOf, totalsOf, type InvoiceRow } from "./status";
+import { formatDay, formatMoney, OPEN_STATUSES, openInvoicesOf, totalsOf, type InvoiceRow, type Money } from "./status";
 import { StatusBadges } from "./status-badges";
 
 interface CustomerInvoicesProps {
   invoices: readonly InvoiceRow[];
-  /** The customer's default currency, which the totals are shown in. */
+  /** The customer's default currency, listed first and used to show 0 when nothing is owed. */
   currency: string;
   /** When a statement was last emailed to the customer; null when never. */
   lastStatementAt: Date | null;
@@ -12,19 +12,24 @@ interface CustomerInvoicesProps {
   newInvoiceHref?: string;
 }
 
+/** One value per currency; currencies are never added together. */
+function Amounts({ totals }: Readonly<{ totals: readonly Money[] }>) {
+  return totals.map(({ currency, amount }) => <dd key={currency}>{formatMoney(amount, currency)}</dd>);
+}
+
 function Summary({ invoices, currency, lastStatementAt }: Readonly<Omit<CustomerInvoicesProps, "newInvoiceHref">>) {
-  const totals = totalsOf(invoices);
+  const totals = totalsOf(invoices, currency);
   const open = openInvoicesOf(invoices);
   const overdue = open.filter((invoice) => invoice.status === "overdue").length;
   return (
     <dl className="ib-totals ib-totals--strip">
       <div>
         <dt>Outstanding</dt>
-        <dd>{formatMoney(totals.outstanding, currency)}</dd>
+        <Amounts totals={totals.outstanding} />
       </div>
       <div className={overdue > 0 ? "ib-total--critical" : undefined}>
         <dt>Overdue{overdue > 0 ? ` (${overdue})` : ""}</dt>
-        <dd>{formatMoney(totals.overdue, currency)}</dd>
+        <Amounts totals={totals.overdue} />
       </div>
       <div>
         <dt>Open invoices</dt>
@@ -40,7 +45,10 @@ function Summary({ invoices, currency, lastStatementAt }: Readonly<Omit<Customer
 
 const dayOrDash = (date?: Date) => (date ? formatDay(date) : "–");
 
-function InvoiceTable({ invoices, currency }: Readonly<Pick<CustomerInvoicesProps, "invoices" | "currency">>) {
+const openBalanceOrDash = ({ status, balance, currency }: InvoiceRow) =>
+  OPEN_STATUSES.includes(status) ? formatMoney(balance, currency) : "–";
+
+function InvoiceTable({ invoices }: Readonly<Pick<CustomerInvoicesProps, "invoices">>) {
   return (
     <div className="ib-list-table">
       <div className="ib-list-table__body">
@@ -53,7 +61,10 @@ function InvoiceTable({ invoices, currency }: Readonly<Pick<CustomerInvoicesProp
               <th scope="col">Due date</th>
               <th scope="col">Status</th>
               <th scope="col" className="ib-num">
-                Amount
+                Total
+              </th>
+              <th scope="col" className="ib-num">
+                Balance
               </th>
             </tr>
           </thead>
@@ -72,8 +83,11 @@ function InvoiceTable({ invoices, currency }: Readonly<Pick<CustomerInvoicesProp
                     daysOverdue={invoice.daysOverdue}
                   />
                 </td>
-                <td data-label="Amount" className="ib-num">
-                  {formatMoney(invoice.amount, currency)}
+                <td data-label="Total" className="ib-num">
+                  {formatMoney(invoice.total, invoice.currency)}
+                </td>
+                <td data-label="Balance" className="ib-num">
+                  {openBalanceOrDash(invoice)}
                 </td>
               </tr>
             ))}
@@ -108,7 +122,7 @@ export function CustomerInvoices({ newInvoiceHref, ...props }: Readonly<Customer
           ) : null}
         </div>
       ) : (
-        <InvoiceTable invoices={props.invoices} currency={props.currency} />
+        <InvoiceTable invoices={props.invoices} />
       )}
     </section>
   );

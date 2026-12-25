@@ -46,15 +46,11 @@ export function createWorkspaceServices(appId: string, selection?: RecordSelecti
   const payments = createPaymentsRuntime(appId, ownsCustomer);
   const statements = createStatementRuntime(appId, loadStatementSubject);
   /**
-   * The portal reads what the statement reads (the owner's customer, never another's) and pays
-   * through the payments domain. Each port is called with the owner and customer of a server-side
-   * portal session, so the portal never chooses its own workspace.
+   * The portal reads what the statement reads (the owner's customer, never another's). It is given
+   * no payment port, so it takes no payments: an invoice could still be voided or paid between the
+   * charge and the write that marks it paid.
    */
-  const portal = createPortalRuntime(appId, {
-    loadSubject: loadStatementSubject,
-    payInvoice: async (ownerId, request) => (await payments.getPaymentsService()).payInvoice(ownerId, request),
-    markPaid: async (ownerId, invoiceId) => (await invoices.getInvoiceService()).setStatus(ownerId, invoiceId, "paid"),
-  });
+  const portal = createPortalRuntime(appId, { loadSubject: loadStatementSubject });
   return {
     getStatementService: statements.getStatementService,
     getPortalService: portal.getPortalService,

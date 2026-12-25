@@ -3,7 +3,6 @@ import {
   clearFilters,
   countLatePayers,
   filterByTag,
-  formatAmount,
   isFiltered,
   formatDate,
   listHref,
@@ -14,6 +13,7 @@ import {
   sortRows,
   toRows,
   type CustomerSummary,
+  type OutstandingTotal,
 } from "./list";
 
 const customers: CustomerSummary[] = [
@@ -28,6 +28,7 @@ const lastInvoices = new Map([
   ["3", new Date("2026-03-01T00:00:00Z")],
 ]);
 const names = (rows: { name: string }[]) => rows.map((row) => row.name);
+const owes = (currency: string, amount: number): OutstandingTotal[] => [{ currency, amount, text: `${currency} ${amount}` }];
 
 describe("parseListQuery", () => {
   it("defaults to no search, name, ascending", () => {
@@ -70,9 +71,9 @@ describe("parseListQuery", () => {
 });
 
 describe("rows", () => {
-  it("shows zero outstanding and the last invoice date or null", () => {
-    const rows = toRows(customers, lastInvoices);
-    expect(rows.map((row) => row.outstanding)).toEqual([0, 0, 0, 0]);
+  it("adds outstanding totals by lowercase id and the last invoice date or null", () => {
+    const rows = toRows(customers, lastInvoices, new Set(), new Map([["2", owes("SGD", 7)]]));
+    expect(rows.map((row) => row.outstanding)).toEqual([[], owes("SGD", 7), [], []]);
     expect(rows[1].lastInvoiceAt).toEqual(new Date("2026-05-01T00:00:00Z"));
     expect(rows[3].lastInvoiceAt).toBeNull();
   });
@@ -127,10 +128,11 @@ describe("row sorting", () => {
 
   it("sorts by outstanding with ties ordered by name", () => {
     const rows = toRows(customers, lastInvoices);
+    const none = rows.map((row) => ({ ...row, outstanding: owes("USD", 0) }));
     const expected = ["Alpha Co", "bravo Ltd", "Charlie", "Delta"];
-    expect(names(sortRows(rows, "outstanding", "asc"))).toEqual(expected);
-    expect(names(sortRows(rows, "outstanding", "desc"))).toEqual(expected);
-    const mixed = rows.map((row, i) => ({ ...row, outstanding: i === 2 ? 5 : 0 }));
+    expect(names(sortRows(none, "outstanding", "asc"))).toEqual(expected);
+    expect(names(sortRows(none, "outstanding", "desc"))).toEqual(expected);
+    const mixed = rows.map((row, i) => ({ ...row, outstanding: owes("USD", i === 2 ? 5 : 0) }));
     expect(names(sortRows(mixed, "outstanding", "desc"))[0]).toBe("Charlie");
     expect(names(sortRows(mixed, "outstanding", "asc")).at(-1)).toBe("Charlie");
   });
@@ -179,11 +181,6 @@ describe("archived customers", () => {
 });
 
 describe("formatting", () => {
-  it("formats zero in the customer's currency", () => {
-    expect(formatAmount(0, "USD")).toBe("USD\u00a00.00");
-    expect(formatAmount(0, "EUR")).toBe("EUR\u00a00.00");
-  });
-
   it("formats dates in UTC", () => {
     expect(formatDate(new Date("2026-03-01T23:30:00Z"))).toBe("Mar 1, 2026");
   });

@@ -1,14 +1,14 @@
 import {
   paymentInsightsOf,
-  type OpenSample,
-  type PaidSample,
   type PaymentInsights,
 } from "./payment-insights";
+import { customerRowOf, rowsByCustomer } from "./customer-rows";
+import { samplesOf } from "./insight-samples";
 import { assignNumber, type AssignmentResult } from "./assign-number";
 import { issueInvoice, type CustomerName, type IssueResult } from "./issue";
 import { detailOf, fieldValuesOf, type InvoiceDetailData } from "./detail";
-import { daysPast, type InvoiceRow, type InvoiceStatus } from "./status";
-import type { InvoiceDoc, InvoiceStore, PaymentRecord } from "./store";
+import type { InvoiceRow, InvoiceStatus } from "./status";
+import type { InvoiceStore } from "./store";
 import { checkIssuance, type IssuanceCheck, type OwnsCustomer } from "./issuance";
 import { lineItemsOf, type LineItem } from "./line-items";
 import { listRowOf, newestFirst, type InvoiceListRow } from "./list";
@@ -20,7 +20,7 @@ import type { FieldValues } from "./validation";
 import { voidInvoice, type VoidResult } from "./record-void";
 import { recordPayment, type RecordPaymentResult } from "./record-payment";
 import { reversePayment, type ReversalResult } from "./record-reversal";
-import { invoiceStatusOf, type PaymentValues } from "./payment-rules";
+import type { PaymentValues } from "./payment-rules";
 
 export type { CreateResult, DeleteResult, UpdateResult };
 export type { CustomerName, IssueResult, OwnsCustomer };
@@ -39,6 +39,8 @@ export interface InvoiceService {
   lastInvoiceDates(ownerId: string): Promise<Map<string, Date>>;
   /** The owner's invoices for one customer, newest first. */
   listForCustomer(ownerId: string, customerId: string): Promise<InvoiceRow[]>;
+  /** The open invoices of every customer of the owner that has any, from one query. */
+  openRowsByCustomer(ownerId: string): Promise<Map<string, InvoiceRow[]>>;
   /** Every invoice the owner has in this app, newest date first, with its stored (or recomputed) totals. */
   list(ownerId: string): Promise<InvoiceListRow[]>;
   /** How many invoices the owner has, whatever their status. */
@@ -95,38 +97,7 @@ export interface InvoiceService {
   ): Promise<UpdateResult>;
 }
 
-interface Samples {
-  paid: PaidSample[];
-  open: OpenSample[];
-}
-
-/** Paid invoices need all three dates and open ones a due date; the rest are left out, never guessed. */
-function samplesOf(records: readonly Omit<PaymentRecord, "customerId">[]): Samples {
-  const samples: Samples = { paid: [], open: [] };
-  for (const { status, issuedAt, dueDate, paidAt } of records) {
-    if (status === "paid" && issuedAt && dueDate && paidAt) {
-      samples.paid.push({ issuedAt, dueDate, paidAt });
-    } else if (status !== "paid" && dueDate) {
-      samples.open.push({ dueDate });
-    }
-  }
-  return samples;
-}
-
 type Clock = () => Date;
-
-function customerRowOf(doc: InvoiceDoc, now: Date): InvoiceRow {
-  const read = invoiceStatusOf(doc, now);
-  return {
-    id: doc._id.toHexString(),
-    ...read,
-    createdAt: doc.createdAt,
-    ...(doc.issuedAt && { issuedAt: doc.issuedAt }),
-    ...(doc.dueDate && { dueDate: doc.dueDate }),
-    ...(doc.dueDate && read.status === "overdue" && { daysOverdue: daysPast(doc.dueDate, now) }),
-    amount: 0,
-  };
-}
 
 function summaries(store: InvoiceStore, now: Clock) {
   return {
@@ -139,6 +110,10 @@ function summaries(store: InvoiceStore, now: Clock) {
       const docs = await store.listForCustomer(ownerId, customerId);
       const at = now();
       return docs.map((doc) => customerRowOf(doc, at));
+    },
+
+    async openRowsByCustomer(ownerId: string) {
+      return rowsByCustomer(await store.listOpen(ownerId), now());
     },
 
     async list(ownerId: string) {
@@ -157,8 +132,8 @@ function summaries(store: InvoiceStore, now: Clock) {
 function insights(store: InvoiceStore, now: Clock) {
   return {
     async paymentInsights(ownerId: string, customerId: string) {
-      const { paid, open } = samplesOf(await store.paymentRecords(ownerId, customerId));
-      return paymentInsightsOf(paid, open, now());
+      const { paid, open, lastPaymentAt } = samplesOf(await store.paymentRecords(ownerId, customerId));
+      return paymentInsightsOf(paid, open, now(), lastPaymentAt);
     },
 
     async latePayerIds(ownerId: string) {

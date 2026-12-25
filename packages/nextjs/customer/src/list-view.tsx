@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { ListTable, SortableHeader } from "@invoice-builder/nextjs-app-shell";
 import {
   clearFilters,
-  formatAmount,
   formatDate,
   listHref,
   sortHref,
@@ -78,7 +77,11 @@ function CustomerRowView({ row, query }: Readonly<{ row: CustomerRow; query: Lis
       <td data-label="Email">
         {row.billingEmail ? <a href={`mailto:${row.billingEmail}`}>{row.billingEmail}</a> : "No email"}
       </td>
-      <td data-label="Outstanding" className="ib-num">{formatAmount(row.outstanding, row.currency)}</td>
+      <td data-label="Outstanding" className="ib-num">
+        {row.outstanding.map((total) => (
+          <div key={total.currency}>{total.text}</div>
+        ))}
+      </td>
       <td data-label="Last invoice">{row.lastInvoiceAt ? formatDate(row.lastInvoiceAt) : "No invoices"}</td>
     </tr>
   );

@@ -130,15 +130,9 @@ describe("createWorkspaceServices client portal", () => {
     expect(ports.loadSubject).toBe(mocks.statementRuntime.mock.calls.at(-1)?.[1]);
   });
 
-  it("pays through the payments service and marks the invoice paid through the invoice service", async () => {
+  it("supplies no payment port, so the portal cannot take or record a payment", async () => {
     const { ports } = portPorts();
-    mocks.payInvoice.mockResolvedValue({ status: "succeeded" });
-    mocks.setStatus.mockResolvedValue(true);
-    const request = { customerId: "c1", invoiceId: "i1", amountMinor: 100, currency: "USD", setupToken: "tok_a" };
-    expect(await ports.payInvoice("u1", request)).toEqual({ status: "succeeded" });
-    expect(mocks.payInvoice).toHaveBeenCalledWith("u1", request);
-    expect(await ports.markPaid("u1", "i1")).toBe(true);
-    expect(mocks.setStatus).toHaveBeenCalledWith("u1", "i1", "paid");
+    expect(Object.keys(ports)).toEqual(["loadSubject"]);
   });
 });
 
