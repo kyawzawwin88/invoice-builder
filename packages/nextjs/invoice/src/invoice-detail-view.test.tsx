@@ -25,7 +25,7 @@ const full: InvoiceDetailData = {
 
 const show = (invoice: InvoiceDetailData, children?: React.ReactNode) =>
   render(
-    <InvoiceDetail invoice={invoice} customerName="Acme">
+    <InvoiceDetail reversePayment={vi.fn()} invoice={invoice} customerName="Acme">
       {children}
     </InvoiceDetail>,
   );
@@ -148,7 +148,7 @@ describe("InvoiceDetail issuance", () => {
       errors: { sellerName: "Seller name is required" },
       lineItemErrors: { 1: { quantity: "Enter a quantity" } },
     };
-    render(<InvoiceDetail invoice={full} customerName="Acme" issues={issues} />);
+    render(<InvoiceDetail reversePayment={vi.fn()} invoice={full} customerName="Acme" issues={issues} />);
     const list = screen.getByRole("region", { name: "Before you can issue" });
     expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Seller name is required",
@@ -168,7 +168,7 @@ describe("a void invoice", () => {
   const invoice: InvoiceDetailData = { ...full, draft: false, status: "void", voided };
 
   it("shows a Void badge with the reason, actor and date", () => {
-    render(<InvoiceDetail invoice={invoice} customerName="Acme" voidedByName="ada@example.com" />);
+    render(<InvoiceDetail reversePayment={vi.fn()} invoice={invoice} customerName="Acme" voidedByName="ada@example.com" />);
     expect(badges()).toEqual(["Void"]);
     expect(["Reason", "Voided by", "Voided on"].map(value)).toEqual(["Sent by mistake", "ada@example.com", "Mar 12, 2026"]);
   });

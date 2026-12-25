@@ -1,6 +1,6 @@
 import { withoutSources, type StoredLineItem } from "./line-items";
 import { invoiceStatusOf, isPayableStatus, issuedTotalOf, remainingBalanceOf } from "./payment-rules";
-import type { Payment } from "./payment-store";
+import type { PaymentEntry } from "./payment-store";
 import type { ReadStatus } from "./status";
 import { isDraft, type InvoiceDoc } from "./store";
 import { storedTotals, type InvoiceTotals } from "./totals";
@@ -11,7 +11,7 @@ import type { VoidRecord } from "./void-store";
 /** What has been received for an invoice and what is still owed, in minor units. */
 export interface PaymentHistory {
   /** Newest payment date first; on the same day, the last recorded first. */
-  payments: Payment[];
+  payments: PaymentEntry[];
   totalPaid: number;
   remaining: number;
   /** Stored as paid with no payments to show for it. */
