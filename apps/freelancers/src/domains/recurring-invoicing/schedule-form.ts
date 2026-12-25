@@ -16,8 +16,6 @@ export interface ScheduleFormValues {
   currency: string;
   intervalMonths: string;
   nextDue: string;
-  /** `active` or `paused`. */
-  status: string;
 }
 
 /** A template's errors by field; `lineItems` is about the rows as a whole. */
@@ -59,7 +57,6 @@ export const EMPTY_SCHEDULE: ScheduleFormValues = {
   currency: "USD",
   intervalMonths: "1",
   nextDue: "",
-  status: "active",
 };
 
 export function templateText(customerId: string, currency: string, defaults: TemplateDefaults): TemplateText {
@@ -80,27 +77,38 @@ export function templateText(customerId: string, currency: string, defaults: Tem
   };
 }
 
+const utcDay = (date: Date) => date.toISOString().slice(0, 10);
+
+/** The trigger's time of day is configured outside the app, so only the UTC date is known. */
+function nextRun(nextDueAt: Date, paused: boolean, now: Date): string {
+  if (paused) {
+    return "No run scheduled while paused";
+  }
+  if (utcDay(nextDueAt) <= utcDay(now)) {
+    return "Due now";
+  }
+  return `Next run ${nextDueAt.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}`;
+}
+
 /** The amount keeps its currency code, because one customer can have schedules in several currencies. */
-export function toScheduleItem(schedule: Schedule): ScheduleItem {
+export function toScheduleItem(schedule: Schedule, now: Date): ScheduleItem {
   const { id, name, customerId, amountMinor, currency, intervalMonths, nextDueAt, pausedAt, defaults } = schedule;
   // A schedule without defaults keeps the two decimals it was typed with.
   const digits = defaults ? currencyDigits(currency) : 2;
   const amount = (amountMinor / 10 ** digits).toFixed(digits);
   const paused = Boolean(pausedAt);
   const frequency = intervalMonths === 1 ? "Every month" : `Every ${intervalMonths} months`;
-  const next = `Next ${nextDueAt.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}`;
   return {
     id,
     title: name || "Recurring invoice",
-    summary: [`${currency} ${amount}`, frequency, ...(paused ? [] : [next])].join(" · "),
+    summary: [`${currency} ${amount}`, frequency, nextRun(nextDueAt, paused, now)].join(" · "),
     paused,
     values: {
       name: name ?? "",
       amount,
       currency,
       intervalMonths: String(intervalMonths),
-      nextDue: nextDueAt.toISOString().slice(0, 10),
-      status: paused ? "paused" : "active",
+      nextDue: utcDay(nextDueAt),
     },
     ...(defaults ? { template: templateText(customerId, currency, defaults) } : {}),
   };
@@ -121,7 +129,6 @@ export function readScheduleForm(formData: FormData): ScheduleFormValues {
     currency: read("currency").toUpperCase(),
     intervalMonths: read("intervalMonths"),
     nextDue: read("nextDue"),
-    status: read("status"),
   };
 }
 
