@@ -2,7 +2,11 @@
 import { createRecordsRuntime, type RecordKind } from "@invoice-builder/nextjs-customer-records";
 import { createInvoiceRuntime } from "@invoice-builder/nextjs-invoice";
 import { MongoMemoryServer } from "mongodb-memory-server";
+import { defineMessages } from "@invoice-builder/nextjs-app-shell/i18n";
 import { selectableRecords, selectionProps, type RecordSelection } from "./record-selection";
+
+const language = vi.hoisted(() => ({ current: "en" as "en" | "my" }));
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => language.current }));
 
 const APP_ID = "selection-test";
 const WORK: RecordKind = {
@@ -143,5 +147,36 @@ describe("selectionProps", () => {
     const second = await add("u1", "c4", "Done");
     const third = await add("u1", "c4", "Done");
     expect((await list("u1", ["c4"])).get("c4")!.map(({ id }) => id)).toEqual([second, third]);
+  });
+});
+
+describe("selectionProps of an app that words its selection in two languages", () => {
+  const messages = defineMessages(
+    { title: "Done work", detail: "{days} days", missing: "it is missing", long: "it is too long", add: "Add" },
+    { title: "ပြီးသော အလုပ်", detail: "{days} ရက်", missing: "မရှိပါ", long: "ရှည်လွန်းသည်", add: "ထည့်ရန်" },
+  );
+  const text = { buttonLabel: "Add", nothingSelectedText: "n", addedText: "a", presentText: "p", failedText: "f", removedText: "r" };
+  const worded: RecordSelection = {
+    ...SELECTION,
+    title: "Done work",
+    messages,
+    lines: { refField: "x", refKind: "work", line: () => ({ problem: "" }), rejectedText: { description: "", quantity: "", unitPrice: "" }, text },
+  };
+  const listed = async () =>
+    new Map([["c1", [{ id: "a", label: "Ann", detail: "3 days", problem: "it is missing, it is too long" }, { id: "b", label: "Bo" }]]]);
+  const props = () => selectionProps(worded, listed as unknown as Parameters<typeof selectionProps>[1], "u1", [{ id: "c1" }], []);
+
+  it("keeps the English words as they are", async () => {
+    language.current = "en";
+    expect(await props()).toMatchObject({ title: "Done work", options: { c1: [{ detail: "3 days", problem: "it is missing, it is too long" }, { id: "b" }] } });
+  });
+
+  it("translates the card, the button and each option, and leaves names alone", async () => {
+    language.current = "my";
+    expect(await props()).toMatchObject({
+      title: "ပြီးသော အလုပ်",
+      convert: { buttonLabel: "ထည့်ရန်" },
+      options: { c1: [{ label: "Ann", detail: "3 ရက်", problem: "မရှိပါ၊ ရှည်လွန်းသည်" }, { label: "Bo" }] },
+    });
   });
 });
