@@ -1,3 +1,4 @@
+import { defineMessages } from "@invoice-builder/nextjs-app-shell/i18n";
 import { LocaleProvider } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -52,6 +53,15 @@ describe("workspace pages in Burmese", () => {
       "ကလိုင်းယင့်များ ချိန်ကိုက်ရန်",
       "ကလိုင်းယင့်အသစ်",
     ]);
+  });
+
+  it("translates the link an app adds to the invoice list", async () => {
+    mocks.listInvoices.mockResolvedValue([]);
+    mocks.listSummaries.mockResolvedValue([]);
+    const links = [{ href: "/payment-records", label: defineMessages({ label: "Review queue" }, { label: "စစ်ရန်စာရင်း" }) }];
+    const pages = createTestPages("small-business", undefined, undefined, undefined, undefined, links, undefined, "customer");
+    show(await pages.InvoicesPage({ searchParams: none }), "my");
+    expect(screen.getByRole("link", { name: "စစ်ရန်စာရင်း" })).toBeTruthy();
   });
 
   it("labels the tabs of a client's page", async () => {

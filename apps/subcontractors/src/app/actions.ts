@@ -3,8 +3,9 @@
 import { createCustomerRecordActions, createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
 import { app } from "../domains/progress-billing/entry";
 import { RECORD_KINDS } from "../domains/progress-billing/record-kinds";
+import { term } from "./term";
 
-const actions = createWorkspaceActions(app.id);
+const actions = createWorkspaceActions(app.id, { term });
 const records = createCustomerRecordActions(app.id, RECORD_KINDS);
 
 export async function createCustomer(...args: Parameters<typeof actions.createCustomer>) {

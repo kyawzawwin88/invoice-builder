@@ -61,6 +61,7 @@ vi.mock("../domains/identity/actions", () => ({ signOut: "sign-out" }));
 import { app } from "../domains/timesheet-invoicing/entry";
 import { RECORD_KINDS } from "../domains/timesheet-invoicing/record-kinds";
 import { TIMESHEET_SELECTION } from "../domains/timesheet-invoicing/timesheet";
+import { term } from "./term";
 
 const actionsCall = mocks.createWorkspaceActions.mock.calls[0];
 const recordsCall = mocks.createCustomerRecordActions.mock.calls[0];
@@ -69,9 +70,9 @@ const routesCall = mocks.createWorkspaceRoutes.mock.calls[0];
 
 describe("recruitment workspace wiring", () => {
   it("builds the shared workspace pages and actions for this app's id", () => {
-    expect(actionsCall).toEqual([app.id, TIMESHEET_SELECTION]);
+    expect(actionsCall).toEqual([app.id, { term, selection: TIMESHEET_SELECTION }]);
     expect(pagesCall).toEqual([{
-      appId: app.id,
+      appId: app.id, term,
       actions: appActions,
       signOut: "sign-out",
       records: { kinds: RECORD_KINDS, saveRecord: appActions.saveRecord, removeRecord: appActions.removeRecord },

@@ -3,8 +3,9 @@
 import { createPaymentRecordActions } from "@invoice-builder/nextjs-payment-records";
 import { createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
 import { app } from "../domains/manual-invoicing/entry";
+import { term } from "./term";
 
-const actions = createWorkspaceActions(app.id);
+const actions = createWorkspaceActions(app.id, { term });
 const paymentRecordActions = createPaymentRecordActions(app.id);
 
 export async function importPaymentRecords(...args: Parameters<typeof paymentRecordActions.importPaymentRecords>) {

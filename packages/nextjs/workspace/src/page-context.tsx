@@ -29,7 +29,7 @@ export interface WorkspacePagesOptions {
   /** App-specific sections shown on the customer page after autopay, such as the app's own billing setup. */
   customerSections?: (customerId: string) => ReactNode;
   /** App-specific pages reached from the invoice list's toolbar, beside New invoice. */
-  invoiceListLinks?: readonly { href: string; label: string }[];
+  invoiceListLinks?: readonly { href: string; label: string | Catalog<Readonly<{ label: string }>> }[];
 }
 
 /** The messages of a catalog in the request's language, naming the people billed with the app's term. */

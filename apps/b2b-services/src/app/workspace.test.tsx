@@ -60,6 +60,7 @@ vi.mock("../domains/identity/actions", () => ({ signOut: "sign-out" }));
 
 import { app } from "../domains/milestone-billing/entry";
 import { RECORD_KINDS } from "../domains/milestone-billing/record-kinds";
+import { term } from "./term";
 
 const actionsCall = mocks.createWorkspaceActions.mock.calls[0];
 const recordsCall = mocks.createCustomerRecordActions.mock.calls[0];
@@ -68,9 +69,9 @@ const routesCall = mocks.createWorkspaceRoutes.mock.calls[0];
 
 describe("b2b-services workspace wiring", () => {
   it("builds the shared workspace pages and actions for this app's id", () => {
-    expect(actionsCall).toEqual([app.id]);
+    expect(actionsCall).toEqual([app.id, { term }]);
     expect(pagesCall).toEqual([{
-      appId: app.id,
+      appId: app.id, term,
       actions: appActions,
       signOut: "sign-out",
       records: { kinds: RECORD_KINDS, saveRecord: appActions.saveRecord, removeRecord: appActions.removeRecord },

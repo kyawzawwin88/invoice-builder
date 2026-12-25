@@ -7,9 +7,10 @@ import { app } from "../domains/recurring-invoicing/entry";
 import { createRecurringService } from "../domains/recurring-invoicing/runtime";
 import { saveRecurring } from "../domains/recurring-invoicing/save-recurring";
 import type { ScheduleFormState } from "../domains/recurring-invoicing/schedule-form";
+import { term } from "./term";
 
-const actions = createWorkspaceActions(app.id);
-const autopay = createAutopayActions(app.id);
+const actions = createWorkspaceActions(app.id, { term });
+const autopay = createAutopayActions(app.id, term);
 
 export async function createCustomer(...args: Parameters<typeof actions.createCustomer>) {
   return actions.createCustomer(...args);

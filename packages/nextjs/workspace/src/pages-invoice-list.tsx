@@ -18,6 +18,9 @@ export function createInvoiceListPage({ app, auth, sideNav, getCustomerService, 
     ]);
     const names = new Map(customers.map(({ id, name }) => [id, name]));
     const t = await translations(PAGE_MESSAGES);
+    const links = await Promise.all(
+      invoiceListLinks.map(async ({ href, label }) => ({ href, label: typeof label === "string" ? label : (await translations(label))("label") })),
+    );
     const rows = invoices.map((invoice) => ({ ...invoice, customerName: invoice.customerName ?? names.get(invoice.customerId) ?? t("unknownCustomer") }));
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("invoices")}>
@@ -28,7 +31,7 @@ export function createInvoiceListPage({ app, auth, sideNav, getCustomerService, 
           actions={
             <>
               <ToolbarLink primary render={<Link href="/invoices/new" />}>{t("newInvoice")}</ToolbarLink>
-              {invoiceListLinks.map(({ href, label }) => (
+              {links.map(({ href, label }) => (
                 <ToolbarLink key={href} render={<Link href={href} />}>{label}</ToolbarLink>
               ))}
             </>

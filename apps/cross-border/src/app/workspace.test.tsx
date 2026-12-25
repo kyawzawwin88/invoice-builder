@@ -55,6 +55,7 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
 vi.mock("../domains/identity/actions", () => ({ signOut: "sign-out" }));
 
 import { app } from "../domains/multi-currency-billing/entry";
+import { term } from "./term";
 
 const actionsCall = mocks.createWorkspaceActions.mock.calls[0];
 const pagesCall = mocks.createWorkspacePages.mock.calls[0];
@@ -62,9 +63,9 @@ const routesCall = mocks.createWorkspaceRoutes.mock.calls[0];
 
 describe("cross-border workspace wiring", () => {
   it("builds the shared workspace pages and actions for this app's id", () => {
-    expect(actionsCall).toEqual([app.id, undefined, true]);
+    expect(actionsCall).toEqual([app.id, { term, settlementDetails: true }]);
     expect(pagesCall).toEqual([{
-      appId: app.id,
+      appId: app.id, term,
       actions: appActions,
       signOut: "sign-out",
       settlementDetails: true,
