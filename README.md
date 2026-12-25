@@ -2,6 +2,8 @@
 
 Turborepo monorepo of six Next.js invoicing apps, one per audience. This repository is the project scaffold: each app boots and serves an accessible entry page, and the checks that protect the architecture are in place. Invoicing behaviour comes in follow-up issues.
 
+> **Software built and maintained by AI agents with fractional human involvement.**
+
 ## Setup
 
 Requirements: Node.js 24 or newer and pnpm 12 (the version is pinned in `package.json` as `packageManager`).
