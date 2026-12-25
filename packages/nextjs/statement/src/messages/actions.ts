@@ -1,0 +1,43 @@
+import { defineMessages } from "@invoice-builder/nextjs-app-shell/i18n";
+
+/** The buttons of the panel, their confirmations and the failure Toast. */
+export const ACTION_MESSAGES = defineMessages(
+  {
+    download: "Download PDF",
+    retry: "Retry",
+    retrying: "Retrying…",
+    email: "Email statement",
+    sendAgain: "Send again",
+    sending: "Sending…",
+    emailTitle: "Email statement?",
+    emailDescription: "The statement is emailed to {recipient}.",
+    sendEmail: "Send email",
+    generateNew: "Generate new statement",
+    generate: "Generate statement",
+    requesting: "Requesting…",
+    generateNewTitle: "Generate a new statement?",
+    generateTitle: "Generate statement?",
+    confirmGenerate: "Generate",
+    sendingFailed: "Sending the statement failed. {reason}.",
+    generatingFailed: "Generating the statement failed. {reason}.",
+  },
+  {
+    download: "PDF ဒေါင်းလုဒ်",
+    retry: "ပြန်ကြိုးစားရန်",
+    retrying: "ပြန်ကြိုးစားနေသည်…",
+    email: "စာရင်းရှင်းတမ်း အီးမေးလ်ပို့ရန်",
+    sendAgain: "ထပ်ပို့ရန်",
+    sending: "ပို့နေသည်…",
+    emailTitle: "စာရင်းရှင်းတမ်းကို အီးမေးလ်ပို့မလား။",
+    emailDescription: "စာရင်းရှင်းတမ်းကို {recipient} သို့ အီးမေးလ်ပို့ပါမည်။",
+    sendEmail: "အီးမေးလ်ပို့ရန်",
+    generateNew: "စာရင်းရှင်းတမ်းအသစ် ထုတ်ရန်",
+    generate: "စာရင်းရှင်းတမ်း ထုတ်ရန်",
+    requesting: "တောင်းဆိုနေသည်…",
+    generateNewTitle: "စာရင်းရှင်းတမ်းအသစ် ထုတ်မလား။",
+    generateTitle: "စာရင်းရှင်းတမ်း ထုတ်မလား။",
+    confirmGenerate: "ထုတ်ရန်",
+    sendingFailed: "စာရင်းရှင်းတမ်း ပို့ခြင်း မအောင်မြင်ပါ။ {reason}။",
+    generatingFailed: "စာရင်းရှင်းတမ်း ထုတ်ခြင်း မအောင်မြင်ပါ။ {reason}။",
+  },
+);
