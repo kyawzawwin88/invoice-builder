@@ -22,24 +22,25 @@ function trimTrailingSlashes(value: string): string {
 }
 
 /** The public URL QStash calls for this app; the app's own variable wins, as each app has its own port. */
-export function scheduledRunUrl(appId: string, path: string, env: ScheduledRunEnv): string {
-  const override = `AUTOPAY_RUN_BASE_URL_${appId.toUpperCase().replaceAll("-", "_")}`;
-  const base = env[override] || requireEnv(env, "AUTOPAY_RUN_BASE_URL");
+export function scheduledRunUrl(appId: string, path: string, env: ScheduledRunEnv, variable = "AUTOPAY_RUN_BASE_URL"): string {
+  const override = `${variable}_${appId.toUpperCase().replaceAll("-", "_")}`;
+  const base = env[override] || requireEnv(env, variable);
   return `${trimTrailingSlashes(base)}${path}`;
 }
 
 /**
- * The route a QStash schedule calls to run the due autopay charges. It has no session: the
+ * The route a QStash schedule calls to run due work, such as autopay charges. It has no session: the
  * request must carry a QStash signature that verifies against the raw body and this app's URL,
  * and anything else is refused before `run` is reached. `run` answers whether it all went well;
- * on false the route answers 500 so QStash delivers again, which is safe because every charge
- * is idempotent.
+ * on false the route answers 500 so QStash delivers again, which is safe only because what
+ * `run` does is idempotent. `baseUrlVariable` names the setting that holds this app's public URL.
  */
 export function createScheduledRunRoute(
   appId: string,
   path: string,
   run: () => Promise<{ ok: boolean }>,
   env: ScheduledRunEnv = process.env,
+  baseUrlVariable?: string,
 ) {
   return {
     async POST(request: Request): Promise<Response> {
@@ -51,7 +52,7 @@ export function createScheduledRunRoute(
       let url: string;
       let receiver: Receiver;
       try {
-        url = scheduledRunUrl(appId, path, env);
+        url = scheduledRunUrl(appId, path, env, baseUrlVariable);
         receiver = new Receiver({
           currentSigningKey: requireEnv(env, "QSTASH_CURRENT_SIGNING_KEY"),
           nextSigningKey: requireEnv(env, "QSTASH_NEXT_SIGNING_KEY"),

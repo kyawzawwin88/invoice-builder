@@ -17,6 +17,7 @@ export type { RecordSelectionProps } from "./record-selection-card";
 export { validateLineItems } from "./validation";
 export type { LineItem, LineItemField } from "./line-items";
 export { reminderDayOf } from "./reminder-schedule";
+export type { ReminderCandidate, ReminderNotice, ReminderService } from "./reminder-due";
 export { createInvoicePdfActions, type PdfState } from "./pdf-action";
 export { INVOICE_PDF_CALLBACK_PATH, INVOICE_PDF_EVENTS } from "./pdf-contracts";
 export { createInvoicePdfCallbackRoute, createInvoicePdfRoute } from "./pdf-route";
@@ -24,9 +25,11 @@ export { pdfFilename, type InvoicePdfService, type IssuedEmail, type PdfView } f
 export { createDeliveryStore } from "./delivery-store";
 export {
   createDeliveryService,
+  type DeliveryRecipients,
   type DeliveryReport,
   type DeliveryService,
   type DeliveryView,
+  type ReminderDelivery,
   type Transmission,
   type Transmit,
 } from "./delivery-service";

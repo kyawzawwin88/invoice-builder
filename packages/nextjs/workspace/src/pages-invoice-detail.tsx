@@ -84,7 +84,7 @@ export function createInvoiceDetailPage({ app, auth, sideNav, actions, getCustom
             invoice={invoice}
             customer={customer}
             action={actions.sendInvoiceEmail.bind(null, id)}
-            unconfirmed={deliveries.some((delivery) => delivery.status === "unconfirmed")}
+            unconfirmed={deliveries.some(({ kind, status }) => kind === "invoice" && status === "unconfirmed")}
           />
           <InvoiceDeliveries deliveries={deliveries} retry={actions.retryInvoiceEmail.bind(null, id)} />
           <VoidInvoice action={actions.voidInvoice.bind(null, id)} voidable={invoice.voidable} />

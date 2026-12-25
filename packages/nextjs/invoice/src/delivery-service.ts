@@ -25,10 +25,12 @@ export type Transmit = (recipients: DeliveryRecipients, idempotencyKey: string) 
 export type DeliveryReport =
   | ({ status: "sent" } & DeliveryRecipients)
   | { status: "failed" | "unconfirmed"; message: string }
-  | { status: "sending" | "busy" | "expired" };
+  /** `no-retry`: the delivery is of a kind that is never sent again. */
+  | { status: "sending" | "busy" | "expired" | "no-retry" };
 
 export interface DeliveryView extends DeliveryRecipients {
   id: string;
+  kind: "invoice" | "reminder";
   status: DeliveryStatus;
   /** `expired`: unconfirmed for too long to be retried safely. */
   retry: "offered" | "expired" | "none";
@@ -41,7 +43,11 @@ export interface DeliveryServiceDeps {
   newAttemptId?: () => string;
 }
 
-function retryOf({ status, attempts }: DeliveryDoc, now: Date): DeliveryView["retry"] {
+function retryOf({ kind, status, attempts }: DeliveryDoc, now: Date): DeliveryView["retry"] {
+  // A retry builds the invoice email, so it must never run for a reminder.
+  if (kind === "reminder") {
+    return "none";
+  }
   if (status === "failed") {
     return "offered";
   }
@@ -55,6 +61,7 @@ function viewOf(doc: DeliveryDoc, now: Date): DeliveryView {
   const { _id, to, cc, status, attempts } = doc;
   return {
     id: _id.toHexString(),
+    kind: doc.kind ?? "invoice",
     to,
     cc,
     status,
@@ -109,8 +116,32 @@ function createRun(deliveries: DeliveryStore, now: () => Date) {
   };
 }
 
+type Send = DeliveryRecipients & { key: string; kind?: "reminder" };
+/** `fresh`: this call stored the delivery and called the provider. */
+export type ReminderDelivery = { fresh: boolean; report: DeliveryReport };
+
+/** Stores and sends a new delivery; the same key again only reports the stored one. */
+function createStart(deliveries: DeliveryStore, now: () => Date, newAttemptId: () => string) {
+  const run = createRun(deliveries, now);
+  return async function start(ownerId: string, invoiceId: string, send: Send, transmit: Transmit): Promise<ReminderDelivery> {
+    const { key, kind, to, cc } = send;
+    const stored = await deliveries.findByKey(ownerId, invoiceId, key);
+    if (stored) {
+      return { fresh: false, report: reportOf(stored) };
+    }
+    const first = { id: newAttemptId(), startedAt: now() };
+    const doc: DeliveryDoc = { _id: new ObjectId(), ownerId, invoiceId, key, to, cc, status: "sending", attemptedAt: first.startedAt, attempts: [first], ...(kind && { kind }) };
+    if (await deliveries.insert(doc)) {
+      return { fresh: true, report: await run(doc, false, transmit) };
+    }
+    const raced = await deliveries.findByKey(ownerId, invoiceId, key);
+    return { fresh: false, report: raced ? reportOf(raced) : { status: "busy" } };
+  };
+}
+
 export function createDeliveryService({ deliveries, now = () => new Date(), newAttemptId = () => crypto.randomUUID() }: DeliveryServiceDeps) {
   const run = createRun(deliveries, now);
+  const start = createStart(deliveries, now, newAttemptId);
   const attempt = () => ({ id: newAttemptId(), startedAt: now() });
   const expire = (ownerId: string, invoiceId: string) =>
     deliveries.expire(ownerId, invoiceId, new Date(now().getTime() - DELIVERY_STALE_AFTER_MS));
@@ -130,17 +161,19 @@ export function createDeliveryService({ deliveries, now = () => new Date(), newA
       transmit: Transmit,
     ): Promise<DeliveryReport> {
       await expire(ownerId, invoiceId);
-      const stored = await deliveries.findByKey(ownerId, invoiceId, key);
-      if (stored) {
-        return reportOf(stored);
-      }
-      const first = attempt();
-      const doc: DeliveryDoc = { _id: new ObjectId(), ownerId, invoiceId, key, to, cc, status: "sending", attemptedAt: first.startedAt, attempts: [first] };
-      if (await deliveries.insert(doc)) {
-        return run(doc, false, transmit);
-      }
-      const raced = await deliveries.findByKey(ownerId, invoiceId, key);
-      return raced ? reportOf(raced) : { status: "busy" };
+      return (await start(ownerId, invoiceId, { key, to, cc }, transmit)).report;
+    },
+
+    /** The one reminder of an invoice and UTC reminder day; no later call sends it again. */
+    async sendReminder(
+      ownerId: string,
+      invoiceId: string,
+      { day, to, cc }: DeliveryRecipients & { day: Date },
+      transmit: Transmit,
+    ): Promise<ReminderDelivery> {
+      await expire(ownerId, invoiceId);
+      const key = `reminder-${day.toISOString().slice(0, 10)}`;
+      return start(ownerId, invoiceId, { key, kind: "reminder", to, cc }, transmit);
     },
 
     /** Retries to the stored recipients. Null when the owner's invoice has no such delivery. */
@@ -149,6 +182,9 @@ export function createDeliveryService({ deliveries, now = () => new Date(), newA
       const doc = await deliveries.find(ownerId, invoiceId, id);
       if (!doc) {
         return null;
+      }
+      if (doc.kind === "reminder") {
+        return { status: "no-retry" };
       }
       const retry = retryOf(doc, now());
       if (retry !== "offered") {

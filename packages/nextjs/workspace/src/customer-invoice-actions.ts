@@ -1,11 +1,11 @@
 import type { createAuth } from "@invoice-builder/nextjs-auth";
 import { recipientFieldName, resolveRecipients, type Recipients } from "@invoice-builder/nextjs-customer";
 import type { DeliveryReport, IssuedEmail, Transmit } from "@invoice-builder/nextjs-invoice";
-import { formatDay, formatMoney } from "@invoice-builder/nextjs-invoice/status";
-import { NotificationError } from "@invoice-builder/nextjs-notification";
+import { formatDay } from "@invoice-builder/nextjs-invoice/status";
 import { refresh } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import type { createWorkspaceServices } from "./services";
+import { plainMoney, transmitting } from "./transmission";
 
 type Auth = ReturnType<typeof createAuth>;
 type WorkspaceServices = ReturnType<typeof createWorkspaceServices>;
@@ -17,7 +17,7 @@ export type SendInvoiceEmailState = { sent: Recipients } | { error: string } | u
 
 /** The invoice email in words, from the issued values only. */
 function invoiceEmail({ number, customerName, sellerName, currency, dueDate, totals }: PdfInvoice) {
-  const total = formatMoney(totals.total, currency, "code").replace(/\u00a0/g, " ");
+  const total = plainMoney(totals.total, currency);
   return {
     subject: `Invoice ${number} for ${customerName}`,
     text: [
@@ -44,9 +44,9 @@ function chosenRecipients(contacts: readonly { id: string }[], formData: FormDat
   return chosen;
 }
 
-const NOT_SENT = "The email could not be sent";
 const IN_PROGRESS = "An email for this invoice is already being sent.";
 const RELOAD = "Reload the page and try again.";
+const NO_RETRY = "A payment reminder cannot be retried.";
 const EXPIRED =
   "It is too long since this email was first sent to retry it safely. Check with the customer before sending again.";
 /** The form's key for one send. */
@@ -57,21 +57,14 @@ const DELIVERY_KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
  * PDF, so every attempt of a delivery sends the same one.
  */
 function transmitterOf(getNotifier: WorkspaceServices["getNotifier"], email: ReadyEmail): Transmit {
-  return async (recipients, idempotencyKey) => {
-    try {
-      await getNotifier().send({
-        ...recipients,
-        ...invoiceEmail(email.invoice),
-        attachments: [{ filename: email.filename, contentType: "application/pdf", content: email.pdf.toString("base64") }],
-        idempotencyKey,
-      });
-      return { outcome: "sent" };
-    } catch (error) {
-      return error instanceof NotificationError
-        ? { outcome: error.definite ? "failed" : "unconfirmed", message: error.message }
-        : { outcome: "unconfirmed", message: NOT_SENT };
-    }
-  };
+  return transmitting((recipients, idempotencyKey) =>
+    getNotifier().send({
+      ...recipients,
+      ...invoiceEmail(email.invoice),
+      attachments: [{ filename: email.filename, contentType: "application/pdf", content: email.pdf.toString("base64") }],
+      idempotencyKey,
+    }),
+  );
 }
 
 /** What the user is told, with the page behind it refreshed to show the delivery. */
@@ -82,6 +75,9 @@ function stateOf(report: DeliveryReport): SendInvoiceEmailState {
   }
   if ("message" in report) {
     return { error: report.message };
+  }
+  if (report.status === "no-retry") {
+    return { error: NO_RETRY };
   }
   return { error: report.status === "expired" ? EXPIRED : IN_PROGRESS };
 }

@@ -3,6 +3,7 @@ import { createDeliveryStore, type DeliveryStore } from "./delivery-store";
 import { createQstashPublisher, requireEnv } from "@invoice-builder/nextjs-queue";
 import { MongoClient } from "mongodb";
 import { invoicePdfCallbackUrl } from "./pdf-route";
+import { createReminderService, createReminderStore, type ReminderService } from "./reminder-due";
 import { createInvoicePdfService, type InvoicePdfService } from "./pdf-service";
 import { createPdfJobStore, type PdfJobStore } from "./pdf-store";
 import {
@@ -23,6 +24,7 @@ interface Runtime {
   store: InvoiceStore;
   pdfJobs: PdfJobStore;
   deliveries: DeliveryStore;
+  reminders: ReturnType<typeof createReminderStore>;
 }
 
 type Holder = Record<symbol, Promise<Runtime> | undefined>;
@@ -41,8 +43,9 @@ async function connect(appId: string, env: InvoiceEnv): Promise<Runtime> {
   const store = createInvoiceStore(db);
   const pdfJobs = createPdfJobStore(db);
   const deliveries = createDeliveryStore(db);
-  await Promise.all([store.ensureIndexes(), pdfJobs.ensureIndexes(), deliveries.ensureIndexes()]);
-  return { client, store, pdfJobs, deliveries };
+  const reminders = createReminderStore(db);
+  await Promise.all([store.ensureIndexes(), pdfJobs.ensureIndexes(), deliveries.ensureIndexes(), reminders.ensureIndexes()]);
+  return { client, store, pdfJobs, deliveries, reminders };
 }
 
 /**
@@ -87,9 +90,21 @@ export function createInvoiceRuntime(
     }
   }
 
+  async function getReminderService(env: InvoiceEnv = process.env): Promise<ReminderService> {
+    const pending = (holder[RUNTIME] ??= connect(appId, env));
+    try {
+      const { store, reminders } = await pending;
+      return createReminderService({ reminders, invoices: store });
+    } catch (error) {
+      delete holder[RUNTIME];
+      throw error;
+    }
+  }
+
   return {
     getInvoicePdfService,
     getDeliveryService,
+    getReminderService,
 
     /** One MongoDB connection per server process, created on first use. */
     async getInvoiceService(env: InvoiceEnv = process.env): Promise<InvoiceService> {

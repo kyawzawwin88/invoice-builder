@@ -36,8 +36,14 @@ describe("workspace invoice detail page deliveries", () => {
     expect(keyOf()[1]).toBe("false");
   });
 
+  it("does not warn about the invoice email for an unconfirmed reminder", async () => {
+    mocks.listDeliveries.mockResolvedValue([{ kind: "reminder", status: "unconfirmed" }]);
+    await show();
+    expect(keyOf()[1]).toBe("false");
+  });
+
   it("gives each render a new delivery key and flags an unconfirmed delivery", async () => {
-    mocks.listDeliveries.mockResolvedValue([{ status: "unconfirmed" }]);
+    mocks.listDeliveries.mockResolvedValue([{ kind: "invoice", status: "unconfirmed" }]);
     const first = await show();
     const [key, unconfirmed] = keyOf();
     first.unmount();

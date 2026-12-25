@@ -19,6 +19,8 @@ export interface DeliveryDoc {
   invoiceId: string;
   /** Made with the send form, so a repeated submission finds the first. */
   key: string;
+  /** Absent on an invoice email, which includes every delivery stored before reminders. */
+  kind?: "reminder";
   to: string[];
   cc: string[];
   status: DeliveryStatus;
