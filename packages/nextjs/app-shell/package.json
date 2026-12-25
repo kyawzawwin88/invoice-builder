@@ -6,6 +6,10 @@
   "exports": {
     ".": "./src/index.ts",
     "./root-document": "./src/root-document.tsx",
+    "./i18n": "./src/i18n/index.ts",
+    "./i18n/server": "./src/i18n/server.ts",
+    "./i18n/client": "./src/i18n/client.tsx",
+    "./i18n/testing": "./src/i18n/testing.ts",
     "./styles.css": "./src/styles.css",
     "./vitest-setup": "./vitest.setup.ts",
     "./vitest-select": "./vitest.select.ts",
