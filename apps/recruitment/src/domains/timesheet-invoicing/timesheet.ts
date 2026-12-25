@@ -49,7 +49,10 @@ function timesheetLine({ periodStart, periodEnd, hours }: RecordValues, placemen
   if (!(Number(rate) > 0)) {
     return { problem: WORDS.noRate };
   }
-  return { description: `${candidateName}, ${role}: ${periodStart} to ${periodEnd}`, quantity: hours, unitPrice: rate };
+  // Stored on the invoice and printed on its PDF, so it is written in English.
+  const t = translator(TIMESHEET_MESSAGES, { language: "en" });
+  const description = t("lineDescription", { candidate: candidateName, role, start: periodStart, end: periodEnd });
+  return { description, quantity: hours, unitPrice: rate };
 }
 
 /** One message in every language, for the invoice domain to word at render. */
