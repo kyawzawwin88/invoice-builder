@@ -1,3 +1,5 @@
+import { englishMessage } from "./localize";
+import { FIELD_ERRORS } from "./messages/field-errors";
 import type { CustomerDoc } from "./store";
 import type { CustomerDetails, FieldErrors } from "./validation";
 
@@ -19,11 +21,13 @@ export function duplicateWarnings(
   const warnings: FieldErrors = {};
   const byName = others.find((doc) => same(doc.name, details.name));
   if (byName) {
-    warnings.name = `A customer named "${byName.name}" already exists${byName.archivedAt ? " (archived)" : ""}`;
+    const key = byName.archivedAt ? "duplicateNameArchived" : "duplicateName";
+    warnings.name = englishMessage(FIELD_ERRORS, key, { name: byName.name });
   }
   const byEmail = others.find((doc) => same(doc.billingEmail, details.billingEmail));
   if (byEmail) {
-    warnings.billingEmail = `A customer with billing email ${byEmail.billingEmail} already exists${byEmail.archivedAt ? " (archived)" : ""}`;
+    const key = byEmail.archivedAt ? "duplicateEmailArchived" : "duplicateEmail";
+    warnings.billingEmail = englishMessage(FIELD_ERRORS, key, { email: byEmail.billingEmail });
   }
   return warnings;
 }

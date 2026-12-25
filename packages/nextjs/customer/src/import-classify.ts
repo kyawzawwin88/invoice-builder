@@ -1,10 +1,12 @@
 import { ObjectId } from "mongodb";
 import { duplicateWarnings } from "./duplicates";
 import type { ImportRow } from "./import";
+import { englishMessage } from "./localize";
+import { IMPORT_ERRORS } from "./messages/import-errors";
 import type { CustomerDoc, CustomerStore } from "./store";
 import { validateCustomer, type FieldValues } from "./validation";
 
-const LIMIT_REASON = "The active customer limit for your plan was reached. Upgrade your plan to import more.";
+const LIMIT_REASON = englishMessage(IMPORT_ERRORS, "limitReached");
 
 /** Marks a row that passed every check as refused by the plan limit. */
 export const overLimit = (item: ImportRow): ImportRow => ({ ...item, status: "limit", reasons: [LIMIT_REASON] });

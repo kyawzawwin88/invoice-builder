@@ -1,3 +1,7 @@
+import { englishMessage } from "./localize";
+import { LANGUAGE_NAMES, REMINDER_NAMES } from "./messages/choices";
+import { FIELD_ERRORS } from "./messages/field-errors";
+import { FIELD_LABELS } from "./messages/fields";
 import type { TaxIdCheck } from "./tax-id-status";
 export const CURRENCIES = [
   "AUD", "CAD", "CHF", "CNY", "DKK", "EUR", "GBP", "HKD", "IDR", "INR", "JPY", "MMK",
@@ -11,17 +15,11 @@ export const MAX_TAX_RATE = 100;
 
 /** Languages an invoice can be set to; stored as a code only, nothing is translated. */
 export const LANGUAGES = ["en"] as const;
-export const LANGUAGE_LABELS: Record<(typeof LANGUAGES)[number], string> = { en: "English" };
+export const LANGUAGE_LABELS: Record<(typeof LANGUAGES)[number], string> = LANGUAGE_NAMES.en;
 
 /** Reminder presets an invoice can carry; stored as a code only, nothing is sent. */
 export const REMINDER_SCHEDULES = ["none", "on-due", "after-3", "after-7", "after-14"] as const;
-export const REMINDER_LABELS: Record<(typeof REMINDER_SCHEDULES)[number], string> = {
-  none: "No reminders",
-  "on-due": "On the due date",
-  "after-3": "3 days after due",
-  "after-7": "7 days after due",
-  "after-14": "14 days after due",
-};
+export const REMINDER_LABELS: Record<(typeof REMINDER_SCHEDULES)[number], string> = REMINDER_NAMES.en;
 
 export const FIELD_NAMES = [
   "name",
@@ -66,22 +64,7 @@ export interface CustomerDetails {
   defaultReminderSchedule?: string | null;
 }
 
-export const LABELS: Record<FieldName, string> = {
-  name: "Name",
-  billingEmail: "Billing email",
-  line1: "Address line 1",
-  line2: "Address line 2",
-  city: "City",
-  region: "State or region",
-  postalCode: "Postal code",
-  country: "Country",
-  taxId: "Tax ID",
-  defaultCurrency: "Default currency",
-  defaultPaymentTerms: "Default payment terms (days net)",
-  defaultTaxRate: "Default tax rate (%)",
-  defaultLanguage: "Default language",
-  defaultReminderSchedule: "Default reminder schedule",
-};
+export const LABELS: Record<FieldName, string> = FIELD_LABELS.en;
 
 export const EMPTY_VALUES: FieldValues = {
   name: "",
@@ -142,6 +125,9 @@ export type Validation =
   | { ok: true; value: CustomerDetails }
   | { ok: false; errors: FieldErrors };
 
+const message = (key: keyof (typeof FIELD_ERRORS)["en"], values?: Record<string, number>) =>
+  englishMessage(FIELD_ERRORS, key, values);
+
 const isChoice = (choices: readonly string[], value: string): boolean => choices.includes(value);
 
 /** Required, length and email rules for the text fields. */
@@ -149,16 +135,16 @@ function textErrors(v: FieldValues): FieldErrors {
   const errors: FieldErrors = {};
   for (const name of REQUIRED) {
     if (!v[name]) {
-      errors[name] = `${LABELS[name]} is required`;
+      errors[name] = message(`${name}Required` as "nameRequired");
     }
   }
   for (const [name, max] of Object.entries(MAX_LENGTH) as [FieldName, number][]) {
     if (!errors[name] && v[name].length > max) {
-      errors[name] = `${LABELS[name]} must be at most ${max} characters`;
+      errors[name] = message(`${name}TooLong` as "nameTooLong", { max });
     }
   }
   if (!errors.billingEmail && !isEmail(v.billingEmail)) {
-    errors.billingEmail = "Enter a valid email address";
+    errors.billingEmail = message("invalidEmail");
   }
   return errors;
 }
@@ -166,7 +152,7 @@ function textErrors(v: FieldValues): FieldErrors {
 /** Rules for the payment terms, as a number of days when they pass. */
 function termsError(v: FieldValues, terms: number): string | undefined {
   if (!/^\d*$/.test(v.defaultPaymentTerms) || !Number.isInteger(terms) || terms > MAX_PAYMENT_TERMS) {
-    return `Enter a whole number of days from 0 to ${MAX_PAYMENT_TERMS}`;
+    return message("invalidPaymentTerms", { max: MAX_PAYMENT_TERMS });
   }
   return undefined;
 }
@@ -175,7 +161,7 @@ function termsError(v: FieldValues, terms: number): string | undefined {
 function defaultErrors(v: FieldValues, terms: number): FieldErrors {
   const errors: FieldErrors = {};
   if (!isChoice(CURRENCIES, v.defaultCurrency)) {
-    errors.defaultCurrency = "Choose a currency from the list";
+    errors.defaultCurrency = message("invalidCurrency");
   }
   const termsMessage = termsError(v, terms);
   if (termsMessage) {
@@ -185,13 +171,13 @@ function defaultErrors(v: FieldValues, terms: number): FieldErrors {
     v.defaultTaxRate !== "" &&
     !(/^\d+(\.\d{1,2})?$/.test(v.defaultTaxRate) && Number(v.defaultTaxRate) <= MAX_TAX_RATE)
   ) {
-    errors.defaultTaxRate = `Enter a percentage from 0 to ${MAX_TAX_RATE} with at most 2 decimals`;
+    errors.defaultTaxRate = message("invalidTaxRate", { max: MAX_TAX_RATE });
   }
   if (v.defaultLanguage !== "" && !isChoice(LANGUAGES, v.defaultLanguage)) {
-    errors.defaultLanguage = "Choose a language from the list";
+    errors.defaultLanguage = message("invalidLanguage");
   }
   if (v.defaultReminderSchedule !== "" && !isChoice(REMINDER_SCHEDULES, v.defaultReminderSchedule)) {
-    errors.defaultReminderSchedule = "Choose a reminder schedule from the list";
+    errors.defaultReminderSchedule = message("invalidReminder");
   }
   return errors;
 }

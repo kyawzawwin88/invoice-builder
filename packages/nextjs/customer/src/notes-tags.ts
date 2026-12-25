@@ -1,3 +1,6 @@
+import { englishMessage } from "./localize";
+import { TEXT_ERRORS } from "./messages/text-errors";
+
 /** Internal free-text note on a customer. Never copied to invoices or sent to the client. */
 export interface Note {
   id: string;
@@ -11,19 +14,19 @@ export const MAX_TAG_LENGTH = 40;
 
 export type TextCheck = { ok: true; value: string } | { ok: false; error: string };
 
-function checkText(raw: string, label: string, max: number): TextCheck {
+function checkText(raw: string, field: "note" | "tag", max: number): TextCheck {
   const value = raw.trim();
   if (!value) {
-    return { ok: false, error: `${label} is required` };
+    return { ok: false, error: englishMessage(TEXT_ERRORS, `${field}Required`) };
   }
   if (value.length > max) {
-    return { ok: false, error: `${label} must be at most ${max} characters` };
+    return { ok: false, error: englishMessage(TEXT_ERRORS, `${field}TooLong`, { max }) };
   }
   return { ok: true, value };
 }
 
-export const validateNote = (raw: string): TextCheck => checkText(raw, "Note", MAX_NOTE_LENGTH);
-export const validateTag = (raw: string): TextCheck => checkText(raw, "Tag", MAX_TAG_LENGTH);
+export const validateNote = (raw: string): TextCheck => checkText(raw, "note", MAX_NOTE_LENGTH);
+export const validateTag = (raw: string): TextCheck => checkText(raw, "tag", MAX_TAG_LENGTH);
 
 /** Reads one text field of a submitted form; anything but text counts as empty. */
 export function readTextField(formData: FormData, name: string): string {

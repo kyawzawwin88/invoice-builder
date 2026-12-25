@@ -1,9 +1,11 @@
 import { ObjectId } from "mongodb";
 import { contactSetErrors, validateContact, type Contact, type ContactErrors } from "./contacts";
+import { englishMessage } from "./localize";
+import { CONTACT_ERRORS } from "./messages/contact-errors";
 import type { ContactResult, CustomerService } from "./service-types";
 import type { CustomerDoc, CustomerStore } from "./store";
 
-const CONFLICT: ContactErrors = { form: "The contacts changed while you were editing. Try again." };
+const CONFLICT: ContactErrors = { form: englishMessage(CONTACT_ERRORS, "conflict") };
 
 /** Applies the cross-contact rules, then saves only if no one else changed the customer meanwhile. */
 async function replaceContacts(

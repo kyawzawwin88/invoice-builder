@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import { englishMessage } from "./localize";
+import { SYNC_ERRORS } from "./messages/sync-errors";
 import { open, seal } from "./sync-crypto";
 import { mappingComplete } from "./sync-mapping";
 import { ProviderError, PROVIDER_IDS, type ProviderAdapter, type Tokens } from "./sync-providers";
@@ -27,7 +29,7 @@ export function createSyncService(deps: SyncDeps): SyncService {
     try {
       return JSON.parse(open(connection.tokens, key as Buffer)) as Tokens;
     } catch {
-      throw new ProviderError(`The saved ${adapter.label} connection could not be read. Disconnect and connect again.`);
+      throw new ProviderError(englishMessage(SYNC_ERRORS, "savedUnreadable", { provider: adapter.label }));
     }
   }
 
@@ -66,7 +68,7 @@ export function createSyncService(deps: SyncDeps): SyncService {
       };
     } catch (error) {
       const message =
-        error instanceof ProviderError ? error.message : `${adapter.label} could not be synced. Try again.`;
+        error instanceof ProviderError ? error.message : englishMessage(SYNC_ERRORS, "notSynced", { provider: adapter.label });
       return { ...base, finishedAt: now(), status: "failed", counts, conflicts: [], errors: [], message };
     }
   }

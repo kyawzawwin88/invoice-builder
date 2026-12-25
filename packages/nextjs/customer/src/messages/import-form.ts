@@ -1,0 +1,38 @@
+import { defineMessages } from "@invoice-builder/nextjs-app-shell/i18n";
+
+export const IMPORT_TEXT = defineMessages(
+  {
+    ignoreColumn: "Ignore this column",
+    wrongType: "Choose a CSV file (.csv).",
+    tooLarge: "The file is larger than {max} KB. Split it into smaller files.",
+    tooMany: "Choose one CSV file.",
+    notFound: "The import could not be found.",
+    startAgain: "Start again",
+    importing: "Importing {terms}. This page updates when the import is done.",
+    mapTitle: "Map columns",
+    mapHint: "Choose the {term} field for each column of your file. Name, billing email, address line 1, and country are required.",
+    column: "Column {number}",
+    submit: "Import {terms}",
+    fileLabel: "CSV file",
+    help: "The first row must hold column names. Up to 1,000 {terms} and 500 KB. Rows that match an existing {term} are skipped.",
+    sample: "Download sample CSV",
+    upload: "Upload",
+  },
+  {
+    ignoreColumn: "ဤကော်လံကို ကျော်မည်",
+    wrongType: "CSV ဖိုင် (.csv) ကို ရွေးပါ။",
+    tooLarge: "ဖိုင်သည် {max} KB ထက် ကြီးနေပါသည်။ ဖိုင်ငယ်များအဖြစ် ခွဲပါ။",
+    tooMany: "CSV ဖိုင် တစ်ဖိုင်တည်း ရွေးပါ။",
+    notFound: "ထည့်သွင်းမှုကို ရှာမတွေ့ပါ။",
+    startAgain: "ပြန်စမည်",
+    importing: "{term} များကို ထည့်သွင်းနေပါသည်။ ထည့်သွင်းပြီးပါက ဤစာမျက်နှာ အလိုအလျောက် ပြောင်းပါမည်။",
+    mapTitle: "ကော်လံများ တွဲပေးရန်",
+    mapHint: "သင့်ဖိုင်၏ ကော်လံတစ်ခုစီအတွက် {term} အချက်အလက်ကွက်ကို ရွေးပါ။ အမည်၊ ငွေတောင်းခံရန် အီးမေးလ်၊ လိပ်စာ စာကြောင်း ၁ နှင့် နိုင်ငံ မဖြစ်မနေ လိုအပ်ပါသည်။",
+    column: "ကော်လံ {number}",
+    submit: "{term} များ ထည့်သွင်းမည်",
+    fileLabel: "CSV ဖိုင်",
+    help: "ပထမစာကြောင်းတွင် ကော်လံအမည်များ ပါရပါမည်။ {term} 1,000 ဦးနှင့် 500 KB အထိ ရပါသည်။ ရှိပြီးသား {term} နှင့် ကိုက်ညီသော စာကြောင်းများကို ကျော်ပါမည်။",
+    sample: "နမူနာ CSV ကို ဒေါင်းလုဒ်လုပ်မည်",
+    upload: "အပ်လုဒ်လုပ်မည်",
+  },
+);

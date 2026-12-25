@@ -1,6 +1,8 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import type { CsvJobService, CsvJobView } from "./csv-job-service";
 import { readImportHeaders, readMapping, suggestMapping, type Mapping } from "./import";
+import { englishMessage } from "./localize";
+import { IMPORT_ERRORS } from "./messages/import-errors";
 import { LABELS } from "./validation";
 
 /** Where the CSV import stands; the file text travels in `csv` so no step trusts an earlier one. */
@@ -26,7 +28,7 @@ export function createCsvImportActions(getCsvJobs: GetCsvJobService) {
     const upload = formData.get("file");
     const posted = formData.get("csv");
     if (step === "upload" && (!(upload instanceof File) || upload.size === 0)) {
-      return { step: "upload", error: "Choose a CSV file to import." };
+      return { step: "upload", error: englishMessage(IMPORT_ERRORS, "chooseFile") };
     }
     const csv = upload instanceof File && step === "upload" ? await upload.text() : typeof posted === "string" ? posted : "";
     const parsed = readImportHeaders(csv);
@@ -39,7 +41,7 @@ export function createCsvImportActions(getCsvJobs: GetCsvJobService) {
     }
     const mapping = readMapping(formData, headers.length);
     if (!mapping) {
-      const error = "Map each customer field to one column only.";
+      const error = englishMessage(IMPORT_ERRORS, "mapOnce");
       return { step: "map", csv, headers, mapping: suggestMapping(headers, LABELS), error };
     }
     const started = await (await getCsvJobs()).startImport(user.userId, csv, mapping);

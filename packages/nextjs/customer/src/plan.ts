@@ -1,3 +1,6 @@
+import { englishMessage } from "./localize";
+import { PLAN_LIMIT } from "./messages/plan";
+
 /** A plan's name and its cap on active (non-archived) customers; `null` means unlimited. */
 export interface PlanConfig {
   label: string;
@@ -26,5 +29,5 @@ export interface CustomerLimit {
 
 /** The text the create form and customer page show when the limit is reached. */
 export function limitMessage({ planLabel, limit }: CustomerLimit): string {
-  return `You have reached the active customer limit for the ${planLabel} plan (${limit}). Upgrade your plan to raise the limit.`;
+  return englishMessage(PLAN_LIMIT, "reached", { plan: planLabel, limit });
 }
