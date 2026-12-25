@@ -6,6 +6,12 @@ import { PORTAL_COOKIE, PORTAL_PATH, currentPortalSession, type GetPortalService
 export type SendLinkState = { sent: string } | { error: string } | undefined;
 export type PayFormState = { paid: true } | { error: string } | undefined;
 
+/** A form field as text; a missing field or an uploaded file reads as empty. */
+function formText(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : "";
+}
+
 /** Actions of the workspace user (send, revoke) and of the portal visitor (pay, sign out). */
 export function createPortalActions(getService: GetPortalService, auth: Pick<Auth, "requireSession"> = createAuth()) {
   return {
@@ -33,8 +39,7 @@ export function createPortalActions(getService: GetPortalService, auth: Pick<Aut
       if (!session) {
         redirect(PORTAL_PATH);
       }
-      const token = formData.get("setupToken");
-      const result = await service.pay(session, invoiceId, typeof token === "string" ? token : "");
+      const result = await service.pay(session, invoiceId, formText(formData, "setupToken"));
       if (result.ok) {
         return { paid: true };
       }
