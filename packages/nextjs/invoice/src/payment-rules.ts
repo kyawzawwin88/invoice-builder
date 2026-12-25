@@ -34,6 +34,16 @@ export function remainingBalanceOf(doc: InvoiceDoc): number {
 }
 
 /**
+ * Stored as paid, or a known amount with nothing left to pay. Without stored totals or line items
+ * (saved before amounts existed) the total of 0 only means unknown, so the invoice stays open.
+ */
+function isSettled(doc: InvoiceDoc): boolean {
+  const { totals, lineItems } = { ...doc, ...doc.snapshot };
+  const known = totals !== undefined || Boolean(lineItems?.length);
+  return doc.status === "paid" || (known && remainingBalanceOf(doc) <= 0);
+}
+
+/**
  * The one rule for what an invoice shows, derived on every read and never written. Without a due
  * date there is no day to compare, so a stored due-soon or overdue status is kept.
  */
@@ -41,14 +51,13 @@ export function invoiceStatusOf(doc: InvoiceDoc, now: Date): ReadStatus {
   if (doc.status === "draft") {
     return { status: "draft" };
   }
-  const remaining = remainingBalanceOf(doc);
-  if (remaining <= 0) {
+  if (isSettled(doc)) {
     return { status: "paid", paymentStatus: "paid" };
   }
   const stored = isDueFlag(doc.status) ? doc.status : "issued";
   return {
     status: doc.dueDate ? (dueFlagOf(doc.dueDate, now) ?? "issued") : stored,
-    paymentStatus: remaining < issuedTotalOf(doc) ? "partially-paid" : "unpaid",
+    paymentStatus: remainingBalanceOf(doc) < issuedTotalOf(doc) ? "partially-paid" : "unpaid",
   };
 }
 

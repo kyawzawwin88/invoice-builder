@@ -198,9 +198,20 @@ describe("invoiceStatusOf", () => {
   it.each<[string, Partial<InvoiceDoc>]>([
     ["paid in full", { payments: paying(4000, 6000) }],
     ["stored as paid without payments", { status: "paid" }],
-    ["with nothing to pay", { totals: { subtotal: 0, tax: 0, total: 0 } }],
+    ["with a stored total of zero", { totals: { subtotal: 0, tax: 0, total: 0 } }],
+    ["with rows that add up to zero", { totals: undefined, lineItems: [{ description: "free", quantity: 1, unitPrice: 0 }] }],
+    ["of unknown amount but stored as paid", { status: "paid", totals: undefined }],
   ])("reads an invoice %s as paid, without a flag after its due date", (_name, fields) => {
     expect(read({ dueDate: due("2026-01-01"), ...fields })).toEqual({ status: "paid", paymentStatus: "paid" });
+  });
+
+  it.each<[string, Partial<InvoiceDoc>]>([
+    ["no rows", { totals: undefined }],
+    ["an empty row list", { totals: undefined, lineItems: [] }],
+  ])("keeps an invoice of unknown amount, with %s, open and unpaid", (_name, fields) => {
+    expect(read(fields)).toEqual({ status: "issued", paymentStatus: "unpaid" });
+    expect(read({ ...fields, dueDate: due("2026-03-20") })).toEqual({ status: "due-soon", paymentStatus: "unpaid" });
+    expect(read({ ...fields, dueDate: due("2026-03-19") })).toEqual({ status: "overdue", paymentStatus: "unpaid" });
   });
 
   it.each([
