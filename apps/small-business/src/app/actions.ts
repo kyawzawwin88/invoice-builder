@@ -113,6 +113,10 @@ export async function sendInvoiceEmail(...args: Parameters<typeof actions.sendIn
   return actions.sendInvoiceEmail(...args);
 }
 
+export async function retryInvoiceEmail(...args: Parameters<typeof actions.retryInvoiceEmail>) {
+  return actions.retryInvoiceEmail(...args);
+}
+
 export async function generateStatement(...args: Parameters<typeof actions.generateStatement>) {
   return actions.generateStatement(...args);
 }

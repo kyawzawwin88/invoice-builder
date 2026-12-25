@@ -6,12 +6,12 @@ import { SendInvoiceEmail } from "./send-invoice-email";
 const ann = { id: "k1", name: "Ann", email: "ann@acme.test", role: "AP", recipient: "to" as const };
 const bob = { id: "k2", name: "Bob", email: "bob@acme.test", role: "CFO", recipient: "cc" as const };
 
-const invoice = { invoiceNumber: "INV-1", attachment: "invoice-INV-1.pdf" };
+const invoice = { invoiceNumber: "INV-1", attachment: "invoice-INV-1.pdf", deliveryKey: "key-1" };
 
 describe("SendInvoiceEmail", () => {
   it("starts each contact at its saved choice and posts the choices", async () => {
     const action = vi.fn(async (...args: [unknown, FormData]) => ({
-      sent: { to: [String(args[1].get("recipient-k1"))], cc: ["bob@acme.test"] },
+      sent: { to: [String(args[1].get("recipient-k1")), String(args[1].get("deliveryKey"))], cc: ["bob@acme.test"] },
     }));
     render(<SendInvoiceEmail action={action} contacts={[ann, bob]} billingEmail="ap@acme.test" {...invoice} />);
     expect(selectInput(/Ann, AP/).value).toBe("to");
@@ -24,7 +24,7 @@ describe("SendInvoiceEmail", () => {
     expect(selectInput(/Bob, CFO/).value).toBe("none");
     fireEvent.click(screen.getByRole("button", { name: "Send invoice email" }));
     await pressInDialog("Send email");
-    expect((await screen.findByRole("status")).textContent).toBe("Sent to to, CC bob@acme.test");
+    expect((await screen.findByRole("status")).textContent).toBe("Sent to to, key-1, CC bob@acme.test");
   });
 
   it("reports the recipients when nobody is in CC", async () => {
@@ -49,6 +49,13 @@ describe("SendInvoiceEmail", () => {
     expect(screen.queryByRole("combobox")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Send invoice email" }));
     expect((await findConfirmDialog()).textContent).toContain("To: ap@acme.testCC: no one");
+    await escapeDialog();
+  });
+
+  it("warns before a new send while an earlier email is unconfirmed", async () => {
+    render(<SendInvoiceEmail action={async () => undefined} contacts={[ann]} billingEmail="ap@acme.test" unconfirmed {...invoice} />);
+    fireEvent.click(screen.getByRole("button", { name: "Send invoice email" }));
+    expect((await findConfirmDialog()).textContent).toContain("could get it twice");
     await escapeDialog();
   });
 

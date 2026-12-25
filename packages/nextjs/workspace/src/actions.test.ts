@@ -71,7 +71,7 @@ vi.mock("next/navigation", () => ({
 
 import { createAutopayActions, createCustomerRecordActions, createWorkspaceActions } from "./actions";
 
-const { deleteCustomer, sendInvoiceEmail, startCustomerExport, ...rest } = createWorkspaceActions("freelancers");
+const { deleteCustomer, sendInvoiceEmail, retryInvoiceEmail, startCustomerExport, ...rest } = createWorkspaceActions("freelancers");
 const customerCalls = mocks.customerActions.mock.calls.length;
 const customerCall = mocks.customerActions.mock.calls[0];
 const invoiceCalls = mocks.invoiceActions.mock.calls.length;
@@ -90,6 +90,7 @@ describe("createWorkspaceActions", () => {
     expect(syncCall?.slice(0, 2)).toEqual(["sync-service-getter", mocks.headers]);
     expect([customerCalls, invoiceCalls]).toEqual([1, 1]);
     expect(sendInvoiceEmail).toBeTypeOf("function");
+    expect(retryInvoiceEmail).toBeTypeOf("function");
     expect(customerCall?.[1]).toBeTypeOf("function");
     expect(statementCall?.[0]).toBe("statement-service-getter");
     expect(portalCall?.[0]).toBe("portal-service-getter");

@@ -11,6 +11,27 @@ export interface EmailMessage {
   subject: string;
   text: string;
   attachments?: readonly EmailAttachment[];
+  /** Lets a provider that supports it send a repeated message once. */
+  idempotencyKey?: string;
+}
+
+/**
+ * Why a message was not reported as sent. `definite` means the provider cannot have accepted it, so
+ * sending it again cannot deliver it twice. The message is fixed text, safe to store and show.
+ */
+export class NotificationError extends Error {
+  constructor(
+    message: string,
+    readonly definite: boolean,
+  ) {
+    super(message);
+    this.name = "NotificationError";
+  }
+}
+
+/** A client error refuses the message, except a timeout or a conflict, which do not settle it. */
+function refuses(status: number): boolean {
+  return status >= 400 && status < 500 && status !== 408 && status !== 409;
 }
 
 /** The port every sender depends on; adapters decide how a message leaves the system. */
@@ -30,7 +51,7 @@ async function reach(fetchImpl: typeof fetch, url: string, init: RequestInit, un
   try {
     return await fetchImpl(url, init);
   } catch {
-    throw new Error(unreachable);
+    throw new NotificationError(unreachable, false);
   }
 }
 
@@ -44,7 +65,11 @@ export function createResendNotifier(
     async send(message) {
       const response = await reach(fetchImpl, RESEND_URL, {
         method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          ...(message.idempotencyKey && { "Idempotency-Key": message.idempotencyKey }),
+        },
         body: JSON.stringify({
           from,
           to: message.to,
@@ -62,7 +87,7 @@ export function createResendNotifier(
       }, "The email provider could not be reached");
       if (!response.ok) {
         // The response body is not echoed: it is provider text, not ours to surface.
-        throw new Error(`The email provider rejected the message (HTTP ${response.status})`);
+        throw new NotificationError(`The email provider rejected the message (HTTP ${response.status})`, refuses(response.status));
       }
     },
   };
@@ -108,7 +133,7 @@ export function createMailpitNotifier(
         }),
       }, "The local mail server could not be reached. Check that Mailpit is running and that MAILPIT_URL is correct");
       if (!response.ok) {
-        throw new Error(`The local mail server rejected the message (HTTP ${response.status})`);
+        throw new NotificationError(`The local mail server rejected the message (HTTP ${response.status})`, refuses(response.status));
       }
     },
   };
@@ -144,7 +169,7 @@ const SENDER = /^(?:[^\s<>@]+@[^\s<>@]+|[^<>]*<[^\s<>@]+@[^\s<>@]+>)$/;
 /** Mail servers refuse a malformed sender with a bare HTTP 400, so name the setting to fix instead. */
 function requireValidSender(from: string): string {
   if (!SENDER.test(from.trim())) {
-    throw new Error("Email sending is not configured: NOTIFICATION_FROM must be an email address");
+    throw new NotificationError("Email sending is not configured: NOTIFICATION_FROM must be an email address", true);
   }
   return from;
 }
@@ -168,11 +193,11 @@ export function createNotifier(env: NotificationEnv = process.env): Notifier {
     return createMailpitNotifier(env.MAILPIT_URL || undefined, from);
   }
   if (env.NOTIFICATION_TRANSPORT && env.NOTIFICATION_TRANSPORT !== "resend") {
-    throw new Error("Email sending is not configured: NOTIFICATION_TRANSPORT must be recording, mailpit or resend");
+    throw new NotificationError("Email sending is not configured: NOTIFICATION_TRANSPORT must be recording, mailpit or resend", true);
   }
   for (const name of ["NOTIFICATION_RESEND_API_KEY", "NOTIFICATION_FROM"]) {
     if (!env[name]) {
-      throw new Error(`Email sending is not configured: missing environment variable ${name}`);
+      throw new NotificationError(`Email sending is not configured: missing environment variable ${name}`, true);
     }
   }
   return createResendNotifier(env.NOTIFICATION_RESEND_API_KEY as string, requireValidSender(env.NOTIFICATION_FROM as string));

@@ -6,7 +6,7 @@ import { OWNER, seed } from "./pdf-test-support";
 import { startMongo } from "./test-support";
 
 const APP_ID = "small-business";
-const { closeInvoiceRuntime, getInvoicePdfService, getInvoiceService } = createInvoiceRuntime(APP_ID);
+const { closeInvoiceRuntime, getDeliveryService, getInvoicePdfService, getInvoiceService } = createInvoiceRuntime(APP_ID);
 const DRAFT = {
   sellerName: "",
   sellerBillingAddress: "",
@@ -87,6 +87,20 @@ describe("getInvoiceService ownership", () => {
 
   it("defaults to process.env", async () => {
     await expect(getInvoiceService()).rejects.toThrow("MONGODB_URI");
+  });
+});
+
+describe("getDeliveryService", () => {
+  it("fails on missing config, then stores deliveries with their indexes", async () => {
+    await closeInvoiceRuntime();
+    await expect(getDeliveryService({})).rejects.toThrow("MONGODB_URI");
+    await expect(getDeliveryService()).rejects.toThrow("MONGODB_URI");
+    const env = { MONGODB_URI: server.getUri(), MONGODB_DB: "rt" };
+    await expect((await getDeliveryService(env)).list(OWNER, "i1")).resolves.toEqual([]);
+    const client = await new MongoClient(server.getUri()).connect();
+    const indexes = await client.db(invoiceDbName(APP_ID, env)).collection("invoiceDeliveries").indexes();
+    await client.close();
+    expect(indexes.map((index) => index.name)).toContain("oneSending");
   });
 });
 
