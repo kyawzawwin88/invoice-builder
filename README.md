@@ -54,7 +54,7 @@ openspec/                         Specs and change records
 | Go package | Purpose |
 | --- | --- |
 | `packages/go/statement-pdf` | Worker that renders customer statement PDFs |
-| `packages/go/customer-csv` | Worker for customer CSV jobs |
+| `packages/go/customer-csv` | Worker for customer CSV jobs, which also parses Small Business payment record imports |
 | `packages/go/invoice-pdf` | Renders one issued invoice as an A4 PDF, and the worker that serves PDF requests. Payment instructions are built from the issued values, and characters outside Windows-1252 are replaced |
 | `packages/go/qstash` | QStash publishing and signature verification shared by the workers |
 

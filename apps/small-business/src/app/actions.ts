@@ -1,9 +1,19 @@
 "use server";
 
+import { createPaymentRecordActions } from "@invoice-builder/nextjs-payment-records";
 import { createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
 import { app } from "../domains/manual-invoicing/entry";
 
 const actions = createWorkspaceActions(app.id);
+const paymentRecordActions = createPaymentRecordActions(app.id);
+
+export async function importPaymentRecords(...args: Parameters<typeof paymentRecordActions.importPaymentRecords>) {
+  return paymentRecordActions.importPaymentRecords(...args);
+}
+
+export async function paymentImportStatus(...args: Parameters<typeof paymentRecordActions.paymentImportStatus>) {
+  return paymentRecordActions.paymentImportStatus(...args);
+}
 
 export async function createCustomer(...args: Parameters<typeof actions.createCustomer>) {
   return actions.createCustomer(...args);

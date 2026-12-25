@@ -200,6 +200,7 @@ export const createTestPages = (
   records?: Parameters<typeof createWorkspacePages>[0]["records"],
   customerSections?: Parameters<typeof createWorkspacePages>[0]["customerSections"],
   recordSelection?: Parameters<typeof createWorkspacePages>[0]["recordSelection"],
+  invoiceListLinks?: Parameters<typeof createWorkspacePages>[0]["invoiceListLinks"],
 ) =>
   createWorkspacePages({
     appId,
@@ -207,6 +208,7 @@ export const createTestPages = (
     records,
     customerSections,
     recordSelection,
+    invoiceListLinks,
     signOut: vi.fn(),
     actions: {
       createCustomer: "create-customer",

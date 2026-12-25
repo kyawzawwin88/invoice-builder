@@ -1,6 +1,6 @@
-// Package worker receives customer.csv.import.requested and customer.csv.export.requested
-// events from QStash and answers each with a parsed, generated or failed event, also through
-// QStash. The worker is stateless: it never touches the database.
+// Package worker receives customer.csv.import.requested, customer.csv.export.requested and
+// payment.csv.import.requested events from QStash and answers each with a parsed, generated or
+// failed event, also through QStash. The worker is stateless: it never touches the database.
 package worker
 
 import (
@@ -22,6 +22,10 @@ const (
 	EventExportRequested = "customer.csv.export.requested"
 	EventExportGenerated = "customer.csv.export.generated"
 	EventExportFailed    = "customer.csv.export.failed"
+
+	EventPaymentRequested = "payment.csv.import.requested"
+	EventPaymentParsed    = "payment.csv.import.parsed"
+	EventPaymentFailed    = "payment.csv.import.failed"
 
 	// maxMessage is the largest message QStash carries in either direction; it is also the Next.js
 	// producer's ceiling. The worker holds both the request and its answer to it.
@@ -90,27 +94,50 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := result{JobID: req.JobID, OwnerID: req.OwnerID}
-	if req.Event == EventImportRequested {
-		importFile(req, &out)
-	} else {
-		exportFile(req, &out)
-	}
-	payload, _ := json.Marshal(out)
-	if len(payload) > maxResult {
-		out = result{JobID: req.JobID, OwnerID: req.OwnerID}
-		if req.Event == EventImportRequested {
-			out.Event, out.Reason = EventImportFailed, oversizeImport
-		} else {
-			out.Event, out.Reason = EventExportFailed, oversizeExport
-		}
-		payload, _ = json.Marshal(out)
-	}
+	payload := answer(req, out)
 	if h.Publisher.Publish(r.Context(), req.CallbackURL, payload) != nil {
 		// Answering non-2xx makes QStash redeliver the request, so the result is retried.
 		http.Error(w, "result could not be queued", http.StatusBadGateway)
 		return
 	}
 	w.WriteHeader(http.StatusAccepted)
+}
+
+// job is how one requested event is handled, and what it answers when the answer is too large.
+type job struct {
+	run            func(request, *result)
+	failed, tooBig string
+}
+
+var jobs = map[string]job{
+	EventImportRequested:  {importFile, EventImportFailed, oversizeImport},
+	EventExportRequested:  {exportFile, EventExportFailed, oversizeExport},
+	EventPaymentRequested: {importPayments, EventPaymentFailed, oversizeImport},
+}
+
+// answer runs a decoded request and returns the event to publish, within the message limit.
+func answer(req request, out result) []byte {
+	handle := jobs[req.Event]
+	handle.run(req, &out)
+	payload, _ := json.Marshal(out)
+	if len(payload) > maxResult {
+		payload, _ = json.Marshal(result{
+			Event: handle.failed, JobID: out.JobID, OwnerID: out.OwnerID, Reason: handle.tooBig,
+		})
+	}
+	return payload
+}
+
+func importPayments(req request, out *result) {
+	file, err := csvfile.ReadPayments(req.CSV)
+	switch {
+	case err != nil:
+		out.Event, out.Reason = EventPaymentFailed, err.Error()
+	case len(req.Mapping) != len(file.Headers) || !req.Mapping.ValidPayment():
+		out.Event, out.Reason = EventPaymentFailed, importFailure
+	default:
+		out.Event, out.Rows = EventPaymentParsed, csvfile.PaymentRows(file, req.Mapping)
+	}
 }
 
 func importFile(req request, out *result) {

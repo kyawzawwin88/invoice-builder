@@ -1,4 +1,4 @@
-// Command customer-csv is the Go worker that renders customer CSV imports and exports.
+// Command customer-csv is the Go worker that parses customer and payment record CSV imports and writes customer CSV exports.
 package main
 
 import (

@@ -29,8 +29,17 @@ var FieldNames = []string{
 // quotes, CRLF or LF, and a leading byte order mark. Blank lines are dropped. It returns
 // false when a quote is never closed.
 func Parse(text string) ([][]string, bool) {
+	rows, _, ok := parseNumbered(text)
+	return rows, ok
+}
+
+// parseNumbered is Parse with the number each kept row has in the file, as a spreadsheet counts
+// it: the first line is 1, and a dropped blank line still has its number.
+func parseNumbered(text string) ([][]string, []int, bool) {
 	input := []rune(strings.TrimPrefix(text, "\uFEFF"))
 	var rows [][]string
+	var numbers []int
+	number := 0
 	var row []string
 	var field strings.Builder
 	quoted := false
@@ -41,8 +50,9 @@ func Parse(text string) ([][]string, bool) {
 	}
 	endRow := func() {
 		endField()
+		number++
 		if len(row) > 1 || row[0] != "" {
-			rows = append(rows, row)
+			rows, numbers = append(rows, row), append(numbers, number)
 		}
 		row = nil
 	}
@@ -74,40 +84,47 @@ func Parse(text string) ([][]string, bool) {
 		}
 	}
 	if quoted {
-		return nil, false
+		return nil, nil, false
 	}
 	if field.Len() > 0 || len(row) > 0 {
 		endRow()
 	}
-	return rows, true
+	return rows, numbers, true
 }
 
 // File is an import file split into its header and data rows.
 type File struct {
 	Headers []string
 	Rows    [][]string
+	// Numbers holds the row number of each entry of Rows.
+	Numbers []int
 }
 
 // ReadImport applies the import file rules. The error text is shown to the user as is.
 func ReadImport(text string) (File, error) {
+	return readFile(text, "customer")
+}
+
+// readFile applies the import file rules; noun names what a row holds in the error text.
+func readFile(text, noun string) (File, error) {
 	if len(text) > MaxImportBytes {
 		return File{}, fmt.Errorf("The file is larger than %d KB. Split it into smaller files.", MaxImportBytes/1000)
 	}
-	table, ok := Parse(text)
+	table, numbers, ok := parseNumbered(text)
 	if !ok {
 		return File{}, errors.New("The file has a quoted value that is never closed. Check the quotes and try again.")
 	}
 	if len(table) < 2 {
-		return File{}, errors.New("The file needs a header row and at least one customer row.")
+		return File{}, fmt.Errorf("The file needs a header row and at least one %s row.", noun)
 	}
 	if len(table)-1 > MaxImportRows {
-		return File{}, fmt.Errorf("The file has more than %d customer rows. Split it into smaller files.", MaxImportRows)
+		return File{}, fmt.Errorf("The file has more than %d %s rows. Split it into smaller files.", MaxImportRows, noun)
 	}
 	headers := make([]string, len(table[0]))
 	for i, header := range table[0] {
 		headers[i] = strings.TrimSpace(header)
 	}
-	return File{Headers: headers, Rows: table[1:]}, nil
+	return File{Headers: headers, Rows: table[1:], Numbers: numbers[1:]}, nil
 }
 
 // Mapping gives, for each CSV column, the customer field it fills, or "" to ignore it.
@@ -115,8 +132,12 @@ type Mapping []string
 
 // Known reports whether every entry is a field name or blank.
 func (m Mapping) Known() bool {
-	known := make(map[string]bool, len(FieldNames))
-	for _, name := range FieldNames {
+	return m.knownIn(FieldNames)
+}
+
+func (m Mapping) knownIn(fields []string) bool {
+	known := make(map[string]bool, len(fields))
+	for _, name := range fields {
 		known[name] = true
 	}
 	for _, name := range m {
@@ -129,6 +150,11 @@ func (m Mapping) Known() bool {
 
 // Valid reports whether every entry is a field name or blank and no field is used twice.
 func (m Mapping) Valid() bool {
+	return m.unique() && m.Known()
+}
+
+// unique reports whether no field is used twice.
+func (m Mapping) unique() bool {
 	used := make(map[string]bool, len(m))
 	for _, name := range m {
 		if name == "" {
@@ -139,7 +165,7 @@ func (m Mapping) Valid() bool {
 		}
 		used[name] = true
 	}
-	return m.Known()
+	return true
 }
 
 // MapRows returns the customer field values of each row. Every field is present; a blank
