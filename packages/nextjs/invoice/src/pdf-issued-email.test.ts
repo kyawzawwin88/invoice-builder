@@ -21,7 +21,7 @@ const service = () =>
     newAttemptId: () => "attempt-1",
   });
 
-const NOT_READY = { ok: false, error: "Generate the PDF first, then send the invoice." };
+const NOT_READY = { ok: false, error: "emailNotReady" };
 
 async function withPdf(overrides: Partial<InvoiceDoc> = {}) {
   const id = await seed(db);
@@ -68,8 +68,8 @@ describe("issuedEmail", () => {
   });
 
   it.each([
-    ["draft", "Issue the invoice before emailing it."],
-    ["void", "A void invoice cannot be emailed."],
+    ["draft", "emailDraft"],
+    ["void", "emailVoid"],
   ] as const)("refuses a %s invoice even with a ready PDF", async (status, error) => {
     const id = await withPdf({ status });
     expect(await service().issuedEmail(OWNER, id)).toEqual({ ok: false, error });
@@ -79,7 +79,7 @@ describe("issuedEmail", () => {
     const id = await seed(db, { snapshot: undefined });
     expect(await service().issuedEmail(OWNER, id)).toEqual({
       ok: false,
-      error: "This invoice was issued without the stored details a PDF needs.",
+      error: "pdfIncomplete",
     });
   });
 

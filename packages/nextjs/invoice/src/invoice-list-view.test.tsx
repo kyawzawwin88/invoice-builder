@@ -16,7 +16,7 @@ const cells = (el: HTMLElement) => within(el).getAllByRole("cell").map((cell) =>
 
 describe("InvoiceList", () => {
   it("shows customer, number placeholder, date, total and status for each invoice, in the order given", () => {
-    render(<InvoiceList rows={[row(), row({ id: "b2", customerName: "Beta", number: "INV-9", status: "paid", currency: "JPY", totals: { subtotal: 500, tax: 0, total: 500 } })]} total={2} query={{ q: "" }} />);
+    render(<InvoiceList locale={{ language: "en", term: "customer" }} rows={[row(), row({ id: "b2", customerName: "Beta", number: "INV-9", status: "paid", currency: "JPY", totals: { subtotal: 500, tax: 0, total: 500 } })]} total={2} query={{ q: "" }} />);
     const [, first, second] = screen.getAllByRole("row");
     expect(within(first).getByRole("rowheader").textContent).toBe("Acme");
     expect(cells(first)).toEqual(["—", "Mar 4, 2026", "$108.00", "Due soon"]);
@@ -25,7 +25,7 @@ describe("InvoiceList", () => {
   });
 
   it("titles the list, labels its columns and opens each invoice from its customer name", () => {
-    render(<InvoiceList rows={[row()]} total={1} query={{ q: "" }} />);
+    render(<InvoiceList locale={{ language: "en", term: "customer" }} rows={[row()]} total={1} query={{ q: "" }} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Invoices");
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
       "Customer",
@@ -38,7 +38,7 @@ describe("InvoiceList", () => {
   });
 
   it("badges each status with its own tone", () => {
-    render(<InvoiceList rows={[row({ status: "overdue" })]} total={1} query={{ q: "" }} />);
+    render(<InvoiceList locale={{ language: "en", term: "customer" }} rows={[row({ status: "overdue" })]} total={1} query={{ q: "" }} />);
     expect(screen.getByText("Overdue").className).toContain("ib-badge--critical");
   });
 
@@ -49,7 +49,7 @@ describe("InvoiceList", () => {
       row({ id: "c3", status: "issued", paymentStatus: "unpaid" }),
       row({ id: "d4", status: "paid", paymentStatus: "paid" }),
     ];
-    render(<InvoiceList rows={rows} total={4} query={{ q: "" }} />);
+    render(<InvoiceList locale={{ language: "en", term: "customer" }} rows={rows} total={4} query={{ q: "" }} />);
     const statuses = screen.getAllByRole("row").slice(1).map((el) => cells(el)[3]);
     expect(statuses).toEqual(["Unpaid Due soon", "Partially paid Overdue", "Unpaid", "Paid"]);
     expect(screen.getByText("Due soon").className).toContain("ib-badge--warning");
@@ -57,7 +57,7 @@ describe("InvoiceList", () => {
   });
 
   it("says there are no invoices and offers the new-invoice form", () => {
-    render(<InvoiceList rows={[]} total={0} query={{ q: "acme" }} actions={<span>composed actions</span>} />);
+    render(<InvoiceList locale={{ language: "en", term: "customer" }} rows={[]} total={0} query={{ q: "acme" }} actions={<span>composed actions</span>} />);
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("No invoices yet");
     expect(screen.getByRole("link", { name: "New invoice" }).getAttribute("href")).toBe("/invoices/new");
     expect(screen.queryByRole("table")).toBeNull();
@@ -73,7 +73,7 @@ const submitted = () => Object.fromEntries(new FormData(form()));
 
 describe("InvoiceList search and status controls", () => {
   it("submits search and status together to /invoices and shows the URL's values", () => {
-    render(<InvoiceList rows={[row({ status: "overdue" })]} total={3} query={{ q: "acme", status: "overdue" }} />);
+    render(<InvoiceList locale={{ language: "en", term: "customer" }} rows={[row({ status: "overdue" })]} total={3} query={{ q: "acme", status: "overdue" }} />);
     expect(form().getAttribute("action")).toBe("/invoices");
     expect(form().getAttribute("method")).toBe("get");
     const search = screen.getByRole("searchbox", { name: "Search invoices" }) as HTMLInputElement;
@@ -87,7 +87,7 @@ describe("InvoiceList search and status controls", () => {
   });
 
   it("offers all statuses and each badge label, and keeps the search when the status changes", async () => {
-    render(<InvoiceList rows={[row()]} total={1} query={{ q: "acme" }} />);
+    render(<InvoiceList locale={{ language: "en", term: "customer" }} rows={[row()]} total={1} query={{ q: "acme" }} />);
     const status = screen.getByRole("combobox", { name: "Status" });
     expect(status.textContent).toContain("All statuses");
     expect(submitted()).toEqual({ q: "acme", status: "" });
@@ -105,26 +105,26 @@ describe("InvoiceList search and status controls", () => {
   });
 
   it("resets the controls when the URL's selection changes without a reload", () => {
-    const { rerender } = render(<InvoiceList rows={[row()]} total={1} query={{ q: "acme" }} />);
-    rerender(<InvoiceList rows={[row()]} total={1} query={{ q: "" }} />);
+    const { rerender } = render(<InvoiceList locale={{ language: "en", term: "customer" }} rows={[row()]} total={1} query={{ q: "acme" }} />);
+    rerender(<InvoiceList locale={{ language: "en", term: "customer" }} rows={[row()]} total={1} query={{ q: "" }} />);
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
   });
 });
 
 describe("InvoiceList filtered results", () => {
   it("says how many are shown and which filters apply, with one link to clear them", () => {
-    render(<InvoiceList rows={[row()]} total={3} query={{ q: "acme", status: "due-soon" }} />);
+    render(<InvoiceList locale={{ language: "en", term: "customer" }} rows={[row()]} total={3} query={{ q: "acme", status: "due-soon" }} />);
     expect(screen.getByText(/Showing/).textContent).toBe("Showing 1 of 3 · Due soon · Search “acme” Clear filters");
     expect(screen.getByRole("link", { name: "Clear filters" }).getAttribute("href")).toBe("/invoices");
   });
 
   it("leaves the search out of the summary when only a status is active", () => {
-    render(<InvoiceList rows={[row()]} total={2} query={{ q: "", status: "due-soon" }} />);
+    render(<InvoiceList locale={{ language: "en", term: "customer" }} rows={[row()]} total={2} query={{ q: "", status: "due-soon" }} />);
     expect(screen.getByText(/Showing/).textContent).toBe("Showing 1 of 2 · Due soon Clear filters");
   });
 
   it("says no invoices match and keeps the controls", () => {
-    render(<InvoiceList rows={[]} total={3} query={{ q: "zzz" }} />);
+    render(<InvoiceList locale={{ language: "en", term: "customer" }} rows={[]} total={3} query={{ q: "zzz" }} />);
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("No invoices match");
     expect(screen.getByRole("search")).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "Status" })).toBeTruthy();

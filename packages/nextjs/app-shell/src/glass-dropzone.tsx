@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "./i18n/client";
+import { DROPZONE_MESSAGES } from "./messages/dropzone";
 import { useId } from "react";
 import { useDropzone, type Accept, type FileRejection } from "react-dropzone";
 import { GlassSurface } from "./glass-surface";
@@ -48,6 +50,7 @@ export function GlassDropzone({
   describedBy,
   onRejectionChange,
 }: Readonly<GlassDropzoneProps>) {
+  const t = useMessages(DROPZONE_MESSAGES);
   const labelId = useId();
   const { getRootProps, getInputProps, inputRef, acceptedFiles, fileRejections, isDragActive } = useDropzone({
     accept,
@@ -78,8 +81,8 @@ export function GlassDropzone({
           <span id={labelId} className="ib-glass-dropzone__label">
             {label}
           </span>
-          <span className="ib-glass-dropzone__hint">Drag a file here, or click to choose one.</span>
-          <span className="ib-glass-dropzone__file">{file ? file.name : "No file chosen"}</span>
+          <span className="ib-glass-dropzone__hint">{t("hint")}</span>
+          <span className="ib-glass-dropzone__file">{file ? file.name : t("empty")}</span>
         </GlassSurface>
         <input {...getInputProps({ name, "aria-hidden": true })} />
       </div>

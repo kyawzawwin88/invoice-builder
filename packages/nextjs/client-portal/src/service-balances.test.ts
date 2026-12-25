@@ -28,7 +28,7 @@ describe("without a payment port", () => {
   it("offers no payment and refuses a submitted one, charging and changing nothing", async () => {
     const { service, payInvoice, paid } = await setup({ payment: undefined });
     expect((await service.overview(mine))?.paymentAvailable).toBe(false);
-    expect(await service.pay(mine, "i-open", "tok_visa")).toEqual({ ok: false, error: "Online payment is not available" });
+    expect(await service.pay(mine, "i-open", "tok_visa")).toEqual({ ok: false, error: "unavailable" });
     expect(await service.pay(mine, "i-u2", "tok_visa")).toEqual({ ok: false, notFound: true });
     expect(payInvoice).not.toHaveBeenCalled();
     expect(paid).toEqual([]);

@@ -3,6 +3,8 @@
 import { ConfirmSubmitButton } from "@invoice-builder/nextjs-app-shell";
 import { useActionState } from "react";
 import type { IssueState } from "./actions";
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { ISSUE_MESSAGES } from "./messages/steps";
 
 interface IssueInvoiceProps {
   action: () => Promise<IssueState>;
@@ -11,14 +13,14 @@ interface IssueInvoiceProps {
 }
 
 /** Why nothing was issued, in the words of the page as it stands after the refusal. */
-function refusalMessage(refused: NonNullable<IssueState>["refused"], ready: boolean) {
+function refusalKey(refused: NonNullable<IssueState>["refused"], ready: boolean) {
   if (refused === "not-draft") {
-    return "The invoice was not issued because it is no longer a draft.";
+    return "notDraft";
   }
   if (refused === "incomplete" && !ready) {
-    return "The invoice was not issued. Fix what is listed under Before you can issue.";
+    return "incomplete";
   }
-  return "The invoice could not be issued. Reload the page and try again.";
+  return "failed";
 }
 
 /**
@@ -27,22 +29,23 @@ function refusalMessage(refused: NonNullable<IssueState>["refused"], ready: bool
  */
 export function IssueInvoice({ action, ready }: Readonly<IssueInvoiceProps>) {
   const [state, formAction, pending] = useActionState<IssueState>(() => action(), undefined);
+  const t = useMessages(ISSUE_MESSAGES);
   if (!ready && !state) {
     return null;
   }
   return (
     <form action={formAction} className="ib-detail-actions">
-      {state ? <p role="alert">{refusalMessage(state.refused, ready)}</p> : null}
+      {state ? <p role="alert">{t(refusalKey(state.refused, ready))}</p> : null}
       {ready ? (
         <ConfirmSubmitButton
           disabled={pending}
           confirmation={{
-            title: "Issue invoice?",
-            description: "The saved draft gets an invoice number and a due date. This cannot be undone.",
-            confirmLabel: "Issue",
+            title: t("question"),
+            description: t("warning"),
+            confirmLabel: t("confirm"),
           }}
         >
-          Issue invoice
+          {t("title")}
         </ConfirmSubmitButton>
       ) : null}
     </form>

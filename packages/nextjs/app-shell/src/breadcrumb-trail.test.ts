@@ -1,4 +1,8 @@
-import { buildBreadcrumbs } from "./breadcrumb-trail";
+import { buildBreadcrumbs as build } from "./breadcrumb-trail";
+import { translator } from "./i18n/translate";
+import { BREADCRUMB_MESSAGES } from "./messages/breadcrumbs";
+
+const buildBreadcrumbs = (path: string) => build(path, translator(BREADCRUMB_MESSAGES, { language: "en", term: "customer" }));
 
 const labels = (path: string) => buildBreadcrumbs(path).map((c) => c.label);
 

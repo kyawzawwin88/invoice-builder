@@ -2,6 +2,9 @@
 import { MAX_IMPORT_BYTES } from "@invoice-builder/nextjs-customer/views";
 import { createPaymentRecordActionsFor } from "./actions";
 
+const locale = vi.hoisted(() => ({ language: "en" as "en" | "my" }));
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => locale.language }));
+
 const service = { startImport: vi.fn(), status: vi.fn() };
 const auth = { requireSession: vi.fn() };
 const actions = createPaymentRecordActionsFor(async () => service as never, auth as never);
@@ -17,6 +20,7 @@ const mapped = { step: "import", csv: CSV, "map-0": "date", "map-1": "amount", d
 
 beforeEach(() => {
   vi.clearAllMocks();
+  locale.language = "en";
   auth.requireSession.mockResolvedValue({ userId: "u1" });
   service.startImport.mockResolvedValue({ ok: true, jobId: "j1" });
 });
@@ -90,5 +94,25 @@ describe("payment record action wiring", () => {
 
   it("uses the shared auth by default", () => {
     expect(createPaymentRecordActionsFor(async () => service as never)).toHaveProperty("importPaymentRecords");
+  });
+});
+
+describe("payment record action errors in Burmese", () => {
+  beforeEach(() => {
+    locale.language = "my";
+  });
+
+  it.each([
+    ["no file", { step: "upload" }, "CSV ဖိုင်တစ်ခု ရွေးပါ"],
+    ["an empty text", { step: "import" }, "ငွေပေးချေမှုအတန်း"],
+    ["a missing column", { ...mapped, "map-1": "" }, "ငွေပမာဏကော်လံ"],
+    ["a column mapped twice", { ...mapped, "map-1": "date" }, "ကော်လံတစ်ခုတည်း"],
+  ])("translates the error for %s", async (_name, entries, message) => {
+    expect(await run(entries)).toMatchObject({ error: expect.stringContaining(message) });
+  });
+
+  it("translates why the service could not start", async () => {
+    service.startImport.mockResolvedValue({ ok: false, error: "The import could not be started. Try again." });
+    expect(await run(mapped)).toMatchObject({ error: "ထည့်သွင်းခြင်းကို မစတင်နိုင်ပါ။ ထပ်ကြိုးစားပါ။" });
   });
 });

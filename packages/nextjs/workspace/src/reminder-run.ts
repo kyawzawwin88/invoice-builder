@@ -32,7 +32,7 @@ function reminderEmail({ number, dueDate, balance, currency, sellerName }: Remin
       ``,
       `This is a reminder about invoice ${number} for ${customerName}.`,
       `Balance due: ${plainMoney(balance, currency)}`,
-      `Due date: ${formatDay(dueDate)}`,
+      `Due date: ${formatDay(dueDate, "en")}`,
       ``,
       sellerName,
     ].join("\n"),

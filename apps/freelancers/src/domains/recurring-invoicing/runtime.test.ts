@@ -136,7 +136,7 @@ describe("recurring service: owners", () => {
   it("takes a schedule only for a customer the owner has, as the customer pages decide it", async () => {
     const service = createRecurringService(env, now);
     mocks.get.mockResolvedValueOnce(null);
-    expect(await service.addSchedule(OWNER, schedule)).toEqual({ ok: false, error: "Choose one of your customers" });
+    expect(await service.addSchedule(OWNER, schedule)).toEqual({ ok: false, error: "Choose one of your clients" });
     mocks.get.mockResolvedValueOnce({ name: "Acme" });
     expect(await service.addSchedule(OWNER, schedule)).toEqual({ ok: true, id: expect.any(String) });
     expect(mocks.get).toHaveBeenCalledWith(OWNER, CUSTOMER);

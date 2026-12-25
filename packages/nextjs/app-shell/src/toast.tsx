@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "./i18n/client";
+import { TOAST_MESSAGES } from "./messages/toast";
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { GlassSurface } from "./glass-surface";
@@ -32,6 +34,7 @@ const TOAST_BUTTON =
  * of its own, so it already follows reduced motion; the button's hover fade is switched off for it.
  */
 export function Toast({ tone, onDismiss, duration = 6000, action, children }: Readonly<ToastProps>) {
+  const t = useMessages(TOAST_MESSAGES);
   const dismiss = useRef(onDismiss);
   useEffect(() => {
     dismiss.current = onDismiss;
@@ -70,7 +73,7 @@ export function Toast({ tone, onDismiss, duration = 6000, action, children }: Re
             clearTimeout(timer.current);
             onDismiss();
           }}
-          aria-label="Dismiss"
+          aria-label={t("dismiss")}
           className={`my-auto size-7 shrink-0 text-[var(--lq-text-dim)] ${TOAST_BUTTON}`}
         >
           <span aria-hidden="true">×</span>

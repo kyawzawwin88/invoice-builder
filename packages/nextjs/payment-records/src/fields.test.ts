@@ -21,10 +21,10 @@ describe("mappingError", () => {
   });
 
   it("refuses a field used twice", () => {
-    expect(mappingError(["date", "amount", "amount"])).toBe("Map each field to one column only.");
+    expect(mappingError(["date", "amount", "amount"])).toBe("mapOnce");
   });
 
   it.each([[["date", "payer"]], [["amount"]]] as const)("requires date and amount: %s", (mapping) => {
-    expect(mappingError(mapping)).toBe("Choose the date column and the amount column.");
+    expect(mappingError(mapping)).toBe("chooseColumns");
   });
 });

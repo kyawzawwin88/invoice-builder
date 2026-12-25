@@ -1,10 +1,11 @@
+import type { ErrorMessage } from "./error-text";
 import type { InvoiceStore } from "./store";
 import { validateVoidReason, voidRefusalOf, type VoidRefusal } from "./void-rules";
 
 export type VoidResult =
   | { ok: true }
   | { ok: false; reason: "not-found" | VoidRefusal }
-  | { ok: false; reason: "invalid"; error: string };
+  | { ok: false; reason: "invalid"; error: ErrorMessage };
 
 /** Voids the owner's invoice. The owner is the signed-in user, so is stored as the actor. */
 export async function voidInvoice(

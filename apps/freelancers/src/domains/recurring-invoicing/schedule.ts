@@ -1,3 +1,4 @@
+import { RECURRING_ERRORS } from "./messages";
 import type { DraftDetails } from "@invoice-builder/nextjs-invoice/views";
 import { ObjectId, type Collection, type Db } from "mongodb";
 
@@ -74,22 +75,22 @@ export interface ScheduleErrors {
 export function scheduleErrors(input: ScheduleInput): ScheduleErrors {
   const errors: ScheduleErrors = {};
   if (!/^[0-9a-f]{24}$/.test(input.customerId)) {
-    errors.customerId = "Choose one of your customers";
+    errors.customerId = RECURRING_ERRORS.en.customer;
   }
   if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) {
-    errors.amount = "The amount must be a positive whole number of minor units";
+    errors.amount = RECURRING_ERRORS.en.amount;
   }
   if (!/^[A-Z]{3}$/.test(input.currency)) {
-    errors.currency = "The currency must be a three-letter code";
+    errors.currency = RECURRING_ERRORS.en.currency;
   }
   if (!Number.isInteger(input.intervalMonths) || input.intervalMonths < 1 || input.intervalMonths > 12) {
-    errors.intervalMonths = "The interval must be 1 to 12 months";
+    errors.intervalMonths = RECURRING_ERRORS.en.interval;
   }
   if ((input.name ?? "").length > MAX_NAME) {
-    errors.name = `The name can have up to ${MAX_NAME} characters`;
+    errors.name = RECURRING_ERRORS.en.longName.replace("{max}", String(MAX_NAME));
   }
   if (Number.isNaN(input.nextDueAt.getTime())) {
-    errors.nextDue = "The first due date is not a date";
+    errors.nextDue = RECURRING_ERRORS.en.firstDue;
   }
   return errors;
 }

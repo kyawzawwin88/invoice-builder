@@ -1,11 +1,12 @@
 import { createInvoicePdfActions } from "./pdf-action";
 
 const mocks = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 
 const request = vi.fn();
 const auth = { requireSession: vi.fn() };
-const actions = createInvoicePdfActions(async () => ({ request }) as never, auth as never);
+const actions = createInvoicePdfActions(async () => ({ request }) as never, auth as never, "customer");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -21,7 +22,7 @@ describe("requestInvoicePdf", () => {
   });
 
   it("returns the refusal in words", async () => {
-    request.mockResolvedValue({ ok: false, error: "A void invoice has no PDF." });
+    request.mockResolvedValue({ ok: false, error: "pdfVoid" });
     expect(await actions.requestInvoicePdf("i1")).toEqual({ error: "A void invoice has no PDF." });
   });
 

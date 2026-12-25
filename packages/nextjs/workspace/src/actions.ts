@@ -1,3 +1,4 @@
+import type { Term } from "@invoice-builder/nextjs-app-shell/i18n";
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { createPortalActions } from "@invoice-builder/nextjs-client-portal";
 import {
@@ -43,26 +44,35 @@ function createCustomerExport(auth: ReturnType<typeof createAuth>, services: Wor
   };
 }
 
+export interface WorkspaceActionsOptions {
+  /** What the app calls the people it bills. */
+  term: Term;
+  /** The customer records its invoices can include; the app passes the same to its pages. */
+  selection?: RecordSelection;
+  /** Whether drafts capture a settlement currency and rate; the app passes the same to its pages. */
+  settlementDetails?: boolean;
+}
+
 /**
  * Every customer and invoice action of one app. Plain functions, not server actions: the app
  * re-exports them from its own `"use server"` module.
  */
-export function createWorkspaceActions(appId: string, selection?: RecordSelection, settlementDetails?: boolean) {
+export function createWorkspaceActions(appId: string, { term, selection, settlementDetails }: WorkspaceActionsOptions) {
   const auth = createAuth();
   const services = createWorkspaceServices(appId, selection);
   const { getCsvJobService, getCustomerService, getInvoicePdfService, getInvoiceService, getPortalService, getStatementService, getSyncService } = services;
 
   return {
-    ...createCustomerActions(getCustomerService, getCsvJobService),
+    ...createCustomerActions(getCustomerService, getCsvJobService, term),
     startCustomerExport: createCustomerExport(auth, services),
     ...createSyncActions(getSyncService, headers, auth),
     ...createStatementActions(getStatementService, auth),
-    ...createInvoiceActions(getInvoiceService, settlementDetails),
-    ...createInvoicePdfActions(getInvoicePdfService, auth),
-    ...createPortalActions(getPortalService, auth),
+    ...createInvoiceActions(getInvoiceService, settlementDetails ?? false, term),
+    ...createInvoicePdfActions(getInvoicePdfService, auth, term),
+    ...createPortalActions(getPortalService, auth, term),
     deleteCustomer: createDeleteCustomer(auth, services),
-    sendInvoiceEmail: createSendInvoiceEmail(auth, services),
-    retryInvoiceEmail: createRetryInvoiceEmail(auth, services),
+    sendInvoiceEmail: createSendInvoiceEmail(auth, services, term),
+    retryInvoiceEmail: createRetryInvoiceEmail(auth, services, term),
   };
 }
 
@@ -72,8 +82,8 @@ export type WorkspaceActions = ReturnType<typeof createWorkspaceActions>;
  * Saved-card and autopay actions of one app. Kept apart from `createWorkspaceActions`: an app
  * opts in by re-exporting these from its own `"use server"` module and passing them to the pages.
  */
-export function createAutopayActions(appId: string) {
-  return createPaymentsActions(createWorkspaceServices(appId).getPaymentsService);
+export function createAutopayActions(appId: string, term: Term) {
+  return createPaymentsActions(createWorkspaceServices(appId).getPaymentsService, term);
 }
 
 export type AutopayActions = ReturnType<typeof createAutopayActions>;
@@ -82,6 +92,6 @@ export type AutopayActions = ReturnType<typeof createAutopayActions>;
  * Save and remove actions for the record kinds one app tracks on a customer. Like autopay, an app
  * opts in by re-exporting these from its own `"use server"` module and passing them to the pages.
  */
-export function createCustomerRecordActions(appId: string, kinds: readonly RecordKind[]): RecordActions {
-  return createWorkspaceServices(appId).customerRecords(kinds).actions;
+export function createCustomerRecordActions(appId: string, kinds: readonly RecordKind[], term: Term): RecordActions {
+  return createWorkspaceServices(appId).customerRecords(kinds, term).actions;
 }

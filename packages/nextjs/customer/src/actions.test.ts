@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   service: { create: vi.fn(), update: vi.fn(), archive: vi.fn(), unarchive: vi.fn() },
 }));
 
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => "en" }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({
   createAuth: () => ({ requireSession: mocks.requireSession }),
 }));
@@ -30,7 +31,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { addCustomerInline, archiveCustomer, createCustomer, unarchiveCustomer, updateCustomer } =
-  createCustomerActions(async () => mocks.service as never, async () => mocks.csvJobs as never);
+  createCustomerActions(async () => mocks.service as never, async () => mocks.csvJobs as never, "customer");
 
 function form(name: string) {
   const data = new FormData();
@@ -53,9 +54,9 @@ describe("createCustomer", () => {
   });
 
   it("returns errors and the entered values", async () => {
-    mocks.service.create.mockResolvedValue({ ok: false, errors: { name: "bad" } });
+    mocks.service.create.mockResolvedValue({ ok: false, errors: { name: { key: "nameRequired" } } });
     await expect(createCustomer(undefined, form("x"))).resolves.toEqual({
-      errors: { name: "bad" },
+      errors: { name: "Name is required" },
       values: submitted("x"),
     });
   });
@@ -69,6 +70,7 @@ describe("createCustomer", () => {
 
 describe("duplicate warnings", () => {
   const warnings = { name: 'A customer named "Acme" already exists' };
+  const problems = { name: { key: "duplicateName", values: { name: "Acme" } } };
   const confirmed = (name: string) => {
     const data = form(name);
     data.set("confirmDuplicate", "1");
@@ -76,7 +78,7 @@ describe("duplicate warnings", () => {
   };
 
   it("returns the warnings with the entered values when creating", async () => {
-    mocks.service.create.mockResolvedValue({ ok: false, warnings });
+    mocks.service.create.mockResolvedValue({ ok: false, warnings: problems });
     await expect(createCustomer(undefined, form("Acme"))).resolves.toEqual({
       warnings,
       values: submitted("Acme"),
@@ -88,7 +90,7 @@ describe("duplicate warnings", () => {
   });
 
   it("returns the warnings when updating", async () => {
-    mocks.service.update.mockResolvedValue({ ok: false, warnings });
+    mocks.service.update.mockResolvedValue({ ok: false, warnings: problems });
     await expect(updateCustomer("abc", undefined, form("Acme"))).resolves.toEqual({
       warnings,
       values: submitted("Acme"),
@@ -117,9 +119,9 @@ describe("updateCustomer", () => {
   });
 
   it("returns errors and the entered values", async () => {
-    mocks.service.update.mockResolvedValue({ ok: false, errors: { name: "bad" } });
+    mocks.service.update.mockResolvedValue({ ok: false, errors: { name: { key: "nameRequired" } } });
     await expect(updateCustomer("abc", undefined, form("x"))).resolves.toEqual({
-      errors: { name: "bad" },
+      errors: { name: "Name is required" },
       values: submitted("x"),
     });
   });
@@ -148,9 +150,9 @@ describe("addCustomerInline", () => {
   });
 
   it("returns the same field errors as createCustomer, with the entered values", async () => {
-    mocks.service.create.mockResolvedValue({ ok: false, errors: { name: "bad" } });
+    mocks.service.create.mockResolvedValue({ ok: false, errors: { name: { key: "nameRequired" } } });
     await expect(addCustomerInline(undefined, form("x"))).resolves.toEqual({
-      errors: { name: "bad" },
+      errors: { name: "Name is required" },
       values: submitted("x"),
     });
   });

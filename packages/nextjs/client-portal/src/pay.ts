@@ -2,8 +2,6 @@ import { OPEN_STATUSES } from "@invoice-builder/nextjs-invoice/status";
 import type { PayResult } from "@invoice-builder/nextjs-payments";
 import type { PayOutcome, PortalContext, PortalSession } from "./types";
 
-const UNAVAILABLE = "Online payment is not available";
-
 function refusalOf(result: Exclude<PayResult, { status: "succeeded" }>): PayOutcome {
   if (result.status === "notFound") {
     return { ok: false, notFound: true };
@@ -12,9 +10,9 @@ function refusalOf(result: Exclude<PayResult, { status: "succeeded" }>): PayOutc
     return { ok: false, error: result.error };
   }
   if (result.status === "pending") {
-    return { ok: false, error: "Your payment is still being processed. Try again in a moment" };
+    return { ok: false, error: "processing" };
   }
-  return { ok: false, error: "The payment was declined. Try another payment method" };
+  return { ok: false, error: "declined" };
 }
 
 /** Pays the remaining balance of one open invoice of the session's own customer with a provider token. */
@@ -30,13 +28,13 @@ export async function payInvoiceOf(
     return { ok: false, notFound: true };
   }
   if (!payment) {
-    return { ok: false, error: UNAVAILABLE };
+    return { ok: false, error: "unavailable" };
   }
   if (!OPEN_STATUSES.includes(invoice.status)) {
-    return { ok: false, error: "This invoice is not open for payment" };
+    return { ok: false, error: "notOpen" };
   }
   if (invoice.balance <= 0) {
-    return { ok: false, error: "This invoice has no amount to pay yet" };
+    return { ok: false, error: "nothingDue" };
   }
   const result = await payment.payInvoice(ownerId, {
     customerId,

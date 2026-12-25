@@ -38,9 +38,9 @@ describe("convertOptions", () => {
 
 describe("conversionMessage", () => {
   it("states what was added, what was there and what failed", () => {
-    expect(conversionMessage(text, { rows: [], added: 0, present: 0, failed: [] })).toBe("Added: 0.");
+    expect(conversionMessage(text, { rows: [], added: 0, present: 0, failed: [] }, "en")).toBe("Added: 0.");
     const failed = [{ label: "W2", problem: "x" }, { label: "W3", problem: "y" }];
-    expect(conversionMessage(text, { rows: [], added: 2, present: 1, failed })).toBe("Added: 2. Present: 1. Failed: W2 (x); W3 (y).");
+    expect(conversionMessage(text, { rows: [], added: 2, present: 1, failed }, "en")).toBe("Added: 2. Present: 1. Failed: W2 (x); W3 (y).");
   });
 });
 

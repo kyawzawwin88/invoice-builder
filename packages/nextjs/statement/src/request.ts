@@ -1,3 +1,4 @@
+import { FAILURE_MESSAGES } from "./messages/failures";
 import { STATEMENT_EVENTS, type RequestedEvent } from "./contracts";
 import { openInvoiceContent } from "./open-invoices";
 import { presentStatement } from "./present";
@@ -5,7 +6,7 @@ import { sendStatement } from "./send";
 import type { Snapshot } from "./store";
 import { NOT_FOUND, safeMessage, staleBefore, type StatementContext, type StatementResult } from "./types";
 
-const QUEUE_FAILED = "The statement could not be queued for generation";
+const { notQueued: QUEUE_FAILED, alreadyGenerating: ALREADY_GENERATING, nothingToRetry: NOTHING_TO_RETRY } = FAILURE_MESSAGES.en;
 
 async function publishRequest(context: StatementContext, ownerId: string, id: string, content: Snapshot): Promise<StatementResult> {
   const { store, publish, workerUrl, callbackUrl, now } = context;
@@ -43,7 +44,7 @@ export async function generateStatement(context: StatementContext, ownerId: stri
   }
   const latest = await store.latest(ownerId, customerId);
   if (latest && presentStatement(latest, now()).status === "requested") {
-    return { ok: false, error: "A statement is already being generated" };
+    return { ok: false, error: ALREADY_GENERATING };
   }
   const id = await store.insert({ ownerId, customerId, ...content }, now());
   return publishRequest(context, ownerId, id, content);
@@ -55,7 +56,7 @@ export async function retryStatement(context: StatementContext, ownerId: string,
   const latest = await store.latest(ownerId, customerId);
   const view = latest ? presentStatement(latest, now()) : null;
   if (view?.status !== "failed") {
-    return { ok: false, error: "There is nothing to retry" };
+    return { ok: false, error: NOTHING_TO_RETRY };
   }
   if (view.failureStage === "sending") {
     return sendStatement(context, ownerId, customerId);
@@ -65,5 +66,5 @@ export async function retryStatement(context: StatementContext, ownerId: string,
     return { ok: false, error: NOT_FOUND };
   }
   const reset = await store.resetForRetry(view.id, ownerId, customerId, content, staleBefore(context), now());
-  return reset ? publishRequest(context, ownerId, view.id, content) : { ok: false, error: "There is nothing to retry" };
+  return reset ? publishRequest(context, ownerId, view.id, content) : { ok: false, error: NOTHING_TO_RETRY };
 }

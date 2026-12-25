@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
 }));
 
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({
   createAuth: () => ({ requireSession: mocks.requireSession }),
 }));
@@ -17,7 +18,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { voidInvoice } = createInvoiceActions(mocks.getService);
+const { voidInvoice } = createInvoiceActions(mocks.getService, false, "customer");
 
 function submit(fields: Record<string, string> = { reason: "Mistake", by: "intruder", at: "1999-01-01" }) {
   const data = new FormData();
@@ -40,7 +41,7 @@ describe("voidInvoice action", () => {
   });
 
   it("sends an empty reason when the form has none", async () => {
-    mocks.voidInvoice.mockResolvedValue({ ok: false, reason: "invalid", error: "Reason is required" });
+    mocks.voidInvoice.mockResolvedValue({ ok: false, reason: "invalid", error: "reasonRequired" });
     await expect(submit({})).resolves.toEqual({ error: "Reason is required" });
     expect(mocks.voidInvoice).toHaveBeenCalledWith("u1", "abc", "");
     expect(mocks.refresh).not.toHaveBeenCalled();

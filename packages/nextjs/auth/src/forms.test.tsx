@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { LocaleProvider } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { LoginForm, RegisterForm } from "./forms";
 
@@ -32,5 +33,23 @@ describe("auth forms", () => {
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Invalid email or password"));
     expect(action).toHaveBeenCalled();
     expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("a@b.co");
+  });
+});
+
+describe("auth forms in Burmese", () => {
+  const burmese = { wrapper: ({ children }: { children: React.ReactNode }) => <LocaleProvider language="my" term="client">{children}</LocaleProvider> };
+
+  it("translates the sign-in form and leaves the field names", () => {
+    render(<LoginForm action={async () => undefined} />, burmese);
+    expect(screen.getByRole("heading", { name: "ဝင်ရောက်ရန်" })).toBeTruthy();
+    expect(screen.getByLabelText("အီးမေးလ်").getAttribute("name")).toBe("email");
+    expect(screen.getByLabelText("စကားဝှက်").getAttribute("name")).toBe("password");
+    expect(screen.getByRole("link", { name: "အကောင့် ဖွင့်ရန်" }).getAttribute("href")).toBe("/register");
+  });
+
+  it("translates the registration form", () => {
+    render(<RegisterForm action={async () => undefined} />, burmese);
+    expect(screen.getByRole("button", { name: "စာရင်းသွင်းရန်" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /ဝင်ရောက်ပါ/ }).getAttribute("href")).toBe("/login");
   });
 });

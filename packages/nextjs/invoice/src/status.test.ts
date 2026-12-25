@@ -8,6 +8,7 @@ import {
   formatMoney,
   openInvoicesOf,
   STATUS_BADGES,
+  STATUS_MESSAGES,
   totalsOf,
   type InvoiceRow,
   type InvoiceStatus,
@@ -55,7 +56,21 @@ describe("invoice status", () => {
     expect(formatMoney(6000, "USD")).toBe("$60.00");
     expect(formatMoney(5000, "JPY")).toBe("¥5,000");
     expect(formatMoney(5000, "JPY", "code")).toBe("JPY\u00a05,000");
-    expect(formatDay(new Date("2026-03-01T23:30:00Z"))).toBe("Mar 1, 2026");
+    expect(formatDay(new Date("2026-03-01T23:30:00Z"), "en")).toBe("Mar 1, 2026");
+  });
+});
+
+describe("localized labels and days", () => {
+  it("has a label for every status and payment status code", () => {
+    const codes = [...Object.keys(STATUS_BADGES), ...Object.keys(PAYMENT_BADGES)];
+    expect(Object.keys(STATUS_MESSAGES.my).sort()).toEqual([...new Set(codes)].sort());
+  });
+
+  it("formats a day in Burmese with Latin digits, the same UTC day", () => {
+    const date = new Date("2026-03-01T23:30:00Z");
+    expect(formatDay(date, "my")).toContain("2026");
+    expect(formatDay(date, "my")).not.toBe(formatDay(date, "en"));
+    expect(formatDay(date, "my")).not.toMatch(/[\u1040-\u1049]/);
   });
 });
 

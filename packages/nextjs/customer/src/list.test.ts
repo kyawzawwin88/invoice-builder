@@ -4,7 +4,6 @@ import {
   countLatePayers,
   filterByTag,
   isFiltered,
-  formatDate,
   listHref,
   parseListQuery,
   searchRows,
@@ -181,9 +180,6 @@ describe("archived customers", () => {
 });
 
 describe("formatting", () => {
-  it("formats dates in UTC", () => {
-    expect(formatDate(new Date("2026-03-01T23:30:00Z"))).toBe("Mar 1, 2026");
-  });
 
   it("builds list links, omitting an empty search", () => {
     expect(listHref({ q: "", sort: "name", dir: "asc", archived: false })).toBe("/customers?sort=name&dir=asc");

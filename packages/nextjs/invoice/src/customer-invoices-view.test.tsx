@@ -20,7 +20,7 @@ const draft: InvoiceRow = { id: "a1", status: "draft", createdAt: day("2026-01-0
 
 const show = (props: Partial<ComponentProps<typeof CustomerInvoices>> = {}) =>
   render(
-    <CustomerInvoices
+    <CustomerInvoices locale={{ language: "en", term: "customer" }}
       invoices={[overdue, draft]}
       currency="EUR"
       lastStatementAt={null}

@@ -33,6 +33,7 @@ const mocks = vi.hoisted(() => ({
   selectedRecordIds: vi.fn(),
   listSelectable: vi.fn(),
   settlementValues: vi.fn(),
+  language: vi.fn((): "en" | "my" => "en"),
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
@@ -42,6 +43,7 @@ vi.mock("@invoice-builder/nextjs-auth", () => ({
   }),
 }));
 vi.mock("@invoice-builder/nextjs-auth/actions", () => ({ selectApp: vi.fn() }));
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => mocks.language() }));
 vi.mock("./services", () => ({
   createWorkspaceServices: (_appId: string, selection?: unknown) => ({
     listSelectable: selection && mocks.listSelectable,
@@ -195,6 +197,7 @@ export { mocks };
 
 import { APPS } from "@invoice-builder/nextjs-app-shell";
 import { createWorkspacePages } from "./pages";
+import type { Term } from "@invoice-builder/nextjs-app-shell/i18n";
 
 const bind = (prefix: string) => ({ bind: (_this: null, id: string) => `${prefix}:${id}` });
 
@@ -207,9 +210,11 @@ export const createTestPages = (
   recordSelection?: Parameters<typeof createWorkspacePages>[0]["recordSelection"],
   invoiceListLinks?: Parameters<typeof createWorkspacePages>[0]["invoiceListLinks"],
   settlementDetails?: boolean,
+  term: Term = "customer",
 ) =>
   createWorkspacePages({
     appId,
+    term,
     autopay,
     records,
     customerSections,

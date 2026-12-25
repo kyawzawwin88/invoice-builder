@@ -2,7 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { createPaymentRecordPages } from "./pages";
 
-const mocks = vi.hoisted(() => ({ requireSession: vi.fn(), list: vi.fn() }));
+const mocks = vi.hoisted(() => ({ requireSession: vi.fn(), list: vi.fn(), language: "en" as "en" | "my" }));
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => mocks.language }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({ createAuth: () => ({ requireSession: mocks.requireSession }) }));
 vi.mock("@invoice-builder/nextjs-auth/actions", () => ({ selectApp: vi.fn() }));
@@ -33,6 +34,7 @@ const show = async (params: Record<string, string | string[]> = {}) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.language = "en";
   mocks.requireSession.mockResolvedValue({ userId: "u1" });
   mocks.list.mockResolvedValue([record("a"), record("b", { payer: "", reference: "", currency: "JPY", amount: 500 })]);
 });
@@ -86,5 +88,23 @@ describe("import page", () => {
     render((await pages.ImportPage()) as ReactNode);
     expect(screen.getByRole("heading", { name: "Import payment records" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "CSV file" })).toBeTruthy();
+  });
+});
+
+describe("payment record pages in Burmese", () => {
+  beforeEach(() => {
+    mocks.language = "my";
+  });
+
+  it("shows the queue with Burmese headings and dates, and searches the dates as shown", async () => {
+    await show({ q: "မတ်" });
+    expect(screen.getByRole("columnheader", { name: "ငွေပေးသူ" })).toBeTruthy();
+    expect(screen.getAllByRole("row")[1].textContent).toContain("မတ်");
+    expect(screen.getByText(/2 ခုအနက် 2 ခု/)).toBeTruthy();
+  });
+
+  it("heads the import page", async () => {
+    render((await pages.ImportPage()) as ReactNode);
+    expect(screen.getByRole("heading", { name: "ငွေပေးချေမှု မှတ်တမ်းများ ထည့်သွင်းရန်" })).toBeTruthy();
   });
 });

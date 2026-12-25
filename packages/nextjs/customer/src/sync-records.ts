@@ -1,14 +1,21 @@
 import { ObjectId } from "mongodb";
 import { duplicateWarnings, findDuplicate } from "./duplicates";
+import { englishText } from "./problem";
+import { FIELD_ERRORS } from "./messages/field-errors";
+import { SYNC_ERRORS } from "./messages/sync-errors";
 import { toValues } from "./service";
 import { mapRecord, SYNC_FIELDS, type ExternalRecord, type Mapping, type SyncValues } from "./sync-mapping";
 import type { ProviderAdapter } from "./sync-providers";
 import type { SyncDeps } from "./sync-service-types";
 import type { Conflict, LinkDoc, RecordError } from "./sync-store";
 import type { CustomerDoc } from "./store";
-import { EMPTY_VALUES, validateCustomer, type FieldValues } from "./validation";
+import { EMPTY_VALUES, validateCustomer, type FieldErrors, type FieldValues } from "./validation";
 
-const joined = (errors: Record<string, string>): string => Object.values(errors).join("; ");
+/** A run stores its reasons, so they are English. */
+const joined = (errors: FieldErrors): string =>
+  Object.values(errors)
+    .map((problem) => englishText(FIELD_ERRORS, problem))
+    .join("; ");
 
 type Counts = { created: number; updated: number; linked: number; unchanged: number; conflicts: number; failed: number };
 
@@ -78,7 +85,7 @@ async function applyChanges(state: RunState, link: LinkDoc, local: FieldValues, 
     return joined(checked.errors);
   }
   if (!(await state.customers.update(state.ownerId, link.customerId, values, true)).ok) {
-    return "The customer could not be updated.";
+    return englishText(SYNC_ERRORS, { key: "notUpdated" });
   }
   state.counts.updated += 1;
   return null;
@@ -109,7 +116,7 @@ async function createFromRecord(state: RunState, record: ExternalRecord, wanted:
   const { ownerId, provider } = state;
   const warnings = duplicateWarnings(state.docs, details);
   if (Object.keys(warnings).length > 0) {
-    return `${joined(warnings)}. It was already synced from another ${state.adapter.label} record.`;
+    return englishText(SYNC_ERRORS, { key: "alreadySynced", values: { reasons: joined(warnings), provider: state.adapter.label } });
   }
   const values = { ...EMPTY_VALUES, ...wanted };
   const checked = validateCustomer(values);
@@ -118,7 +125,7 @@ async function createFromRecord(state: RunState, record: ExternalRecord, wanted:
   }
   const created = await state.customers.create(ownerId, values, true);
   if (!created.ok) {
-    return "limitReached" in created ? "The active customer limit for your plan was reached." : "The customer could not be created.";
+    return englishText(SYNC_ERRORS, { key: "limitReached" in created ? "limitReached" : "notCreated" });
   }
   const at = state.now();
   state.docs.push({ ...checked.value, _id: new ObjectId(created.id), ownerId, createdAt: at, updatedAt: at });

@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
 }));
 
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({
   createAuth: () => ({ requireSession: mocks.requireSession }),
 }));
@@ -17,7 +18,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { recordPayment } = createInvoiceActions(mocks.getService);
+const { recordPayment } = createInvoiceActions(mocks.getService, false, "customer");
 const values = { amount: "5", date: "2026-03-10", reference: "TX-1" };
 
 function submit() {
@@ -55,8 +56,8 @@ describe("recordPayment action", () => {
   });
 
   it("returns field errors without re-rendering", async () => {
-    mocks.recordPayment.mockResolvedValue({ ok: false, reason: "invalid", errors: { date: "bad" } });
-    await expect(submit()).resolves.toEqual({ errors: { date: "bad" } });
+    mocks.recordPayment.mockResolvedValue({ ok: false, reason: "invalid", errors: { date: "invalidDate" } });
+    await expect(submit()).resolves.toEqual({ errors: { date: "Enter a valid date" } });
     expect(mocks.refresh).not.toHaveBeenCalled();
   });
 

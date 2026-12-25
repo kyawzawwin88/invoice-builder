@@ -1,9 +1,6 @@
 import { generateToken, hashToken } from "./token";
 import { LINK_TTL_MS, linkStateOf, type LinkView, type PortalContext, type PortalSubject, type SendLinkResult } from "./types";
 
-const NO_EMAIL = "Add an email address for this customer before sending a portal link";
-const SEND_FAILED = "The email could not be sent";
-
 function emailLink({ notifier, linkUrl, payment }: PortalContext, subject: PortalSubject, to: string, token: string) {
   const purpose = payment ? " and to pay what is open" : "";
   return notifier.send({
@@ -22,7 +19,7 @@ async function sendLink(context: PortalContext, ownerId: string, customerId: str
     return { ok: false, notFound: true };
   }
   if (!subject.recipient) {
-    return { ok: false, error: NO_EMAIL };
+    return { ok: false, error: "noEmail" };
   }
   const token = generateToken();
   const createdAt = now();
@@ -39,7 +36,7 @@ async function sendLink(context: PortalContext, ownerId: string, customerId: str
   } catch {
     // A link nobody received must not stay usable.
     await store.revokeLink(ownerId, id.toHexString(), now());
-    return { ok: false, error: SEND_FAILED };
+    return { ok: false, error: "sendFailed" };
   }
   return { ok: true, sentTo: subject.recipient };
 }

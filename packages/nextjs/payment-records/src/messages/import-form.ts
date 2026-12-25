@@ -1,0 +1,58 @@
+import { defineMessages } from "@invoice-builder/nextjs-app-shell/i18n";
+
+export const IMPORT_FORM_MESSAGES = defineMessages(
+  {
+    date: "Date",
+    amount: "Amount",
+    reference: "Reference",
+    payer: "Payer",
+    currency: "Currency",
+    ignore: "Ignore this column",
+    chooseFormat: "Choose a date format",
+    chooseCurrency: "Choose a currency",
+    wrongType: "Choose a CSV file (.csv).",
+    tooLarge: "The file is larger than {max} KB. Split it into smaller files.",
+    tooMany: "Choose one CSV file.",
+    mapTitle: "Map columns",
+    mapHelp:
+      "Choose the field for each column of your file. Date and amount are required. Amounts use a dot for decimals; commas may separate thousands.",
+    column: "Column {position}",
+    dateFormat: "Date format",
+    defaultCurrency: "Currency for rows without one",
+    importRecords: "Import records",
+    file: "CSV file",
+    fileHelp:
+      "The first row must hold column names. Up to 1,000 records and 500 KB. Records you have already imported are skipped.",
+    upload: "Upload",
+    notFound: "The import could not be found.",
+    startAgain: "Start again",
+    importing: "Importing payment records. This page updates when the import is done.",
+  },
+  {
+    date: "ရက်စွဲ",
+    amount: "ငွေပမာဏ",
+    reference: "ရည်ညွှန်းချက်",
+    payer: "ငွေပေးသူ",
+    currency: "ငွေကြေး",
+    ignore: "ဤကော်လံကို လျစ်လျူရှုရန်",
+    chooseFormat: "ရက်စွဲပုံစံ ရွေးပါ",
+    chooseCurrency: "ငွေကြေး ရွေးပါ",
+    wrongType: "CSV ဖိုင် (.csv) တစ်ခု ရွေးပါ။",
+    tooLarge: "ဖိုင်သည် {max} KB ထက် ကြီးနေသည်။ ဖိုင်ငယ်များ ခွဲပါ။",
+    tooMany: "CSV ဖိုင် တစ်ခုတည်း ရွေးပါ။",
+    mapTitle: "ကော်လံများ ချိတ်ဆက်ရန်",
+    mapHelp:
+      "ဖိုင်၏ ကော်လံတစ်ခုစီအတွက် အကွက်ကို ရွေးပါ။ ရက်စွဲနှင့် ငွေပမာဏ လိုအပ်သည်။ ငွေပမာဏ၏ ဒသမအတွက် အစက်ကို သုံးပါ။ ထောင်ဂဏန်းများကို ကော်မာဖြင့် ခြားနိုင်သည်။",
+    column: "ကော်လံ {position}",
+    dateFormat: "ရက်စွဲပုံစံ",
+    defaultCurrency: "ငွေကြေး မပါသော အတန်းများအတွက် ငွေကြေး",
+    importRecords: "မှတ်တမ်းများ ထည့်သွင်းရန်",
+    file: "CSV ဖိုင်",
+    fileHelp:
+      "ပထမအတန်းတွင် ကော်လံအမည်များ ပါရမည်။ မှတ်တမ်း 1,000 နှင့် 500 KB အထိ ရသည်။ ထည့်သွင်းပြီးသား မှတ်တမ်းများကို ကျော်သွားမည်။",
+    upload: "တင်ရန်",
+    notFound: "ထည့်သွင်းမှုကို ရှာမတွေ့ပါ။",
+    startAgain: "အစမှ ပြန်စရန်",
+    importing: "ငွေပေးချေမှု မှတ်တမ်းများ ထည့်သွင်းနေသည်။ ပြီးသွားသည်နှင့် ဤစာမျက်နှာ အလိုအလျောက် ပြောင်းပါမည်။",
+  },
+);

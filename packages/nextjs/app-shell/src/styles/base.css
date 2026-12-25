@@ -31,6 +31,17 @@ body {
   line-height: 1.5;
 }
 
+/* Burmese: Montserrat covers the Latin text, the Myanmar font the rest. Its marks stack above and
+   below the line, so lines need more room. */
+html:lang(my) body {
+  font-family: var(--font-montserrat), var(--font-myanmar), Montserrat, system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.8;
+}
+
+html:lang(my) :is(h1, h2, h3, h4) {
+  line-height: 1.6;
+}
+
 /* Tailwind's reset removes heading sizes and gaps; these put the page structure back. */
 h1 { margin-bottom: 8px; font-size: 32px; font-weight: 700; line-height: 1.2; }
 h2 { margin-block: 20px 12px; font-size: 21px; font-weight: 700; }

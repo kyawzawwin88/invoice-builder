@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "./i18n/client";
+import { CONFIRM_MESSAGES } from "./messages/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import { GlassButton, type GlassButtonProps } from "./glass-button";
 import {
@@ -33,6 +35,7 @@ interface Pending {
  * once, only when the user confirms. Cancel and Escape close it and run nothing. Render `dialog` once, anywhere.
  */
 export function useConfirm() {
+  const t = useMessages(CONFIRM_MESSAGES);
   const [pending, setPending] = useState<Pending>();
   const [open, setOpen] = useState(false);
 
@@ -50,7 +53,7 @@ export function useConfirm() {
         ) : null}
         <AlertDialogActions>
           <AlertDialogClose nativeButton={false} render={<Button />}>
-            Cancel
+            {t("cancel")}
           </AlertDialogClose>
           <Button
             type="button"

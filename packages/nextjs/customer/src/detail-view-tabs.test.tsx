@@ -1,13 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { CustomerDetail } from "./detail-view";
 import { base } from "./detail-view-test-support";
+import { EN } from "./locale-test-support";
 
 vi.mock("next/navigation", () => import("@invoice-builder/nextjs-app-shell/vitest-navigation"));
 
 describe("CustomerDetail tabs", () => {
   it("shows the saved details, an Edit button and its children", () => {
     render(
-      <CustomerDetail {...base} tabs={[{ id: "extra", label: "Extra", content: <p>child</p> }]} />,
+      <CustomerDetail locale={EN} {...base} tabs={[{ id: "extra", label: "Extra", content: <p>child</p> }]} />,
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Acme Ltd");
     expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
@@ -21,7 +22,7 @@ describe("CustomerDetail tabs", () => {
 
   it("groups the saved details and the given tabs in a tab set, Details first", () => {
     render(
-      <CustomerDetail
+      <CustomerDetail locale={EN}
         {...base}
         tabs={[
           { id: "a", label: "Alpha", content: <p>alpha</p> },
@@ -37,7 +38,7 @@ describe("CustomerDetail tabs", () => {
   });
 
   it("selects the default tab and moves between tabs with the arrow keys", async () => {
-    render(<CustomerDetail {...base} defaultTab="b" tabs={[{ id: "b", label: "Beta", content: <p>beta</p> }]} />);
+    render(<CustomerDetail locale={EN} {...base} defaultTab="b" tabs={[{ id: "b", label: "Beta", content: <p>beta</p> }]} />);
     const beta = screen.getByRole("tab", { name: "Beta" });
     expect(beta.getAttribute("aria-selected")).toBe("true");
     beta.focus();
@@ -52,9 +53,9 @@ describe("CustomerDetail tabs", () => {
       { id: "a", label: "Alpha", content: <input aria-label="Draft" /> },
       { id: "b", label: "Beta", content: <p>beta</p> },
     ];
-    const { rerender } = render(<CustomerDetail {...base} defaultTab="a" tabs={tabs} />);
+    const { rerender } = render(<CustomerDetail locale={EN} {...base} defaultTab="a" tabs={tabs} />);
     fireEvent.change(screen.getByLabelText("Draft"), { target: { value: "typed" } });
-    rerender(<CustomerDetail {...base} defaultTab="b" tabs={tabs} />);
+    rerender(<CustomerDetail locale={EN} {...base} defaultTab="b" tabs={tabs} />);
     expect(screen.getByRole("tab", { name: "Alpha" }).getAttribute("aria-selected")).toBe("true");
     expect((screen.getByLabelText("Draft") as HTMLInputElement).value).toBe("typed");
   });

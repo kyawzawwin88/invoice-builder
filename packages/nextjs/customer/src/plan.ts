@@ -1,3 +1,6 @@
+import { englishText } from "./problem";
+import { PLAN_LIMIT, PLAN_NAMES } from "./messages/plan";
+
 /** A plan's name and its cap on active (non-archived) customers; `null` means unlimited. */
 export interface PlanConfig {
   label: string;
@@ -6,9 +9,9 @@ export interface PlanConfig {
 
 /** The one place plan limits are set. Add a plan or change a limit here. */
 export const PLANS = {
-  free: { label: "Free", activeCustomerLimit: 25 },
-  pro: { label: "Pro", activeCustomerLimit: 250 },
-  unlimited: { label: "Unlimited", activeCustomerLimit: null },
+  free: { label: PLAN_NAMES.en.free, activeCustomerLimit: 25 },
+  pro: { label: PLAN_NAMES.en.pro, activeCustomerLimit: 250 },
+  unlimited: { label: PLAN_NAMES.en.unlimited, activeCustomerLimit: null },
 } as const satisfies Record<string, PlanConfig>;
 
 export type PlanId = keyof typeof PLANS;
@@ -26,5 +29,5 @@ export interface CustomerLimit {
 
 /** The text the create form and customer page show when the limit is reached. */
 export function limitMessage({ planLabel, limit }: CustomerLimit): string {
-  return `You have reached the active customer limit for the ${planLabel} plan (${limit}). Upgrade your plan to raise the limit.`;
+  return englishText(PLAN_LIMIT, { key: "reached", values: { plan: planLabel, limit } });
 }

@@ -1,8 +1,11 @@
+import { translator, type Language, type Translate } from "@invoice-builder/nextjs-app-shell/i18n";
 import type { RecordKind, RecordValues } from "@invoice-builder/nextjs-customer-records";
 import type { RecordSelection } from "@invoice-builder/nextjs-workspace";
+import { TIMESHEET_MESSAGES } from "./messages";
 import { PLACEMENT } from "./placement";
 
 const APPROVED = "Approved";
+const WORDS = TIMESHEET_MESSAGES.en;
 
 /** The hours one placement worked in a period. It is approved by setting its status. */
 export const TIMESHEET: RecordKind = {
@@ -19,6 +22,19 @@ export const TIMESHEET: RecordKind = {
     // A new record takes the first option, so it is never approved by default.
     { name: "status", label: "Status", type: "select", required: true, options: ["Pending", APPROVED] },
   ],
+  my: {
+    title: "အချိန်စာရင်းများ",
+    noun: "အချိန်စာရင်း",
+    fields: {
+      name: "အချိန်စာရင်းအမည်",
+      placement: "ခန့်အပ်မှု",
+      periodStart: "ကာလ စတင်ရက်",
+      periodEnd: "ကာလ ပြီးဆုံးရက်",
+      hours: "နာရီ",
+      status: "အခြေအနေ",
+    },
+    options: { Pending: "စောင့်ဆိုင်းနေသည်", [APPROVED]: "အတည်ပြုပြီး" },
+  },
 };
 
 /**
@@ -27,16 +43,23 @@ export const TIMESHEET: RecordKind = {
  */
 function timesheetLine({ periodStart, periodEnd, hours }: RecordValues, placement: RecordValues | undefined) {
   if (!placement) {
-    return { problem: "its placement is missing" };
+    return { problem: WORDS.noPlacement };
   }
   const { candidateName, role, rate } = placement;
   if (!(Number(rate) > 0)) {
-    return { problem: NO_RATE };
+    return { problem: WORDS.noRate };
   }
-  return { description: `${candidateName}, ${role}: ${periodStart} to ${periodEnd}`, quantity: hours, unitPrice: rate };
+  // Stored on the invoice and printed on its PDF, so it is written in English.
+  const t = translator(TIMESHEET_MESSAGES, { language: "en" });
+  const description = t("lineDescription", { candidate: candidateName, role, start: periodStart, end: periodEnd });
+  return { description, quantity: hours, unitPrice: rate };
 }
 
-const NO_RATE = "its placement needs a rate greater than 0 with at most 2 decimals";
+/** One message in every language, for the invoice domain to word at render. */
+function inEveryLanguage(say: (t: Translate<typeof WORDS>) => string) {
+  const word = (language: Language) => say(translator(TIMESHEET_MESSAGES, { language }));
+  return { en: word("en"), my: word("my") };
+}
 
 /** An invoice can include its customer's approved timesheets. */
 export const TIMESHEET_SELECTION: RecordSelection = {
@@ -44,35 +67,35 @@ export const TIMESHEET_SELECTION: RecordSelection = {
   match: { field: "status", value: APPROVED },
   describe: ({ name, periodStart, periodEnd, hours }) => ({
     label: name,
-    detail: `${periodStart} to ${periodEnd} · ${hours} hours`,
+    detail: WORDS.detail.replace("{start}", periodStart).replace("{end}", periodEnd).replace("{hours}", hours),
   }),
-  title: "Approved timesheets",
-  noCustomerText: "Choose a customer to see their approved timesheets.",
-  emptyText: "This customer has no approved timesheets left to bill.",
-  staleText: "Some selected timesheets are billed, no longer approved or no longer exist. They will be left out when you save.",
-  invalidText: "The draft was not saved. Clear the timesheets that are billed or not approved for this customer, then save again.",
-  unavailableText: "No longer available",
+  messages: TIMESHEET_MESSAGES,
+  title: WORDS.title,
+  noCustomerText: WORDS.noCustomer,
+  emptyText: WORDS.empty,
+  staleText: WORDS.stale,
+  invalidText: WORDS.invalid,
+  unavailableText: WORDS.unavailable,
   lines: {
     refField: "placement",
     refKind: PLACEMENT.kind,
     line: timesheetLine,
     rejectedText: {
-      description: "the candidate name and role are too long for a line description",
-      quantity: "its hours must be greater than 0 with at most 2 decimals",
-      unitPrice: NO_RATE,
+      description: WORDS.longDescription,
+      quantity: WORDS.badHours,
+      unitPrice: WORDS.noRate,
     },
     billingText: {
-      billed: (number) =>
-        `This timesheet is already billed on ${number ? `invoice ${number}` : "another invoice"}. Delete this line to issue.`,
-      repeated: (line) => `This timesheet is already on line item ${line}. Delete one of the two lines to issue.`,
+      billed: (number) => (inEveryLanguage((t) => (number ? t("billedOnInvoice", { number }) : t("billedElsewhere")))),
+      repeated: (line) => inEveryLanguage((t) => t("repeated", { line })),
     },
     text: {
-      buttonLabel: "Add lines from selected timesheets",
-      nothingSelectedText: "Select at least one timesheet, then add lines.",
-      addedText: "Lines added",
-      presentText: "Already on the invoice",
-      failedText: "Not converted",
-      removedText: "Timesheet lines removed because the customer changed",
+      buttonLabel: WORDS.button,
+      nothingSelectedText: WORDS.nothingSelected,
+      addedText: WORDS.added,
+      presentText: WORDS.present,
+      failedText: WORDS.failed,
+      removedText: WORDS.removed,
     },
   },
 };

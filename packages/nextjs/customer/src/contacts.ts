@@ -1,14 +1,13 @@
+import { CONTACT_ERRORS } from "./messages/contact-errors";
+import { CONTACT_FIELDS, RECIPIENT_MESSAGES } from "./messages/contacts";
+import { englishText, type Problem } from "./problem";
 import { isEmail } from "./validation";
 
 /** How a contact receives invoice emails by default: To, CC, or not at all. */
 export const RECIPIENT_KINDS = ["to", "cc", "none"] as const;
 export type RecipientKind = (typeof RECIPIENT_KINDS)[number];
 
-export const RECIPIENT_LABELS: Record<RecipientKind, string> = {
-  to: "To",
-  cc: "CC",
-  none: "Not sent",
-};
+export const RECIPIENT_LABELS: Record<RecipientKind, string> = RECIPIENT_MESSAGES.en;
 
 export interface Contact {
   id: string;
@@ -23,14 +22,12 @@ export const CONTACT_FIELD_NAMES = ["name", "email", "role", "recipient"] as con
 export type ContactFieldName = (typeof CONTACT_FIELD_NAMES)[number];
 export type ContactValues = Record<ContactFieldName, string>;
 /** `form` carries a rule that spans contacts rather than one field. */
-export type ContactErrors = Partial<Record<ContactFieldName | "form", string>>;
+export type ContactProblem = Problem<(typeof CONTACT_ERRORS)["en"]>;
+export type ContactErrors = Partial<Record<ContactFieldName | "form", ContactProblem>>;
+/** The errors as the form shows them, in the reader's language. */
+export type ContactMessages = Partial<Record<ContactFieldName | "form", string>>;
 
-export const CONTACT_LABELS: Record<ContactFieldName, string> = {
-  name: "Name",
-  email: "Email",
-  role: "Role",
-  recipient: "Invoice emails",
-};
+export const CONTACT_LABELS: Record<ContactFieldName, string> = CONTACT_FIELDS.en;
 
 const MAX_LENGTH: Record<"name" | "email" | "role", number> = { name: 200, email: 254, role: 100 };
 
@@ -60,16 +57,16 @@ export function validateContact(raw: ContactValues): ContactValidation {
   const errors: ContactErrors = {};
   for (const name of ["name", "email", "role"] as const) {
     if (!v[name]) {
-      errors[name] = `${CONTACT_LABELS[name]} is required`;
+      errors[name] = { key: `${name}Required` };
     } else if (v[name].length > MAX_LENGTH[name]) {
-      errors[name] = `${CONTACT_LABELS[name]} must be at most ${MAX_LENGTH[name]} characters`;
+      errors[name] = { key: `${name}TooLong`, values: { max: MAX_LENGTH[name] } };
     }
   }
   if (!errors.email && !isEmail(v.email)) {
-    errors.email = "Enter a valid email address";
+    errors.email = { key: "invalidEmail" };
   }
   if (!(RECIPIENT_KINDS as readonly string[]).includes(v.recipient)) {
-    errors.recipient = "Choose To, CC or Not sent";
+    errors.recipient = { key: "invalidRecipient" };
   }
   if (Object.keys(errors).length > 0) {
     return { ok: false, errors };
@@ -80,14 +77,14 @@ export function validateContact(raw: ContactValues): ContactValidation {
   };
 }
 
-const NEEDS_TO = "Choose at least one contact to receive invoice emails as To";
+const NEEDS_TO: ContactProblem = { key: "needsTo" };
 
 /** The cross-contact rules: no repeated email (any case), and a To contact whenever contacts exist. */
 export function contactSetErrors(contacts: readonly Contact[], changedId: string): ContactErrors | null {
   const changed = contacts.find((contact) => contact.id === changedId);
   const key = changed?.email.toLowerCase();
   if (contacts.some((contact) => contact.id !== changedId && contact.email.toLowerCase() === key)) {
-    return { email: "Another contact already uses this email" };
+    return { email: { key: "duplicateEmail" } };
   }
   if (contacts.length > 0 && !contacts.some((contact) => contact.recipient === "to")) {
     return { form: NEEDS_TO };
@@ -100,7 +97,16 @@ export interface Recipients {
   cc: string[];
 }
 
-export type RecipientResult = { ok: true; recipients: Recipients } | { ok: false; error: string };
+export type RecipientResult =
+  | { ok: true; recipients: Recipients }
+  /** `error` is the English of `problem`; a page translates `problem`. */
+  | { ok: false; error: string; problem: ContactProblem };
+
+const refused = (problem: ContactProblem): RecipientResult => ({
+  ok: false,
+  error: englishText(CONTACT_ERRORS, problem),
+  problem,
+});
 
 export const recipientFieldName = (contactId: string) => `recipient-${contactId}`;
 
@@ -123,11 +129,11 @@ export function resolveRecipients(
     if (kind === "to" || kind === "cc") {
       recipients[kind].push(contact.email);
     } else if (kind !== "none") {
-      return { ok: false, error: `Choose To, CC or Not sent for ${contact.name}` };
+      return refused({ key: "invalidRecipientFor", values: { name: contact.name } });
     }
   }
   if (recipients.to.length === 0) {
-    return { ok: false, error: NEEDS_TO };
+    return refused(NEEDS_TO);
   }
   return { ok: true, recipients };
 }

@@ -1,9 +1,10 @@
 "use client";
 
 import { GlassButton, GlassCheckbox, GlassInput } from "@invoice-builder/nextjs-app-shell";
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { useActionState, useEffect } from "react";
 import type { AutopayFormState, SetupFormState } from "./actions";
-import { CONSENT_TEXT } from "./validation";
+import { SETUP_MESSAGES } from "./messages/setup";
 
 export interface AutopaySetupFormProps {
   /** The provider's setup token, or why it could not start one; absent while it is asked for. */
@@ -20,6 +21,7 @@ export interface AutopaySetupFormProps {
  */
 export function AutopaySetupForm({ setup, settingUp, onRetry, enableAction, onSaved }: Readonly<AutopaySetupFormProps>) {
   const [state, formAction, pending] = useActionState(enableAction, undefined);
+  const t = useMessages(SETUP_MESSAGES);
   const errors = state?.errors ?? {};
   const token = setup?.setupToken ?? "";
 
@@ -35,12 +37,12 @@ export function AutopaySetupForm({ setup, settingUp, onRetry, enableAction, onSa
         <div role="alert">
           <p>{setup.error}</p>
           <GlassButton type="button" onClick={onRetry} disabled={settingUp}>
-            Try again
+            {t("retry")}
           </GlassButton>
         </div>
       ) : null}
       <div>
-        <label htmlFor="autopay-setupToken">Payment method token from the provider</label>
+        <label htmlFor="autopay-setupToken">{t("tokenLabel")}</label>
         <GlassInput
           id="autopay-setupToken"
           name="setupToken"
@@ -48,7 +50,7 @@ export function AutopaySetupForm({ setup, settingUp, onRetry, enableAction, onSa
           autoComplete="off"
           key={token}
           readOnly
-          placeholder={settingUp ? "Asking the provider…" : undefined}
+          placeholder={settingUp ? t("asking") : undefined}
           defaultValue={token}
           {...(errors.setupToken ? { "aria-invalid": true, "aria-describedby": "autopay-setupToken-error" } : {})}
         />
@@ -63,7 +65,7 @@ export function AutopaySetupForm({ setup, settingUp, onRetry, enableAction, onSa
           name="consent"
           {...(errors.consent ? { "aria-invalid": true, "aria-describedby": "autopay-consent-error" } : {})}
         >
-          {CONSENT_TEXT}
+          {t("consent")}
         </GlassCheckbox>
         {errors.consent ? (
           <p id="autopay-consent-error" role="alert">
@@ -72,7 +74,7 @@ export function AutopaySetupForm({ setup, settingUp, onRetry, enableAction, onSa
         ) : null}
       </div>
       <GlassButton type="submit" variant="neutral" disabled={pending || settingUp}>
-        Save and turn on autopay
+        {t("save")}
       </GlassButton>
     </form>
   );

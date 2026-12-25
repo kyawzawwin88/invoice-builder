@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { ObjectId } from "mongodb";
 import { billingDatabase } from "./billing-test-support";
-import { BILLING_TEXT } from "./billing";
+import type { ErrorMessage } from "./error-text";
 import { createInvoiceStore } from "./store";
 
 const { context, service, draft, stored, numbersTaken, issuedWithoutClaim } = billingDatabase("billing");
 const issue = (id: string, ownerId = "u1") => service().issue(ownerId, id);
-const refusedLine = (index: number, description: string) => ({
+const refusedLine = (index: number, description: ErrorMessage) => ({
   ok: false,
   reason: "incomplete",
   errors: {},
@@ -33,7 +33,7 @@ describe("issuing claims the sources", () => {
     await issue(await draft(["a"]));
     const second = await draft(["", "a"]);
     const before = await stored(second);
-    const refusal = refusedLine(1, "Already billed on invoice INV-0001. Delete this line to issue.");
+    const refusal = refusedLine(1, { key: "billedOnInvoice", values: { number: "INV-0001" } });
     await expect(issue(second)).resolves.toEqual(refusal);
     await expect(service().issuanceCheck("u1", second)).resolves.toEqual(refusal);
     await expect(service().assignNumber("u1", second)).resolves.toEqual(refusal);
@@ -51,13 +51,13 @@ describe("issuing claims the sources", () => {
 describe("other refusals and owners", () => {
   it("refuses two lines from one source, keeping the row's own errors", async () => {
     const id = await draft(["a", "", "a", "a"]);
-    const message = "Same source as line item 1. Delete one of the two lines to issue.";
+    const message = { key: "repeatedSource", values: { line: 1 } };
     await expect(issue(id)).resolves.toMatchObject({
       lineItemErrors: { 2: { description: message }, 3: { description: message } },
     });
     await context.db.collection("invoices").updateOne({ _id: new ObjectId(id) }, { $set: { "lineItems.2.quantity": 0 } });
     await expect(issue(id)).resolves.toMatchObject({
-      lineItemErrors: { 2: { description: message, quantity: expect.any(String) } },
+      lineItemErrors: { 2: { description: message, quantity: "quantity" } },
     });
     expect(await numbersTaken()).toBe(0);
   });
@@ -67,10 +67,6 @@ describe("other refusals and owners", () => {
     const mine = await draft(["a"]);
     await expect(createInvoiceStore(context.db).findBilled("u1", ["a"])).resolves.toEqual(new Map());
     expect((await issue(mine)).ok).toBe(true);
-  });
-
-  it("has words for an invoice without a number", () => {
-    expect(BILLING_TEXT.billed(undefined)).toBe("Already billed on another invoice. Delete this line to issue.");
   });
 
   it("still fails loudly on a duplicate invoice number", async () => {

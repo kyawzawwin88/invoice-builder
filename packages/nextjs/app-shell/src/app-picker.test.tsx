@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { AppSelection } from "./app-picker";
+import { LocaleProvider } from "./i18n/client";
 import { APP_LIST } from "./catalog";
 
 const action = async () => {};
@@ -85,6 +86,10 @@ describe("AppSelection progress", () => {
     expect(submit).toHaveBeenCalledTimes(1);
     expect(submit.mock.calls[0][0].get("appId")).toBe("subcontractors");
   });
+});
+
+describe("AppSelection progress announcements", () => {
+  afterEach(finishAll);
 
   it("clears the progress when the submission ends on the same page", async () => {
     const submit = pendingAction();
@@ -94,5 +99,15 @@ describe("AppSelection progress", () => {
     expect(tiles().every((button) => !button.disabled && !button.hasAttribute("aria-busy"))).toBe(true);
     expect(status().textContent).toBe("");
     expect(spinners()).toHaveLength(0);
+  });
+
+  it("announces the app being opened in Burmese", async () => {
+    render(
+      <LocaleProvider language="my" term="client">
+        <AppSelection action={pendingAction()} />
+      </LocaleProvider>,
+    );
+    await activate(tile("အလွတ်တန်း"));
+    expect(status().textContent).toBe("အလွတ်တန်း လုပ်ကိုင်သူများ ကို ဖွင့်နေသည်…");
   });
 });

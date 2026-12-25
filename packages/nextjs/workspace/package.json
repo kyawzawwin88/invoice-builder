@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./test-support": "./src/term-test-support.tsx"
   },
   "scripts": {
     "lint": "eslint . --max-warnings=0",

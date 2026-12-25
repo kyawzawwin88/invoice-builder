@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   service: { saveNote: vi.fn(), removeNote: vi.fn(), addTag: vi.fn(), removeTag: vi.fn() },
 }));
 
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => "en" }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({
   createAuth: () => ({ requireSession: mocks.requireSession }),
 }));
@@ -18,7 +19,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { saveNote, removeNote, addTag, removeTag } = createCustomerActions(async () => mocks.service as never, async () => mocks.csvJobs as never);
+const { saveNote, removeNote, addTag, removeTag } = createCustomerActions(async () => mocks.service as never, async () => mocks.csvJobs as never, "customer");
 
 function form(fields: Record<string, string>) {
   const data = new FormData();
@@ -50,7 +51,7 @@ describe("saveNote", () => {
   });
 
   it("returns the error with the entered text", async () => {
-    mocks.service.saveNote.mockResolvedValue({ ok: false, error: "Note is required" });
+    mocks.service.saveNote.mockResolvedValue({ ok: false, error: { key: "noteRequired" } });
     expect(await saveNote("cust", undefined, form({ text: " " }))).toEqual({
       error: "Note is required",
       value: " ",
@@ -77,7 +78,7 @@ describe("removeNote", () => {
   });
 
   it("flags a conflict and is not found for a missing note", async () => {
-    mocks.service.removeNote.mockResolvedValue({ ok: false, error: "changed" });
+    mocks.service.removeNote.mockResolvedValue({ ok: false, error: { key: "conflict" } });
     await expect(removeNote("cust", "n1")).rejects.toThrow("REDIRECT:/customers/cust?notes=conflict");
     mocks.service.removeNote.mockResolvedValue({ ok: false, notFound: true });
     await expect(removeNote("cust", "n1")).rejects.toThrow("NOT_FOUND");
@@ -92,8 +93,8 @@ describe("addTag", () => {
   });
 
   it("returns the error with the entered tag", async () => {
-    mocks.service.addTag.mockResolvedValue({ ok: false, error: "dup" });
-    expect(await addTag("cust", undefined, form({ tag: "vip" }))).toEqual({ error: "dup", value: "vip" });
+    mocks.service.addTag.mockResolvedValue({ ok: false, error: { key: "duplicateTag" } });
+    expect(await addTag("cust", undefined, form({ tag: "vip" }))).toEqual({ error: "This customer already has that tag", value: "vip" });
   });
 
   it("is not found for a customer the user does not own", async () => {
@@ -110,7 +111,7 @@ describe("removeTag", () => {
   });
 
   it("flags a conflict", async () => {
-    mocks.service.removeTag.mockResolvedValue({ ok: false, error: "changed" });
+    mocks.service.removeTag.mockResolvedValue({ ok: false, error: { key: "conflict" } });
     await expect(removeTag("cust", "VIP")).rejects.toThrow("REDIRECT:/customers/cust?tags=conflict");
   });
 });

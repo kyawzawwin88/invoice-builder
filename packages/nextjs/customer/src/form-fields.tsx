@@ -1,16 +1,10 @@
 import { GlassInput, GlassSelect } from "@invoice-builder/nextjs-app-shell";
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import type { FieldHelpers } from "./form-helpers";
-import {
-  CURRENCIES,
-  LABELS,
-  LANGUAGES,
-  LANGUAGE_LABELS,
-  REMINDER_LABELS,
-  REMINDER_SCHEDULES,
-  type FieldValues,
-} from "./validation";
-
-const NO_DEFAULT = { value: "", label: "No default" };
+import { LANGUAGE_NAMES, REMINDER_NAMES } from "./messages/choices";
+import { FIELD_LABELS } from "./messages/fields";
+import { FORM_TEXT } from "./messages/form";
+import { CURRENCIES, LANGUAGES, REMINDER_SCHEDULES, type FieldValues } from "./validation";
 
 interface FieldGroupProps {
   values: FieldValues;
@@ -19,10 +13,11 @@ interface FieldGroupProps {
 
 function CurrencyField({ values, helpers }: Readonly<FieldGroupProps>) {
   const { describe, error } = helpers;
+  const label = useMessages(FIELD_LABELS);
   return (
     <div>
       <GlassSelect
-        label={LABELS.defaultCurrency}
+        label={label("defaultCurrency")}
         options={CURRENCIES.map((code) => ({ value: code, label: code }))}
         id="defaultCurrency"
         name="defaultCurrency"
@@ -36,10 +31,11 @@ function CurrencyField({ values, helpers }: Readonly<FieldGroupProps>) {
 
 function TermsAndTaxFields({ values, helpers }: Readonly<FieldGroupProps>) {
   const { describe, error } = helpers;
+  const label = useMessages(FIELD_LABELS);
   return (
     <>
       <div>
-        <label htmlFor="defaultPaymentTerms">{LABELS.defaultPaymentTerms}</label>
+        <label htmlFor="defaultPaymentTerms">{label("defaultPaymentTerms")}</label>
         <GlassInput
           id="defaultPaymentTerms"
           name="defaultPaymentTerms"
@@ -51,7 +47,7 @@ function TermsAndTaxFields({ values, helpers }: Readonly<FieldGroupProps>) {
         {error("defaultPaymentTerms")}
       </div>
       <div>
-        <label htmlFor="defaultTaxRate">{LABELS.defaultTaxRate}</label>
+        <label htmlFor="defaultTaxRate">{label("defaultTaxRate")}</label>
         <GlassInput
           id="defaultTaxRate"
           name="defaultTaxRate"
@@ -68,11 +64,14 @@ function TermsAndTaxFields({ values, helpers }: Readonly<FieldGroupProps>) {
 
 function LanguageField({ values, helpers }: Readonly<FieldGroupProps>) {
   const { describe, error } = helpers;
+  const label = useMessages(FIELD_LABELS);
+  const t = useMessages(FORM_TEXT);
+  const language = useMessages(LANGUAGE_NAMES);
   return (
     <div>
       <GlassSelect
-        label={LABELS.defaultLanguage}
-        options={[NO_DEFAULT, ...LANGUAGES.map((code) => ({ value: code, label: LANGUAGE_LABELS[code] }))]}
+        label={label("defaultLanguage")}
+        options={[{ value: "", label: t("noDefault") }, ...LANGUAGES.map((code) => ({ value: code, label: language(code) }))]}
         id="defaultLanguage"
         name="defaultLanguage"
         defaultValue={values.defaultLanguage}
@@ -97,11 +96,14 @@ export function InvoiceDefaultsFields(props: Readonly<FieldGroupProps>) {
 /** The payment reminder schedule default. */
 export function ReminderScheduleField({ values, helpers }: Readonly<FieldGroupProps>) {
   const { describe, error } = helpers;
+  const label = useMessages(FIELD_LABELS);
+  const t = useMessages(FORM_TEXT);
+  const schedule = useMessages(REMINDER_NAMES);
   return (
     <div>
       <GlassSelect
-        label={LABELS.defaultReminderSchedule}
-        options={[NO_DEFAULT, ...REMINDER_SCHEDULES.map((code) => ({ value: code, label: REMINDER_LABELS[code] }))]}
+        label={label("defaultReminderSchedule")}
+        options={[{ value: "", label: t("noDefault") }, ...REMINDER_SCHEDULES.map((code) => ({ value: code, label: schedule(code) }))]}
         id="defaultReminderSchedule"
         name="defaultReminderSchedule"
         defaultValue={values.defaultReminderSchedule}

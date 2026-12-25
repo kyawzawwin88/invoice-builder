@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { escapeDialog, findConfirmDialog, pressInDialog } from "@invoice-builder/nextjs-app-shell/vitest-confirm";
+import { LocaleProvider } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { PortalLinkInvalid, PortalLinksPanel, PortalPage } from "./views";
 
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -141,5 +142,33 @@ describe("PortalLinkInvalid", () => {
   it("reveals nothing about the customer", () => {
     render(<PortalLinkInvalid />);
     expect(screen.getByRole("heading").textContent).toBe("This link is no longer valid");
+  });
+});
+
+describe("portal views in Burmese, for an app that bills clients", () => {
+  const show = (node: React.ReactNode) =>
+    render(
+      <LocaleProvider language="my" term="client">
+        {node}
+      </LocaleProvider>,
+    );
+
+  it("names the client on the workspace panel, with Burmese dates and states", () => {
+    show(<PortalLinksPanel links={[link("a", "active")]} sendAction={async () => undefined} revokeAction={async () => {}} />);
+    expect(screen.getByRole("heading").textContent).toBe("ကလိုင်းယင့် ပေါ်တယ်");
+    expect(screen.getByRole("row", { name: /သုံးနိုင်/ }).textContent).toContain("မတ်");
+  });
+
+  it("shows the portal in the visitor's language, with the language control", () => {
+    show(<PortalPage overview={overview} payAction={async () => undefined} signOutAction={async () => {}} />);
+    expect(screen.getByRole("button", { name: "ထွက်ရန်" })).toBeTruthy();
+    expect(screen.getByText("ရက်နီးပြီ")).toBeTruthy();
+    expect(screen.getByRole("group", { name: /ဘာသာ/ })).toBeTruthy();
+  });
+
+  it("translates the invalid link page", () => {
+    show(<PortalLinkInvalid />);
+    expect(screen.getByRole("heading").textContent).toBe("ဤလင့်ခ်ကို အသုံးပြု၍ မရတော့ပါ");
+    expect(screen.getByRole("button", { name: "English" })).toBeTruthy();
   });
 });

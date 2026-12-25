@@ -48,10 +48,10 @@ describe("an assigned invoice", () => {
     const found = filterInvoices(rows, parseInvoiceQuery({ q: "inv-0001" }));
     const { detail } = read;
 
-    const list = renderToStaticMarkup(<InvoiceList rows={found} total={1} query={{ q: "inv-0001" }} />);
+    const list = renderToStaticMarkup(<InvoiceList locale={{ language: "en", term: "customer" }} rows={found} total={1} query={{ q: "inv-0001" }} />);
     expect(list).toContain("INV-0001");
     expect(list).toContain("Mar 4, 2026");
-    const page = renderToStaticMarkup(<InvoiceDetail reversePayment={vi.fn()} invoice={detail} customerName="Acme" />);
+    const page = renderToStaticMarkup(<InvoiceDetail locale={{ language: "en", term: "customer" }} reversePayment={vi.fn()} invoice={detail} customerName="Acme" />);
     expect(page).toContain("Invoice INV-0001");
     expect(page).toMatch(/Issued<\/dt><dd>Mar 4, 2026/);
     expect(page).toMatch(/Due<\/dt><dd>Apr 3, 2026/);

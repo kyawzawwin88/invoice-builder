@@ -60,6 +60,7 @@ export const STALE_AFTER_MS = 5 * 60 * 1000;
 export const staleBefore = ({ now }: StatementContext) => new Date(now().getTime() - STALE_AFTER_MS);
 
 export const NOT_FOUND = "Customer not found";
+export const NO_RECIPIENT = "This customer has no email address to send the statement to";
 const MISSING_ENV = /^Missing required environment variable [A-Z][A-Z0-9_]*$/;
 
 /** Only a missing-variable message (which names the variable and nothing else) may reach the user. */

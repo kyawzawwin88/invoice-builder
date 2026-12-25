@@ -1,10 +1,12 @@
 "use client";
 
 import { GlassButton, GlassDrawer, Toast, hasUnsavedChanges } from "@invoice-builder/nextjs-app-shell";
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import type { CustomerFormState } from "./actions";
 import { CustomerForm } from "./form";
+import { EDIT_TEXT } from "./messages/form";
 import type { TaxIdCheck } from "./tax-id-status";
 import type { FieldValues } from "./validation";
 
@@ -33,6 +35,7 @@ export function EditCustomer({ action, customer, taxIdCheck }: Readonly<EditCust
   const open = useSearchParams().get("edit") === "1";
   const content = useRef<HTMLDivElement>(null);
   const [saved, setSaved] = useState(false);
+  const t = useMessages(EDIT_TEXT);
 
   const finish = useCallback(() => {
     writeEditing(false);
@@ -46,7 +49,7 @@ export function EditCustomer({ action, customer, taxIdCheck }: Readonly<EditCust
 
   function cancel() {
     const dirty = hasUnsavedChanges(content.current?.querySelector("form"), { ...customer });
-    if (!dirty || window.confirm("Discard your unsaved changes?")) {
+    if (!dirty || window.confirm(t("discard"))) {
       writeEditing(false);
     }
   }
@@ -54,12 +57,12 @@ export function EditCustomer({ action, customer, taxIdCheck }: Readonly<EditCust
   return (
     <>
       <GlassButton type="button" id={BUTTON_ID} aria-haspopup="dialog" onClick={edit}>
-        Edit
+        {t("edit")}
       </GlassButton>
       <GlassDrawer
         open={open}
         onClose={cancel}
-        title="Edit customer"
+        title={t("title")}
         returnFocus={() => document.getElementById(BUTTON_ID)}
       >
         <div ref={content}>
@@ -67,7 +70,7 @@ export function EditCustomer({ action, customer, taxIdCheck }: Readonly<EditCust
             action={action}
             initial={customer}
             taxIdCheck={taxIdCheck}
-            submitLabel="Save customer"
+            submitLabel={t("save")}
             onSaved={finish}
             onCancel={cancel}
           />
@@ -75,7 +78,7 @@ export function EditCustomer({ action, customer, taxIdCheck }: Readonly<EditCust
       </GlassDrawer>
       {saved ? (
         <Toast tone="success" onDismiss={() => setSaved(false)}>
-          Customer saved.
+          {t("saved")}
         </Toast>
       ) : null}
     </>

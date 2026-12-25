@@ -71,7 +71,7 @@ vi.mock("next/navigation", () => ({
 
 import { createAutopayActions, createCustomerRecordActions, createWorkspaceActions } from "./actions";
 
-const { deleteCustomer, sendInvoiceEmail, retryInvoiceEmail, startCustomerExport, ...rest } = createWorkspaceActions("freelancers");
+const { deleteCustomer, sendInvoiceEmail, retryInvoiceEmail, startCustomerExport, ...rest } = createWorkspaceActions("freelancers", { term: "client" });
 const customerCalls = mocks.customerActions.mock.calls.length;
 const customerCall = mocks.customerActions.mock.calls[0];
 const invoiceCalls = mocks.invoiceActions.mock.calls.length;
@@ -95,6 +95,7 @@ describe("createWorkspaceActions", () => {
     expect(statementCall?.[0]).toBe("statement-service-getter");
     expect(portalCall?.[0]).toBe("portal-service-getter");
     expect(portalCall?.[1]).toEqual(expect.objectContaining({ requireSession: mocks.requireSession }));
+    expect(portalCall?.[2]).toBe("client");
   });
 });
 
@@ -188,24 +189,24 @@ describe("deleteCustomer", () => {
 
 describe("createAutopayActions", () => {
   it("builds the payments actions over this app's payments service", () => {
-    expect(createAutopayActions("freelancers")).toEqual({ beginSetup: "b", enableAutopay: "e", disableAutopay: "d" });
-    expect(mocks.paymentsActions).toHaveBeenCalledWith("payments-service-getter");
+    expect(createAutopayActions("freelancers", "client")).toEqual({ beginSetup: "b", enableAutopay: "e", disableAutopay: "d" });
+    expect(mocks.paymentsActions).toHaveBeenCalledWith("payments-service-getter", "client");
   });
 });
 
 describe("createCustomerRecordActions", () => {
   it("returns the record actions for the kinds the app tracks", () => {
     mocks.customerRecords.mockReturnValue({ actions: "record-actions" });
-    expect(createCustomerRecordActions("freelancers", [])).toBe("record-actions");
-    expect(mocks.customerRecords).toHaveBeenCalledWith([]);
+    expect(createCustomerRecordActions("freelancers", [], "client")).toBe("record-actions");
+    expect(mocks.customerRecords).toHaveBeenCalledWith([], "client");
   });
 });
 
 describe("createWorkspaceActions of an app that captures settlement", () => {
   it("tells the invoice actions, and only them", () => {
-    createWorkspaceActions("cross-border", undefined, true);
+    createWorkspaceActions("cross-border", { term: "customer", settlementDetails: true });
     expect(mocks.invoiceActions.mock.lastCall?.[1]).toBe(true);
-    createWorkspaceActions("freelancers");
-    expect(mocks.invoiceActions.mock.lastCall?.[1]).toBeUndefined();
+    createWorkspaceActions("freelancers", { term: "client" });
+    expect(mocks.invoiceActions.mock.lastCall?.slice(1)).toEqual([false, "client"]);
   });
 });

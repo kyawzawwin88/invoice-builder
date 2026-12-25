@@ -1,9 +1,10 @@
 import type { CustomerRecord, RecordKind, RecordValues } from "./definition";
+import { refused, type Refused } from "./problem";
 import type { RecordStore } from "./store";
 import { validateValues } from "./validation";
 
 export type OwnsCustomer = (ownerId: string, customerId: string) => Promise<boolean>;
-export type SaveResult = { ok: true } | { ok: false; error: string };
+export type SaveResult = { ok: true } | Refused;
 
 /** Ids of this customer's records for every kind a reference field of `kind` points to. */
 async function referenceIds(store: RecordStore, ownerId: string, customerId: string, kind: RecordKind) {
@@ -40,7 +41,7 @@ export function createRecordService(store: RecordStore, kinds: readonly RecordKi
     async save(ownerId: string, customerId: string, kindName: string, id: string | null, values: RecordValues): Promise<SaveResult> {
       const kind = find(kindName);
       if (!kind || !(await owns(ownerId, customerId))) {
-        return { ok: false, error: "Choose one of your customers" };
+        return refused({ key: "notYours" });
       }
       const checked = validateValues(kind, values, await referenceIds(store, ownerId, customerId, kind));
       if (!checked.ok) {
@@ -52,7 +53,7 @@ export function createRecordService(store: RecordStore, kinds: readonly RecordKi
       }
       return (await store.update(ownerId, customerId, kind.kind, id, checked.values))
         ? { ok: true }
-        : { ok: false, error: `That ${kind.noun} no longer exists` };
+        : refused({ key: "gone", values: { noun: kind.noun } });
     },
 
     /** Removes a record and clears every reference to it on the customer's other records. */

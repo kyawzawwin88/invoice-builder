@@ -2,6 +2,7 @@ import { createInvoiceActions } from "./actions";
 
 const mocks = vi.hoisted(() => ({ service: { create: vi.fn(), update: vi.fn(), issuanceCheck: vi.fn() } }));
 
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({ createAuth: () => ({ requireSession: async () => ({ userId: "u1" }) }) }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn(), notFound: vi.fn() }));
@@ -25,7 +26,7 @@ beforeEach(() => {
 });
 
 describe("saving in an app that captures settlement", () => {
-  const actions = createInvoiceActions(getService, true);
+  const actions = createInvoiceActions(getService, true, "customer");
 
   it("passes the submitted values on and keeps them on a refusal", async () => {
     const state = await actions.createInvoice(undefined, form());
@@ -42,7 +43,7 @@ describe("saving in an app that captures settlement", () => {
 });
 
 describe("saving in an app that captures no settlement", () => {
-  const actions = createInvoiceActions(getService);
+  const actions = createInvoiceActions(getService, false, "customer");
 
   it("ignores submitted settlement values", async () => {
     const created = await actions.createInvoice(undefined, form());

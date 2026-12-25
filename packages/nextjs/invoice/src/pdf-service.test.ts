@@ -88,23 +88,23 @@ describe("requesting a PDF", () => {
 
 describe("refusing a PDF request", () => {
   it.each([
-    ["a draft", { status: "draft" }, "Issue the invoice"],
-    ["a void invoice", { status: "void" }, "void invoice"],
-    ["no snapshot", { snapshot: undefined }, "without the stored details"],
-    ["no number", { number: null }, "without the stored details"],
-    ["no issue date", { issuedAt: null }, "without the stored details"],
-    ["no due date", { dueDate: null }, "without the stored details"],
+    ["a draft", { status: "draft" }, "pdfDraft"],
+    ["a void invoice", { status: "void" }, "pdfVoid"],
+    ["no snapshot", { snapshot: undefined }, "pdfIncomplete"],
+    ["no number", { number: null }, "pdfIncomplete"],
+    ["no issue date", { issuedAt: null }, "pdfIncomplete"],
+    ["no due date", { dueDate: null }, "pdfIncomplete"],
   ] as const)("refuses %s and creates nothing", async (_name, overrides, message) => {
     const id = await seed(db, overrides);
     expect(await service().view(OWNER, id)).toBeNull();
-    expect(await service().request(OWNER, id)).toEqual({ ok: false, error: expect.stringContaining(message) });
+    expect(await service().request(OWNER, id)).toEqual({ ok: false, error: message });
     expect(await jobs()).toEqual([]);
     expect(publish).not.toHaveBeenCalled();
   });
 
   it("answers another user's invoice like a missing one", async () => {
     const id = await seed(db);
-    const notFound = { ok: false, error: "Invoice not found." };
+    const notFound = { ok: false, error: "pdfNotFound" };
     expect(await service().request("intruder", id)).toEqual(notFound);
     expect(await service().request(OWNER, new ObjectId().toHexString())).toEqual(notFound);
     expect(await service().view("intruder", id)).toBeNull();
@@ -126,7 +126,7 @@ describe("publishing failures", () => {
     const id = await seed(db);
     publish.mockRejectedValueOnce(new Error("token abc rejected"));
     const error = "The PDF could not be queued.";
-    expect(await service().request(OWNER, id)).toEqual({ ok: false, error });
+    expect(await service().request(OWNER, id)).toEqual({ ok: false, error: "pdfQueueFailed" });
     expect(await service().view(OWNER, id)).toEqual({ status: "failed", message: error });
   });
 
@@ -135,7 +135,7 @@ describe("publishing failures", () => {
     const unconfigured = service(() => {
       throw new Error("Missing required environment variable INVOICE_PDF_CALLBACK_BASE_URL");
     });
-    expect(await unconfigured.request(OWNER, id)).toEqual({ ok: false, error: "The PDF could not be queued." });
+    expect(await unconfigured.request(OWNER, id)).toEqual({ ok: false, error: "pdfQueueFailed" });
     expect(publish).not.toHaveBeenCalled();
   });
 
@@ -143,7 +143,7 @@ describe("publishing failures", () => {
     const snapshot = { ...issuedDoc().snapshot!, sellerName: "x".repeat(1_000_000) };
     const id = await seed(db, { snapshot });
     const error = "The invoice is too large to turn into a PDF.";
-    expect(await service().request(OWNER, id)).toEqual({ ok: false, error });
+    expect(await service().request(OWNER, id)).toEqual({ ok: false, error: "pdfTooLarge" });
     expect(publish).not.toHaveBeenCalled();
     expect(await service().view(OWNER, id)).toEqual({ status: "failed", message: error });
   });

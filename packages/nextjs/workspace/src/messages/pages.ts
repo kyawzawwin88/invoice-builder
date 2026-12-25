@@ -1,0 +1,43 @@
+import { defineMessages } from "@invoice-builder/nextjs-app-shell/i18n";
+
+/** Headings and links of the pages the server renders. */
+export const PAGE_MESSAGES = defineMessages(
+  {
+    dashboard: "{app} dashboard",
+    signedInAs: "Signed in as {email}",
+    customers: "{Terms}",
+    newCustomer: "New {term}",
+    invoices: "Invoices",
+    newInvoice: "New invoice",
+    importCustomers: "Import {terms}",
+    importFromCsv: "Import {terms} from CSV",
+    syncCustomers: "Sync {terms}",
+    createCustomer: "Create {term}",
+    editInvoice: "Edit invoice",
+    reviewDraft: "Review saved draft",
+    saveDraft: "Save draft",
+    createDraft: "Create draft",
+    unknownCustomer: "Unknown {term}",
+    emailInvoice: "Email invoice",
+    pdfFirst: "Generate the PDF first. The invoice can be emailed when the PDF is ready.",
+  },
+  {
+    dashboard: "{app} ဒက်ရှ်ဘုတ်",
+    signedInAs: "{email} ဖြင့် ဝင်ရောက်ထားသည်",
+    customers: "{terms}",
+    newCustomer: "{term}အသစ်",
+    invoices: "ငွေတောင်းခံလွှာများ",
+    newInvoice: "ငွေတောင်းခံလွှာအသစ်",
+    importCustomers: "{terms} ထည့်သွင်းရန်",
+    importFromCsv: "CSV မှ {terms} ထည့်သွင်းရန်",
+    syncCustomers: "{terms} ချိန်ကိုက်ရန်",
+    createCustomer: "{term} ဖန်တီးရန်",
+    editInvoice: "ငွေတောင်းခံလွှာ ပြင်ရန်",
+    reviewDraft: "သိမ်းထားသော မူကြမ်းကို စစ်ရန်",
+    saveDraft: "မူကြမ်း သိမ်းရန်",
+    createDraft: "မူကြမ်း ဖန်တီးရန်",
+    unknownCustomer: "အမည်မသိ {term}",
+    emailInvoice: "ငွေတောင်းခံလွှာ အီးမေးလ်ပို့ရန်",
+    pdfFirst: "PDF ကို အရင် ထုတ်ပါ။ PDF အဆင်သင့်ဖြစ်မှ ငွေတောင်းခံလွှာကို အီးမေးလ်ပို့နိုင်ပါမည်။",
+  },
+);

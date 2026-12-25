@@ -16,21 +16,21 @@ describe("validateNote and validateTag", () => {
   });
 
   it("rejects empty and whitespace-only text", () => {
-    expect(validateNote("")).toEqual({ ok: false, error: "Note is required" });
-    expect(validateNote(" \n\t ")).toEqual({ ok: false, error: "Note is required" });
-    expect(validateTag("   ")).toEqual({ ok: false, error: "Tag is required" });
+    expect(validateNote("")).toEqual({ ok: false, error: { key: "noteRequired" } });
+    expect(validateNote(" \n\t ")).toEqual({ ok: false, error: { key: "noteRequired" } });
+    expect(validateTag("   ")).toEqual({ ok: false, error: { key: "tagRequired" } });
   });
 
   it("accepts the maximum length and rejects one more", () => {
     expect(validateNote("n".repeat(MAX_NOTE_LENGTH)).ok).toBe(true);
     expect(validateNote("n".repeat(MAX_NOTE_LENGTH + 1))).toEqual({
       ok: false,
-      error: "Note must be at most 2000 characters",
+      error: { key: "noteTooLong", values: { max: 2000 } },
     });
     expect(validateTag("t".repeat(MAX_TAG_LENGTH)).ok).toBe(true);
     expect(validateTag("t".repeat(MAX_TAG_LENGTH + 1))).toEqual({
       ok: false,
-      error: "Tag must be at most 40 characters",
+      error: { key: "tagTooLong", values: { max: 40 } },
     });
   });
 });
