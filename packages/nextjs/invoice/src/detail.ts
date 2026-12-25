@@ -1,4 +1,5 @@
 import { withoutSources, type StoredLineItem } from "./line-items";
+import { isPayableStatus, remainingBalanceOf } from "./payment-rules";
 import { isDraft, type InvoiceDoc } from "./store";
 import { storedTotals, type InvoiceTotals } from "./totals";
 import type { FieldValues } from "./validation";
@@ -26,6 +27,8 @@ export interface InvoiceDetailData {
   issuedAt?: Date;
   dueDate?: Date;
   paidAt?: Date;
+  /** What is still owed, in minor units; only on an invoice that takes payments. */
+  balanceDue?: number;
   /** Empty for an invoice saved before line items existed. */
   lineItems: StoredLineItem[];
   /** In the invoice currency's minor units. */
@@ -35,6 +38,7 @@ export interface InvoiceDetailData {
 export function detailOf(doc: InvoiceDoc): InvoiceDetailData {
   // An issued invoice reads from its snapshot, never from later writes to the draft fields.
   const shown = { ...doc, ...doc.snapshot };
+  const balance = isPayableStatus(doc.status) ? remainingBalanceOf(doc) : 0;
   return {
     id: doc._id.toHexString(),
     draft: isDraft(doc),
@@ -51,6 +55,7 @@ export function detailOf(doc: InvoiceDoc): InvoiceDetailData {
     ...(doc.issuedAt && { issuedAt: doc.issuedAt }),
     ...(doc.dueDate && { dueDate: doc.dueDate }),
     ...(doc.paidAt && { paidAt: doc.paidAt }),
+    ...(balance > 0 && { balanceDue: balance }),
     lineItems: withoutSources(shown.lineItems ?? []),
     totals: storedTotals(shown),
   };

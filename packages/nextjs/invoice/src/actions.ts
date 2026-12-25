@@ -3,6 +3,7 @@ import { refresh } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import type { InvoiceService } from "./service";
 import { issuesOf } from "./issuance";
+import { createPaymentAction } from "./payment-action";
 import { readLineItems } from "./line-items";
 import { readRecordIds } from "./record-selection";
 import { readFields, type InvoiceFormState } from "./validation";
@@ -114,6 +115,7 @@ export function createInvoiceActions(getService: GetInvoiceService) {
     updateInvoice,
     issueInvoice: createIssueAction(getService, auth),
     deleteInvoice: createDeleteAction(getService, auth),
+    recordPayment: createPaymentAction(getService, auth),
   };
 }
 

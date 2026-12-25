@@ -17,6 +17,8 @@ import { draftWrites, type CreateResult, type DeleteResult, type SeriesDraftResu
 import type { RecurringSource } from "./recurring-store";
 import type { ListSelectable } from "./record-selection";
 import type { FieldValues } from "./validation";
+import { recordPayment, type RecordPaymentResult } from "./record-payment";
+import type { PaymentValues } from "./payment-rules";
 
 export type { CreateResult, DeleteResult, UpdateResult };
 export type { CustomerName, IssueResult, OwnsCustomer };
@@ -67,6 +69,11 @@ export interface InvoiceService {
    * values. Refused with the issuance check's reason.
    */
   issue(ownerId: string, id: string): Promise<IssueResult>;
+  /**
+   * Records a manual payment on an issued, unpaid invoice, once however often it is submitted. The
+   * payment that settles the balance marks the invoice paid.
+   */
+  recordPayment(ownerId: string, id: string, values: PaymentValues): Promise<RecordPaymentResult>;
   /** Removes a draft permanently; anything else is refused and kept. */
   delete(ownerId: string, id: string): Promise<DeleteResult>;
   /** Saves an edit of a draft; anything else is refused and unchanged. */
@@ -195,6 +202,8 @@ export function createInvoiceService(
     assignNumber: (ownerId, id) => assignNumber(store, ownsCustomer, now, ownerId, id),
 
     issue: (ownerId, id) => issueInvoice({ store, ownsCustomer, customerName, now }, ownerId, id),
+
+    recordPayment: (ownerId, id, values) => recordPayment(store, now, ownerId, id, values),
 
     async setStatus(ownerId, id, status) {
       return store.setStatusOwned(id, ownerId, status, now());

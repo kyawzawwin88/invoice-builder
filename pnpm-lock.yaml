@@ -392,6 +392,8 @@ importers:
 
   packages/go/customer-csv: {}
 
+  packages/go/invoice-pdf: {}
+
   packages/go/statement-pdf: {}
 
   packages/nextjs/app-shell:
