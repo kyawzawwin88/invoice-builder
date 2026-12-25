@@ -113,3 +113,19 @@ describe("workspace invoice detail page issue step", () => {
     expect(screen.getByText(/^send .* accent$/)).toBeTruthy();
   });
 });
+
+describe("workspace invoice detail page payment step", () => {
+  it("offers to record a payment, with the balance, on an invoice that takes one", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false, balanceDue: 1250 });
+    mocks.issuanceCheck.mockResolvedValue({ ok: false, reason: "not-draft" });
+    await show();
+    expect(screen.getByRole("button", { name: "Record payment" })).toBeTruthy();
+    expect(screen.getByText("Remaining balance: $12.50")).toBeTruthy();
+  });
+
+  it("offers none without a balance due", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue(invoice);
+    await show();
+    expect(screen.queryByRole("button", { name: "Record payment" })).toBeNull();
+  });
+});
