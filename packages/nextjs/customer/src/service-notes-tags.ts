@@ -5,11 +5,10 @@ import type { CustomerStore } from "./store";
 
 const TEXT_CONFLICT = { key: "conflict" } satisfies TextProblem;
 
-/** The customer service methods that read and change a customer's internal notes and tags. */
-export function createNotesTagsMethods(
-  store: CustomerStore,
-  now: () => Date,
-): Pick<CustomerService, "getNotesAndTags" | "saveNote" | "removeNote" | "addTag" | "removeTag"> {
+type NotesMethods = Pick<CustomerService, "getNotesAndTags" | "saveNote" | "removeNote">;
+type TagMethods = Pick<CustomerService, "addTag" | "removeTag">;
+
+function createNotesMethods(store: CustomerStore, now: () => Date): NotesMethods {
   return {
     async getNotesAndTags(ownerId, id) {
       const doc = await store.findOwned(id, ownerId);
@@ -49,7 +48,11 @@ export function createNotesTagsMethods(
         ? { ok: true }
         : { ok: false, error: TEXT_CONFLICT };
     },
+  };
+}
 
+function createTagMethods(store: CustomerStore, now: () => Date): TagMethods {
+  return {
     async addTag(ownerId, id, raw) {
       const checked = validateTag(raw);
       if (!checked.ok) {
@@ -80,4 +83,9 @@ export function createNotesTagsMethods(
         : { ok: false, error: TEXT_CONFLICT };
     },
   };
+}
+
+/** The customer service methods that read and change a customer's internal notes and tags. */
+export function createNotesTagsMethods(store: CustomerStore, now: () => Date): NotesMethods & TagMethods {
+  return { ...createNotesMethods(store, now), ...createTagMethods(store, now) };
 }
