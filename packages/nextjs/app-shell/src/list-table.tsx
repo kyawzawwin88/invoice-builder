@@ -1,3 +1,7 @@
+"use client";
+
+import { useMessages } from "./i18n/client";
+import { TABLE_MESSAGES } from "./messages/table";
 import { useId, type ReactNode } from "react";
 import { ActionToolbar } from "./action-toolbar";
 
@@ -13,6 +17,7 @@ export interface ListTableProps {
 
 /** One bounded container for a list: title, actions, search or filter, and the data table (DESIGN.md, list tables). */
 export function ListTable({ title, actions, toolbar, children }: Readonly<ListTableProps>) {
+  const t = useMessages(TABLE_MESSAGES);
   const titleId = useId();
   return (
     <section className="ib-list-table" aria-labelledby={titleId}>
@@ -20,7 +25,7 @@ export function ListTable({ title, actions, toolbar, children }: Readonly<ListTa
         <h1 id={titleId}>{title}</h1>
         {actions ? (
           <div className="ib-list-table__actions">
-            <ActionToolbar label={`${title} actions`}>{actions}</ActionToolbar>
+            <ActionToolbar label={t("actions", { title })}>{actions}</ActionToolbar>
           </div>
         ) : null}
       </div>

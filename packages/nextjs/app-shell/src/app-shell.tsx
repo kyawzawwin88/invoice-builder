@@ -2,9 +2,10 @@ import { GlassSurface } from "./glass-surface";
 import type { ReactNode } from "react";
 import { AppSwitcher } from "./app-switcher";
 import { Breadcrumbs } from "./breadcrumbs";
-import { GlassButton } from "./glass-button";
+import { AppLinks } from "./app-links";
 import { LanguageToggle } from "./language-toggle";
-import { APP_LIST, type AppId } from "./catalog";
+import type { AppId } from "./catalog";
+import { SkipLink } from "./skip-link";
 import { THEME_SCRIPT } from "./theme";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -26,19 +27,7 @@ function AppNavigation({
 }: Readonly<Pick<AppShellProps, "appId" | "selectApp" | "hideAppNav">>) {
   if (hideAppNav) return null;
   if (selectApp) return <AppSwitcher appId={appId} action={selectApp} />;
-  return (
-    <nav aria-label="Invoice Builder apps">
-      <ul className="ib-nav-list">
-        {APP_LIST.map((app) => (
-          <li key={app.id}>
-            <GlassButton block href={app.url} current={app.id === appId}>
-              {app.name}
-            </GlassButton>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
+  return <AppLinks appId={appId} />;
 }
 
 export function AppShell({
@@ -56,9 +45,7 @@ export function AppShell({
         // bearer:disable javascript_react_dangerously_set_inner_html
         dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
       />
-      <a className="ib-skip-link" href="#main">
-        Skip to main content
-      </a>
+      <SkipLink />
       <div className="ib-body">
         <aside className="ib-nav" aria-label="Invoice Builder">
           <GlassSurface className="ib-nav-glass" contentClassName="ib-nav-inner">

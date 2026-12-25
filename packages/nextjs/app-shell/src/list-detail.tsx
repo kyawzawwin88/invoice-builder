@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "./i18n/client";
+import { LIST_DETAIL_MESSAGES } from "./messages/list-detail";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
 import { useConfirm } from "./confirm-dialog";
@@ -92,6 +94,7 @@ type ActionProps<T extends { id: string }> = Pick<
 function useListActions<T extends { id: string }>(props: ActionProps<T>, selected: T | undefined, pane: Pane) {
   const { tab, param, valuesOf, nameOf, removeQuestion, restore } = props;
   const { confirm, dialog } = useConfirm();
+  const t = useMessages(LIST_DETAIL_MESSAGES);
 
   /** True when the form holds changes that leaving it would lose. */
   function isDirty() {
@@ -101,10 +104,10 @@ function useListActions<T extends { id: string }>(props: ActionProps<T>, selecte
   /** The question before a removal; it also says so when the open form has unsaved changes. */
   function removal(item: T): RemoveQuestion {
     const name = nameOf(item);
-    const meaning = removeQuestion?.(item) ?? (restore ? "You can undo this right after." : "This cannot be undone.");
+    const meaning = removeQuestion?.(item) ?? t(restore ? "canUndo" : "cannotUndo");
     return {
-      title: `Remove ${name}?`,
-      description: isDirty() ? `${meaning} Your unsaved changes will be discarded.` : meaning,
+      title: t("removeTitle", { name }),
+      description: isDirty() ? t("alsoDiscards", { meaning }) : meaning,
     };
   }
 
@@ -120,9 +123,9 @@ function useListActions<T extends { id: string }>(props: ActionProps<T>, selecte
     if (isDirty()) {
       confirm(
         {
-          title: "Discard unsaved changes?",
-          description: "The changes in the form have not been saved.",
-          confirmLabel: "Discard",
+          title: t("discardTitle"),
+          description: t("discardText"),
+          confirmLabel: t("discard"),
           tone: "danger",
         },
         open,
