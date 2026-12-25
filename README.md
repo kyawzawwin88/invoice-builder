@@ -43,12 +43,19 @@ The app switcher links to `http://localhost:<port>` by default. Set `NEXT_PUBLIC
 ```
 apps/<app>/                       Next.js app; src/app routes, src/domains/<workflow> business domain
 packages/nextjs/app-shell/        @invoice-builder/nextjs-app-shell: app catalog and accessible app switcher
+packages/go/<name>/               Go modules, listed below
 tooling/architecture/             ArchUnitTS rules and tests (fixtures/ holds deliberately violating code)
 tooling/e2e/                      Playwright boot and accessibility checks
 openspec/                         Specs and change records
 ```
 
-`packages/` is grouped by technical foundation. Only `packages/nextjs/` exists today; `packages/go/` is reserved for Go workers and is not created yet.
+`packages/` is grouped by technical foundation: `packages/nextjs/` for Next.js libraries and `packages/go/` for Go. The Go packages are:
+
+| Go package | Purpose |
+| --- | --- |
+| `packages/go/statement-pdf` | Worker that renders customer statement PDFs |
+| `packages/go/customer-csv` | Worker for customer CSV jobs |
+| `packages/go/invoice-pdf` | Library that renders one issued invoice as an A4 PDF. It has no worker yet. Payment instructions are built from the issued values, and characters outside Windows-1252 are replaced |
 
 ## Boundaries (enforced by `pnpm arch`)
 
