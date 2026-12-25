@@ -28,7 +28,8 @@ vi.mock("@invoice-builder/nextjs-customer-records", () => ({
   createRecordsRuntime: () => ({ getRecordService: vi.fn() }),
 }));
 vi.mock("@invoice-builder/nextjs-invoice", () => ({
-  createInvoiceRuntime: mocks.invoiceRuntime.mockImplementation(() => ({
+  createInvoiceRuntime: mocks.invoiceRuntime.mockImplementation((_app, _owns, list) => ({
+    listSelectable: list && "unbilled",
     getInvoiceService: async () => ({ listForCustomer: mocks.listForCustomer, setStatus: mocks.setStatus }),
     getInvoicePdfService: async () => "invoice-pdf-service",
   })),
@@ -55,7 +56,7 @@ describe("createWorkspaceServices", () => {
   it("scopes both runtimes to the injected app id", async () => {
     const services = await createWorkspaceServices("small-business");
     expect(mocks.customerRuntime).toHaveBeenCalledWith("small-business");
-    expect(mocks.invoiceRuntime).toHaveBeenCalledWith("small-business", expect.any(Function), undefined, expect.any(Function));
+    expect(mocks.invoiceRuntime).toHaveBeenCalledWith("small-business", expect.any(Function), undefined, expect.any(Function), undefined);
     await expect(services.getInvoiceService()).resolves.toHaveProperty("listForCustomer");
     await expect(services.getStatementService()).resolves.toBe("statement-service");
     await expect(services.getInvoicePdfService()).resolves.toBe("invoice-pdf-service");
@@ -67,11 +68,16 @@ describe("createWorkspaceServices", () => {
   it("wires the app's record selection into the invoice domain, and none without one", () => {
     const selection = { kind: "work", match: { field: "status", value: "Done" } };
     const services = createWorkspaceServices("recruitment", selection as never);
-    expect(services.listSelectable).toEqual(expect.any(Function));
-    expect(mocks.invoiceRuntime.mock.calls.at(-1)?.[2]).toBe(services.listSelectable);
+    expect(services.listSelectable).toBe("unbilled");
+    expect(mocks.invoiceRuntime.mock.calls.at(-1)?.[2]).toEqual(expect.any(Function));
     expect(createWorkspaceServices("freelancers").listSelectable).toBeUndefined();
   });
 
+  it("hands the app's billing words to the invoice domain", () => {
+    const billingText = { billed: () => "b", repeated: () => "r" };
+    createWorkspaceServices("recruitment", { kind: "work", lines: { billingText } } as never);
+    expect(mocks.invoiceRuntime.mock.calls.at(-1)?.[4]).toBe(billingText);
+  });
 });
 
 describe("createWorkspaceServices ownership ports", () => {

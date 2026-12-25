@@ -3,6 +3,7 @@ import {
   type PaymentInsights,
 } from "./payment-insights";
 import { customerRowOf, rowsByCustomer } from "./customer-rows";
+import { unbilledOnly, type BillingText } from "./billing";
 import { samplesOf } from "./insight-samples";
 import { assignNumber, type AssignmentResult } from "./assign-number";
 import { issueInvoice, type CustomerName, type IssueResult } from "./issue";
@@ -184,16 +185,19 @@ export function createInvoiceService(
   now: Clock = () => new Date(),
   listSelectable?: ListSelectable,
   customerName: CustomerName = noCustomerName,
+  billingText?: BillingText,
 ): InvoiceService {
+  const check = { store, ownsCustomer, billingText };
+  const selectable = listSelectable && unbilledOnly(store, listSelectable);
   return {
     ...summaries(store, now),
     ...insights(store, now),
     ...drafts(store, now),
-    ...draftWrites(store, { ownsCustomer, listSelectable }, now),
-    issuanceCheck: (ownerId, id) => checkIssuance(store, ownsCustomer, ownerId, id),
-    assignNumber: (ownerId, id) => assignNumber(store, ownsCustomer, now, ownerId, id),
+    ...draftWrites(store, { ownsCustomer, listSelectable: selectable }, now),
+    issuanceCheck: (ownerId, id) => checkIssuance(check, ownerId, id),
+    assignNumber: (ownerId, id) => assignNumber(check, now, ownerId, id),
 
-    issue: (ownerId, id) => issueInvoice({ store, ownsCustomer, customerName, now }, ownerId, id),
+    issue: (ownerId, id) => issueInvoice({ ...check, customerName, now }, ownerId, id),
 
     recordPayment: (ownerId, id, values) => recordPayment(store, now, ownerId, id, values),
     reversePayment: (ownerId, id, payment, reason) => reversePayment(store, now, ownerId, id, payment, reason),
