@@ -7,12 +7,14 @@ const day = (value: string) => new Date(`${value}T00:00:00Z`);
 const full: InvoiceDetailData = {
   id: "a1",
   draft: true,
+  status: "draft",
   customerId: "c1",
   number: "INV-7",
   currency: "USD",
   paymentTerms: 14,
   billingAddress: "1 Main St\nSpringfield",
   taxRate: 8,
+  voidable: false,
   createdAt: day("2026-03-01"),
   issuedAt: day("2026-03-02"),
   dueDate: day("2026-03-16"),
@@ -27,6 +29,8 @@ const show = (invoice: InvoiceDetailData, children?: React.ReactNode) =>
       {children}
     </InvoiceDetail>,
   );
+
+const badges = () => [...document.querySelectorAll(".ib-badge")].map((badge) => badge.textContent);
 
 /** The value shown beside a label in the billing details, dates or totals. */
 const value = (label: string) => screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
@@ -72,6 +76,18 @@ describe("InvoiceDetail", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+});
+
+describe("InvoiceDetail status", () => {
+  it("shows Draft for a draft", () => {
+    show(full);
+    expect(badges()).toEqual(["Draft"]);
+  });
+
+  it("shows the payment status and the due-date flag of an issued invoice", () => {
+    show({ ...full, draft: false, status: "overdue", paymentStatus: "partially-paid" });
+    expect(badges()).toEqual(["Partially paid", "Overdue"]);
+  });
 });
 
 describe("InvoiceDetail with absent or zero-decimal values", () => {
@@ -126,5 +142,21 @@ describe("InvoiceDetail issuance", () => {
   it("offers no edit link on an invoice that is not a draft", () => {
     show({ ...full, draft: false });
     expect(screen.queryByRole("link", { name: "Edit invoice" })).toBeNull();
+  });
+});
+
+describe("a void invoice", () => {
+  const voided = { reason: "Sent by mistake", by: "u1", at: day("2026-03-12") };
+  const invoice: InvoiceDetailData = { ...full, draft: false, status: "void", voided };
+
+  it("shows a Void badge with the reason, actor and date", () => {
+    render(<InvoiceDetail invoice={invoice} customerName="Acme" voidedByName="ada@example.com" />);
+    expect(badges()).toEqual(["Void"]);
+    expect(["Reason", "Voided by", "Voided on"].map(value)).toEqual(["Sent by mistake", "ada@example.com", "Mar 12, 2026"]);
+  });
+
+  it("shows the stored id without a name for the actor", () => {
+    show(invoice);
+    expect(value("Voided by")).toBe("u1");
   });
 });

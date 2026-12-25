@@ -6,6 +6,7 @@ import { createRecurringStore, type RecurringSource } from "./recurring-store";
 import type { InvoiceStatus } from "./status";
 import type { InvoiceTotals } from "./totals";
 import type { DraftDetails, InvoiceDetails } from "./validation";
+import { createVoidStore, type VoidRecord } from "./void-store";
 
 type SellerField = "sellerName" | "sellerBillingAddress";
 
@@ -46,6 +47,8 @@ export interface InvoiceDoc extends Omit<InvoiceDetails, SellerField>, Partial<P
   snapshot?: IssuedSnapshot;
   /** Manual payments recorded against the issued invoice; absent means none. */
   payments?: Payment[];
+  /** Present once the invoice is voided. */
+  voided?: VoidRecord;
   /** Present on a draft generated from a recurring series. */
   recurringSource?: RecurringSource;
 }
@@ -212,17 +215,18 @@ function invoiceWrites(invoices: Invoices) {
 
     /**
      * Sets the status. `paidAt` is stamped on the change into paid, kept when already paid, and
-     * cleared on any other status. False when the owner has no such invoice.
+     * cleared on any other status. False when the owner has no such invoice. A void invoice is
+     * final and only `writeVoid` makes one, so neither is written here.
      */
     async setStatusOwned(id: string, ownerId: string, status: InvoiceStatus, at: Date): Promise<boolean> {
-      if (!OBJECT_ID.test(id)) {
+      if (!OBJECT_ID.test(id) || status === "void") {
         return false;
       }
       const paidAt =
         status === "paid"
           ? { $cond: [{ $eq: ["$status", "paid"] }, { $ifNull: ["$paidAt", null] }, at] }
           : null;
-      const result = await invoices.updateOne({ _id: new ObjectId(id), ownerId }, [
+      const result = await invoices.updateOne({ _id: new ObjectId(id), ownerId, status: { $ne: "void" } }, [
         { $set: { status, paidAt, updatedAt: at } },
       ]);
       return result.matchedCount === 1;
@@ -257,7 +261,7 @@ function invoiceWrites(invoices: Invoices) {
 /** Every read and write is scoped to the owner, so another user's invoice looks missing. */
 export function createInvoiceStore(db: Db) {
   const invoices = db.collection<NewInvoiceDoc>("invoices");
-  return { ...createNumberStore(db), ...createRecurringStore(db), ...invoiceReads(invoices), ...paymentReads(invoices), ...createPaymentStore(db), ...invoiceWrites(invoices), ...issueWrites(invoices) };
+  return { ...createNumberStore(db), ...createRecurringStore(db), ...invoiceReads(invoices), ...paymentReads(invoices), ...createPaymentStore(db), ...createVoidStore(db), ...invoiceWrites(invoices), ...issueWrites(invoices) };
 }
 
 export type InvoiceStore = ReturnType<typeof createInvoiceStore>;

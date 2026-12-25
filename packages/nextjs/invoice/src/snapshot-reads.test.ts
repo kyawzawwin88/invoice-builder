@@ -108,7 +108,7 @@ describe("reading an issued invoice", () => {
   it("is filtered by status and searched by the name it shows", async () => {
     const id = await issued();
     const shown = (await service().list("u1")).map((row) => ({ ...row, customerName: row.customerName! }));
-    const query = parseInvoiceQuery({ q: "acme", status: "issued" });
+    const query = parseInvoiceQuery({ q: "acme", status: "unpaid" });
     expect(filterInvoices(shown, query).map((row) => row.id)).toEqual([id]);
   });
 

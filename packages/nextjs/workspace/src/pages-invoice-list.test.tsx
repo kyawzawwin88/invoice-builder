@@ -46,8 +46,8 @@ describe("workspace invoice list page", () => {
 describe("workspace invoice list page filtering and states", () => {
   it("shows and searches the name an issued invoice was issued with", async () => {
     mocks.listSummaries.mockResolvedValue([{ id: "c1", name: "Renamed" }]);
-    mocks.listInvoices.mockResolvedValue([invoice("i1", "c1", { status: "issued", customerName: "Acme" })]);
-    await show({ q: "acme", status: "issued" });
+    mocks.listInvoices.mockResolvedValue([invoice("i1", "c1", { status: "issued", paymentStatus: "unpaid", customerName: "Acme" })]);
+    await show({ q: "acme", status: "unpaid" });
     expect(screen.getByRole("link", { name: "Acme" }).getAttribute("href")).toBe("/invoices/i1");
     expect(screen.queryByText("Renamed")).toBeNull();
   });

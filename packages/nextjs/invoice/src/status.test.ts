@@ -1,4 +1,8 @@
-import { daysPast,
+import {
+  daysPast,
+  dueFlagOf,
+  isDueFlag,
+  PAYMENT_BADGES,
   formatDay,
   formatMoney,
   openInvoicesOf,
@@ -20,6 +24,7 @@ describe("invoice status", () => {
       overdue: { label: "Overdue", tone: "critical" },
       draft: { label: "Draft", tone: "neutral" },
       issued: { label: "Issued", tone: "neutral" },
+      void: { label: "Void", tone: "neutral" },
     });
   });
 
@@ -31,6 +36,11 @@ describe("invoice status", () => {
   it("keeps only issued, due-soon and overdue invoices as open, in the order given", () => {
     const rows = [row("paid", 9), row("overdue", 40.5), row("draft", 7), row("due-soon", 100)];
     expect(openInvoicesOf(rows).map((r) => r.status)).toEqual(["overdue", "due-soon"]);
+  });
+
+  it("counts void invoices as neither open, outstanding nor overdue", () => {
+    expect(openInvoicesOf([row("void", 5)])).toEqual([]);
+    expect(totalsOf([row("void", 5)])).toEqual({ outstanding: 0, overdue: 0 });
   });
 
   it("counts drafts toward neither total", () => {
@@ -51,5 +61,34 @@ describe("daysPast", () => {
     ["2026-03-05T00:00:00Z", "2026-03-01T00:00:00Z", 0],
   ])("counts calendar days from %s to %s", (due, now, days) => {
     expect(daysPast(new Date(due), new Date(now))).toBe(days);
+  });
+});
+
+describe("dueFlagOf", () => {
+  const now = new Date("2026-03-10T12:00:00Z");
+
+  it.each([
+    ["2026-03-18T00:00:00Z", undefined],
+    ["2026-03-17T23:59:59Z", "due-soon"],
+    ["2026-03-17T00:00:00Z", "due-soon"],
+    ["2026-03-10T00:00:00Z", "due-soon"],
+    ["2026-03-09T23:59:59Z", "overdue"],
+    ["2026-01-01T00:00:00Z", "overdue"],
+  ])("flags a due date of %s by UTC calendar day as %s", (due, flag) => {
+    expect(dueFlagOf(new Date(due), now)).toBe(flag);
+  });
+});
+
+describe("payment statuses", () => {
+  it("labels each, with Paid in the success tone", () => {
+    expect(PAYMENT_BADGES).toEqual({
+      unpaid: { label: "Unpaid", tone: "neutral" },
+      "partially-paid": { label: "Partially paid", tone: "neutral" },
+      paid: { label: "Paid", tone: "success" },
+    });
+  });
+
+  it("tells a due-date flag from the other statuses", () => {
+    expect((["draft", "issued", "due-soon", "overdue", "paid"] as const).filter(isDueFlag)).toEqual(["due-soon", "overdue"]);
   });
 });

@@ -15,6 +15,7 @@ const pages = createTestPages("freelancers");
 const invoice = {
   id: "i1",
   draft: true,
+  status: "draft",
   customerId: "c1",
   currency: "USD",
   paymentTerms: 30,
@@ -58,6 +59,25 @@ describe("workspace invoice detail page", () => {
     expect(screen.queryByRole("button", { name: "Issue invoice" })).toBeNull();
   });
 
+  it("offers voiding only when the invoice allows it", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue(invoice);
+    await show();
+    expect(screen.queryByRole("button", { name: "Void invoice" })).toBeNull();
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false, status: "issued", voidable: true });
+    await show();
+    expect(screen.getByRole("button", { name: "Void invoice" })).toBeTruthy();
+  });
+
+  it.each([
+    ["u1", "ada@example.com"],
+    ["u9", "u9"],
+  ])("names the actor %s as %s", async (by, shown) => {
+    const voided = { reason: "Mistake", by, at: new Date("2026-03-12T00:00:00Z") };
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false, status: "void", voided });
+    await show();
+    expect(screen.getByText("Voided by").nextElementSibling?.textContent).toBe(shown);
+  });
+
   it("names a missing customer as unknown and offers no email", async () => {
     mocks.getInvoiceDetail.mockResolvedValue(invoice);
     mocks.getContacts.mockResolvedValue(null);
@@ -88,7 +108,7 @@ describe("workspace invoice detail page draft controls", () => {
   });
 
   it("offers neither on an invoice that is no longer a draft", async () => {
-    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false });
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false, status: "issued", paymentStatus: "unpaid" });
     mocks.issuanceCheck.mockResolvedValue({ ok: false, reason: "not-draft" });
     await show();
     expect(screen.queryByRole("link", { name: "Edit invoice" })).toBeNull();
@@ -116,7 +136,7 @@ describe("workspace invoice detail page issue step", () => {
 
 describe("workspace invoice detail page payment step", () => {
   it("offers to record a payment, with the balance, on an invoice that takes one", async () => {
-    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false, balanceDue: 1250 });
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false, status: "issued", paymentStatus: "unpaid", balanceDue: 1250 });
     mocks.issuanceCheck.mockResolvedValue({ ok: false, reason: "not-draft" });
     await show();
     expect(screen.getByRole("button", { name: "Record payment" })).toBeTruthy();

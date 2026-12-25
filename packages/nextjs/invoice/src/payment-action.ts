@@ -7,7 +7,7 @@ import type { InvoiceService } from "./service";
 /** The outcome of the last submission; undefined before the first one. */
 export type PaymentState =
   | { recorded: true }
-  | { refused: "draft" | "paid" | "duplicate" | "failed" }
+  | { refused: "draft" | "void" | "paid" | "duplicate" | "failed" }
   | { errors: PaymentErrors }
   | undefined;
 
@@ -37,6 +37,6 @@ export function createPaymentAction(getService: () => Promise<InvoiceService>, a
     if (result.reason === "over-balance") {
       return { errors: { amount: amountAboveBalance(result.remaining, result.currency) } };
     }
-    return { refused: result.reason as "draft" | "paid" | "duplicate" };
+    return { refused: result.reason as "draft" | "void" | "paid" | "duplicate" };
   };
 }

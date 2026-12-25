@@ -4,6 +4,7 @@ import type { InvoiceDetailData } from "./detail";
 import { issueMessages } from "./issuance-notices";
 import type { StoredLineItem } from "./line-items";
 import { formatDay } from "./status";
+import { StatusBadges } from "./status-badges";
 import { computeTotals, formatMoney, formatUnitPrice } from "./totals";
 import { TotalsSummary } from "./totals-summary";
 import type { IssuanceIssues } from "./validation";
@@ -122,10 +123,20 @@ function Outstanding({ issues }: Readonly<{ issues: IssuanceIssues }>) {
   );
 }
 
+function voidFields({ reason, by, at }: NonNullable<InvoiceDetailData["voided"]>, actorName = by): Field[] {
+  return [
+    ["Reason", reason, "ib-address"],
+    ["Voided by", actorName],
+    ["Voided on", formatDay(at)],
+  ];
+}
+
 interface InvoiceDetailProps {
   invoice: InvoiceDetailData;
   /** Looked up by the page that composes the customer and invoice domains. */
   customerName: string;
+  /** Who voided it, in words the user knows; the stored id is shown without it. */
+  voidedByName?: string;
   /** Outstanding issuance errors; omitted when there are none or the invoice is not a draft. */
   issues?: IssuanceIssues;
   /** The issue step, composed by the route; shown above what blocks issuing. */
@@ -135,13 +146,17 @@ interface InvoiceDetailProps {
 }
 
 /** Presentational, read-only view of one invoice; it holds no rules. */
-export function InvoiceDetail({ invoice, customerName, issues, issueStep, children }: Readonly<InvoiceDetailProps>) {
+export function InvoiceDetail({ invoice, customerName, voidedByName, issues, issueStep, children }: Readonly<InvoiceDetailProps>) {
   return (
     <div className="ib-invoice-detail">
       <div className="ib-section-head">
         <h1>{invoice.number ? `Invoice ${invoice.number}` : "Invoice"}</h1>
         {invoice.draft ? <GlassButton href={`/invoices/${invoice.id}/edit`}>Edit invoice</GlassButton> : null}
       </div>
+      <p>
+        <StatusBadges status={invoice.status} paymentStatus={invoice.paymentStatus} />
+      </p>
+      {invoice.voided ? <Details id="void-details" title="Voided" fields={voidFields(invoice.voided, voidedByName)} /> : null}
       {issueStep}
       {issues ? <Outstanding issues={issues} /> : null}
       <Details id="billing-details" title="Billing details" fields={billingFields(invoice, customerName)} />

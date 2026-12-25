@@ -40,7 +40,7 @@ describe("recordPayment action", () => {
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["draft", "paid", "duplicate"])("says why it was refused as %s", async (reason) => {
+  it.each(["draft", "void", "paid", "duplicate"])("says why it was refused as %s", async (reason) => {
     mocks.recordPayment.mockResolvedValue({ ok: false, reason });
     await expect(submit()).resolves.toEqual({ refused: reason });
     expect(mocks.refresh).toHaveBeenCalled();
