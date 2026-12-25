@@ -1,10 +1,9 @@
 import { GlassButton, GlassInput, GlassSelect } from "@invoice-builder/nextjs-app-shell";
-import { invoiceListHref, MAX_SEARCH_LENGTH, type InvoiceListQuery } from "./list";
-import { STATUS_BADGES } from "./status";
+import { invoiceListHref, MAX_SEARCH_LENGTH, STATUS_FILTERS, type InvoiceListQuery } from "./list";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
-  ...Object.entries(STATUS_BADGES).map(([value, { label }]) => ({ value, label })),
+  ...Object.entries(STATUS_FILTERS).map(([value, label]) => ({ value, label })),
 ];
 
 /** One GET form, so submitting a new search or status carries the other along in the URL. */
@@ -33,7 +32,7 @@ export function FilterSummary({ query, shown, total }: Readonly<{ query: Invoice
   return (
     <p className="ib-list-summary">
       Showing {shown} of {total}
-      {query.status ? ` · ${STATUS_BADGES[query.status].label}` : ""}
+      {query.status ? ` · ${STATUS_FILTERS[query.status]}` : ""}
       {query.q ? ` · Search “${query.q}”` : ""} <a href={invoiceListHref({ q: "" })}>Clear filters</a>
     </p>
   );

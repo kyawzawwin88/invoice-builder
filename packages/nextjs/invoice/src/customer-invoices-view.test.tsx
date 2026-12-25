@@ -7,6 +7,7 @@ const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const overdue: InvoiceRow = {
   id: "b2",
   status: "overdue",
+  paymentStatus: "partially-paid",
   createdAt: day("2026-03-01"),
   issuedAt: day("2026-03-02"),
   dueDate: day("2026-04-01"),
@@ -33,7 +34,7 @@ describe("CustomerInvoices", () => {
     show();
     const [first, second] = screen.getAllByRole("row").slice(1);
     expect(within(first).getByRole("link", { name: "Mar 1, 2026" }).getAttribute("href")).toBe("/invoices/b2");
-    expect(cells(first)).toEqual(["Mar 2, 2026", "Apr 1, 2026", "12 days overdue", "€40.00"]);
+    expect(cells(first)).toEqual(["Mar 2, 2026", "Apr 1, 2026", "Partially paid 12 days overdue", "€40.00"]);
     expect(within(first).getByText("12 days overdue").className).toContain("ib-badge--critical");
     expect(cells(second)).toEqual(["–", "–", "Draft", "€0.00"]);
   });
@@ -44,7 +45,7 @@ describe("CustomerInvoices", () => {
     [undefined, "Overdue"],
   ])("words %s days overdue as %s", (daysOverdue, label) => {
     show({ invoices: [{ ...overdue, daysOverdue }] });
-    expect(screen.getAllByRole("cell")[2].textContent).toBe(label);
+    expect(screen.getAllByRole("cell")[2].textContent).toBe(`Partially paid ${label}`);
   });
 
   it("sums up what is owed and highlights overdue invoices", () => {

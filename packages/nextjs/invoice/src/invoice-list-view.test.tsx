@@ -42,6 +42,20 @@ describe("InvoiceList", () => {
     expect(screen.getByText("Overdue").className).toContain("ib-badge--critical");
   });
 
+  it("shows the payment status, then the due-date flag of an open invoice", () => {
+    const rows = [
+      row({ paymentStatus: "unpaid" }),
+      row({ id: "b2", status: "overdue", paymentStatus: "partially-paid" }),
+      row({ id: "c3", status: "issued", paymentStatus: "unpaid" }),
+      row({ id: "d4", status: "paid", paymentStatus: "paid" }),
+    ];
+    render(<InvoiceList rows={rows} total={4} query={{ q: "" }} />);
+    const statuses = screen.getAllByRole("row").slice(1).map((el) => cells(el)[3]);
+    expect(statuses).toEqual(["Unpaid Due soon", "Partially paid Overdue", "Unpaid", "Paid"]);
+    expect(screen.getByText("Due soon").className).toContain("ib-badge--warning");
+    expect(screen.getByText("Partially paid").className).toContain("ib-badge--neutral");
+  });
+
   it("says there are no invoices and offers the new-invoice form", () => {
     render(<InvoiceList rows={[]} total={0} query={{ q: "acme" }} actions={<span>composed actions</span>} />);
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("No invoices yet");
@@ -79,13 +93,13 @@ describe("InvoiceList search and status controls", () => {
     expect(submitted()).toEqual({ q: "acme", status: "" });
     fireEvent.click(status);
     const options = await screen.findAllByRole("option");
-    expect(options.map((option) => option.textContent)).toEqual(["All statuses", "Draft", "Issued", "Due soon", "Overdue", "Paid"]);
+    expect(options.map((option) => option.textContent)).toEqual(["All statuses", "Draft", "Unpaid", "Partially paid", "Paid", "Due soon", "Overdue", "Void"]);
     await act(async () => {
-      fireEvent.pointerEnter(options[5]);
-      fireEvent.pointerMove(options[5]);
-      fireEvent.pointerDown(options[5], { pointerType: "mouse" });
-      fireEvent.mouseUp(options[5]);
-      fireEvent.click(options[5], { detail: 1 });
+      fireEvent.pointerEnter(options[4]);
+      fireEvent.pointerMove(options[4]);
+      fireEvent.pointerDown(options[4], { pointerType: "mouse" });
+      fireEvent.mouseUp(options[4]);
+      fireEvent.click(options[4], { detail: 1 });
     });
     await waitFor(() => expect(submitted()).toEqual({ q: "acme", status: "paid" }));
   });

@@ -2,6 +2,7 @@
 import { MongoClient, type Db } from "mongodb";
 import type { MongoMemoryServer } from "mongodb-memory-server";
 import { createInvoiceService } from "./service";
+import { openInvoicesOf } from "./status";
 import { createInvoiceStore } from "./store";
 import { startMongo } from "./test-support";
 import { invoiceDbName } from "./runtime";
@@ -67,6 +68,7 @@ describe("invoice list", () => {
       number: "INV-7",
       date: day("2026-02-03"),
       status: "paid",
+      paymentStatus: "paid",
       currency: "EUR",
       totals: { subtotal: 1000, tax: 80, total: 1080 },
     });
@@ -116,5 +118,24 @@ describe("invoice list", () => {
     await seed([{ customerId: "subcontractors-invoice" }], other);
     expect((await service().list("user-1")).map((row) => row.customerId)).toEqual(["freelancers-invoice"]);
     expect((await service(other).list("user-1")).map((row) => row.customerId)).toEqual(["subcontractors-invoice"]);
+  });
+});
+
+describe("an issued invoice with a total of zero", () => {
+  it("stays open in every read when its amount is unknown, and is paid when zero is known", async () => {
+    const reads = createInvoiceService(createInvoiceStore(db), async () => true, () => day("2026-03-20"));
+    const issued = { status: "issued", dueDate: day("2026-03-01") };
+    const { insertedIds } = await seed([
+      { ...issued, createdAt: day("2026-02-02") },
+      { ...issued, createdAt: day("2026-02-01"), totals: { subtotal: 0, tax: 0, total: 0 } },
+    ]);
+    const unknown = { status: "overdue", paymentStatus: "unpaid" };
+    const zero = { status: "paid", paymentStatus: "paid" };
+
+    const rows = await reads.listForCustomer("user-1", "c1");
+    expect(rows).toMatchObject([unknown, zero]);
+    expect(openInvoicesOf(rows).map((row) => row.id)).toEqual([insertedIds[0].toHexString()]);
+    expect(await reads.list("user-1")).toMatchObject([unknown, zero]);
+    expect(await reads.detail("user-1", insertedIds[0].toHexString())).toMatchObject(unknown);
   });
 });

@@ -19,9 +19,16 @@ describe("parseInvoiceQuery", () => {
   });
 
   it("ignores a missing or unknown status, including object keys", () => {
-    for (const status of [undefined, "", "void", "toString"]) {
+    for (const status of [undefined, "", "voided", "toString"]) {
       expect(parseInvoiceQuery({ status })).toEqual({ q: "", status: undefined });
     }
+  });
+
+  it("filters by void", () => {
+    const query = parseInvoiceQuery({ status: "void" });
+    expect(query.status).toBe("void");
+    const rows = [{ customerName: "A", status: "void" }, { customerName: "B", status: "overdue" }] as const;
+    expect(filterInvoices(rows, query)).toEqual([rows[0]]);
   });
 
   it("limits the search to 100 characters", () => {
@@ -58,6 +65,34 @@ describe("filterInvoices", () => {
     expect(names("", "overdue")).toEqual(["Acme Ltd", "Beta"]);
     expect(names("acme", "overdue")).toEqual(["Acme Ltd"]);
     expect(names("beta", "paid")).toEqual([]);
+  });
+});
+
+describe("status filter", () => {
+  const rows = [
+    { customerName: "draft", status: "draft" },
+    { customerName: "unpaid", status: "issued", paymentStatus: "unpaid" },
+    { customerName: "unpaid late", status: "overdue", paymentStatus: "unpaid" },
+    { customerName: "partial soon", status: "due-soon", paymentStatus: "partially-paid" },
+    { customerName: "partial late", status: "overdue", paymentStatus: "partially-paid" },
+    { customerName: "paid", status: "paid", paymentStatus: "paid" },
+  ] as const;
+
+  it.each([
+    ["draft", ["draft"]],
+    ["unpaid", ["unpaid", "unpaid late"]],
+    ["partially-paid", ["partial soon", "partial late"]],
+    ["paid", ["paid"]],
+    ["due-soon", ["partial soon"]],
+    ["overdue", ["unpaid late", "partial late"]],
+  ])("matches %s against the payment status or the due-date flag", (status, names) => {
+    const query = parseInvoiceQuery({ status });
+    expect(query.status).toBe(status);
+    expect(filterInvoices(rows, query).map((row) => row.customerName)).toEqual(names);
+  });
+
+  it("ignores issued, which is no longer offered", () => {
+    expect(parseInvoiceQuery({ status: "issued" }).status).toBeUndefined();
   });
 });
 
