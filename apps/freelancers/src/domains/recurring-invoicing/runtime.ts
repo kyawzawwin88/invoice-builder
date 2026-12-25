@@ -1,3 +1,4 @@
+import { RECURRING_ERRORS } from "./messages";
 import { createInvoiceRuntime } from "@invoice-builder/nextjs-invoice";
 import { createPaymentsRuntime, type InvoiceCharge, type OwnsCustomer } from "@invoice-builder/nextjs-payments";
 import { createWorkspaceServices } from "@invoice-builder/nextjs-workspace";
@@ -13,7 +14,7 @@ type Holder = Record<symbol, Promise<MongoClient> | undefined>;
 
 const RUNTIME = Symbol.for(`invoice-builder.${app.id}.recurring.runtime`);
 const SCHEDULE_ID = /^[0-9a-f]{24}$/;
-export const GONE = "This recurring invoice no longer exists";
+export const GONE = RECURRING_ERRORS.en.gone;
 const payments = createPaymentsRuntime(app.id);
 
 async function connect(env: Env): Promise<MongoClient> {
@@ -54,7 +55,7 @@ function createScheduleMethods(env: Env, now: () => Date, owns: OwnsCustomer) {
         return { ok: false, error };
       }
       if (!(await owns(ownerId, input.customerId))) {
-        return { ok: false, error: "Choose one of your customers" };
+        return { ok: false, error: RECURRING_ERRORS.en.customer };
       }
       return { ok: true, id: await (await schedules(env)).add(ownerId, input) };
     },

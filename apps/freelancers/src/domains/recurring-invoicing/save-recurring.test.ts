@@ -122,8 +122,8 @@ describe("another owner", () => {
     await save(templateForm());
     const before = await list();
     const [{ id }] = before;
-    expect(await save(templateForm(), "u2")).toMatchObject({ error: "Choose one of your customers" });
-    expect(await save(templateForm(), OWNER, "c".repeat(24))).toMatchObject({ error: "Choose one of your customers" });
+    expect(await save(templateForm(), "u2")).toMatchObject({ error: "Choose one of your clients" });
+    expect(await save(templateForm(), OWNER, "c".repeat(24))).toMatchObject({ error: "Choose one of your clients" });
     for (const [owner, customer] of [["u2", CUSTOMER], [OWNER, "c".repeat(24)]]) {
       expect(await save(templateForm({ scheduleId: id, name: "Stolen" }), owner, customer)).toMatchObject({ error: GONE });
       expect(await service().getSchedule(owner, customer, id)).toBeUndefined();

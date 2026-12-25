@@ -44,7 +44,7 @@ describe("skipMissed", () => {
 describe("validateSchedule", () => {
   it("accepts a well-formed schedule and names the first problem otherwise", () => {
     expect(validateSchedule(valid)).toBeNull();
-    expect(validateSchedule({ ...valid, customerId: "nope" })).toMatch(/customers/);
+    expect(validateSchedule({ ...valid, customerId: "nope" })).toMatch(/clients/);
     expect(validateSchedule({ ...valid, amountMinor: 0 })).toMatch(/amount/);
     expect(validateSchedule({ ...valid, amountMinor: 1.5 })).toMatch(/amount/);
     expect(validateSchedule({ ...valid, currency: "usd" })).toMatch(/currency/);

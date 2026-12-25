@@ -1,3 +1,4 @@
+import { RECURRING_ERRORS } from "./messages";
 import {
   computeTotals,
   readFields,
@@ -34,12 +35,12 @@ function totalOf(items: StoredRows, currency: string, taxRate: number | null): n
 
 function amountError(items: StoredRows, total: number): string | undefined {
   if (items.length === 0) {
-    return "Add at least one line item";
+    return RECURRING_ERRORS.en.noLines;
   }
   if (total === 0) {
-    return "The total must be more than zero";
+    return RECURRING_ERRORS.en.zeroTotal;
   }
-  return Number.isSafeInteger(total) ? undefined : "The total is too large";
+  return Number.isSafeInteger(total) ? undefined : RECURRING_ERRORS.en.largeTotal;
 }
 
 /** Checks the defaults with the invoice rules, then computes the amount; a posted amount is never read. */
@@ -73,7 +74,7 @@ export function toTemplateInput(customerId: string, values: ScheduleFormValues, 
     ...defaultErrors,
   };
   if (errors.nextDue) {
-    errors.nextDue = "Choose a real due date";
+    errors.nextDue = RECURRING_ERRORS.en.realDue;
   }
   if (!details.ok || !items.ok || Object.keys(errors).length > 0) {
     return { ok: false, errors, lineItemErrors: items.ok ? {} : items.errors };
