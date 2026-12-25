@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { LocaleProvider } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import type { ImportState } from "./actions";
 import { ImportForm } from "./import-form";
 import type { ImportView } from "./service";
@@ -7,10 +8,14 @@ const csv = "Date,\n2026-01-01,x\n";
 const mapState: ImportState = { step: "map", csv, headers: ["Date", ""], mapping: ["date", ""], dateFormat: "DD/MM/YYYY", currency: "SGD" };
 const job: ImportState = { step: "job", jobId: "j1" };
 
-function setup(state: ImportState, view: ImportView | null = null) {
+function setup(state: ImportState, view: ImportView | null = null, language: "en" | "my" = "en") {
   const action = vi.fn(async () => state);
   const status = vi.fn(async () => view);
-  render(<ImportForm action={action} status={status} />);
+  render(
+    <LocaleProvider language={language} term="customer">
+      <ImportForm action={action} status={status} />
+    </LocaleProvider>,
+  );
   const input = document.querySelector("input[type=file]");
   if (input) Object.defineProperty(input, "files", { configurable: true, writable: true, value: [] });
   return { action, status };
@@ -126,5 +131,29 @@ describe("ImportForm focus", () => {
     setup(job, { status: "finished", created: 1, skipped: [] });
     upload();
     await focusOn("1 record imported");
+  });
+});
+
+describe("ImportForm in Burmese", () => {
+  const submit = () => fireEvent.click(screen.getByRole("button", { name: "တင်ရန်" }));
+
+  it("maps columns with Burmese labels", async () => {
+    setup(mapState, null, "my");
+    submit();
+    expect(await screen.findByRole("heading", { name: "ကော်လံများ ချိတ်ဆက်ရန်" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "ကော်လံ 2" })).toBeTruthy();
+  });
+
+  it("translates the stored reasons of skipped rows", async () => {
+    setup(job, { status: "finished", created: 2, skipped: [{ row: 3, reasons: ["Already imported", "The payer is longer than 200 characters"] }] }, "my");
+    submit();
+    expect(await screen.findByRole("heading", { name: "မှတ်တမ်း 2 ခု ထည့်သွင်းပြီး" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: /ထည့်သွင်းပြီးသား ဖြစ်သည်; ငွေပေးသူအမည်သည် စာလုံး 200/ })).toBeTruthy();
+  });
+
+  it("translates a stored failure", async () => {
+    setup(job, { status: "failed", failureMessage: "The file could not be read" }, "my");
+    submit();
+    expect((await screen.findByRole("alert")).textContent).toContain("ဖိုင်ကို ဖတ်၍ မရပါ");
   });
 });

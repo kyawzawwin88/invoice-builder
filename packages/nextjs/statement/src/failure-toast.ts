@@ -1,5 +1,9 @@
+import { translator } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { useState } from "react";
 import type { StatementActionState } from "./actions";
+import { ACTION_MESSAGES } from "./messages/actions";
+import { failureText } from "./messages/failures";
 import type { StatementView } from "./service";
 
 type Action = () => Promise<StatementActionState>;
@@ -22,16 +26,27 @@ interface State {
 
 const INITIAL: State = { failure: null, unconfirmed: null, toast: null, count: 0 };
 
-function storedFailure(view: StatementView | null): StoredFailure | null {
+/** How a failure reads on this page. */
+type Describe = (reason: string) => string;
+
+function useWording() {
+  const locale = useLocale();
+  const t = translator(ACTION_MESSAGES, locale);
+  const describe: Describe = (reason) => failureText(reason, locale);
+  const stored = (stage: string | undefined, reason: string) =>
+    t(stage === "sending" ? "sendingFailed" : "generatingFailed", { reason: describe(reason) });
+  return { describe, stored };
+}
+
+function storedFailure(view: StatementView | null, text: ReturnType<typeof useWording>["stored"]): StoredFailure | null {
   if (view?.status !== "failed") {
     return null;
   }
   const { id, requestedAt, failureStage, failureMessage } = view;
-  const stage = failureStage === "sending" ? "Sending" : "Generating";
   return {
     id: [id, requestedAt.getTime(), failureStage, failureMessage].join("|"),
     reason: failureMessage,
-    text: `${stage} the statement failed. ${failureMessage}.`,
+    text: text(failureStage, failureMessage ?? ""),
   };
 }
 
@@ -58,13 +73,13 @@ function observe(state: State, failure: StoredFailure | null): State {
  * same reason after the action started; a failure stored before that is an earlier attempt's. A new
  * Toast still takes the stored wording for the same reason, as a repeated send failure stores nothing new.
  */
-function reject(state: State, error: string, idAtStart: string | null): State {
+function reject(state: State, error: string, idAtStart: string | null, describe: Describe): State {
   const { failure } = state;
   const stored = failure?.reason === error ? failure : null;
   if (stored && stored.id !== idAtStart) {
     return state;
   }
-  return { ...show(state, stored?.text ?? error), unconfirmed: error };
+  return { ...show(state, stored?.text ?? describe(error)), unconfirmed: error };
 }
 
 /**
@@ -73,7 +88,8 @@ function reject(state: State, error: string, idAtStart: string | null): State {
  * even when the button that started it is gone by then.
  */
 export function useFailureToast(statement: StatementView | null) {
-  const failure = storedFailure(statement);
+  const wording = useWording();
+  const failure = storedFailure(statement, wording.stored);
   const id = failure?.id ?? null;
   const [state, setState] = useState(() => observe(INITIAL, failure));
   // Adjusted while rendering, so the Toast appears in the same commit as the failed status.
@@ -86,7 +102,7 @@ export function useFailureToast(statement: StatementView | null) {
     async () => {
       const result = await action();
       if (result) {
-        setState((current) => reject(current, result.error, id));
+        setState((current) => reject(current, result.error, id, wording.describe));
       }
       return result;
     };

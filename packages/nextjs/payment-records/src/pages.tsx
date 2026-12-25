@@ -1,8 +1,11 @@
 import { AppShell, SideNav, getApp, type AppId } from "@invoice-builder/nextjs-app-shell";
+import { translator } from "@invoice-builder/nextjs-app-shell/i18n";
+import { getLanguage } from "@invoice-builder/nextjs-app-shell/i18n/server";
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
 import type { PaymentRecordActions } from "./actions";
 import { ImportForm } from "./import-form";
+import { QUEUE_MESSAGES } from "./messages/queue";
 import { MAX_SEARCH_LENGTH, ReviewQueue } from "./queue-view";
 import { createPaymentRecordRuntime } from "./runtime";
 
@@ -30,16 +33,17 @@ export function createPaymentRecordPages({ appId, actions, signOut }: PaymentRec
       ({ id: _id.toHexString(), date, amount, currency, reference, payer }));
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav}>
-        <ReviewQueue rows={rows} q={typeof q === "string" ? q.trim().slice(0, MAX_SEARCH_LENGTH) : ""} />
+        <ReviewQueue rows={rows} q={typeof q === "string" ? q.trim().slice(0, MAX_SEARCH_LENGTH) : ""} language={await getLanguage()} />
       </AppShell>
     );
   }
 
   async function ImportPage() {
     await auth.requireSession();
+    const t = translator(QUEUE_MESSAGES, { language: await getLanguage() });
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav}>
-        <h1>Import payment records</h1>
+        <h1>{t("importTitle")}</h1>
         <ImportForm action={actions.importPaymentRecords} status={actions.paymentImportStatus} />
       </AppShell>
     );

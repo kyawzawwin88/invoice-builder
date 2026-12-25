@@ -1,11 +1,13 @@
 import { PortalLinksPanel } from "@invoice-builder/nextjs-client-portal/views";
 import type { GlassTabItem } from "@invoice-builder/nextjs-app-shell";
+import type { Translate } from "@invoice-builder/nextjs-app-shell/i18n";
 import { workspaceTags } from "@invoice-builder/nextjs-customer";
 import { ContactsSection, NotesSection, TagsSection } from "@invoice-builder/nextjs-customer/views";
 import { CustomerInvoices, CustomerPaymentInsights } from "@invoice-builder/nextjs-invoice/views";
 import { AutopaySection } from "@invoice-builder/nextjs-payments/views";
 import { StatementPanel } from "@invoice-builder/nextjs-statement/views";
 import { notFound } from "next/navigation";
+import { TAB_MESSAGES } from "./messages/tabs";
 import type { PageContext, SearchParams } from "./page-context";
 
 /** Everything the customer page shows, read for one signed-in user. A missing or foreign customer is a 404. */
@@ -63,12 +65,13 @@ interface TabInput {
   actions: PageContext["actions"];
   data: CustomerPageData;
   query: Awaited<SearchParams>;
+  t: Translate<typeof TAB_MESSAGES.en>;
 }
 
-function contactsTab({ id, actions, data, query }: TabInput): GlassTabItem {
+function contactsTab({ id, actions, data, query, t }: TabInput): GlassTabItem {
   return {
     id: "contacts",
-    label: "Contacts",
+    label: t("contacts"),
     content: (
       <ContactsSection
         contacts={data.contactData.contacts}
@@ -80,10 +83,10 @@ function contactsTab({ id, actions, data, query }: TabInput): GlassTabItem {
   };
 }
 
-function invoicesTab({ id, actions, data }: TabInput): GlassTabItem {
+function invoicesTab({ id, actions, data, t }: TabInput): GlassTabItem {
   return {
     id: "invoices",
-    label: "Invoices",
+    label: t("invoices"),
     content: (
       <>
         <CustomerInvoices
@@ -104,11 +107,11 @@ function invoicesTab({ id, actions, data }: TabInput): GlassTabItem {
   };
 }
 
-function notesAndTagsTabs({ id, actions, data, query }: TabInput): GlassTabItem[] {
+function notesAndTagsTabs({ id, actions, data, query, t }: TabInput): GlassTabItem[] {
   return [
     {
       id: "notes",
-      label: "Notes",
+      label: t("notes"),
       content: (
         <NotesSection
           notes={data.internal.notes}
@@ -120,7 +123,7 @@ function notesAndTagsTabs({ id, actions, data, query }: TabInput): GlassTabItem[
     },
     {
       id: "tags",
-      label: "Tags",
+      label: t("tags"),
       content: (
         <TagsSection
           tags={data.internal.tags}
@@ -134,11 +137,11 @@ function notesAndTagsTabs({ id, actions, data, query }: TabInput): GlassTabItem[
   ];
 }
 
-function paymentAndPortalTabs({ id, actions, data }: TabInput): GlassTabItem[] {
+function paymentAndPortalTabs({ id, actions, data, t }: TabInput): GlassTabItem[] {
   return [
     {
       id: "payment",
-      label: "Payment behaviour",
+      label: t("payment"),
       content: (
         <>
           <CustomerPaymentInsights insights={data.insights} />
@@ -148,7 +151,7 @@ function paymentAndPortalTabs({ id, actions, data }: TabInput): GlassTabItem[] {
     },
     {
       id: "portal",
-      label: "Portal",
+      label: t("portal"),
       content: (
         <PortalLinksPanel
           links={data.portalLinks}
@@ -170,12 +173,12 @@ export function customerDetailTabs({
   const records = recordsSection?.(key);
   return [
     contactsTab(input),
-    ...(records ? [{ id: "records", label: "Records", content: records }] : []),
+    ...(records ? [{ id: "records", label: input.t("records"), content: records }] : []),
     invoicesTab(input),
     {
       id: "recurring",
-      label: "Recurring Invoice",
-      content: customerSections?.(key) ?? <p>No recurring invoices for this customer yet.</p>,
+      label: input.t("recurring"),
+      content: customerSections?.(key) ?? <p>{input.t("noRecurring")}</p>,
     },
     ...notesAndTagsTabs(input),
     ...paymentAndPortalTabs(input),

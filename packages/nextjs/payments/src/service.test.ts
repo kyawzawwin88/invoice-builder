@@ -27,7 +27,7 @@ describe("beginSetup", () => {
     };
     const { service } = await setup(broken);
     const result = await service.beginSetup("u1", "c1");
-    expect(result).toEqual({ ok: false, error: "The payment provider could not start a payment method setup" });
+    expect(result).toEqual({ ok: false, error: "providerStart" });
     expect(JSON.stringify(result)).not.toContain("secret");
   });
 });
@@ -114,7 +114,7 @@ describe("payInvoice", () => {
     };
     const { service } = await setup(provider);
     const result = await service.payInvoice("u1", pay);
-    expect(result).toEqual({ status: "rejected", error: "The payment provider could not use this payment method" });
+    expect(result).toEqual({ status: "rejected", error: "providerUse" });
   });
 
   it("charges once whether or not autopay is on, saves nothing, and replays a token without charging again", async () => {

@@ -1,7 +1,11 @@
+import { translateStored, translator } from "@invoice-builder/nextjs-app-shell/i18n";
+import { getLanguage } from "@invoice-builder/nextjs-app-shell/i18n/server";
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { readImportHeaders } from "@invoice-builder/nextjs-customer";
 import { CURRENCIES, MAX_IMPORT_BYTES } from "@invoice-builder/nextjs-customer/views";
 import { DATE_FORMATS, mappingError, readMapping, suggestMapping, type Mapping } from "./fields";
+import { ACTION_ERRORS, type ActionErrorKey } from "./messages/actions";
+import { STORED_MESSAGES } from "./messages/stored";
 import { NOT_STARTED, type ImportView, type PaymentRecordService, type StartResult } from "./service";
 
 /** Where the import stands; the file text travels in `csv` so no step trusts an earlier one. */
@@ -12,6 +16,9 @@ export type ImportState =
   | undefined;
 
 const upload = (error: string): ImportState => ({ step: "upload", error });
+
+const actionError = async (key: ActionErrorKey) => translator(ACTION_ERRORS, { language: await getLanguage() })(key);
+const storedError = async (error: string) => translateStored(STORED_MESSAGES, await getLanguage(), error);
 
 /** The file of the upload step, else the text posted back by the mapping step; null without either. */
 async function readCsv(formData: FormData): Promise<string | null> {
@@ -36,11 +43,11 @@ export function createPaymentRecordActionsFor(
     const user = await auth.requireSession();
     const csv = await readCsv(formData);
     if (csv === null) {
-      return upload("Choose a CSV file to import.");
+      return upload(await actionError("chooseFile"));
     }
     const parsed = readImportHeaders(csv, "payment");
     if (!parsed.ok) {
-      return upload(parsed.error);
+      return upload(await storedError(parsed.error));
     }
     const { headers } = parsed;
     if (formData.get("step") === "upload") {
@@ -53,13 +60,13 @@ export function createPaymentRecordActionsFor(
       ({ step: "map", csv, headers, mapping, dateFormat: dateFormat ?? "", currency: currency ?? "", error });
     const error = mappingError(mapping);
     if (error || !dateFormat || !currency) {
-      return again(error ?? "Choose the date format and the currency of the file.");
+      return again(await actionError(error ?? "chooseSettings"));
     }
     // Connecting to the database can fail too, and must not lose the mapping step.
     const started = await getService()
       .then((service) => service.startImport(user.userId, csv, mapping, { dateFormat, currency }))
       .catch((): StartResult => ({ ok: false, error: NOT_STARTED }));
-    return started.ok ? { step: "job", jobId: started.jobId } : again(started.error);
+    return started.ok ? { step: "job", jobId: started.jobId } : again(await storedError(started.error));
   }
 
   /** The state of one of the user's imports; the page polls it until it is done. */

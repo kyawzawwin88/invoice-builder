@@ -1,9 +1,13 @@
+import { translateStored, translator, type Term } from "@invoice-builder/nextjs-app-shell/i18n";
+import { getLanguage } from "@invoice-builder/nextjs-app-shell/i18n/server";
 import type { createAuth } from "@invoice-builder/nextjs-auth";
 import { recipientFieldName, resolveRecipients, type Recipients } from "@invoice-builder/nextjs-customer";
 import type { DeliveryReport, IssuedEmail, Transmit } from "@invoice-builder/nextjs-invoice";
 import { formatDay } from "@invoice-builder/nextjs-invoice/status";
 import { refresh } from "next/cache";
 import { notFound, redirect } from "next/navigation";
+import { EMAIL_ERRORS } from "./messages/action-errors";
+import { DELIVERY_FAILURES } from "./messages/delivery-failures";
 import type { createWorkspaceServices } from "./services";
 import { plainMoney, transmitting } from "./transmission";
 
@@ -44,11 +48,6 @@ function chosenRecipients(contacts: readonly { id: string }[], formData: FormDat
   return chosen;
 }
 
-const IN_PROGRESS = "An email for this invoice is already being sent.";
-const RELOAD = "Reload the page and try again.";
-const NO_RETRY = "A payment reminder cannot be retried.";
-const EXPIRED =
-  "It is too long since this email was first sent to retry it safely. Check with the customer before sending again.";
 /** The form's key for one send. */
 const DELIVERY_KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -68,18 +67,20 @@ function transmitterOf(getNotifier: WorkspaceServices["getNotifier"], email: Rea
 }
 
 /** What the user is told, with the page behind it refreshed to show the delivery. */
-function stateOf(report: DeliveryReport): SendInvoiceEmailState {
+async function stateOf(report: DeliveryReport, term: Term): Promise<SendInvoiceEmailState> {
   refresh();
   if (report.status === "sent") {
     return { sent: { to: report.to, cc: report.cc } };
   }
+  const language = await getLanguage();
   if ("message" in report) {
-    return { error: report.message };
+    return { error: translateStored(DELIVERY_FAILURES, language, report.message) };
   }
+  const t = translator(EMAIL_ERRORS, { language, term });
   if (report.status === "no-retry") {
-    return { error: NO_RETRY };
+    return { error: t("noRetry") };
   }
-  return { error: report.status === "expired" ? EXPIRED : IN_PROGRESS };
+  return { error: t(report.status === "expired" ? "expired" : "inProgress") };
 }
 
 /** The owner's invoice as it can be emailed now; another user's invoice is not found. */
@@ -115,7 +116,7 @@ export function createDeleteCustomer(auth: Auth, { getCustomerService, getInvoic
   return deleteCustomer;
 }
 
-export function createSendInvoiceEmail(auth: Auth, services: WorkspaceServices) {
+export function createSendInvoiceEmail(auth: Auth, services: WorkspaceServices, term: Term) {
   const { getCustomerService, getDeliveryService, getNotifier } = services;
   /**
    * Emails the PDF of an issued invoice to the customer's contacts. Customers, invoices and
@@ -144,19 +145,19 @@ export function createSendInvoiceEmail(auth: Auth, services: WorkspaceServices) 
     }
     const key = formData.get("deliveryKey");
     if (typeof key !== "string" || !DELIVERY_KEY.test(key)) {
-      return { error: RELOAD };
+      return { error: translator(EMAIL_ERRORS, { language: await getLanguage(), term })("reload") };
     }
     const { to, cc } = resolved.recipients;
     const report = await (
       await getDeliveryService()
     ).send(user.userId, invoiceId.toLowerCase(), { key, to: [...to], cc: [...cc] }, transmitterOf(getNotifier, email));
-    return stateOf(report);
+    return stateOf(report, term);
   }
 
   return sendInvoiceEmail;
 }
 
-export function createRetryInvoiceEmail(auth: Auth, services: WorkspaceServices) {
+export function createRetryInvoiceEmail(auth: Auth, services: WorkspaceServices, term: Term) {
   const { getDeliveryService, getNotifier } = services;
   /** Sends a failed or unconfirmed delivery again, to its stored recipients. */
   async function retryInvoiceEmail(
@@ -175,7 +176,7 @@ export function createRetryInvoiceEmail(auth: Auth, services: WorkspaceServices)
     if (!report) {
       notFound();
     }
-    return stateOf(report);
+    return stateOf(report, term);
   }
 
   return retryInvoiceEmail;

@@ -1,7 +1,10 @@
+import { translator } from "@invoice-builder/nextjs-app-shell/i18n";
+import { getLanguage } from "@invoice-builder/nextjs-app-shell/i18n/server";
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { Receiver } from "@upstash/qstash";
 import { callbackUrl, requireEnv, type StatementEnv } from "./config";
 import { callbackEventSchema } from "./contracts";
+import { ROUTE_MESSAGES } from "./messages/route";
 import type { StatementService } from "./service";
 
 const text = (status: number, body: string) => new Response(body, { status });
@@ -63,7 +66,7 @@ export function createStatementPdfRoute(getService: () => Promise<StatementServi
       const { id } = await params;
       const pdf = await (await getService()).pdf(user.userId, id.toLowerCase());
       if (!pdf) {
-        return text(404, "Statement not found");
+        return text(404, translator(ROUTE_MESSAGES, { language: await getLanguage() })("notFound"));
       }
       return new Response(new Uint8Array(pdf), {
         headers: {
