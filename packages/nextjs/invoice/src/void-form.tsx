@@ -4,14 +4,9 @@ import { ConfirmSubmitButton, GlassTextarea } from "@invoice-builder/nextjs-app-
 import { useActionState, useState } from "react";
 import type { VoidState } from "./void-action";
 import { MAX_VOID_REASON_LENGTH } from "./void-rules";
-
-const MESSAGES = {
-  draft: "The invoice was not voided because it has not been issued.",
-  void: "The invoice was already void, so nothing was changed.",
-  paid: "The invoice was not voided because it is paid.",
-  "has-payments": "The invoice was not voided because a payment is recorded on it.",
-  failed: "The invoice could not be voided. Reload the page and try again.",
-};
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { VOID_MESSAGES } from "./messages/steps";
+import { useMessageText } from "./use-message-text";
 
 interface VoidInvoiceProps {
   action: (state: VoidState, formData: FormData) => Promise<VoidState>;
@@ -21,9 +16,11 @@ interface VoidInvoiceProps {
 function ReasonField({ error }: Readonly<{ error?: string }>) {
   // Held here so a refusal keeps what was entered.
   const [reason, setReason] = useState("");
+  const t = useMessages(VOID_MESSAGES);
+  const say = useMessageText();
   return (
     <div>
-      <label htmlFor="void-reason">Reason for voiding</label>
+      <label htmlFor="void-reason">{t("reason")}</label>
       <GlassTextarea
         id="void-reason"
         name="reason"
@@ -35,7 +32,7 @@ function ReasonField({ error }: Readonly<{ error?: string }>) {
       />
       {error ? (
         <p id="void-reason-error" role="alert">
-          {error}
+          {say(error)}
         </p>
       ) : null}
     </div>
@@ -48,15 +45,16 @@ function ReasonField({ error }: Readonly<{ error?: string }>) {
  */
 export function VoidInvoice({ action, voidable }: Readonly<VoidInvoiceProps>) {
   const [state, formAction, pending] = useActionState<VoidState, FormData>(action, undefined);
+  const t = useMessages(VOID_MESSAGES);
   if (!voidable && !state) {
     return null;
   }
   return (
     <section className="ib-card ib-panel" aria-labelledby="void-invoice">
       <div className="ib-panel__head">
-        <h2 id="void-invoice">Void invoice</h2>
+        <h2 id="void-invoice">{t("title")}</h2>
       </div>
-      {state && "refused" in state ? <p role="alert">{MESSAGES[state.refused]}</p> : null}
+      {state && "refused" in state ? <p role="alert">{t(state.refused)}</p> : null}
       {voidable ? (
         <form action={formAction}>
           <ReasonField error={state && "error" in state ? state.error : undefined} />
@@ -64,13 +62,13 @@ export function VoidInvoice({ action, voidable }: Readonly<VoidInvoiceProps>) {
             variant="danger"
             disabled={pending}
             confirmation={{
-              title: "Void invoice?",
-              description: "The invoice keeps its number and history but can no longer be paid. This cannot be undone.",
-              confirmLabel: "Void",
+              title: t("question"),
+              description: t("warning"),
+              confirmLabel: t("confirm"),
               tone: "danger",
             }}
           >
-            Void invoice
+            {t("title")}
           </ConfirmSubmitButton>
         </form>
       ) : null}

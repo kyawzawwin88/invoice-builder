@@ -4,8 +4,9 @@ import { GlassInput, GlassSelect } from "@invoice-builder/nextjs-app-shell";
 import { useState, type InputHTMLAttributes } from "react";
 import type { SettlementErrors, SettlementValues } from "./settlement";
 import { CURRENCIES } from "./validation";
-
-const OPTIONS = [{ value: "", label: "Same as invoice currency" }, ...CURRENCIES.map((code) => ({ value: code, label: code }))];
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { SETTLEMENT_MESSAGES } from "./messages/fields";
+import { useMessageText } from "./use-message-text";
 
 type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "style"> & {
   name: keyof SettlementValues;
@@ -15,6 +16,7 @@ type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "sty
 };
 
 function Field({ name, label, hint, error, ...input }: Readonly<FieldProps>) {
+  const say = useMessageText();
   const describedBy = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(" ");
   return (
     <div>
@@ -29,7 +31,7 @@ function Field({ name, label, hint, error, ...input }: Readonly<FieldProps>) {
       {hint ? <p id={`${name}-hint`}>{hint}</p> : null}
       {error ? (
         <p id={`${name}-error`} role="alert">
-          {error}
+          {say(error)}
         </p>
       ) : null}
     </div>
@@ -39,6 +41,8 @@ function Field({ name, label, hint, error, ...input }: Readonly<FieldProps>) {
 /** The settlement fields of the draft editor; nothing when the app does not capture them. */
 export function useSettlementFields(initial: SettlementValues | undefined, currency: string, errors: SettlementErrors) {
   const [values, setValues] = useState(initial);
+  const t = useMessages(SETTLEMENT_MESSAGES);
+  const say = useMessageText();
   if (!values) {
     return undefined;
   }
@@ -50,12 +54,13 @@ export function useSettlementFields(initial: SettlementValues | undefined, curre
     onChange: ({ target }: { target: { value: string } }) => change(name, target.value),
   });
   const error = errors.settlementCurrency;
+  const options = [{ value: "", label: t("same") }, ...CURRENCIES.map((code) => ({ value: code, label: code }))];
   return (
     <>
       <div>
         <GlassSelect
-          label="Settlement currency"
-          options={OPTIONS}
+          label={t("currency")}
+          options={options}
           id="settlementCurrency"
           name="settlementCurrency"
           value={values.settlementCurrency}
@@ -64,19 +69,19 @@ export function useSettlementFields(initial: SettlementValues | undefined, curre
         />
         {error ? (
           <p id="settlementCurrency-error" role="alert">
-            {error}
+            {say(error)}
           </p>
         ) : null}
       </div>
       <Field
         {...bind("exchangeRate")}
-        label="Exchange rate"
+        label={t("rate")}
         type="text"
         inputMode="decimal"
         autoComplete="off"
-        hint={`How many ${values.settlementCurrency || "units of the settlement currency"} 1 ${currency} buys`}
+        hint={t("hint", { unit: values.settlementCurrency || t("unit"), currency })}
       />
-      <Field {...bind("rateDate")} label="Rate date" type="date" />
+      <Field {...bind("rateDate")} label={t("rateDate")} type="date" />
     </>
   );
 }

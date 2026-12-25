@@ -1,5 +1,7 @@
 import { isBlankLine, type LineItem } from "./line-items";
 import type { ConvertText, SelectionOption } from "./record-selection";
+import { translator, type Language } from "@invoice-builder/nextjs-app-shell/i18n";
+import { CONVERSION_MESSAGES } from "./messages/lines";
 
 export interface Conversion {
   /** The rows after converting; the rows given when no line was added. */
@@ -25,13 +27,19 @@ export function convertOptions(rows: readonly LineItem[], options: readonly Sele
   };
 }
 
-export function conversionMessage(text: ConvertText, { added, present, failed }: Conversion): string {
-  const parts = [`${text.addedText}: ${added}.`];
+export function conversionMessage(
+  text: ConvertText,
+  { added, present, failed }: Conversion,
+  language: Language = "en",
+): string {
+  const part = translator(CONVERSION_MESSAGES, { language });
+  const parts = [part("part", { label: text.addedText, value: added })];
   if (present > 0) {
-    parts.push(`${text.presentText}: ${present}.`);
+    parts.push(part("part", { label: text.presentText, value: present }));
   }
   if (failed.length > 0) {
-    parts.push(`${text.failedText}: ${failed.map(({ label, problem }) => `${label} (${problem})`).join("; ")}.`);
+    const value = failed.map(({ label, problem }) => `${label} (${problem})`).join("; ");
+    parts.push(part("part", { label: text.failedText, value }));
   }
   return parts.join(" ");
 }

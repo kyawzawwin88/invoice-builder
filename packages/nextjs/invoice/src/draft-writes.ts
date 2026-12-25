@@ -7,6 +7,7 @@ import { validateSettlement, type SettlementValidation } from "./settlement-rule
 import { isDraft, type InvoiceStore } from "./store";
 import { computeTotals } from "./totals";
 import { validateDraft, type FieldErrors, type FieldValues, type LineItemErrors } from "./validation";
+import { english } from "./messages/errors";
 
 export type Invalid = {
   ok: false;
@@ -28,7 +29,7 @@ const NOT_DRAFT: Locked = { ok: false, notDraft: true };
 
 const NOT_OWNED: Invalid = {
   ok: false,
-  errors: { customerId: "Choose one of your customers" },
+  errors: { customerId: english("ownCustomer") },
   lineItemErrors: {},
 };
 

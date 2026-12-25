@@ -1,11 +1,12 @@
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { refresh } from "next/cache";
 import type { InvoicePdfService } from "./pdf-service";
+import { english } from "./messages/errors";
 
 /** Why the PDF was not requested; undefined once it is being generated or is ready. */
 export type PdfState = { error: string } | undefined;
 
-const FAILED = "The PDF could not be requested. Try again.";
+const FAILED = english("pdfRequestFailed");
 
 /** A plain function, not a server action: each app re-exports it from its own `"use server"` module. */
 export function createInvoicePdfActions(getService: () => Promise<InvoicePdfService>, auth = createAuth()) {

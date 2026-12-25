@@ -1,6 +1,11 @@
+"use client";
+
 import { GlassButton } from "@invoice-builder/nextjs-app-shell";
 import { formatDay, formatMoney, OPEN_STATUSES, openInvoicesOf, totalsOf, type InvoiceRow, type Money } from "./status";
 import { StatusBadges } from "./status-badges";
+import type { Language } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { CUSTOMER_INVOICES_MESSAGES } from "./messages/customer";
 
 interface CustomerInvoicesProps {
   invoices: readonly InvoiceRow[];
@@ -18,53 +23,57 @@ function Amounts({ totals }: Readonly<{ totals: readonly Money[] }>) {
 }
 
 function Summary({ invoices, currency, lastStatementAt }: Readonly<Omit<CustomerInvoicesProps, "newInvoiceHref">>) {
+  const t = useMessages(CUSTOMER_INVOICES_MESSAGES);
+  const { language } = useLocale();
   const totals = totalsOf(invoices, currency);
   const open = openInvoicesOf(invoices);
   const overdue = open.filter((invoice) => invoice.status === "overdue").length;
   return (
     <dl className="ib-totals ib-totals--strip">
       <div>
-        <dt>Outstanding</dt>
+        <dt>{t("outstanding")}</dt>
         <Amounts totals={totals.outstanding} />
       </div>
       <div className={overdue > 0 ? "ib-total--critical" : undefined}>
-        <dt>Overdue{overdue > 0 ? ` (${overdue})` : ""}</dt>
+        <dt>{overdue > 0 ? t("overdueCount", { count: overdue }) : t("overdue")}</dt>
         <Amounts totals={totals.overdue} />
       </div>
       <div>
-        <dt>Open invoices</dt>
+        <dt>{t("open")}</dt>
         <dd>{open.length}</dd>
       </div>
       <div>
-        <dt>Last statement</dt>
-        <dd>{lastStatementAt ? formatDay(lastStatementAt) : "Never"}</dd>
+        <dt>{t("lastStatement")}</dt>
+        <dd>{lastStatementAt ? formatDay(lastStatementAt, language) : t("never")}</dd>
       </div>
     </dl>
   );
 }
 
-const dayOrDash = (date?: Date) => (date ? formatDay(date) : "–");
+const dayOrDash = (language: Language, date?: Date) => (date ? formatDay(date, language) : "–");
 
 const openBalanceOrDash = ({ status, balance, currency }: InvoiceRow) =>
   OPEN_STATUSES.includes(status) ? formatMoney(balance, currency) : "–";
 
 function InvoiceTable({ invoices }: Readonly<Pick<CustomerInvoicesProps, "invoices">>) {
+  const t = useMessages(CUSTOMER_INVOICES_MESSAGES);
+  const { language } = useLocale();
   return (
     <div className="ib-list-table">
       <div className="ib-list-table__body">
         <table className="ib-table">
-          <caption className="ib-visually-hidden">Invoices, newest first</caption>
+          <caption className="ib-visually-hidden">{t("caption")}</caption>
           <thead>
             <tr>
-              <th scope="col">Created</th>
-              <th scope="col">Issue date</th>
-              <th scope="col">Due date</th>
-              <th scope="col">Status</th>
+              <th scope="col">{t("created")}</th>
+              <th scope="col">{t("issueDate")}</th>
+              <th scope="col">{t("dueDate")}</th>
+              <th scope="col">{t("status")}</th>
               <th scope="col" className="ib-num">
-                Total
+                {t("total")}
               </th>
               <th scope="col" className="ib-num">
-                Balance
+                {t("balance")}
               </th>
             </tr>
           </thead>
@@ -72,21 +81,21 @@ function InvoiceTable({ invoices }: Readonly<Pick<CustomerInvoicesProps, "invoic
             {invoices.map((invoice) => (
               <tr key={invoice.id} className="ib-row-link">
                 <th scope="row">
-                  <a href={`/invoices/${invoice.id}`}>{formatDay(invoice.createdAt)}</a>
+                  <a href={`/invoices/${invoice.id}`}>{formatDay(invoice.createdAt, language)}</a>
                 </th>
-                <td data-label="Issue date">{dayOrDash(invoice.issuedAt)}</td>
-                <td data-label="Due date">{dayOrDash(invoice.dueDate)}</td>
-                <td data-label="Status">
+                <td data-label={t("issueDate")}>{dayOrDash(language, invoice.issuedAt)}</td>
+                <td data-label={t("dueDate")}>{dayOrDash(language, invoice.dueDate)}</td>
+                <td data-label={t("status")}>
                   <StatusBadges
                     status={invoice.status}
                     paymentStatus={invoice.paymentStatus}
                     daysOverdue={invoice.daysOverdue}
                   />
                 </td>
-                <td data-label="Total" className="ib-num">
+                <td data-label={t("total")} className="ib-num">
                   {formatMoney(invoice.total, invoice.currency)}
                 </td>
-                <td data-label="Balance" className="ib-num">
+                <td data-label={t("balance")} className="ib-num">
                   {openBalanceOrDash(invoice)}
                 </td>
               </tr>
@@ -100,24 +109,25 @@ function InvoiceTable({ invoices }: Readonly<Pick<CustomerInvoicesProps, "invoic
 
 /** Presentational: what the customer owes, then their invoices (newest first as given). A row opens its invoice. */
 export function CustomerInvoices({ newInvoiceHref, ...props }: Readonly<CustomerInvoicesProps>) {
+  const t = useMessages(CUSTOMER_INVOICES_MESSAGES);
   const empty = props.invoices.length === 0;
   return (
     <section aria-labelledby="customer-invoices">
       <div className="ib-section-head">
-        <h2 id="customer-invoices">Invoices</h2>
+        <h2 id="customer-invoices">{t("title")}</h2>
         {newInvoiceHref && !empty ? (
           <GlassButton href={newInvoiceHref} variant="accent">
-            New invoice
+            {t("newInvoice")}
           </GlassButton>
         ) : null}
       </div>
       <Summary {...props} />
       {empty ? (
         <div className="ib-empty">
-          <p>No invoices yet. Invoices you create for this customer show up here with their due date and status.</p>
+          <p>{t("empty")}</p>
           {newInvoiceHref ? (
             <GlassButton href={newInvoiceHref} variant="accent">
-              Create invoice
+              {t("createFirst")}
             </GlassButton>
           ) : null}
         </div>

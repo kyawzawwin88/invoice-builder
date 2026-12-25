@@ -8,11 +8,8 @@ import type { ReversalState } from "./reversal-action";
 import { isReversible, paymentKeyOf } from "./reversal-rules";
 import { formatDay } from "./status";
 import { formatMoney } from "./totals";
-
-const MESSAGES = {
-  "already-reversed": "This payment was already reversed, so nothing was changed.",
-  failed: "The payment could not be reversed. Reload the page and try again.",
-};
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { HISTORY_MESSAGES } from "./messages/payments";
 
 export type ReversePaymentAction = (state: ReversalState, formData: FormData) => Promise<ReversalState>;
 
@@ -25,16 +22,18 @@ interface PaymentTableProps {
 }
 
 function PaymentRow({ entry, payments, currency, state, formAction, pending }: Readonly<PaymentTableProps & { entry: PaymentEntry }>) {
+  const t = useMessages(HISTORY_MESSAGES);
+  const { language } = useLocale();
   const reversal = "reason" in entry ? entry : undefined;
   const error = state && "error" in state && state.payment === paymentKeyOf(entry) ? state.error : undefined;
   return (
     <tr>
-      <th scope="row">{reversal ? `Reversal of ${entry.reference}` : entry.reference}</th>
-      <td data-label="Date">{formatDay(reversal ? reversal.at : entry.date)}</td>
-      <td data-label="Amount" className="ib-num">
+      <th scope="row">{reversal ? t("reversalOf", { reference: entry.reference }) : entry.reference}</th>
+      <td data-label={t("date")}>{formatDay(reversal ? reversal.at : entry.date, language)}</td>
+      <td data-label={t("amount")} className="ib-num">
         {formatMoney(entry.amount, currency)}
       </td>
-      <td data-label="Reversal">
+      <td data-label={t("reversal")}>
         {reversal ? reversal.reason : null}
         {isReversible(payments, entry) ? (
           <ReverseForm entry={entry} formAction={formAction} pending={pending} error={error} />
@@ -45,19 +44,20 @@ function PaymentRow({ entry, payments, currency, state, formAction, pending }: R
 }
 
 function PaymentTable(table: Readonly<PaymentTableProps>) {
+  const t = useMessages(HISTORY_MESSAGES);
   return (
     <div className="ib-list-table">
       <div className="ib-list-table__body">
         <table className="ib-table">
-          <caption className="ib-visually-hidden">Payments</caption>
+          <caption className="ib-visually-hidden">{t("title")}</caption>
           <thead>
             <tr>
-              <th scope="col">Reference</th>
-              <th scope="col">Date</th>
+              <th scope="col">{t("reference")}</th>
+              <th scope="col">{t("date")}</th>
               <th scope="col" className="ib-num">
-                Amount
+                {t("amount")}
               </th>
-              <th scope="col">Reversal</th>
+              <th scope="col">{t("reversal")}</th>
             </tr>
           </thead>
           <tbody>
@@ -84,28 +84,29 @@ interface PaymentHistoryProps {
  */
 export function PaymentHistorySection({ history, currency, reversePayment }: Readonly<PaymentHistoryProps>) {
   const { payments, totalPaid, remaining, markedPaid } = history;
+  const t = useMessages(HISTORY_MESSAGES);
   const [state, formAction, pending] = useActionState<ReversalState, FormData>(reversePayment, undefined);
   return (
     <section aria-labelledby="payments">
-      <h2 id="payments">Payments</h2>
-      {state && "reversed" in state ? <p role="status">Payment reversed.</p> : null}
-      {state && "refused" in state ? <p role="alert">{MESSAGES[state.refused]}</p> : null}
+      <h2 id="payments">{t("title")}</h2>
+      {state && "reversed" in state ? <p role="status">{t("reversed")}</p> : null}
+      {state && "refused" in state ? <p role="alert">{t(state.refused)}</p> : null}
       {payments.length > 0 ? (
         <PaymentTable payments={payments} currency={currency} state={state} formAction={formAction} pending={pending} />
       ) : (
         <div className="ib-empty">
           <p>
-            {markedPaid ? "This invoice was marked as paid without recorded payments." : "No payments are recorded."}
+            {markedPaid ? t("markedPaid") : t("none")}
           </p>
         </div>
       )}
-      <dl aria-label="Payment totals" className="ib-invoice-totals">
+      <dl aria-label={t("totals")} className="ib-invoice-totals">
         <div className="ib-invoice-totals__row">
-          <dt>Total paid</dt>
+          <dt>{t("totalPaid")}</dt>
           <dd>{formatMoney(totalPaid, currency)}</dd>
         </div>
         <div className="ib-invoice-totals__row ib-invoice-totals__row--total">
-          <dt>Remaining balance</dt>
+          <dt>{t("remaining")}</dt>
           <dd>{formatMoney(remaining, currency)}</dd>
         </div>
       </dl>

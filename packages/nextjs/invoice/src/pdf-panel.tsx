@@ -5,24 +5,27 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import type { PdfState } from "./pdf-action";
 import type { PdfView } from "./pdf-service";
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { PDF_MESSAGES } from "./messages/pdf";
+import { useMessageText } from "./use-message-text";
 
 const POLL_MS = 3000;
 
-const BADGES: Record<PdfView["status"], { label: string; tone: "neutral" | "success" | "critical" }> = {
-  none: { label: "Not generated", tone: "neutral" },
-  pending: { label: "Pending", tone: "neutral" },
-  ready: { label: "Ready", tone: "success" },
-  failed: { label: "Failed", tone: "critical" },
+const TONES: Record<PdfView["status"], "neutral" | "success" | "critical"> = {
+  none: "neutral",
+  pending: "neutral",
+  ready: "success",
+  failed: "critical",
 };
 
-function statusLine({ status, message }: PdfView): string {
-  if (status === "pending") {
-    return "Generating the PDF. This page updates when it is ready.";
-  }
+/** The job's state in one sentence; a failure says why, in the stored words translated. */
+function useStatusLine({ status, message }: PdfView): string {
+  const t = useMessages(PDF_MESSAGES);
+  const say = useMessageText();
   if (status === "failed") {
-    return `${message} Press Retry PDF to try again.`;
+    return t("failedText", { message: say(message ?? "") });
   }
-  return status === "ready" ? "The PDF can be downloaded." : "No PDF of this invoice has been generated.";
+  return t(`${status}Text`);
 }
 
 interface PdfCardProps {
@@ -33,22 +36,23 @@ interface PdfCardProps {
 }
 
 function PdfCard({ view, formAction, busy, downloadHref }: Readonly<PdfCardProps>) {
-  const badge = BADGES[view.status];
+  const t = useMessages(PDF_MESSAGES);
+  const line = useStatusLine(view);
   const requestable = view.status === "none" || view.status === "failed";
   return (
     <section aria-labelledby="invoice-pdf">
-      <h2 id="invoice-pdf">PDF</h2>
+      <h2 id="invoice-pdf">{t("title")}</h2>
       <div className="ib-card ib-action-card">
         <div className="ib-action-card__text">
-          <span className={`ib-badge ib-badge--${badge.tone}`}>{badge.label}</span>{" "}
-          <span role="status">{statusLine(view)}</span>
+          <span className={`ib-badge ib-badge--${TONES[view.status]}`}>{t(view.status)}</span>{" "}
+          <span role="status">{line}</span>
         </div>
         <div className="ib-action-card__actions">
-          {view.status === "ready" ? <GlassButton href={downloadHref}>Download PDF</GlassButton> : null}
+          {view.status === "ready" ? <GlassButton href={downloadHref}>{t("download")}</GlassButton> : null}
           {requestable ? (
             <form action={formAction}>
               <GlassButton type="submit" variant="glass" disabled={busy} aria-busy={busy}>
-                {view.status === "failed" ? "Retry PDF" : "Generate PDF"}
+                {view.status === "failed" ? t("retry") : t("generate")}
               </GlassButton>
             </form>
           ) : null}
@@ -74,6 +78,7 @@ export function InvoicePdf({ view, action, downloadHref }: Readonly<InvoicePdfPr
   const router = useRouter();
   const [state, formAction, busy] = useActionState<PdfState>(() => action(), undefined);
   const [dismissed, setDismissed] = useState<PdfState>();
+  const say = useMessageText();
   const pending = view?.status === "pending";
 
   useEffect(() => {
@@ -89,7 +94,7 @@ export function InvoicePdf({ view, action, downloadHref }: Readonly<InvoicePdfPr
       {view ? <PdfCard view={view} formAction={formAction} busy={busy} downloadHref={downloadHref} /> : null}
       {state && state !== dismissed ? (
         <Toast tone="error" onDismiss={() => setDismissed(state)}>
-          {state.error}
+          {say(state.error)}
         </Toast>
       ) : null}
     </>

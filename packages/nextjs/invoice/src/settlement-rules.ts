@@ -1,31 +1,32 @@
 import { isFutureDay, parseDay } from "./payment-rules";
 import type { Settlement, SettlementErrors, SettlementValues } from "./settlement";
 import { CURRENCIES } from "./validation";
+import { english } from "./messages/errors";
 
 const RATE = /^\d{1,10}(\.\d{1,8})?$/;
 
 function currencyError(currency: string, invoiceCurrency: string) {
   if (!currency) {
-    return "Choose a settlement currency";
+    return english("chooseSettlement");
   }
   if (!(CURRENCIES as readonly string[]).includes(currency)) {
-    return "Choose a settlement currency from the list";
+    return english("settlementFromList");
   }
-  return currency === invoiceCurrency ? "Choose a currency other than the invoice currency" : undefined;
+  return currency === invoiceCurrency ? english("settlementOther") : undefined;
 }
 
 function rateError(rate: string) {
   return RATE.test(rate) && /[1-9]/.test(rate)
     ? undefined
-    : "Enter a rate greater than 0 with at most 10 digits before and 8 after the decimal point";
+    : english("rate");
 }
 
 function dateError(text: string, now: Date) {
   const date = parseDay(text);
   if (!date) {
-    return "Enter the rate date";
+    return english("rateDateRequired");
   }
-  return isFutureDay(date, now) ? "The rate date cannot be in the future" : undefined;
+  return isFutureDay(date, now) ? english("rateDateFuture") : undefined;
 }
 
 /** `value` is null when all three are empty: the invoice is settled in its own currency. */

@@ -1,5 +1,6 @@
 import { isBlankLine, type LineItem, type LineItemField, type StoredLineItem } from "./line-items";
 import type { SettlementField } from "./settlement";
+import { english } from "./messages/errors";
 
 export const CURRENCIES = [
   "AUD", "CAD", "CHF", "CNY", "DKK", "EUR", "GBP", "HKD", "IDR", "INR", "JPY", "MMK",
@@ -15,17 +16,9 @@ export const MAX_TAX_RATE = 100;
 
 /** Languages an invoice can be set to; stored as a code only, nothing is translated. */
 export const LANGUAGES = ["en"] as const;
-export const LANGUAGE_LABELS: Record<(typeof LANGUAGES)[number], string> = { en: "English" };
 
 /** Reminder presets an invoice can carry; stored as a code only, nothing is sent. */
 export const REMINDER_SCHEDULES = ["none", "on-due", "after-3", "after-7", "after-14"] as const;
-export const REMINDER_LABELS: Record<(typeof REMINDER_SCHEDULES)[number], string> = {
-  none: "No reminders",
-  "on-due": "On the due date",
-  "after-3": "3 days after due",
-  "after-7": "7 days after due",
-  "after-14": "14 days after due",
-};
 
 export const FIELD_NAMES = [
   "sellerName",
@@ -113,18 +106,6 @@ export interface InvoiceDetails {
   reminderSchedule: string | null;
 }
 
-export const LABELS: Record<FieldName, string> = {
-  sellerName: "Seller name",
-  sellerBillingAddress: "Seller billing address",
-  customerId: "Customer",
-  currency: "Currency",
-  paymentTerms: "Payment terms (days net)",
-  billingAddress: "Billing address",
-  taxRate: "Tax rate (%)",
-  language: "Language",
-  reminderSchedule: "Reminder schedule",
-};
-
 export const EMPTY_VALUES: FieldValues = {
   sellerName: "",
   sellerBillingAddress: "",
@@ -154,10 +135,10 @@ export type Validation =
 function sellerErrors({ sellerName, sellerBillingAddress }: FieldValues): FieldErrors {
   const errors: FieldErrors = {};
   if (sellerName.length > MAX_SELLER_NAME_LENGTH) {
-    errors.sellerName = `Seller name must be at most ${MAX_SELLER_NAME_LENGTH} characters`;
+    errors.sellerName = english("sellerNameLong", { max: MAX_SELLER_NAME_LENGTH });
   }
   if (sellerBillingAddress.length > MAX_ADDRESS_LENGTH) {
-    errors.sellerBillingAddress = `Seller billing address must be at most ${MAX_ADDRESS_LENGTH} characters`;
+    errors.sellerBillingAddress = english("sellerAddressLong", { max: MAX_ADDRESS_LENGTH });
   }
   return errors;
 }
@@ -171,33 +152,33 @@ export function validateInvoice(raw: FieldValues): Validation {
   const errors = sellerErrors(v);
 
   if (!v.customerId) {
-    errors.customerId = "Choose a customer";
+    errors.customerId = english("chooseCustomer");
   }
   if (!(CURRENCIES as readonly string[]).includes(v.currency)) {
-    errors.currency = "Choose a currency from the list";
+    errors.currency = english("chooseCurrency");
   }
   if (!/^\d+$/.test(v.paymentTerms) || Number(v.paymentTerms) > MAX_PAYMENT_TERMS) {
-    errors.paymentTerms = `Enter a whole number of days from 0 to ${MAX_PAYMENT_TERMS}`;
+    errors.paymentTerms = english("paymentDays", { max: MAX_PAYMENT_TERMS });
   }
   if (!v.billingAddress) {
-    errors.billingAddress = "Billing address is required";
+    errors.billingAddress = english("addressRequired");
   } else if (v.billingAddress.length > MAX_ADDRESS_LENGTH) {
-    errors.billingAddress = `Billing address must be at most ${MAX_ADDRESS_LENGTH} characters`;
+    errors.billingAddress = english("addressLong", { max: MAX_ADDRESS_LENGTH });
   }
   if (
     v.taxRate !== "" &&
     !(/^\d+(\.\d{1,2})?$/.test(v.taxRate) && Number(v.taxRate) <= MAX_TAX_RATE)
   ) {
-    errors.taxRate = `Enter a percentage from 0 to ${MAX_TAX_RATE} with at most 2 decimals`;
+    errors.taxRate = english("taxRate", { max: MAX_TAX_RATE });
   }
   if (v.language !== "" && !(LANGUAGES as readonly string[]).includes(v.language)) {
-    errors.language = "Choose a language from the list";
+    errors.language = english("chooseLanguage");
   }
   if (
     v.reminderSchedule !== "" &&
     !(REMINDER_SCHEDULES as readonly string[]).includes(v.reminderSchedule)
   ) {
-    errors.reminderSchedule = "Choose a reminder schedule from the list";
+    errors.reminderSchedule = english("chooseReminder");
   }
 
   if (Object.keys(errors).length > 0) {
@@ -226,16 +207,16 @@ function validateRow({ description, quantity, unitPrice }: LineItem): LineItemRo
   const errors: LineItemRowErrors = {};
   const text = description.trim();
   if (!text) {
-    errors.description = "Description is required";
+    errors.description = english("descriptionRequired");
   } else if (text.length > MAX_DESCRIPTION_LENGTH) {
-    errors.description = `Description must be at most ${MAX_DESCRIPTION_LENGTH} characters`;
+    errors.description = english("descriptionLong", { max: MAX_DESCRIPTION_LENGTH });
   }
   const qty = quantity.trim();
   if (!AMOUNT.test(qty) || Number(qty) <= 0) {
-    errors.quantity = "Enter a quantity greater than 0 with at most 2 decimals";
+    errors.quantity = english("quantity");
   }
   if (!AMOUNT.test(unitPrice.trim())) {
-    errors.unitPrice = "Enter a unit price of 0 or more with at most 2 decimals";
+    errors.unitPrice = english("unitPrice");
   }
   return errors;
 }

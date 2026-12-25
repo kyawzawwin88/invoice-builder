@@ -6,6 +6,9 @@ import { conversionMessage, convertOptions, removeConvertedLines } from "./line-
 import { withBlankRow, type LineItem } from "./line-items";
 import type { ConvertText, SelectionOption } from "./record-selection";
 import type { InvoiceFormState } from "./validation";
+import { translator, type Language } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { CONVERSION_MESSAGES } from "./messages/lines";
 
 /** `count` changes with every message, so a repeated one is announced again. */
 interface Status {
@@ -23,7 +26,7 @@ interface Held {
 const say = ({ count }: Status, message: string): Status => ({ message, count: count + 1 });
 
 /** Catches up with a new save result or customer; converted lines never follow to another customer. */
-function followed(held: Held, state: InvoiceFormState, customerId: string, text?: ConvertText): Held {
+function followed(held: Held, state: InvoiceFormState, customerId: string, language: Language, text?: ConvertText): Held {
   let { rows, status } = held;
   if (held.state !== state) {
     rows = trackSavedErrors(rows, state?.lineItemErrors);
@@ -31,7 +34,8 @@ function followed(held: Held, state: InvoiceFormState, customerId: string, text?
   if (held.customerId !== customerId && text) {
     const result = removeConvertedLines(rows);
     rows = withBlankRow(result.rows);
-    status = say(status, result.removed > 0 ? `${text.removedText}: ${result.removed}.` : "");
+    const removed = translator(CONVERSION_MESSAGES, { language })("part", { label: text.removedText, value: result.removed });
+    status = say(status, result.removed > 0 ? removed : "");
   }
   return { rows, status, state, customerId };
 }
@@ -43,6 +47,7 @@ export function useLineItems(
   customerId: string,
   text?: ConvertText,
 ) {
+  const { language } = useLocale();
   const [held, setHeld] = useState<Held>(() => ({
     rows: withBlankRow(trackStoredRows(initial)),
     customerId,
@@ -50,7 +55,7 @@ export function useLineItems(
     status: { message: "", count: 0 },
   }));
   if (held.state !== state || held.customerId !== customerId) {
-    setHeld(followed(held, state, customerId, text));
+    setHeld(followed(held, state, customerId, language, text));
   }
 
   function setLineItems(rows: LineItem[]) {
@@ -60,7 +65,7 @@ export function useLineItems(
   /** Only offered when there is text for it. */
   function convert(chosen: readonly SelectionOption[]) {
     const result = convertOptions(held.rows, chosen);
-    const message = chosen.length === 0 ? text!.nothingSelectedText : conversionMessage(text!, result);
+    const message = chosen.length === 0 ? text!.nothingSelectedText : conversionMessage(text!, result, language);
     setHeld({ ...held, rows: [...result.rows], status: say(held.status, message) });
   }
 

@@ -1,16 +1,28 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { GlassButton } from "@invoice-builder/nextjs-app-shell";
+import type { Catalog, Language, Translate } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import type { InvoiceDetailData } from "./detail";
 import { issueMessages } from "./issuance-notices";
 import type { StoredLineItem } from "./line-items";
 import { PaymentHistorySection, type ReversePaymentAction } from "./payment-history";
+import { DETAIL_MESSAGES } from "./messages/detail";
 import { formatDay } from "./status";
 import { StatusBadges } from "./status-badges";
 import { computeTotals, formatMoney, formatUnitPrice } from "./totals";
 import { TotalsSummary } from "./totals-summary";
+import { useMessageText } from "./use-message-text";
 import type { IssuanceIssues } from "./validation";
 
-const dayOrDash = (date?: Date) => (date ? formatDay(date) : "–");
+/** What the field builders need to write a label and a day. */
+interface Words {
+  t: Translate<(typeof DETAIL_MESSAGES)["en"]>;
+  language: Language;
+}
+
+const dayOrDash = (language: Language, date?: Date) => (date ? formatDay(date, language) : "–");
 
 type Field = readonly [label: string, value: ReactNode, className?: string];
 
@@ -30,52 +42,54 @@ function Details({ id, title, fields }: Readonly<{ id: string; title: string; fi
   );
 }
 
-function settlementFields({ currency, settlement }: InvoiceDetailData): Field[] {
+function settlementFields({ currency, settlement }: InvoiceDetailData, { t, language }: Words): Field[] {
   if (!settlement) {
     return [];
   }
   return [
-    ["Settlement currency", settlement.currency],
-    ["Exchange rate", `1 ${currency} = ${settlement.rate} ${settlement.currency}`],
-    ["Rate date", formatDay(new Date(settlement.rateDate))],
+    [t("settlementCurrency"), settlement.currency],
+    [t("exchangeRate"), `1 ${currency} = ${settlement.rate} ${settlement.currency}`],
+    [t("rateDate"), formatDay(new Date(settlement.rateDate), language)],
   ];
 }
 
-function billingFields(invoice: InvoiceDetailData, customerName: string): Field[] {
-  const number: Field[] = invoice.number ? [["Invoice number", invoice.number]] : [];
+function billingFields(invoice: InvoiceDetailData, customerName: string, words: Words): Field[] {
+  const { t } = words;
+  const number: Field[] = invoice.number ? [[t("number"), invoice.number]] : [];
   return [
     ...number,
-    ["Seller name", invoice.sellerName ?? "–"],
-    ["Seller billing address", invoice.sellerBillingAddress ?? "–", "ib-address"],
-    ["Customer", customerName],
-    ["Billing address", invoice.billingAddress, "ib-address"],
-    ["Currency", invoice.currency],
-    ...settlementFields(invoice),
-    ["Payment terms", `${invoice.paymentTerms} days`],
-    ["Tax rate", invoice.taxRate === null ? "–" : `${invoice.taxRate}%`],
+    [t("sellerName"), invoice.sellerName ?? "–"],
+    [t("sellerAddress"), invoice.sellerBillingAddress ?? "–", "ib-address"],
+    [t("term"), customerName],
+    [t("billingAddress"), invoice.billingAddress, "ib-address"],
+    [t("currency"), invoice.currency],
+    ...settlementFields(invoice, words),
+    [t("paymentTerms"), t("days", { count: invoice.paymentTerms })],
+    [t("taxRate"), invoice.taxRate === null ? "–" : `${invoice.taxRate}%`],
   ];
 }
 
-function dateFields({ createdAt, issuedAt, dueDate, paidAt }: InvoiceDetailData): Field[] {
+function dateFields({ createdAt, issuedAt, dueDate, paidAt }: InvoiceDetailData, { t, language }: Words): Field[] {
   return [
-    ["Created", formatDay(createdAt)],
-    ["Issued", dayOrDash(issuedAt)],
-    ["Due", dayOrDash(dueDate)],
-    ["Paid", dayOrDash(paidAt)],
+    [t("created"), formatDay(createdAt, language)],
+    [t("issued"), dayOrDash(language, issuedAt)],
+    [t("due"), dayOrDash(language, dueDate)],
+    [t("paid"), dayOrDash(language, paidAt)],
   ];
 }
 
 function LineRow({ item, currency }: Readonly<{ item: StoredLineItem; currency: string }>) {
+  const t = useMessages(DETAIL_MESSAGES);
   return (
     <tr>
       <th scope="row">{item.description}</th>
-      <td data-label="Qty" className="ib-num">
+      <td data-label={t("quantity")} className="ib-num">
         {item.quantity}
       </td>
-      <td data-label="Unit price" className="ib-num">
+      <td data-label={t("unitPrice")} className="ib-num">
         {formatUnitPrice(item.unitPrice, currency)}
       </td>
-      <td data-label="Amount" className="ib-num">
+      <td data-label={t("amount")} className="ib-num">
         {formatMoney(computeTotals([item], currency, null).subtotal, currency)}
       </td>
     </tr>
@@ -83,10 +97,11 @@ function LineRow({ item, currency }: Readonly<{ item: StoredLineItem; currency: 
 }
 
 function LineTable({ lineItems, currency }: Readonly<Pick<InvoiceDetailData, "lineItems" | "currency">>) {
+  const t = useMessages(DETAIL_MESSAGES);
   if (lineItems.length === 0) {
     return (
       <div className="ib-empty">
-        <p>This invoice has no line items.</p>
+        <p>{t("noLines")}</p>
       </div>
     );
   }
@@ -94,18 +109,18 @@ function LineTable({ lineItems, currency }: Readonly<Pick<InvoiceDetailData, "li
     <div className="ib-list-table">
       <div className="ib-list-table__body">
         <table className="ib-table">
-          <caption className="ib-visually-hidden">Line items</caption>
+          <caption className="ib-visually-hidden">{t("lineItems")}</caption>
           <thead>
             <tr>
-              <th scope="col">Description</th>
+              <th scope="col">{t("description")}</th>
               <th scope="col" className="ib-num">
-                Qty
+                {t("quantity")}
               </th>
               <th scope="col" className="ib-num">
-                Unit price
+                {t("unitPrice")}
               </th>
               <th scope="col" className="ib-num">
-                Amount
+                {t("amount")}
               </th>
             </tr>
           </thead>
@@ -121,14 +136,16 @@ function LineTable({ lineItems, currency }: Readonly<Pick<InvoiceDetailData, "li
 }
 
 /** Everything still stopping the draft from being issued. */
-function Outstanding({ issues }: Readonly<{ issues: IssuanceIssues }>) {
+function Outstanding({ issues, billingMessages }: Readonly<{ issues: IssuanceIssues; billingMessages?: Catalog }>) {
+  const t = useMessages(DETAIL_MESSAGES);
+  const say = useMessageText(billingMessages);
   return (
     <section className="ib-card ib-panel" aria-labelledby="issuance-errors">
       <div className="ib-panel__head">
-        <h2 id="issuance-errors">Before you can issue</h2>
+        <h2 id="issuance-errors">{t("beforeIssue")}</h2>
       </div>
       <ul>
-        {issueMessages(issues).map((message) => (
+        {issueMessages(issues, say, (row, message) => t("lineError", { row, message })).map((message) => (
           <li key={message}>{message}</li>
         ))}
       </ul>
@@ -136,11 +153,15 @@ function Outstanding({ issues }: Readonly<{ issues: IssuanceIssues }>) {
   );
 }
 
-function voidFields({ reason, by, at }: NonNullable<InvoiceDetailData["voided"]>, actorName = by): Field[] {
+function voidFields(
+  { reason, by, at }: NonNullable<InvoiceDetailData["voided"]>,
+  { t, language }: Words,
+  actorName = by,
+): Field[] {
   return [
-    ["Reason", reason, "ib-address"],
-    ["Voided by", actorName],
-    ["Voided on", formatDay(at)],
+    [t("reason"), reason, "ib-address"],
+    [t("voidedBy"), actorName],
+    [t("voidedOn"), formatDay(at, language)],
   ];
 }
 
@@ -154,6 +175,8 @@ interface InvoiceDetailProps {
   issues?: IssuanceIssues;
   /** Reverses one recorded payment of this invoice, composed by the route. */
   reversePayment: ReversePaymentAction;
+  /** The app's own line errors, so that stored or returned English text of them is translated. */
+  billingMessages?: Catalog;
   /** The issue step, composed by the route; shown above what blocks issuing. */
   issueStep?: ReactNode;
   /** Further actions on this invoice, composed by the route; shown after the totals. */
@@ -161,23 +184,25 @@ interface InvoiceDetailProps {
 }
 
 /** Presentational, read-only view of one invoice; it holds no rules. */
-export function InvoiceDetail({ invoice, customerName, voidedByName, issues, reversePayment, issueStep, children }: Readonly<InvoiceDetailProps>) {
+export function InvoiceDetail({ invoice, customerName, voidedByName, issues, reversePayment, issueStep, billingMessages, children }: Readonly<InvoiceDetailProps>) {
+  const words: Words = { t: useMessages(DETAIL_MESSAGES), language: useLocale().language };
+  const { t } = words;
   return (
     <div className="ib-invoice-detail">
       <div className="ib-section-head">
-        <h1>{invoice.number ? `Invoice ${invoice.number}` : "Invoice"}</h1>
-        {invoice.draft ? <GlassButton href={`/invoices/${invoice.id}/edit`}>Edit invoice</GlassButton> : null}
+        <h1>{invoice.number ? t("titleNumbered", { number: invoice.number }) : t("title")}</h1>
+        {invoice.draft ? <GlassButton href={`/invoices/${invoice.id}/edit`}>{t("edit")}</GlassButton> : null}
       </div>
       <p>
         <StatusBadges status={invoice.status} paymentStatus={invoice.paymentStatus} />
       </p>
-      {invoice.voided ? <Details id="void-details" title="Voided" fields={voidFields(invoice.voided, voidedByName)} /> : null}
+      {invoice.voided ? <Details id="void-details" title={t("voided")} fields={voidFields(invoice.voided, words, voidedByName)} /> : null}
       {issueStep}
-      {issues ? <Outstanding issues={issues} /> : null}
-      <Details id="billing-details" title="Billing details" fields={billingFields(invoice, customerName)} />
-      <Details id="invoice-dates" title="Dates" fields={dateFields(invoice)} />
+      {issues ? <Outstanding issues={issues} billingMessages={billingMessages} /> : null}
+      <Details id="billing-details" title={t("billing")} fields={billingFields(invoice, customerName, words)} />
+      <Details id="invoice-dates" title={t("dates")} fields={dateFields(invoice, words)} />
       <section aria-labelledby="line-items">
-        <h2 id="line-items">Line items</h2>
+        <h2 id="line-items">{t("lineItems")}</h2>
         <LineTable lineItems={invoice.lineItems} currency={invoice.currency} />
         <TotalsSummary totals={invoice.totals} currency={invoice.currency} />
       </section>

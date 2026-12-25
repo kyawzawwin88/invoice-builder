@@ -1,5 +1,6 @@
 import { ObjectId } from "mongodb";
 import type { DeliveryDoc, DeliveryStatus, DeliveryStore } from "./delivery-store";
+import { english } from "./messages/errors";
 
 /** An attempt with no recorded outcome for this long is shown as unconfirmed. */
 export const DELIVERY_STALE_AFTER_MS = 5 * 60 * 1000;
@@ -9,7 +10,7 @@ export const DELIVERY_STALE_AFTER_MS = 5 * 60 * 1000;
  */
 export const DELIVERY_RETRY_WINDOW_MS = 24 * 60 * 60 * 1000 - DELIVERY_STALE_AFTER_MS;
 
-const NOT_SENT = "The email could not be sent";
+const NOT_SENT = english("emailNotSent");
 
 export interface DeliveryRecipients {
   to: string[];

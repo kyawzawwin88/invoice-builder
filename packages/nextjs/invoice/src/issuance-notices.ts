@@ -47,9 +47,13 @@ export function shownErrors(
 }
 
 /** Every outstanding error as one sentence each, rows named by their number. */
-export function issueMessages({ errors, lineItemErrors }: IssuanceIssues): string[] {
+export function issueMessages(
+  { errors, lineItemErrors }: IssuanceIssues,
+  say: (message: string) => string,
+  onRow: (row: number, message: string) => string,
+): string[] {
   const rows = Object.entries(lineItemErrors).flatMap(([index, found]) =>
-    Object.values(found).map((message) => `Line item ${Number(index) + 1}: ${message}`),
+    Object.values(found).map((message) => onRow(Number(index) + 1, say(message))),
   );
-  return [...Object.values(errors), ...rows];
+  return [...Object.values(errors).map(say), ...rows];
 }

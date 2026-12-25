@@ -2,6 +2,7 @@ import { sourceIdsOf } from "./billed-source";
 import type { ListSelectable } from "./record-selection";
 import type { InvoiceDoc, InvoiceStore } from "./store";
 import type { LineItemErrors } from "./validation";
+import { english } from "./messages/errors";
 
 /** Why a line cannot be issued, in an app's words; each says what to do. */
 export interface BillingText {
@@ -12,8 +13,8 @@ export interface BillingText {
 }
 
 export const BILLING_TEXT: BillingText = {
-  billed: (number) => `Already billed on ${number ? `invoice ${number}` : "another invoice"}. Delete this line to issue.`,
-  repeated: (line) => `Same source as line item ${line}. Delete one of the two lines to issue.`,
+  billed: (number) => (number ? english("billedOnInvoice", { number }) : english("billedElsewhere")),
+  repeated: (line) => english("repeatedSource", { line }),
 };
 
 /**

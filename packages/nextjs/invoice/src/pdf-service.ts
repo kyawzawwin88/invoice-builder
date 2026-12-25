@@ -2,6 +2,7 @@ import { MAX_MESSAGE_BYTES } from "@invoice-builder/nextjs-queue";
 import { INVOICE_PDF_EVENTS, type PdfCallbackEvent, type PdfInvoice, type PdfRequestedEvent } from "./pdf-contracts";
 import type { PdfJobDoc, PdfJobStatus, PdfJobStore } from "./pdf-store";
 import type { InvoiceDoc, InvoiceStore } from "./store";
+import { english } from "./messages/errors";
 
 /** A job pending this long is shown as failed and may be retried. */
 export const PDF_STALE_AFTER_MS = 5 * 60 * 1000;
@@ -26,16 +27,16 @@ export interface PdfView {
 
 export type PdfRequestResult = { ok: true } | { ok: false; error: string };
 
-const NOT_FOUND = "Invoice not found.";
-const DRAFT = "Issue the invoice before generating its PDF.";
-const VOID = "A void invoice has no PDF.";
-const INCOMPLETE = "This invoice was issued without the stored details a PDF needs.";
-const QUEUE_FAILED = "The PDF could not be queued.";
-const TOO_LARGE = "The invoice is too large to turn into a PDF.";
-const TIMED_OUT = "The PDF took too long.";
-const EMAIL_DRAFT = "Issue the invoice before emailing it.";
-const EMAIL_VOID = "A void invoice cannot be emailed.";
-const EMAIL_NOT_READY = "Generate the PDF first, then send the invoice.";
+const NOT_FOUND = english("pdfNotFound");
+const DRAFT = english("pdfDraft");
+const VOID = english("pdfVoid");
+const INCOMPLETE = english("pdfIncomplete");
+const QUEUE_FAILED = english("pdfQueueFailed");
+const TOO_LARGE = english("pdfTooLarge");
+const TIMED_OUT = english("pdfTimedOut");
+const EMAIL_DRAFT = english("emailDraft");
+const EMAIL_VOID = english("emailVoid");
+const EMAIL_NOT_READY = english("emailNotReady");
 
 /** The name an invoice's PDF is downloaded and attached under; only safe characters reach a header. */
 export function pdfFilename(number: string): string {

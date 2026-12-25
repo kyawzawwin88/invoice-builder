@@ -3,6 +3,7 @@ import { fieldValuesOf } from "./detail";
 import { lineItemsOf } from "./line-items";
 import { isDraft, type InvoiceDoc, type InvoiceStore } from "./store";
 import { validateDraft, validateLineItems, type IssuanceIssues } from "./validation";
+import { english } from "./messages/errors";
 
 /** Whether the customer belongs to the owner; the route layer supplies it so domains stay independent. */
 export type OwnsCustomer = (ownerId: string, customerId: string) => Promise<boolean>;
@@ -26,17 +27,17 @@ async function issuesIn(doc: InvoiceDoc, { store, ownsCustomer, billingText = BI
   const draft = validateDraft(values, rows);
   const errors: IssuanceIssues["errors"] = draft.ok ? {} : { ...draft.errors };
   if (!values.sellerName.trim()) {
-    errors.sellerName = "Seller name is required";
+    errors.sellerName = english("sellerNameRequired");
   }
   if (!values.sellerBillingAddress.trim()) {
-    errors.sellerBillingAddress = "Seller billing address is required";
+    errors.sellerBillingAddress = english("sellerAddressRequired");
   }
   if (!errors.customerId && !(await ownsCustomer(doc.ownerId, values.customerId.trim()))) {
-    errors.customerId = "Choose one of your customers";
+    errors.customerId = english("ownCustomer");
   }
   const items = validateLineItems(rows);
   if (items.ok && items.value.length === 0) {
-    errors.lineItems = "Add at least one line item";
+    errors.lineItems = english("noLines");
   }
   const lineItemErrors = { ...(draft.ok ? {} : draft.lineItemErrors) };
   for (const [index, found] of Object.entries(await billingErrors(store, doc, billingText))) {
