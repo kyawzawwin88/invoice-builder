@@ -1,7 +1,7 @@
 import { RootDocument } from "@invoice-builder/nextjs-app-shell/root-document";
 import RootLayout, { metadata } from "./layout";
 
-vi.mock("next/font/google", () => ({ Montserrat: () => ({ variable: "montserrat-variable" }) }));
+vi.mock("next/font/google", () => ({ Montserrat: () => ({ variable: "montserrat-variable" }), Noto_Sans_Myanmar: () => ({ variable: "myanmar-variable" }) }));
 
 describe("freelancers entry", () => {
   it("sets the document title and uses the shared root document", () => {

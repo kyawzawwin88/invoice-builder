@@ -154,3 +154,10 @@ describe("centered sign-in panel", () => {
     expect(small).not.toMatch(/(^|\n)\s*\.ib-main \{/);
   });
 });
+
+describe("Burmese text", () => {
+  it("names the Myanmar font only for a Burmese page, so English pages never download it", () => {
+    expect(css.match(/var\(--font-myanmar\)/g)).toHaveLength(1);
+    expect(rule("html:lang(my) body")).toContain("var(--font-myanmar)");
+  });
+});

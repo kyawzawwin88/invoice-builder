@@ -61,7 +61,7 @@ Keep status colors self-contained: Success `#176244` on `#E9F6EF`, Warning `#805
 
 ## Typography and spacing
 
-Use Montserrat for headings, body text, and controls, with the system sans-serif stack as a fallback. Start with 14 px body text and 28–32 px page titles; controls and labels keep liqui's 13 px. Use tabular numerals and right-align monetary columns. Show currency codes where symbols could be ambiguous, such as `USD 1,250.00` and `SGD 1,250.00`.
+Use Montserrat for headings, body text, and controls, with the system sans-serif stack as a fallback. Montserrat has no Myanmar script, so a Burmese page adds Noto Sans Myanmar after it, with looser line height. An English page does not download it. Start with 14 px body text and 28–32 px page titles; controls and labels keep liqui's 13 px. Use tabular numerals and right-align monetary columns. Show currency codes where symbols could be ambiguous, such as `USD 1,250.00` and `SGD 1,250.00`.
 
 Use a 4 px spacing base, with 8 px between related controls, 16 px within compact sections, and 24–32 px between sections. Control sizes, corners and shadows are the library's own. Use 16 px corners on flat cards. Keep one accent-filled primary action per step.
 
