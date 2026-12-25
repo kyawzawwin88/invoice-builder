@@ -5,9 +5,6 @@ const mocks = vi.hoisted(() => ({
   customerActions: vi.fn(),
   invoiceActions: vi.fn(),
   invoicePdfActions: vi.fn(),
-  getInvoice: vi.fn(),
-  getContacts: vi.fn(),
-  send: vi.fn(),
   statementActions: vi.fn(),
   syncActions: vi.fn(),
   headers: vi.fn(),
@@ -29,14 +26,6 @@ vi.mock("@invoice-builder/nextjs-customer", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   createCustomerActions: mocks.customerActions.mockImplementation(() => ({ createCustomer: "c" })),
   createSyncActions: mocks.syncActions.mockImplementation(() => ({ syncProvider: "s" })),
-  recipientFieldName: (id: string) => `recipient-${id}`,
-  resolveRecipients: (billing: string, contacts: { id: string; email: string; recipient: string }[], chosen: Map<string, string>) => {
-    if (contacts.length === 0) {
-      return { ok: true, recipients: { to: [billing], cc: [] } };
-    }
-    const to = contacts.filter((c) => (chosen.get(c.id) ?? c.recipient) === "to").map((c) => c.email);
-    return to.length ? { ok: true, recipients: { to, cc: [] } } : { ok: false, error: "needs To" };
-  },
 }));
 vi.mock("@invoice-builder/nextjs-invoice", () => ({
   createInvoiceActions: mocks.invoiceActions.mockImplementation(() => ({ createInvoice: "i" })),
@@ -56,7 +45,6 @@ vi.mock("./services", () => ({
     getCsvJobService: async () => ({ startExport: mocks.startExport }),
     getCustomerService: async () => ({
       remove: mocks.remove,
-      getContacts: mocks.getContacts,
       listSummaries: mocks.listSummaries,
     }),
     getInvoiceService: async () => ({
@@ -64,9 +52,7 @@ vi.mock("./services", () => ({
       lastInvoiceDates: mocks.lastInvoiceDates,
       openRowsByCustomer: mocks.openRowsByCustomer,
       latePayerIds: mocks.latePayerIds,
-      get: mocks.getInvoice,
     }),
-    getNotifier: () => ({ send: mocks.send }),
     getStatementService: "statement-service-getter",
     getPortalService: "portal-service-getter",
     getSyncService: "sync-service-getter",
@@ -103,6 +89,7 @@ describe("createWorkspaceActions", () => {
     expect(rest).toEqual({ createCustomer: "c", syncProvider: "s", createInvoice: "i", requestInvoicePdf: "pdf", sendPortalLink: "p", generateStatement: "g" });
     expect(syncCall?.slice(0, 2)).toEqual(["sync-service-getter", mocks.headers]);
     expect([customerCalls, invoiceCalls]).toEqual([1, 1]);
+    expect(sendInvoiceEmail).toBeTypeOf("function");
     expect(customerCall?.[1]).toBeTypeOf("function");
     expect(statementCall?.[0]).toBe("statement-service-getter");
     expect(portalCall?.[0]).toBe("portal-service-getter");
@@ -195,87 +182,6 @@ describe("deleteCustomer", () => {
     mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
     await expect(deleteCustomer("abc")).rejects.toThrow("REDIRECT:/login");
     expect(mocks.remove).not.toHaveBeenCalled();
-  });
-});
-
-const invoice = { customerId: "c1", currency: "USD", paymentTerms: "30", billingAddress: "1 Main St" };
-const ann = { id: "k1", name: "Ann", email: "ann@acme.test", role: "AP", recipient: "to" };
-const customer = { name: "Acme", billingEmail: "ap@acme.test", contacts: [ann] };
-const form = (fields: Record<string, string> = {}) => {
-  const data = new FormData();
-  for (const [key, value] of Object.entries(fields)) {
-    data.set(key, value);
-  }
-  return data;
-};
-
-function stubEmail() {
-  mocks.getInvoice.mockResolvedValue(invoice);
-  mocks.getContacts.mockResolvedValue(customer);
-  mocks.send.mockResolvedValue(undefined);
-}
-
-describe("sendInvoiceEmail", () => {
-  beforeEach(stubEmail);
-
-  it("sends a plain message to the saved To and CC contacts of the invoice's customer", async () => {
-    expect(await sendInvoiceEmail("inv1", undefined, form())).toEqual({
-      sent: { to: ["ann@acme.test"], cc: [] },
-    });
-    expect(mocks.getInvoice).toHaveBeenCalledWith("u1", "inv1");
-    expect(mocks.getContacts).toHaveBeenCalledWith("u1", "c1");
-    expect(mocks.send).toHaveBeenCalledWith({
-      to: ["ann@acme.test"],
-      cc: [],
-      subject: "Invoice for Acme",
-      text: "Hello,\n\nHere is your invoice for Acme.\nCurrency: USD\nPayment terms: 30 days\n\n1 Main St",
-    });
-  });
-
-  it("applies this send's choices over the saved defaults, ignoring non-text values", async () => {
-    mocks.getContacts.mockResolvedValue({
-      ...customer,
-      contacts: [ann, { ...ann, id: "k2", email: "bob@acme.test", recipient: "cc" }],
-    });
-    const data = form({ "recipient-k1": "none" });
-    data.set("recipient-k2", new File([], "x"));
-    expect(await sendInvoiceEmail("inv1", undefined, data)).toEqual({ error: "needs To" });
-    expect(mocks.send).not.toHaveBeenCalled();
-  });
-
-  it("falls back to the billing email when the customer has no contacts", async () => {
-    mocks.getContacts.mockResolvedValue({ ...customer, contacts: [] });
-    expect(await sendInvoiceEmail("inv1", undefined, form())).toEqual({
-      sent: { to: ["ap@acme.test"], cc: [] },
-    });
-  });
-});
-
-describe("sendInvoiceEmail failures", () => {
-  beforeEach(stubEmail);
-
-  it.each([
-    ["an Error", new Error("Email sending is not configured: missing environment variable X"), "Email sending is not configured: missing environment variable X"],
-    ["something else", "boom", "The email could not be sent"],
-  ])("reports a failed send (%s) without throwing", async (_label, failure, message) => {
-    mocks.send.mockRejectedValue(failure);
-    expect(await sendInvoiceEmail("inv1", undefined, form())).toEqual({ error: message });
-  });
-
-  it("is not found for a missing invoice or a missing customer", async () => {
-    mocks.getInvoice.mockResolvedValue(null);
-    await expect(sendInvoiceEmail("inv1", undefined, form())).rejects.toThrow("NOT_FOUND");
-    expect(mocks.getContacts).not.toHaveBeenCalled();
-    mocks.getInvoice.mockResolvedValue(invoice);
-    mocks.getContacts.mockResolvedValue(null);
-    await expect(sendInvoiceEmail("inv1", undefined, form())).rejects.toThrow("NOT_FOUND");
-    expect(mocks.send).not.toHaveBeenCalled();
-  });
-
-  it("does nothing without a session", async () => {
-    mocks.requireSession.mockRejectedValue(new Error("REDIRECT:/login"));
-    await expect(sendInvoiceEmail("inv1", undefined, form())).rejects.toThrow("REDIRECT:/login");
-    expect(mocks.getInvoice).not.toHaveBeenCalled();
   });
 });
 

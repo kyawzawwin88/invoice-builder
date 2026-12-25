@@ -90,20 +90,12 @@ describe("workspace edit invoice page review link", () => {
   });
 });
 
-describe("workspace edit invoice page email step", () => {
-  it("offers the email step with the customer's contacts", async () => {
+describe("workspace edit invoice page access", () => {
+  it("offers no email step on a draft", async () => {
     mocks.getInvoice.mockResolvedValue({ customerId: "c1" });
-    render((await pages.EditInvoicePage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);
-    expect(mocks.getContacts).toHaveBeenCalledWith("u1", "c1");
-    expect(screen.getByRole("button", { name: "Send invoice email" })).toBeTruthy();
-    expect(screen.getByText(/goes to ap@acme.test/)).toBeTruthy();
-  });
-
-  it("leaves out the email step when the customer is gone", async () => {
-    mocks.getInvoice.mockResolvedValue({ customerId: "c1" });
-    mocks.getContacts.mockResolvedValue(null);
     render((await pages.EditInvoicePage({ params: Promise.resolve({ id: "abc" }) })) as ReactNode);
     expect(screen.queryByRole("button", { name: "Send invoice email" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Email invoice" })).toBeNull();
   });
 
   it("responds 404 when the draft is missing or not owned", async () => {

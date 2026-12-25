@@ -14,25 +14,44 @@ interface SendInvoiceEmailProps {
   action: (state: SendInvoiceEmailState, formData: FormData) => Promise<SendInvoiceEmailState>;
   contacts: readonly Contact[];
   billingEmail: string;
-  /** `glass` when another action on the page is the primary one. */
-  variant?: "accent" | "glass";
+  invoiceNumber: string;
+  /** The name the PDF is attached under. */
+  attachment: string;
 }
 
 /** Who the email goes to as the form stands now: each contact's chosen To or CC, or the billing email without contacts. */
-function recipientsLine(form: HTMLFormElement, contacts: readonly Contact[], billingEmail: string) {
+function recipientsOf(form: HTMLFormElement, contacts: readonly Contact[], billingEmail: string) {
   if (contacts.length === 0) {
-    return `The invoice is emailed to ${billingEmail}.`;
+    return { to: billingEmail, cc: "no one" };
   }
   const chosen = new FormData(form);
   const emails = (kind: string) =>
-    contacts.filter((contact) => chosen.get(recipientFieldName(contact.id)) === kind).map((contact) => contact.email);
-  const to = emails("to");
-  const cc = emails("cc");
-  return `The invoice is emailed to ${to.join(", ") || "no one"}${cc.length > 0 ? `, CC ${cc.join(", ")}` : ""}.`;
+    contacts
+      .filter((contact) => chosen.get(recipientFieldName(contact.id)) === kind)
+      .map((contact) => contact.email)
+      .join(", ") || "no one";
+  return { to: emails("to"), cc: emails("cc") };
 }
 
-/** The invoice page's send step: To/CC per contact, starting from each contact's saved default. */
-export function SendInvoiceEmail({ action, contacts, billingEmail, variant = "accent" }: Readonly<SendInvoiceEmailProps>) {
+type Review = Pick<SendInvoiceEmailProps, "invoiceNumber" | "attachment"> & { to: string; cc: string };
+
+/** What the user confirms before anything is sent. */
+function review({ to, cc, invoiceNumber, attachment }: Review) {
+  return (
+    <>
+      To: {to}
+      <br />
+      CC: {cc}
+      <br />
+      Invoice: {invoiceNumber}
+      <br />
+      Attachment: {attachment}
+    </>
+  );
+}
+
+/** The issued invoice's send step: To/CC per contact, starting from each contact's saved default. */
+export function SendInvoiceEmail({ action, contacts, billingEmail, invoiceNumber, attachment }: Readonly<SendInvoiceEmailProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const { confirm, dialog } = useConfirm();
   return (
@@ -62,7 +81,7 @@ export function SendInvoiceEmail({ action, contacts, billingEmail, variant = "ac
         ) : null}
         <GlassButton
           type="button"
-          variant={variant}
+          variant="accent"
           disabled={pending}
           onClick={(event) => {
             // The button sits inside this form, so there is always one to read.
@@ -70,7 +89,7 @@ export function SendInvoiceEmail({ action, contacts, billingEmail, variant = "ac
             confirm(
               {
                 title: "Send invoice email?",
-                description: recipientsLine(form, contacts, billingEmail),
+                description: review({ ...recipientsOf(form, contacts, billingEmail), invoiceNumber, attachment }),
                 confirmLabel: "Send email",
               },
               () => form.requestSubmit(),
