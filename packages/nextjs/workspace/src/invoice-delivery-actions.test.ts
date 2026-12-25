@@ -11,6 +11,8 @@ vi.mock("next/navigation", () => ({
   },
   redirect: vi.fn(),
 }));
+const locale = vi.hoisted(() => ({ language: "en" as "en" | "my" }));
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => locale.language }));
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ refresh }));
 
@@ -52,6 +54,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   vi.resetAllMocks();
+  locale.language = "en";
   vi.stubGlobal("fetch", fetchImpl);
   env = RESEND;
   store = createDeliveryStore(client.db(`actions_${database++}`));
@@ -78,10 +81,10 @@ const form = (fields: Record<string, string>) => {
   return data;
 };
 const send = (key = KEY, invoiceId = "ab1") =>
-  createSendInvoiceEmail(auth, services)(invoiceId, undefined, form({ deliveryKey: key }));
+  createSendInvoiceEmail(auth, services, "customer")(invoiceId, undefined, form({ deliveryKey: key }));
 const list = () => createDeliveryService({ deliveries: store }).list("u1", "ab1");
 const retry = async (deliveryId?: string) =>
-  createRetryInvoiceEmail(auth, services)("AB1", undefined, form({ deliveryId: deliveryId ?? (await list())[0].id }));
+  createRetryInvoiceEmail(auth, services, "customer")("AB1", undefined, form({ deliveryId: deliveryId ?? (await list())[0].id }));
 const answer = (status: number) => fetchImpl.mockResolvedValueOnce(new Response("provider text for ann@acme.test", { status }));
 const request = (call: number) => fetchImpl.mock.calls[call][1] as RequestInit;
 const sentTo = (call: number) => JSON.parse(String(request(call).body)).to;
@@ -201,5 +204,34 @@ describe("retrying an invoice email", () => {
     await expect(retry("000000000000000000000000")).rejects.toThrow("NOT_FOUND");
     await expect(send()).rejects.toThrow("NOT_FOUND");
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe("sending an invoice email in Burmese, for an app that bills clients", () => {
+  beforeEach(() => {
+    locale.language = "my";
+  });
+
+  const sendForClient = (key = KEY) =>
+    createSendInvoiceEmail(auth, services, "client")("ab1", undefined, form({ deliveryKey: key }));
+
+  it("translates the stored provider failure, which is stored in English", async () => {
+    answer(422);
+    expect(await sendForClient()).toEqual({ error: expect.stringContaining("ငြင်းပယ်ခဲ့သည် (HTTP 422)") });
+    expect((await list())[0].attempts[0].message).toBe("The email provider rejected the message (HTTP 422)");
+  });
+
+  it("asks for a reload without a delivery key", async () => {
+    expect(await sendForClient("nope")).toEqual({ error: expect.stringContaining("ထပ်ကြိုးစားပါ") });
+  });
+
+  it("names the client when a retry is too late", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    fetchImpl.mockRejectedValueOnce(new TypeError("fetch failed"));
+    await sendForClient();
+    vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+    const late = await createRetryInvoiceEmail(auth, services, "client")("ab1", undefined, form({ deliveryId: (await list())[0].id }));
+    expect(late).toEqual({ error: expect.stringContaining("ကလိုင်းယင့်") });
+    vi.useRealTimers();
   });
 });

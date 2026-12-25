@@ -1,7 +1,9 @@
+import { APP_NAMES } from "@invoice-builder/nextjs-app-shell/messages/apps";
 import { AppShell, MetricCard } from "@invoice-builder/nextjs-app-shell";
 import { currentPortalSession } from "@invoice-builder/nextjs-client-portal";
 import { PortalLinkInvalid, PortalPage as PortalView } from "@invoice-builder/nextjs-client-portal/views";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
+import { PAGE_MESSAGES } from "./messages/pages";
 import { createPageContext, type WorkspacePagesOptions } from "./page-context";
 import { createCustomerPages } from "./pages-customer";
 import { createInvoicePages } from "./pages-invoice";
@@ -14,7 +16,7 @@ export type { WorkspacePagesOptions } from "./page-context";
  */
 export function createWorkspacePages(options: WorkspacePagesOptions) {
   const context = createPageContext(options);
-  const { app, auth, sideNav, actions, getCustomerService, getInvoiceService, getPortalService } = context;
+  const { app, auth, sideNav, actions, getCustomerService, getInvoiceService, getPortalService, translations } = context;
 
   async function DashboardPage() {
     const user = await auth.requireSelectedApp();
@@ -22,22 +24,24 @@ export function createWorkspacePages(options: WorkspacePagesOptions) {
       getCustomerService().then((service) => service.countActive(user.userId)),
       getInvoiceService().then((service) => service.count(user.userId)),
     ]);
+    const t = await translations(PAGE_MESSAGES);
+    const appName = (await translations(APP_NAMES))(app.id);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav()}>
-        <h1>{app.name} dashboard</h1>
-        <p>Signed in as {user.email}</p>
+        <h1>{t("dashboard", { app: appName })}</h1>
+        <p>{t("signedInAs", { email: user.email })}</p>
         <div className="ib-metric-cards">
           <MetricCard
             href="/customers"
-            label="Customers"
+            label={t("customers")}
             value={customerCount}
-            action={{ href: "/customers/new", label: "New customer" }}
+            action={{ href: "/customers/new", label: t("newCustomer") }}
           />
           <MetricCard
             href="/invoices"
-            label="Invoices"
+            label={t("invoices")}
             value={invoiceCount}
-            action={{ href: "/invoices/new", label: "New invoice" }}
+            action={{ href: "/invoices/new", label: t("newInvoice") }}
           />
         </div>
       </AppShell>

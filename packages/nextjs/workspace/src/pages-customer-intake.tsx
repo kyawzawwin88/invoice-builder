@@ -6,15 +6,17 @@ import {
   ImportForm,
   SyncPanel,
 } from "@invoice-builder/nextjs-customer/views";
+import { PAGE_MESSAGES } from "./messages/pages";
 import type { PageContext, SearchParams } from "./page-context";
 
 /** The pages that bring customers in: import, sync and create. */
-export function createCustomerIntakePages({ app, auth, sideNav, actions, getSyncService }: PageContext) {
+export function createCustomerIntakePages({ app, auth, sideNav, actions, getSyncService, translations }: PageContext) {
   async function ImportCustomersPage() {
     await auth.requireSession();
+    const t = await translations(PAGE_MESSAGES);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
-        <h1>Import customers</h1>
+        <h1>{t("importCustomers")}</h1>
         <ImportForm action={actions.importCustomers} status={actions.csvJobStatus} />
       </AppShell>
     );
@@ -24,9 +26,10 @@ export function createCustomerIntakePages({ app, auth, sideNav, actions, getSync
     const user = await auth.requireSession();
     const { provider, notice, problem } = await searchParams;
     const text = (value: string | string[] | undefined) => (typeof value === "string" ? value : undefined);
+    const t = await translations(PAGE_MESSAGES);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
-        <h1>Sync customers</h1>
+        <h1>{t("syncCustomers")}</h1>
         <SyncPanel
           providers={await (await getSyncService()).overview(user.userId)}
           actions={{
@@ -45,13 +48,14 @@ export function createCustomerIntakePages({ app, auth, sideNav, actions, getSync
 
   async function NewCustomerPage() {
     await auth.requireSession();
+    const t = await translations(PAGE_MESSAGES);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
-        <h1>New customer</h1>
+        <h1>{t("newCustomer")}</h1>
         <CustomerForm
           action={actions.createCustomer}
           initial={EMPTY_CUSTOMER}
-          submitLabel="Create customer"
+          submitLabel={t("createCustomer")}
         />
       </AppShell>
     );

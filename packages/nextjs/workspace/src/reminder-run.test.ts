@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => "en" }));
 
 const APP_ID = "freelancers";
 const DAY = 24 * 60 * 60 * 1000;
@@ -171,7 +172,7 @@ describe("running the reminder again", () => {
     const form = new FormData();
     form.set("deliveryId", delivery.id);
     const auth = { requireSession: async () => ({ userId: "u1" }) } as unknown as Parameters<typeof createRetryInvoiceEmail>[0];
-    expect(await createRetryInvoiceEmail(auth, services())(invoiceId, undefined, form)).toEqual({
+    expect(await createRetryInvoiceEmail(auth, services(), "customer")(invoiceId, undefined, form)).toEqual({
       error: "A payment reminder cannot be retried.",
     });
     expect(send).toHaveBeenCalledTimes(1);

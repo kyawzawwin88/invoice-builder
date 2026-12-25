@@ -2,7 +2,9 @@ import { AppShell } from "@invoice-builder/nextjs-app-shell";
 import { selectApp } from "@invoice-builder/nextjs-auth/actions";
 import { CustomerDetail } from "@invoice-builder/nextjs-customer/views";
 import { redirect } from "next/navigation";
+import type { Translate } from "@invoice-builder/nextjs-app-shell/i18n";
 import { customerDetailTabs, defaultDetailTab, loadCustomerPage, type CustomerPageData } from "./customer-detail-tabs";
+import { TAB_MESSAGES } from "./messages/tabs";
 import type { IdParams, PageContext, SearchParams } from "./page-context";
 
 function CustomerPageBody({
@@ -10,11 +12,13 @@ function CustomerPageBody({
   id,
   query,
   data,
+  t,
 }: Readonly<{
   context: PageContext;
   id: string;
   query: Awaited<SearchParams>;
   data: CustomerPageData;
+  t: Translate<typeof TAB_MESSAGES.en>;
 }>) {
   const { detail, invoices } = data;
   return (
@@ -28,7 +32,7 @@ function CustomerPageBody({
       archiveAction={actions.archiveCustomer.bind(null, id)}
       unarchiveAction={actions.unarchiveCustomer.bind(null, id)}
       deleteAction={invoices.length === 0 ? actions.deleteCustomer.bind(null, id) : undefined}
-      tabs={customerDetailTabs({ id, actions, recordsSection, customerSections, data, query })}
+      tabs={customerDetailTabs({ id, actions, recordsSection, customerSections, data, query, t })}
       defaultTab={defaultDetailTab(query)}
     />
   );
@@ -36,7 +40,7 @@ function CustomerPageBody({
 
 /** The customer detail and edit pages. */
 export function createCustomerDetailPages(context: PageContext) {
-  const { app, auth, sideNav } = context;
+  const { app, auth, sideNav, translations } = context;
 
   async function CustomerDetailPage({
     params,
@@ -47,7 +51,7 @@ export function createCustomerDetailPages(context: PageContext) {
     const data = await loadCustomerPage(context, user.userId, id);
     return (
       <AppShell appId={app.id} selectApp={selectApp} sideNav={sideNav("customers")}>
-        <CustomerPageBody context={context} id={id} query={await searchParams} data={data} />
+        <CustomerPageBody context={context} id={id} query={await searchParams} data={data} t={await translations(TAB_MESSAGES)} />
       </AppShell>
     );
   }
