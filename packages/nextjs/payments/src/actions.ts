@@ -33,11 +33,7 @@ export function createPaymentsActions(getService: GetPaymentsService, term: Term
     return Object.fromEntries(entries.map(([field, key]) => [field, t(key)]));
   };
 
-  async function enableAutopay(
-    customerId: string,
-    _state: AutopayFormState,
-    formData: FormData,
-  ): Promise<AutopayFormState> {
+  async function enableAutopay(customerId: string, _state: AutopayFormState, formData: FormData): Promise<AutopayFormState> {
     const user = await auth.requireSession();
     const fields = readSetupFields(formData);
     const consentText = translator(SETUP_MESSAGES, { language: await getLanguage(), term })("consent");
