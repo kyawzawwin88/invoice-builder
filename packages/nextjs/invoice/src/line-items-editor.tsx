@@ -15,10 +15,9 @@ import {
 import type { InvoiceTotals } from "./totals";
 import { TotalsSummary } from "./totals-summary";
 import type { LineItemErrors } from "./validation";
-import type { Catalog, Translate } from "@invoice-builder/nextjs-app-shell/i18n";
-import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import type { Translate } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { LINE_MESSAGES } from "./messages/lines";
-import { useMessageText } from "./use-message-text";
 
 interface LineItemsEditorProps {
   /** At least one row; see `withBlankRow`. */
@@ -30,8 +29,6 @@ interface LineItemsEditorProps {
   currency: string;
   totals: InvoiceTotals;
   onChange: (items: LineItem[]) => void;
-  /** The app's own line errors; see `InvoiceEditor`. */
-  billingMessages?: Catalog;
 }
 
 const MISSING_ERROR_ID = "line-items-error";
@@ -46,10 +43,9 @@ function removeQuestion(item: LineItem, row: number, t: Translate<(typeof LINE_M
 }
 
 function MissingError({ message }: Readonly<{ message?: string }>) {
-  const say = useMessageText();
   return message ? (
     <p id={MISSING_ERROR_ID} role="alert">
-      {say(message)}
+      {message}
     </p>
   ) : null;
 }
@@ -72,8 +68,9 @@ function ColumnHeads() {
 }
 
 /** The invoice's lines as one table with its totals; the rows travel with the form as one JSON field. */
-export function LineItemsEditor({ items, errors = {}, missingError, currency, totals, onChange, billingMessages }: Readonly<LineItemsEditorProps>) {
+export function LineItemsEditor({ items, errors = {}, missingError, currency, totals, onChange }: Readonly<LineItemsEditorProps>) {
   const t = useMessages(LINE_MESSAGES);
+  const locale = useLocale();
   const { confirm, dialog } = useConfirm();
 
   const rowAdded = useRef(false);
@@ -114,7 +111,6 @@ export function LineItemsEditor({ items, errors = {}, missingError, currency, to
             describedBy={index === 0 && missingError ? MISSING_ERROR_ID : undefined}
             onEdit={(change) => onChange(updateLineItem(items, index, change))}
             onEnter={(field) => (index === items.length - 1 ? addRow() : focusCell(index + 2, field))}
-            billingMessages={billingMessages}
             onRemove={
               items.length === 1 && isBlankLine(item)
                 ? undefined
@@ -127,7 +123,7 @@ export function LineItemsEditor({ items, errors = {}, missingError, currency, to
         <button type="button" className="ib-text-button" onClick={addRow}>
           {t("add")}
         </button>
-        <TotalsSummary totals={totals} currency={currency} />
+        <TotalsSummary totals={totals} currency={currency} locale={locale} />
       </div>
       {dialog}
     </section>

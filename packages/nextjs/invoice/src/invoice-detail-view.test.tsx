@@ -145,14 +145,14 @@ describe("InvoiceDetail issuance", () => {
 
   it("lists every outstanding error beside the edit action", () => {
     const issues = {
-      errors: { sellerName: "Seller name is required" },
-      lineItemErrors: { 1: { quantity: "Enter a quantity" } },
-    };
+      errors: { sellerName: "sellerNameRequired" },
+      lineItemErrors: { 1: { quantity: "quantity" } },
+    } as const;
     render(<InvoiceDetail reversePayment={vi.fn()} invoice={full} customerName="Acme" issues={issues} />);
     const list = screen.getByRole("region", { name: "Before you can issue" });
     expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Seller name is required",
-      "Line item 2: Enter a quantity",
+      "Line item 2: Enter a quantity greater than 0 with at most 2 decimals",
     ]);
     expect(value("Seller name")).toBe("–");
   });

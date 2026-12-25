@@ -6,7 +6,6 @@ import type { Payment } from "./payment-store";
 import { MAX_REVERSAL_REASON_LENGTH, paymentKeyOf } from "./reversal-rules";
 import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { REVERSE_MESSAGES } from "./messages/payments";
-import { useMessageText } from "./use-message-text";
 
 interface ReverseFormProps {
   entry: Payment;
@@ -20,7 +19,6 @@ export function ReverseForm({ entry, formAction, pending, error }: Readonly<Reve
   const [reason, setReason] = useState("");
   const id = useId();
   const t = useMessages(REVERSE_MESSAGES);
-  const say = useMessageText();
   const { reference } = entry;
   return (
     <form action={formAction}>
@@ -39,7 +37,7 @@ export function ReverseForm({ entry, formAction, pending, error }: Readonly<Reve
       />
       {error ? (
         <p id={`${id}-error`} role="alert">
-          {say(error)}
+          {error}
         </p>
       ) : null}
       <ConfirmSubmitButton

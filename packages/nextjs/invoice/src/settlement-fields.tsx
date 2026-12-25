@@ -2,11 +2,10 @@
 
 import { GlassInput, GlassSelect } from "@invoice-builder/nextjs-app-shell";
 import { useState, type InputHTMLAttributes } from "react";
-import type { SettlementErrors, SettlementValues } from "./settlement";
-import { CURRENCIES } from "./validation";
+import type { SettlementValues } from "./settlement";
+import { CURRENCIES, type FieldErrors } from "./validation";
 import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { SETTLEMENT_MESSAGES } from "./messages/fields";
-import { useMessageText } from "./use-message-text";
 
 type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "style"> & {
   name: keyof SettlementValues;
@@ -16,7 +15,6 @@ type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "sty
 };
 
 function Field({ name, label, hint, error, ...input }: Readonly<FieldProps>) {
-  const say = useMessageText();
   const describedBy = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(" ");
   return (
     <div>
@@ -31,7 +29,7 @@ function Field({ name, label, hint, error, ...input }: Readonly<FieldProps>) {
       {hint ? <p id={`${name}-hint`}>{hint}</p> : null}
       {error ? (
         <p id={`${name}-error`} role="alert">
-          {say(error)}
+          {error}
         </p>
       ) : null}
     </div>
@@ -39,10 +37,9 @@ function Field({ name, label, hint, error, ...input }: Readonly<FieldProps>) {
 }
 
 /** The settlement fields of the draft editor; nothing when the app does not capture them. */
-export function useSettlementFields(initial: SettlementValues | undefined, currency: string, errors: SettlementErrors) {
+export function useSettlementFields(initial: SettlementValues | undefined, currency: string, errors: FieldErrors) {
   const [values, setValues] = useState(initial);
   const t = useMessages(SETTLEMENT_MESSAGES);
-  const say = useMessageText();
   if (!values) {
     return undefined;
   }
@@ -69,7 +66,7 @@ export function useSettlementFields(initial: SettlementValues | undefined, curre
         />
         {error ? (
           <p id="settlementCurrency-error" role="alert">
-            {say(error)}
+            {error}
           </p>
         ) : null}
       </div>

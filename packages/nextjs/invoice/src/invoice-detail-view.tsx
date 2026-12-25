@@ -1,9 +1,6 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { GlassButton } from "@invoice-builder/nextjs-app-shell";
-import type { Catalog, Language, Translate } from "@invoice-builder/nextjs-app-shell/i18n";
-import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { translator, type Language, type Locale, type Translate } from "@invoice-builder/nextjs-app-shell/i18n";
 import type { InvoiceDetailData } from "./detail";
 import { issueMessages } from "./issuance-notices";
 import type { StoredLineItem } from "./line-items";
@@ -13,7 +10,8 @@ import { formatDay } from "./status";
 import { StatusBadges } from "./status-badges";
 import { computeTotals, formatMoney, formatUnitPrice } from "./totals";
 import { TotalsSummary } from "./totals-summary";
-import { useMessageText } from "./use-message-text";
+import { ENGLISH } from "./error-text";
+import { issueTexts } from "./issue-texts";
 import type { IssuanceIssues } from "./validation";
 
 /** What the field builders need to write a label and a day. */
@@ -78,8 +76,8 @@ function dateFields({ createdAt, issuedAt, dueDate, paidAt }: InvoiceDetailData,
   ];
 }
 
-function LineRow({ item, currency }: Readonly<{ item: StoredLineItem; currency: string }>) {
-  const t = useMessages(DETAIL_MESSAGES);
+function LineRow({ item, currency, locale }: Readonly<{ item: StoredLineItem; currency: string; locale: Locale }>) {
+  const t = translator(DETAIL_MESSAGES, locale);
   return (
     <tr>
       <th scope="row">{item.description}</th>
@@ -96,8 +94,8 @@ function LineRow({ item, currency }: Readonly<{ item: StoredLineItem; currency: 
   );
 }
 
-function LineTable({ lineItems, currency }: Readonly<Pick<InvoiceDetailData, "lineItems" | "currency">>) {
-  const t = useMessages(DETAIL_MESSAGES);
+function LineTable({ lineItems, currency, locale }: Readonly<Pick<InvoiceDetailData, "lineItems" | "currency"> & { locale: Locale }>) {
+  const t = translator(DETAIL_MESSAGES, locale);
   if (lineItems.length === 0) {
     return (
       <div className="ib-empty">
@@ -126,7 +124,7 @@ function LineTable({ lineItems, currency }: Readonly<Pick<InvoiceDetailData, "li
           </thead>
           <tbody>
             {lineItems.map((item, index) => (
-              <LineRow key={index} item={item} currency={currency} />
+              <LineRow key={index} item={item} currency={currency} locale={locale} />
             ))}
           </tbody>
         </table>
@@ -136,16 +134,15 @@ function LineTable({ lineItems, currency }: Readonly<Pick<InvoiceDetailData, "li
 }
 
 /** Everything still stopping the draft from being issued. */
-function Outstanding({ issues, billingMessages }: Readonly<{ issues: IssuanceIssues; billingMessages?: Catalog }>) {
-  const t = useMessages(DETAIL_MESSAGES);
-  const say = useMessageText(billingMessages);
+function Outstanding({ issues, locale }: Readonly<{ issues: IssuanceIssues; locale: Locale }>) {
+  const t = translator(DETAIL_MESSAGES, locale);
   return (
     <section className="ib-card ib-panel" aria-labelledby="issuance-errors">
       <div className="ib-panel__head">
         <h2 id="issuance-errors">{t("beforeIssue")}</h2>
       </div>
       <ul>
-        {issueMessages(issues, say, (row, message) => t("lineError", { row, message })).map((message) => (
+        {issueMessages(issueTexts(issues, locale), (row, message) => t("lineError", { row, message })).map((message) => (
           <li key={message}>{message}</li>
         ))}
       </ul>
@@ -175,17 +172,16 @@ interface InvoiceDetailProps {
   issues?: IssuanceIssues;
   /** Reverses one recorded payment of this invoice, composed by the route. */
   reversePayment: ReversePaymentAction;
-  /** The app's own line errors, so that stored or returned English text of them is translated. */
-  billingMessages?: Catalog;
   /** The issue step, composed by the route; shown above what blocks issuing. */
   issueStep?: ReactNode;
   /** Further actions on this invoice, composed by the route; shown after the totals. */
   children?: ReactNode;
+  locale?: Locale;
 }
 
 /** Presentational, read-only view of one invoice; it holds no rules. */
-export function InvoiceDetail({ invoice, customerName, voidedByName, issues, reversePayment, issueStep, billingMessages, children }: Readonly<InvoiceDetailProps>) {
-  const words: Words = { t: useMessages(DETAIL_MESSAGES), language: useLocale().language };
+export function InvoiceDetail({ invoice, customerName, voidedByName, issues, reversePayment, issueStep, children, locale = ENGLISH }: Readonly<InvoiceDetailProps>) {
+  const words: Words = { t: translator(DETAIL_MESSAGES, locale), language: locale.language };
   const { t } = words;
   return (
     <div className="ib-invoice-detail">
@@ -194,17 +190,17 @@ export function InvoiceDetail({ invoice, customerName, voidedByName, issues, rev
         {invoice.draft ? <GlassButton href={`/invoices/${invoice.id}/edit`}>{t("edit")}</GlassButton> : null}
       </div>
       <p>
-        <StatusBadges status={invoice.status} paymentStatus={invoice.paymentStatus} />
+        <StatusBadges status={invoice.status} paymentStatus={invoice.paymentStatus} locale={locale} />
       </p>
       {invoice.voided ? <Details id="void-details" title={t("voided")} fields={voidFields(invoice.voided, words, voidedByName)} /> : null}
       {issueStep}
-      {issues ? <Outstanding issues={issues} billingMessages={billingMessages} /> : null}
+      {issues ? <Outstanding issues={issues} locale={locale} /> : null}
       <Details id="billing-details" title={t("billing")} fields={billingFields(invoice, customerName, words)} />
       <Details id="invoice-dates" title={t("dates")} fields={dateFields(invoice, words)} />
       <section aria-labelledby="line-items">
         <h2 id="line-items">{t("lineItems")}</h2>
-        <LineTable lineItems={invoice.lineItems} currency={invoice.currency} />
-        <TotalsSummary totals={invoice.totals} currency={invoice.currency} />
+        <LineTable lineItems={invoice.lineItems} currency={invoice.currency} locale={locale} />
+        <TotalsSummary totals={invoice.totals} currency={invoice.currency} locale={locale} />
       </section>
       {invoice.paymentHistory ? (
         <PaymentHistorySection history={invoice.paymentHistory} currency={invoice.currency} reversePayment={reversePayment} />

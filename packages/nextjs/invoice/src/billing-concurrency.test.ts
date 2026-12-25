@@ -38,7 +38,7 @@ describe("two drafts with one source issued at once", () => {
     expect(writes.sort()).toEqual([false, true]);
     expect(results.filter((result) => result.ok)).toHaveLength(1);
     const lost = results.findIndex((result) => !result.ok);
-    expect(results[lost]).toMatchObject({ reason: "incomplete", lineItemErrors: { 0: { description: expect.any(String) } } });
+    expect(results[lost]).toMatchObject({ reason: "incomplete", lineItemErrors: { 0: { description: expect.anything() } } });
     expect(await stored(ids[lost])).toMatchObject({ status: "draft" });
     expect(await stored(ids[lost])).not.toHaveProperty("number");
     expect(await numbersTaken()).toBe(2);

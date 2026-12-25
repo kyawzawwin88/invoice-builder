@@ -2,6 +2,12 @@ import { render } from "@testing-library/react";
 import type { Language, Term } from "@invoice-builder/nextjs-app-shell/i18n";
 import { LocaleProvider } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import type { ReactElement } from "react";
+import { errorText, type ErrorMessage } from "./error-text";
+
+type PlainKey = Extract<ErrorMessage, string>;
+
+/** The words a server action answers with in a Burmese app that bills clients. */
+export const worded = (key: PlainKey) => errorText(key, { language: "my", term: "client" });
 
 export function renderIn(language: Language, ui: ReactElement, term: Term = "client") {
   return render(ui, {

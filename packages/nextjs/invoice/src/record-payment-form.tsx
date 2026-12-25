@@ -3,11 +3,10 @@
 import { GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
 import { useActionState, useState, type InputHTMLAttributes } from "react";
 import type { PaymentState } from "./payment-action";
-import type { PaymentErrors, PaymentValues } from "./payment-rules";
+import type { PaymentValues } from "./payment-rules";
 import { currencySymbol, formatMoney } from "./totals";
 import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { RECORD_PAYMENT_MESSAGES } from "./messages/payments";
-import { useMessageText } from "./use-message-text";
 
 const BLANK: PaymentValues = { amount: "", date: "", reference: "" };
 
@@ -20,7 +19,6 @@ type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "sty
 
 function Field({ name, label, error, ...input }: Readonly<FieldProps>) {
   const id = `payment-${name}`;
-  const say = useMessageText();
   return (
     <div>
       <label htmlFor={id}>{label}</label>
@@ -32,7 +30,7 @@ function Field({ name, label, error, ...input }: Readonly<FieldProps>) {
       />
       {error ? (
         <p id={`${id}-error`} role="alert">
-          {say(error)}
+          {error}
         </p>
       ) : null}
     </div>
@@ -64,7 +62,7 @@ function usePaymentForm(action: RecordPaymentProps["action"]) {
     }
     return next;
   }, undefined);
-  const errors: PaymentErrors = state && "errors" in state ? state.errors : {};
+  const errors: Partial<Record<keyof PaymentValues, string>> = state && "errors" in state ? state.errors : {};
   const bind = (name: keyof PaymentValues) => ({
     name,
     value: values[name],

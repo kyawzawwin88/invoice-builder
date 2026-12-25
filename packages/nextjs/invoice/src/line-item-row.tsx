@@ -3,10 +3,8 @@ import type { KeyboardEvent, ReactNode } from "react";
 import type { LineItem, LineItemField } from "./line-items";
 import { currencySymbol, formatMoney, previewTotals } from "./totals";
 import type { LineItemRowErrors } from "./validation";
-import type { Catalog } from "@invoice-builder/nextjs-app-shell/i18n";
 import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { LINE_MESSAGES } from "./messages/lines";
-import { useMessageText } from "./use-message-text";
 
 const FIELDS: readonly LineItemField[] = ["description", "quantity", "unitPrice"];
 
@@ -23,7 +21,6 @@ interface LineItemRowProps {
   onEnter: (key: LineItemField) => void;
   /** Absent on the only row while it is blank: there is nothing to remove. */
   onRemove?: () => void;
-  billingMessages?: Catalog;
 }
 
 interface CellProps extends Pick<LineItemRowProps, "item" | "row" | "errors" | "onEdit" | "onEnter"> {
@@ -76,15 +73,14 @@ function Cell({ item, row, errors, onEdit, onEnter, field, label, placeholder, c
 }
 
 /** The row's errors under it at full width; the cells are too narrow for a sentence. */
-function RowErrors({ row, errors, billingMessages }: Readonly<Pick<LineItemRowProps, "row" | "errors" | "billingMessages">>) {
-  const say = useMessageText(billingMessages);
+function RowErrors({ row, errors }: Readonly<Pick<LineItemRowProps, "row" | "errors">>) {
   const found = FIELDS.filter((field) => errors[field]);
   return found.length > 0 ? (
     <tr className="ib-line-items__errors">
       <td colSpan={5}>
         {found.map((field) => (
           <p key={field} id={`${cellId(row, field)}-error`} role="alert">
-            {say(errors[field]!)}
+            {errors[field]}
           </p>
         ))}
       </td>
@@ -101,7 +97,7 @@ function RemoveIcon() {
 }
 
 /** One line of the invoice: three fields, the amount they make and a remove button, with any errors below. */
-export function LineItemRow({ currency, onRemove, describedBy, billingMessages, ...cell }: Readonly<LineItemRowProps>) {
+export function LineItemRow({ currency, onRemove, describedBy, ...cell }: Readonly<LineItemRowProps>) {
   const { item, row } = cell;
   const t = useMessages(LINE_MESSAGES);
   return (
@@ -126,7 +122,7 @@ export function LineItemRow({ currency, onRemove, describedBy, billingMessages, 
           ) : null}
         </td>
       </tr>
-      <RowErrors row={row} errors={cell.errors} billingMessages={billingMessages} />
+      <RowErrors row={row} errors={cell.errors} />
     </tbody>
   );
 }

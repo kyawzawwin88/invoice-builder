@@ -1,10 +1,7 @@
-import { defineMessages, translator } from "@invoice-builder/nextjs-app-shell/i18n";
+import { defineMessages } from "@invoice-builder/nextjs-app-shell/i18n";
+import { PDF_FAILURES } from "./pdf-failures";
 
-/**
- * Every message that validation, the services and the PDF worker return or store. They travel and
- * are stored as the English text below, and `translateMessage` finds them again for a view. So a
- * changed English wording no longer translates what was stored before.
- */
+/** What validation and the services refuse with. They return the key; `errorText` words it. */
 export const ERROR_MESSAGES = defineMessages(
   {
     sellerNameRequired: "Seller name is required",
@@ -48,15 +45,11 @@ export const ERROR_MESSAGES = defineMessages(
     pdfDraft: "Issue the invoice before generating its PDF.",
     pdfVoid: "A void invoice has no PDF.",
     pdfIncomplete: "This invoice was issued without the stored details a PDF needs.",
-    pdfQueueFailed: "The PDF could not be queued.",
-    pdfTooLarge: "The invoice is too large to turn into a PDF.",
-    pdfRenderFailed: "The invoice could not be turned into a PDF.",
-    pdfTimedOut: "The PDF took too long.",
     pdfRequestFailed: "The PDF could not be requested. Try again.",
     emailDraft: "Issue the invoice before emailing it.",
     emailVoid: "A void invoice cannot be emailed.",
     emailNotReady: "Generate the PDF first, then send the invoice.",
-    emailNotSent: "The email could not be sent",
+    ...PDF_FAILURES.en,
   },
   {
     sellerNameRequired: "ရောင်းသူအမည် ဖြည့်ရန် လိုအပ်သည်",
@@ -100,17 +93,10 @@ export const ERROR_MESSAGES = defineMessages(
     pdfDraft: "PDF မထုတ်မီ ငွေတောင်းခံလွှာကို ထုတ်ပြန်ပါ။",
     pdfVoid: "ပယ်ဖျက်ထားသော ငွေတောင်းခံလွှာတွင် PDF မရှိပါ။",
     pdfIncomplete: "ဤငွေတောင်းခံလွှာကို PDF အတွက် လိုအပ်သော အချက်အလက်များ မသိမ်းဘဲ ထုတ်ခဲ့သည်။",
-    pdfQueueFailed: "PDF ကို တန်းစီစာရင်းသို့ ထည့်၍ မရပါ။",
-    pdfTooLarge: "ငွေတောင်းခံလွှာသည် PDF ပြောင်းရန် ကြီးလွန်းသည်။",
-    pdfRenderFailed: "ငွေတောင်းခံလွှာကို PDF အဖြစ် ပြောင်း၍ မရပါ။",
-    pdfTimedOut: "PDF ထုတ်ရာတွင် အချိန်ကြာလွန်းသွားသည်။",
     pdfRequestFailed: "PDF ကို တောင်းဆို၍ မရပါ။ ထပ်ကြိုးစားပါ။",
     emailDraft: "အီးမေးလ် မပို့မီ ငွေတောင်းခံလွှာကို ထုတ်ပြန်ပါ။",
     emailVoid: "ပယ်ဖျက်ထားသော ငွေတောင်းခံလွှာကို အီးမေးလ်ဖြင့် ပို့၍ မရပါ။",
     emailNotReady: "PDF ကို အရင်ထုတ်ပြီးမှ ငွေတောင်းခံလွှာကို ပို့ပါ။",
-    emailNotSent: "အီးမေးလ် ပို့၍ မရပါ",
+    ...PDF_FAILURES.my,
   },
 );
-
-/** The canonical English text of a message, which is what is returned and stored. */
-export const english = translator(ERROR_MESSAGES, { language: "en", term: "customer" });

@@ -1,6 +1,6 @@
 import { isBlankLine, type LineItem, type LineItemField, type StoredLineItem } from "./line-items";
 import type { SettlementField } from "./settlement";
-import { english } from "./messages/errors";
+import type { ErrorMessage } from "./error-text";
 
 export const CURRENCIES = [
   "AUD", "CAD", "CHF", "CNY", "DKK", "EUR", "GBP", "HKD", "IDR", "INR", "JPY", "MMK",
@@ -34,17 +34,28 @@ export const FIELD_NAMES = [
 
 export type FieldName = (typeof FIELD_NAMES)[number];
 export type FieldValues = Record<FieldName, string>;
+/** Field errors in the reader's words, as the editor shows them. */
 export type FieldErrors = Partial<Record<FieldName | SettlementField, string>>;
+/** Field errors as validation returns them. */
+export type FieldProblems = Partial<Record<FieldName | SettlementField, ErrorMessage>>;
 
 /** Errors of one line-item row, by field. */
 export type LineItemRowErrors = Partial<Record<LineItemField, string>>;
 /** Row errors by the row's index in the submitted list; rows without errors are absent. */
 export type LineItemErrors = Record<number, LineItemRowErrors>;
+export type LineItemRowProblems = Partial<Record<LineItemField, ErrorMessage>>;
+export type LineItemProblems = Record<number, LineItemRowProblems>;
 
 /** What still stops a stored draft from being issued; `lineItems` is the error for having none. */
 export interface IssuanceIssues {
-  errors: FieldErrors & { lineItems?: string };
+  errors: FieldProblems & { lineItems?: ErrorMessage };
   /** Keyed by the row's index in the stored draft. */
+  lineItemErrors: LineItemProblems;
+}
+
+/** `IssuanceIssues` in the reader's words. */
+export interface ShownIssues {
+  errors: FieldErrors & { lineItems?: string };
   lineItemErrors: LineItemErrors;
 }
 
@@ -60,7 +71,7 @@ export type InvoiceFormState =
       /** The save was refused because the invoice is no longer a draft; holds its page's path. */
       lockedHref?: string;
       /** The stored draft's outstanding issuance errors, as of this save attempt. */
-      issues?: IssuanceIssues;
+      issues?: ShownIssues;
     }
   | undefined;
 
@@ -129,16 +140,16 @@ export function readFields(formData: FormData): FieldValues {
 
 export type Validation =
   | { ok: true; value: InvoiceDetails }
-  | { ok: false; errors: FieldErrors };
+  | { ok: false; errors: FieldProblems };
 
 /** The seller may be left empty on a draft; issuance requires it. */
-function sellerErrors({ sellerName, sellerBillingAddress }: FieldValues): FieldErrors {
-  const errors: FieldErrors = {};
+function sellerErrors({ sellerName, sellerBillingAddress }: FieldValues): FieldProblems {
+  const errors: FieldProblems = {};
   if (sellerName.length > MAX_SELLER_NAME_LENGTH) {
-    errors.sellerName = english("sellerNameLong", { max: MAX_SELLER_NAME_LENGTH });
+    errors.sellerName = { key: "sellerNameLong", values: { max: MAX_SELLER_NAME_LENGTH } };
   }
   if (sellerBillingAddress.length > MAX_ADDRESS_LENGTH) {
-    errors.sellerBillingAddress = english("sellerAddressLong", { max: MAX_ADDRESS_LENGTH });
+    errors.sellerBillingAddress = { key: "sellerAddressLong", values: { max: MAX_ADDRESS_LENGTH } };
   }
   return errors;
 }
@@ -152,33 +163,33 @@ export function validateInvoice(raw: FieldValues): Validation {
   const errors = sellerErrors(v);
 
   if (!v.customerId) {
-    errors.customerId = english("chooseCustomer");
+    errors.customerId = "chooseCustomer";
   }
   if (!(CURRENCIES as readonly string[]).includes(v.currency)) {
-    errors.currency = english("chooseCurrency");
+    errors.currency = "chooseCurrency";
   }
   if (!/^\d+$/.test(v.paymentTerms) || Number(v.paymentTerms) > MAX_PAYMENT_TERMS) {
-    errors.paymentTerms = english("paymentDays", { max: MAX_PAYMENT_TERMS });
+    errors.paymentTerms = { key: "paymentDays", values: { max: MAX_PAYMENT_TERMS } };
   }
   if (!v.billingAddress) {
-    errors.billingAddress = english("addressRequired");
+    errors.billingAddress = "addressRequired";
   } else if (v.billingAddress.length > MAX_ADDRESS_LENGTH) {
-    errors.billingAddress = english("addressLong", { max: MAX_ADDRESS_LENGTH });
+    errors.billingAddress = { key: "addressLong", values: { max: MAX_ADDRESS_LENGTH } };
   }
   if (
     v.taxRate !== "" &&
     !(/^\d+(\.\d{1,2})?$/.test(v.taxRate) && Number(v.taxRate) <= MAX_TAX_RATE)
   ) {
-    errors.taxRate = english("taxRate", { max: MAX_TAX_RATE });
+    errors.taxRate = { key: "taxRate", values: { max: MAX_TAX_RATE } };
   }
   if (v.language !== "" && !(LANGUAGES as readonly string[]).includes(v.language)) {
-    errors.language = english("chooseLanguage");
+    errors.language = "chooseLanguage";
   }
   if (
     v.reminderSchedule !== "" &&
     !(REMINDER_SCHEDULES as readonly string[]).includes(v.reminderSchedule)
   ) {
-    errors.reminderSchedule = english("chooseReminder");
+    errors.reminderSchedule = "chooseReminder";
   }
 
   if (Object.keys(errors).length > 0) {
@@ -203,31 +214,31 @@ export function validateInvoice(raw: FieldValues): Validation {
 export const MAX_DESCRIPTION_LENGTH = 500;
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
-function validateRow({ description, quantity, unitPrice }: LineItem): LineItemRowErrors {
-  const errors: LineItemRowErrors = {};
+function validateRow({ description, quantity, unitPrice }: LineItem): LineItemRowProblems {
+  const errors: LineItemRowProblems = {};
   const text = description.trim();
   if (!text) {
-    errors.description = english("descriptionRequired");
+    errors.description = "descriptionRequired";
   } else if (text.length > MAX_DESCRIPTION_LENGTH) {
-    errors.description = english("descriptionLong", { max: MAX_DESCRIPTION_LENGTH });
+    errors.description = { key: "descriptionLong", values: { max: MAX_DESCRIPTION_LENGTH } };
   }
   const qty = quantity.trim();
   if (!AMOUNT.test(qty) || Number(qty) <= 0) {
-    errors.quantity = english("quantity");
+    errors.quantity = "quantity";
   }
   if (!AMOUNT.test(unitPrice.trim())) {
-    errors.unitPrice = english("unitPrice");
+    errors.unitPrice = "unitPrice";
   }
   return errors;
 }
 
 export type LineItemsValidation =
   | { ok: true; value: StoredLineItem[] }
-  | { ok: false; errors: LineItemErrors };
+  | { ok: false; errors: LineItemProblems };
 
 /** Drops rows whose three fields are blank, then checks every other row; errors are keyed by submitted row index. */
 export function validateLineItems(rows: readonly LineItem[]): LineItemsValidation {
-  const errors: LineItemErrors = {};
+  const errors: LineItemProblems = {};
   const value: StoredLineItem[] = [];
   rows.forEach((row, index) => {
     if (isBlankLine(row)) {
@@ -253,7 +264,7 @@ export type DraftDetails = InvoiceDetails & { lineItems: StoredLineItem[] };
 
 export type DraftValidation =
   | { ok: true; value: DraftDetails }
-  | { ok: false; errors: FieldErrors; lineItemErrors: LineItemErrors };
+  | { ok: false; errors: FieldProblems; lineItemErrors: LineItemProblems };
 
 /** Validates the fields and the rows together, so one failing part blocks the whole save and every error shows at once. */
 export function validateDraft(raw: FieldValues, rows: readonly LineItem[]): DraftValidation {

@@ -14,7 +14,6 @@ import {
 import type { Translate } from "@invoice-builder/nextjs-app-shell/i18n";
 import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { FIELD_MESSAGES, OPTION_MESSAGES } from "./messages/fields";
-import { useMessageText } from "./use-message-text";
 
 export type FieldChange = (name: Exclude<FieldName, "customerId">, value: string) => void;
 
@@ -51,13 +50,12 @@ function describe({ errors, idPrefix = "" }: EditorFieldsProps, name: FieldName)
 type RowProps = Readonly<{ errors: FieldErrors; idPrefix?: string; name: FieldName; children: ReactNode }>;
 
 function Row({ errors, idPrefix = "", name, children }: RowProps) {
-  const say = useMessageText();
   return (
     <div>
       {children}
       {errors[name] ? (
         <p id={`${idPrefix}${name}-error`} role="alert">
-          {say(errors[name])}
+          {errors[name]}
         </p>
       ) : null}
     </div>

@@ -37,5 +37,8 @@ export {
 export { isFutureDay, parseDay, parseMinorUnits } from "./payment-rules";
 export { currencyDigits, formatMoney } from "./totals";
 export { formatDay } from "./status";
-export { translateMessage } from "./translate-message";
+export { errorText, errorTexts, type ErrorKey, type ErrorMessage } from "./error-text";
+export { issueTexts, lineErrorTexts } from "./issue-texts";
 export { ERROR_MESSAGES } from "./messages/errors";
+export { PDF_FAILURES } from "./messages/pdf-failures";
+export type { FieldProblems, LineItemProblems, ShownIssues } from "./validation";

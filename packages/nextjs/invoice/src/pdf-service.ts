@@ -2,7 +2,8 @@ import { MAX_MESSAGE_BYTES } from "@invoice-builder/nextjs-queue";
 import { INVOICE_PDF_EVENTS, type PdfCallbackEvent, type PdfInvoice, type PdfRequestedEvent } from "./pdf-contracts";
 import type { PdfJobDoc, PdfJobStatus, PdfJobStore } from "./pdf-store";
 import type { InvoiceDoc, InvoiceStore } from "./store";
-import { english } from "./messages/errors";
+import type { ErrorMessage } from "./error-text";
+import { PDF_FAILURES } from "./messages/pdf-failures";
 
 /** A job pending this long is shown as failed and may be retried. */
 export const PDF_STALE_AFTER_MS = 5 * 60 * 1000;
@@ -25,18 +26,7 @@ export interface PdfView {
   message?: string;
 }
 
-export type PdfRequestResult = { ok: true } | { ok: false; error: string };
-
-const NOT_FOUND = english("pdfNotFound");
-const DRAFT = english("pdfDraft");
-const VOID = english("pdfVoid");
-const INCOMPLETE = english("pdfIncomplete");
-const QUEUE_FAILED = english("pdfQueueFailed");
-const TOO_LARGE = english("pdfTooLarge");
-const TIMED_OUT = english("pdfTimedOut");
-const EMAIL_DRAFT = english("emailDraft");
-const EMAIL_VOID = english("emailVoid");
-const EMAIL_NOT_READY = english("emailNotReady");
+export type PdfRequestResult = { ok: true } | { ok: false; error: ErrorMessage };
 
 /** The name an invoice's PDF is downloaded and attached under; only safe characters reach a header. */
 export function pdfFilename(number: string): string {
@@ -46,18 +36,21 @@ export function pdfFilename(number: string): string {
 /** What an invoice email is made of: the stored issued values and the stored PDF. */
 export type IssuedEmail =
   | { ok: true; invoice: PdfInvoice; customerId: string; pdf: Buffer; filename: string }
-  | { ok: false; error: string };
+  | { ok: false; error: ErrorMessage };
+
+/** Why an invoice cannot have a PDF. */
+type PdfRefusal = "pdfVoid" | "pdfDraft" | "pdfIncomplete";
 
 /** The stored issued values, or why the invoice cannot have a PDF. Nothing is recalculated. */
-function pdfInvoiceOf({ status, snapshot, number, issuedAt, dueDate }: InvoiceDoc): PdfInvoice | string {
+function pdfInvoiceOf({ status, snapshot, number, issuedAt, dueDate }: InvoiceDoc): PdfInvoice | PdfRefusal {
   if (status === "void") {
-    return VOID;
+    return "pdfVoid";
   }
   if (status === "draft") {
-    return DRAFT;
+    return "pdfDraft";
   }
   if (!snapshot || !number || !issuedAt || !dueDate) {
-    return INCOMPLETE;
+    return "pdfIncomplete";
   }
   const { subtotal, tax, total } = snapshot.totals;
   return {
@@ -81,7 +74,7 @@ function viewOf(job: PdfJobDoc | null, now: Date): PdfView {
     return { status: "none" };
   }
   if (job.status === "pending" && now.getTime() - job.updatedAt.getTime() >= PDF_STALE_AFTER_MS) {
-    return { status: "failed", message: TIMED_OUT };
+    return { status: "failed", message: PDF_FAILURES.en.pdfTimedOut };
   }
   return { status: job.status, ...(job.failureMessage && { message: job.failureMessage }) };
 }
@@ -90,7 +83,7 @@ function viewOf(job: PdfJobDoc | null, now: Date): PdfView {
 function createPublishAttempt({ jobs, publish, workerUrl, callbackUrl }: PdfServiceDeps, now: () => Date) {
   return async function publishAttempt(request: Omit<PdfRequestedEvent, "event" | "callbackUrl">): Promise<PdfRequestResult> {
     const { ownerId, invoiceId, attemptId } = request;
-    let error = QUEUE_FAILED;
+    let failure: "pdfQueueFailed" | "pdfTooLarge" = "pdfQueueFailed";
     try {
       const event: PdfRequestedEvent = { event: INVOICE_PDF_EVENTS.requested, ...request, callbackUrl: callbackUrl() };
       const body = JSON.stringify(event);
@@ -98,12 +91,12 @@ function createPublishAttempt({ jobs, publish, workerUrl, callbackUrl }: PdfServ
         await publish(workerUrl(), body);
         return { ok: true };
       }
-      error = TOO_LARGE;
+      failure = "pdfTooLarge";
     } catch (cause) {
       console.error("Queueing an invoice PDF failed", cause);
     }
-    await jobs.fail(ownerId, invoiceId, attemptId, error, now());
-    return { ok: false, error };
+    await jobs.fail(ownerId, invoiceId, attemptId, PDF_FAILURES.en[failure], now());
+    return { ok: false, error: failure };
   };
 }
 
@@ -119,6 +112,8 @@ async function readyFile(jobs: PdfJobStore, ownerId: string, doc: InvoiceDoc): P
   return { pdf: Buffer.from(job.pdf.buffer), filename: pdfFilename(doc.number ?? "") };
 }
 
+const EMAIL_REFUSALS = { pdfDraft: "emailDraft", pdfVoid: "emailVoid", pdfIncomplete: "pdfIncomplete" } as const;
+
 /** Whether the owner's invoice may be emailed, and with what. Null when the owner has no such invoice. */
 function createIssuedEmail({ invoices, jobs }: PdfServiceDeps) {
   return async function issuedEmail(ownerId: string, id: string): Promise<IssuedEmail | null> {
@@ -128,11 +123,10 @@ function createIssuedEmail({ invoices, jobs }: PdfServiceDeps) {
     }
     const invoice = pdfInvoiceOf(doc);
     if (typeof invoice === "string") {
-      const error = invoice === DRAFT ? EMAIL_DRAFT : invoice === VOID ? EMAIL_VOID : invoice;
-      return { ok: false, error };
+      return { ok: false, error: EMAIL_REFUSALS[invoice] };
     }
     const file = await readyFile(jobs, ownerId, doc);
-    return file ? { ok: true, invoice, customerId: doc.snapshot!.customerId, ...file } : { ok: false, error: EMAIL_NOT_READY };
+    return file ? { ok: true, invoice, customerId: doc.snapshot!.customerId, ...file } : { ok: false, error: "emailNotReady" };
   };
 }
 
@@ -156,9 +150,9 @@ export function createInvoicePdfService(deps: PdfServiceDeps) {
      */
     async request(ownerId: string, id: string): Promise<PdfRequestResult> {
       const doc = await invoices.findOwned(id, ownerId);
-      const invoice = doc ? pdfInvoiceOf(doc) : NOT_FOUND;
+      const invoice = doc ? pdfInvoiceOf(doc) : "pdfNotFound";
       if (!doc || typeof invoice === "string") {
-        return { ok: false, error: invoice as string };
+        return { ok: false, error: invoice as PdfRefusal | "pdfNotFound" };
       }
       const invoiceId = doc._id.toHexString();
       const attemptId = newAttemptId();

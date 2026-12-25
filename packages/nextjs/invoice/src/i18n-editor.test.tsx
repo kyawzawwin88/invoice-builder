@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import { InvoiceEditor } from "./editor";
-import { englishLeft, renderIn } from "./i18n-test-support";
+import { englishLeft, renderIn, worded } from "./i18n-test-support";
 import { conversionMessage } from "./line-conversion";
 import { EMPTY_SETTLEMENT } from "./settlement";
 import { EMPTY_VALUES, type InvoiceFormState } from "./validation";
@@ -26,8 +26,8 @@ const show = (language: "en" | "my", state?: InvoiceFormState) =>
       initial={EMPTY_VALUES}
       initialLineItems={[{ description: "၇", quantity: "1", unitPrice: "1" }]}
       initialIssues={{
-        errors: { sellerName: "Seller name is required", customerId: "Choose a customer" },
-        lineItemErrors: { 0: { description: "Description is required" } },
+        errors: { sellerName: "sellerNameRequired", customerId: "chooseCustomer" },
+        lineItemErrors: { 0: { description: "descriptionRequired" } },
       }}
       customers={[{ ...EMPTY_VALUES, id: "c1", name: "၈", archived: true }]}
       settlement={{ ...EMPTY_SETTLEMENT }}
@@ -50,7 +50,7 @@ describe("InvoiceEditor in another locale", () => {
   });
 
   it("shows a saved and a locked result, and the errors of a save, in Burmese", async () => {
-    show("my", { values: EMPTY_VALUES, saved: true, lockedHref: "/x", issues: { errors: { lineItems: "Add at least one line item" }, lineItemErrors: {} }, errors: { settlementCurrency: "Choose a settlement currency", exchangeRate: "Enter the rate date" } });
+    show("my", { values: EMPTY_VALUES, saved: true, lockedHref: "/x", issues: { errors: { lineItems: worded("noLines") }, lineItemErrors: {} }, errors: { settlementCurrency: worded("chooseSettlement"), exchangeRate: worded("rateDateRequired") } });
     await submit();
     expect(englishLeft(data)).toEqual([]);
   });

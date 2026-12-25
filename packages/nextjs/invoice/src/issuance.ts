@@ -1,9 +1,8 @@
-import { BILLING_TEXT, billingErrors, type BillingText } from "./billing";
+import { billingErrors, type BillingText } from "./billing";
 import { fieldValuesOf } from "./detail";
 import { lineItemsOf } from "./line-items";
 import { isDraft, type InvoiceDoc, type InvoiceStore } from "./store";
 import { validateDraft, validateLineItems, type IssuanceIssues } from "./validation";
-import { english } from "./messages/errors";
 
 /** Whether the customer belongs to the owner; the route layer supplies it so domains stay independent. */
 export type OwnsCustomer = (ownerId: string, customerId: string) => Promise<boolean>;
@@ -21,23 +20,23 @@ export interface CheckPorts {
 }
 
 /** The draft and row rules on the stored draft, plus what only issuance requires. */
-async function issuesIn(doc: InvoiceDoc, { store, ownsCustomer, billingText = BILLING_TEXT }: CheckPorts): Promise<IssuanceIssues> {
+async function issuesIn(doc: InvoiceDoc, { store, ownsCustomer, billingText }: CheckPorts): Promise<IssuanceIssues> {
   const values = fieldValuesOf(doc);
   const rows = lineItemsOf(doc);
   const draft = validateDraft(values, rows);
   const errors: IssuanceIssues["errors"] = draft.ok ? {} : { ...draft.errors };
   if (!values.sellerName.trim()) {
-    errors.sellerName = english("sellerNameRequired");
+    errors.sellerName = "sellerNameRequired";
   }
   if (!values.sellerBillingAddress.trim()) {
-    errors.sellerBillingAddress = english("sellerAddressRequired");
+    errors.sellerBillingAddress = "sellerAddressRequired";
   }
   if (!errors.customerId && !(await ownsCustomer(doc.ownerId, values.customerId.trim()))) {
-    errors.customerId = english("ownCustomer");
+    errors.customerId = "ownCustomer";
   }
   const items = validateLineItems(rows);
   if (items.ok && items.value.length === 0) {
-    errors.lineItems = english("noLines");
+    errors.lineItems = "noLines";
   }
   const lineItemErrors = { ...(draft.ok ? {} : draft.lineItemErrors) };
   for (const [index, found] of Object.entries(await billingErrors(store, doc, billingText))) {

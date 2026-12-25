@@ -80,7 +80,7 @@ describe("validateInvoice", () => {
     for (const rate of ["-1", "100.01", "101", "1.234", "abc", ".5", "5.", "1e2"]) {
       expect(validateInvoice({ ...valid, taxRate: rate })).toEqual({
         ok: false,
-        errors: { taxRate: "Enter a percentage from 0 to 100 with at most 2 decimals" },
+        errors: { taxRate: { key: "taxRate", values: { max: 100 } } },
       });
     }
   });
@@ -91,8 +91,8 @@ describe("validateInvoice preset values", () => {
     expect(validateInvoice({ ...valid, language: "xx", reminderSchedule: "weekly" })).toEqual({
       ok: false,
       errors: {
-        language: "Choose a language from the list",
-        reminderSchedule: "Choose a reminder schedule from the list",
+        language: "chooseLanguage",
+        reminderSchedule: "chooseReminder",
       },
     });
     for (const schedule of ["none", "on-due", "after-3", "after-7", "after-14"]) {
@@ -115,7 +115,7 @@ describe("validateInvoice rejections", () => {
   it("requires a customer and a billing address", () => {
     expect(validateInvoice(EMPTY_VALUES)).toEqual({
       ok: false,
-      errors: { customerId: "Choose a customer", billingAddress: "Billing address is required" },
+      errors: { customerId: "chooseCustomer", billingAddress: "addressRequired" },
     });
   });
 
@@ -123,12 +123,12 @@ describe("validateInvoice rejections", () => {
     for (const terms of ["", "-1", "1.5", "abc", "366"]) {
       expect(validateInvoice({ ...valid, paymentTerms: terms })).toEqual({
         ok: false,
-        errors: { paymentTerms: "Enter a whole number of days from 0 to 365" },
+        errors: { paymentTerms: { key: "paymentDays", values: { max: 365 } } },
       });
     }
     expect(validateInvoice({ ...valid, currency: "XXX" })).toEqual({
       ok: false,
-      errors: { currency: "Choose a currency from the list" },
+      errors: { currency: "chooseCurrency" },
     });
   });
 
@@ -138,7 +138,7 @@ describe("validateInvoice rejections", () => {
     ).toBe(true);
     expect(validateInvoice({ ...valid, billingAddress: "a".repeat(MAX_ADDRESS_LENGTH + 1) })).toEqual({
       ok: false,
-      errors: { billingAddress: "Billing address must be at most 1000 characters" },
+      errors: { billingAddress: { key: "addressLong", values: { max: 1000 } } },
     });
   });
 });
@@ -169,11 +169,11 @@ describe("validateLineItems", () => {
 
   it("requires a description of at most 500 characters", () => {
     const empty = validateLineItems([row("", "1", "1")]);
-    expect(empty).toEqual({ ok: false, errors: { 0: { description: "Description is required" } } });
+    expect(empty).toEqual({ ok: false, errors: { 0: { description: "descriptionRequired" } } });
     expect(validateLineItems([row("x".repeat(500), "1", "1")]).ok).toBe(true);
     expect(validateLineItems([row("x".repeat(501), "1", "1")])).toEqual({
       ok: false,
-      errors: { 0: { description: "Description must be at most 500 characters" } },
+      errors: { 0: { description: { key: "descriptionLong", values: { max: 500 } } } },
     });
   });
 
@@ -181,7 +181,7 @@ describe("validateLineItems", () => {
     const result = validateLineItems([row("A", quantity, "1")]);
     expect(result).toEqual({
       ok: false,
-      errors: { 0: { quantity: "Enter a quantity greater than 0 with at most 2 decimals" } },
+      errors: { 0: { quantity: "quantity" } },
     });
   });
 
@@ -192,7 +192,7 @@ describe("validateLineItems amounts", () => {
     const result = validateLineItems([row("A", "1", unitPrice)]);
     expect(result).toEqual({
       ok: false,
-      errors: { 0: { unitPrice: "Enter a unit price of 0 or more with at most 2 decimals" } },
+      errors: { 0: { unitPrice: "unitPrice" } },
     });
   });
 
@@ -205,9 +205,9 @@ describe("validateLineItems amounts", () => {
       ok: false,
       errors: {
         2: {
-          description: "Description is required",
-          quantity: "Enter a quantity greater than 0 with at most 2 decimals",
-          unitPrice: "Enter a unit price of 0 or more with at most 2 decimals",
+          description: "descriptionRequired",
+          quantity: "quantity",
+          unitPrice: "unitPrice",
         },
       },
     });
@@ -227,14 +227,14 @@ describe("validateDraft", () => {
     expect(validateDraft(valid, [row("", "1", "2")])).toEqual({
       ok: false,
       errors: {},
-      lineItemErrors: { 0: { description: "Description is required" } },
+      lineItemErrors: { 0: { description: "descriptionRequired" } },
     });
   });
 
   it("blocks the save on a field error alone", () => {
     expect(validateDraft({ ...valid, customerId: "" }, [row("A", "1", "2")])).toEqual({
       ok: false,
-      errors: { customerId: "Choose a customer" },
+      errors: { customerId: "chooseCustomer" },
       lineItemErrors: {},
     });
   });
@@ -243,8 +243,8 @@ describe("validateDraft", () => {
     const result = validateDraft({ ...valid, customerId: "" }, [row("", "1", "2")]);
     expect(result).toMatchObject({
       ok: false,
-      errors: { customerId: "Choose a customer" },
-      lineItemErrors: { 0: { description: "Description is required" } },
+      errors: { customerId: "chooseCustomer" },
+      lineItemErrors: { 0: { description: "descriptionRequired" } },
     });
   });
 });
@@ -262,8 +262,8 @@ describe("seller details", () => {
     expect(seller("a".repeat(201), "a".repeat(1001))).toEqual({
       ok: false,
       errors: {
-        sellerName: "Seller name must be at most 200 characters",
-        sellerBillingAddress: "Seller billing address must be at most 1000 characters",
+        sellerName: { key: "sellerNameLong", values: { max: 200 } },
+        sellerBillingAddress: { key: "sellerAddressLong", values: { max: 1000 } },
       },
     });
   });

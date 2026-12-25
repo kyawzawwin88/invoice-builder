@@ -51,7 +51,7 @@ describe("PDF request and issued email", () => {
     const id = await seed(db);
     const english = await outputs(id, "en");
     expect(await outputs(id, "my")).toEqual(english);
-    expect(english.unready).toEqual({ ok: false, error: "Generate the PDF first, then send the invoice." });
+    expect(english.unready).toEqual({ ok: false, error: "emailNotReady" });
     expect(english.body).toContain('"customerName":"Acme"');
     expect(english.email).toMatchObject({ ok: true, filename: "invoice-INV-1.pdf" });
   });

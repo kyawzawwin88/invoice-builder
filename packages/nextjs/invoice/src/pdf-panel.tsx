@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import type { PdfState } from "./pdf-action";
 import type { PdfView } from "./pdf-service";
-import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { translateStored } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { PDF_MESSAGES } from "./messages/pdf";
-import { useMessageText } from "./use-message-text";
+import { PDF_FAILURES } from "./messages/pdf-failures";
 
 const POLL_MS = 3000;
 
@@ -21,9 +22,9 @@ const TONES: Record<PdfView["status"], "neutral" | "success" | "critical"> = {
 /** The job's state in one sentence; a failure says why, in the stored words translated. */
 function useStatusLine({ status, message }: PdfView): string {
   const t = useMessages(PDF_MESSAGES);
-  const say = useMessageText();
+  const { language } = useLocale();
   if (status === "failed") {
-    return t("failedText", { message: say(message ?? "") });
+    return t("failedText", { message: translateStored(PDF_FAILURES, language, message ?? "") });
   }
   return t(`${status}Text`);
 }
@@ -78,7 +79,6 @@ export function InvoicePdf({ view, action, downloadHref }: Readonly<InvoicePdfPr
   const router = useRouter();
   const [state, formAction, busy] = useActionState<PdfState>(() => action(), undefined);
   const [dismissed, setDismissed] = useState<PdfState>();
-  const say = useMessageText();
   const pending = view?.status === "pending";
 
   useEffect(() => {
@@ -94,7 +94,7 @@ export function InvoicePdf({ view, action, downloadHref }: Readonly<InvoicePdfPr
       {view ? <PdfCard view={view} formAction={formAction} busy={busy} downloadHref={downloadHref} /> : null}
       {state && state !== dismissed ? (
         <Toast tone="error" onDismiss={() => setDismissed(state)}>
-          {say(state.error)}
+          {state.error}
         </Toast>
       ) : null}
     </>

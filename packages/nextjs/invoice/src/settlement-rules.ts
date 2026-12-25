@@ -1,32 +1,32 @@
 import { isFutureDay, parseDay } from "./payment-rules";
 import type { Settlement, SettlementErrors, SettlementValues } from "./settlement";
 import { CURRENCIES } from "./validation";
-import { english } from "./messages/errors";
+import type { ErrorMessage } from "./error-text";
 
 const RATE = /^\d{1,10}(\.\d{1,8})?$/;
 
-function currencyError(currency: string, invoiceCurrency: string) {
+function currencyError(currency: string, invoiceCurrency: string): ErrorMessage | undefined {
   if (!currency) {
-    return english("chooseSettlement");
+    return "chooseSettlement";
   }
   if (!(CURRENCIES as readonly string[]).includes(currency)) {
-    return english("settlementFromList");
+    return "settlementFromList";
   }
-  return currency === invoiceCurrency ? english("settlementOther") : undefined;
+  return currency === invoiceCurrency ? "settlementOther" : undefined;
 }
 
-function rateError(rate: string) {
+function rateError(rate: string): ErrorMessage | undefined {
   return RATE.test(rate) && /[1-9]/.test(rate)
     ? undefined
-    : english("rate");
+    : "rate";
 }
 
-function dateError(text: string, now: Date) {
+function dateError(text: string, now: Date): ErrorMessage | undefined {
   const date = parseDay(text);
   if (!date) {
-    return english("rateDateRequired");
+    return "rateDateRequired";
   }
-  return isFutureDay(date, now) ? english("rateDateFuture") : undefined;
+  return isFutureDay(date, now) ? "rateDateFuture" : undefined;
 }
 
 /** `value` is null when all three are empty: the invoice is settled in its own currency. */

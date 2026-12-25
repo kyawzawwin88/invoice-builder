@@ -3,7 +3,6 @@ import type { CheckPorts } from "./issuance";
 import type { Assignment } from "./number-store";
 import { snapshotOf } from "./snapshot";
 import type { InvoiceDoc, IssuedSnapshot } from "./store";
-import { english } from "./messages/errors";
 
 /** The customer's current name, or null when the owner has no such customer; the route layer supplies it. */
 export type CustomerName = (ownerId: string, customerId: string) => Promise<string | null>;
@@ -23,7 +22,7 @@ function issuedOf({ snapshot, number, issuedAt, dueDate }: InvoiceDoc): IssueRes
 const NO_CUSTOMER: Refusal = {
   ok: false,
   reason: "incomplete",
-  errors: { customerId: english("ownCustomer") },
+  errors: { customerId: "ownCustomer" },
   lineItemErrors: {},
 };
 

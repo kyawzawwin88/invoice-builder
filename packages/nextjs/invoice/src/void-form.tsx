@@ -6,7 +6,6 @@ import type { VoidState } from "./void-action";
 import { MAX_VOID_REASON_LENGTH } from "./void-rules";
 import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { VOID_MESSAGES } from "./messages/steps";
-import { useMessageText } from "./use-message-text";
 
 interface VoidInvoiceProps {
   action: (state: VoidState, formData: FormData) => Promise<VoidState>;
@@ -17,7 +16,6 @@ function ReasonField({ error }: Readonly<{ error?: string }>) {
   // Held here so a refusal keeps what was entered.
   const [reason, setReason] = useState("");
   const t = useMessages(VOID_MESSAGES);
-  const say = useMessageText();
   return (
     <div>
       <label htmlFor="void-reason">{t("reason")}</label>
@@ -32,7 +30,7 @@ function ReasonField({ error }: Readonly<{ error?: string }>) {
       />
       {error ? (
         <p id="void-reason-error" role="alert">
-          {say(error)}
+          {error}
         </p>
       ) : null}
     </div>

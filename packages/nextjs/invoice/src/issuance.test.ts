@@ -74,11 +74,11 @@ describe("issuanceCheck", () => {
       ok: false,
       reason: "incomplete",
       errors: {
-        sellerName: "Seller name is required",
-        sellerBillingAddress: "Seller billing address is required",
-        billingAddress: "Billing address is required",
-        customerId: "Choose one of your customers",
-        lineItems: "Add at least one line item",
+        sellerName: "sellerNameRequired",
+        sellerBillingAddress: "sellerAddressRequired",
+        billingAddress: "addressRequired",
+        customerId: "ownCustomer",
+        lineItems: "noLines",
       },
       lineItemErrors: {},
     });
@@ -93,15 +93,15 @@ describe("issuanceCheck", () => {
       ],
     });
     expect(await service().issuanceCheck("u1", id)).toMatchObject({
-      errors: { customerId: "Choose a customer" },
-      lineItemErrors: { 1: { description: "Description is required", quantity: expect.any(String) } },
+      errors: { customerId: "chooseCustomer" },
+      lineItemErrors: { 1: { description: "descriptionRequired", quantity: expect.any(String) } },
     });
   });
 
   it("applies the draft rules to stored seller text that is too long", async () => {
     const id = await stored({ sellerName: "a".repeat(201) });
     expect(await service().issuanceCheck("u1", id)).toMatchObject({
-      errors: { sellerName: "Seller name must be at most 200 characters" },
+      errors: { sellerName: { key: "sellerNameLong", values: { max: 200 } } },
     });
   });
 
@@ -136,12 +136,12 @@ describe("issuance after an update", () => {
   it("reflects the newly stored draft", async () => {
     const id = await save({ ...ready, sellerName: " ", sellerBillingAddress: "" });
     expect(issuesOf(await service().issuanceCheck("u1", id))?.errors).toEqual({
-      sellerName: "Seller name is required",
-      sellerBillingAddress: "Seller billing address is required",
+      sellerName: "sellerNameRequired",
+      sellerBillingAddress: "sellerAddressRequired",
     });
     await service().update("u1", id, { ...ready, sellerBillingAddress: "" }, rows);
     expect(issuesOf(await service().issuanceCheck("u1", id))?.errors).toEqual({
-      sellerBillingAddress: "Seller billing address is required",
+      sellerBillingAddress: "sellerAddressRequired",
     });
   });
 });

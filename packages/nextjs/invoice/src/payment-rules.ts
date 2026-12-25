@@ -2,7 +2,7 @@ import type { Payment } from "./payment-store";
 import { DAY_MS, dueFlagOf, isDueFlag, OPEN_STATUSES, type InvoiceStatus, type ReadStatus } from "./status";
 import type { InvoiceDoc } from "./store";
 import { currencyDigits, formatMoney, storedTotals } from "./totals";
-import { english } from "./messages/errors";
+import type { ErrorMessage } from "./error-text";
 
 export interface PaymentValues {
   amount: string;
@@ -10,7 +10,7 @@ export interface PaymentValues {
   reference: string;
 }
 
-export type PaymentErrors = Partial<Record<keyof PaymentValues, string>>;
+export type PaymentErrors = Partial<Record<keyof PaymentValues, ErrorMessage>>;
 
 export const MAX_REFERENCE_LENGTH = 100;
 /** The time zone furthest ahead of UTC, so nobody is refused their own today. */
@@ -101,32 +101,34 @@ export function parseDay(text: string): Date | null {
 /** Later than today in every time zone, so nobody is refused their own today. */
 export const isFutureDay = (date: Date, now: Date) => isoDay(date) > isoDay(new Date(now.getTime() + FURTHEST_AHEAD_MS));
 
-export const amountAboveBalance = (remaining: number, currency: string) =>
-  english("amountAboveBalance", { amount: formatMoney(remaining, currency) });
+export const amountAboveBalance = (remaining: number, currency: string): ErrorMessage => ({
+  key: "amountAboveBalance",
+  values: { amount: formatMoney(remaining, currency) },
+});
 
-function amountError(amount: number | null, currency: string, remaining: number) {
+function amountError(amount: number | null, currency: string, remaining: number): ErrorMessage | undefined {
   if (amount === null || amount <= 0) {
     const digits = currencyDigits(currency);
-    return digits === 0 ? english("amountWhole") : english("amountDecimals", { digits });
+    return digits === 0 ? "amountWhole" : { key: "amountDecimals", values: { digits } };
   }
   return amount > remaining ? amountAboveBalance(remaining, currency) : undefined;
 }
 
-function dateError(date: Date | null, issued: Date, now: Date) {
+function dateError(date: Date | null, issued: Date, now: Date): ErrorMessage | undefined {
   if (!date) {
-    return english("invalidDate");
+    return "invalidDate";
   }
   if (isoDay(date) < isoDay(issued)) {
-    return english("beforeIssue");
+    return "beforeIssue";
   }
-  return isFutureDay(date, now) ? english("futureDate") : undefined;
+  return isFutureDay(date, now) ? "futureDate" : undefined;
 }
 
-function referenceError(reference: string) {
+function referenceError(reference: string): ErrorMessage | undefined {
   if (!reference) {
-    return english("referenceRequired");
+    return "referenceRequired";
   }
-  return reference.length > MAX_REFERENCE_LENGTH ? english("referenceLong", { max: MAX_REFERENCE_LENGTH }) : undefined;
+  return reference.length > MAX_REFERENCE_LENGTH ? { key: "referenceLong", values: { max: MAX_REFERENCE_LENGTH } } : undefined;
 }
 
 export type PaymentValidation = { ok: true; value: Payment } | { ok: false; errors: PaymentErrors };

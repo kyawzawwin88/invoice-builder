@@ -67,7 +67,7 @@ describe("getInvoiceService ownership", () => {
     const result = await service.create("u", DRAFT);
     expect(result).toEqual({
       ok: false,
-      errors: { customerId: "Choose one of your customers" },
+      errors: { customerId: "ownCustomer" },
       lineItemErrors: {},
     });
   });
@@ -133,7 +133,7 @@ describe("getInvoicePdfService", () => {
       QSTASH_URL: "http://127.0.0.1:1",
       QSTASH_TOKEN: "t",
     };
-    const queued = { ok: false, error: "The PDF could not be queued." };
+    const queued = { ok: false, error: "pdfQueueFailed" };
     await expect((await getInvoicePdfService(env)).request(OWNER, id)).resolves.toEqual(queued);
     await expect((await getInvoicePdfService(complete)).request(OWNER, id)).resolves.toEqual(queued);
     await client.close();

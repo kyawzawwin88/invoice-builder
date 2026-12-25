@@ -18,9 +18,9 @@ import {
   type InvoiceFormState,
   type IssuanceIssues,
 } from "./validation";
-import type { Catalog } from "@invoice-builder/nextjs-app-shell/i18n";
-import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { EDITOR_MESSAGES } from "./messages/editor";
+import { issueTexts } from "./issue-texts";
 
 interface InvoiceEditorProps {
   action: (state: InvoiceFormState, formData: FormData) => Promise<InvoiceFormState>;
@@ -39,8 +39,6 @@ interface InvoiceEditorProps {
   submitLabel: string;
   /** Renders the add-customer form; it calls `onAdded` with each customer it creates. */
   renderAddCustomer: (onAdded: (customer: CustomerOption) => void) => ReactNode;
-  /** The app's own line errors, so that stored or returned English text of them is translated. */
-  billingMessages?: Catalog;
 }
 
 /** The stored totals until the currency, tax rate or rows change, then a preview of the new ones. */
@@ -74,15 +72,15 @@ export function InvoiceEditor({
   settlement,
   submitLabel,
   renderAddCustomer,
-  billingMessages,
 }: Readonly<InvoiceEditorProps>) {
   const t = useMessages(EDITOR_MESSAGES);
+  const locale = useLocale();
   const [state, formAction, pending] = useActionState(action, undefined);
   const [adding, setAdding] = useState(false);
   const closeDrawer = useCallback(() => setAdding(false), []);
   const { values, customers, added, pick, change } = useEditorValues(initial, initialCustomers, closeDrawer);
   const { lineItems, setLineItems, status, convert } = useLineItems(initialLineItems, state, values.customerId, selection?.convert);
-  const shown = shownErrors(state, initialIssues, lineItems);
+  const shown = shownErrors(state, initialIssues && issueTexts(initialIssues, locale), lineItems);
   const settlementFields = useSettlementFields(settlement, values.currency, shown.errors);
   const totals = useShownTotals(lineItems, values, initialTotals);
 
@@ -113,7 +111,6 @@ export function InvoiceEditor({
           currency={values.currency}
           totals={totals}
           onChange={setLineItems}
-          billingMessages={billingMessages}
         />
         <div className="ib-form-actions ib-invoice-form__actions">
           {state?.saved ? <output>{t("saved")}</output> : null}
