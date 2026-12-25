@@ -6,6 +6,9 @@ import { createRecordsSections, RecordsSection } from "./section";
 const mocks = vi.hoisted(() => ({ requireSession: vi.fn() }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({ createAuth: () => ({ requireSession: mocks.requireSession }) }));
 
+const language = vi.hoisted(() => ({ value: "en" }));
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => language.value }));
+
 const contract = { id: "c1", kind: "contract", values: { title: "MSA", reference: "C-1", startDate: "2026-01-01", endDate: "", value: "100" } };
 const linked = { id: "p1", kind: "project", values: { name: "Site", contract: "c1", status: "Active" } };
 const orphan = { id: "p2", kind: "project", values: { name: "Yard", contract: "gone", status: "Planned" } };
@@ -22,6 +25,7 @@ async function show() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  language.value = "en";
   mocks.requireSession.mockResolvedValue({ userId: "u1" });
 });
 
@@ -74,6 +78,27 @@ describe("RecordsSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add contract" }));
     await waitFor(() => expect(saveAction).toHaveBeenCalled());
     expect(saveAction.mock.calls[0].slice(0, 2)).toEqual(["cust", "contract"]);
+  });
+});
+
+describe("RecordsSection in other words", () => {
+  it("renders in Burmese for a client app, keeping stored values in the form", async () => {
+    language.value = "my";
+    list.mockResolvedValue({ contract: [contract], project: [linked] });
+    await show();
+    expect(screen.getByRole("heading", { name: "စာချုပ်များ" })).toBeTruthy();
+    expect(screen.getByText("အမည်: Site · စာချုပ်: MSA · အခြေအနေ: လုပ်ဆောင်နေသည်")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "စာချုပ် MSA ကို ဖယ်ရှားမည်" })).toBeTruthy();
+    expect((document.querySelector("#new-project-status + input") as HTMLInputElement).value).toBe("Planned");
+  });
+
+  it("says client in a client app", async () => {
+    list.mockResolvedValue({ contract: [contract], project: [] });
+    const section = createRecordsSections(CONTRACT_AND_PROJECT_KINDS, getService, { saveAction, removeAction }, "client")("cust");
+    const props = (section as { props: Parameters<typeof RecordsSection>[0] }).props;
+    render(await RecordsSection(props));
+    fireEvent.click(screen.getByRole("button", { name: "Remove contract MSA" }));
+    expect((await findConfirmDialog()).textContent).toContain("It is removed from this client.");
   });
 });
 

@@ -46,8 +46,8 @@ describe("record service", () => {
 
   it("refuses invalid values and unknown kinds without writing", async () => {
     const { service } = setup();
-    expect(await service.save("u1", "cust", "contract", null, { ...contract, title: "" })).toEqual({ ok: false, error: "Title is required" });
-    expect(await service.save("u1", "cust", "placement", null, contract)).toEqual({ ok: false, error: "Choose one of your customers" });
+    expect(await service.save("u1", "cust", "contract", null, { ...contract, title: "" })).toMatchObject({ ok: false, problem: { key: "required", values: { field: "Title" } } });
+    expect(await service.save("u1", "cust", "placement", null, contract)).toMatchObject({ ok: false, problem: { key: "notYours" } });
     expect(await service.remove("u1", "cust", "placement", "x")).toBe(false);
     expect((await service.list("u1", "cust"))?.contract).toEqual([]);
   });
@@ -59,8 +59,8 @@ describe("record service", () => {
     expect(await service.list("u1", "nobody")).toBeNull();
     expect((await service.list("u2", "cust"))?.contract).toEqual([]);
     expect((await service.list("u1", "cust2"))?.contract).toEqual([]);
-    expect(await service.save("u2", "cust", "contract", id, { ...contract, title: "Hijack" })).toEqual({ ok: false, error: "That contract no longer exists" });
-    expect(await service.save("u1", "nobody", "contract", null, contract)).toEqual({ ok: false, error: "Choose one of your customers" });
+    expect(await service.save("u2", "cust", "contract", id, { ...contract, title: "Hijack" })).toMatchObject({ ok: false, problem: { key: "gone", values: { noun: "contract" } } });
+    expect(await service.save("u1", "nobody", "contract", null, contract)).toMatchObject({ ok: false, problem: { key: "notYours" } });
     expect(await service.remove("u2", "cust", "contract", id)).toBe(false);
     expect(await service.remove("u1", "nobody", "contract", id)).toBe(false);
     expect((await service.list("u1", "cust"))?.contract[0].values.title).toBe("MSA");
@@ -68,8 +68,8 @@ describe("record service", () => {
 
   it("reports a record that no longer exists, including a malformed id", async () => {
     const { service } = setup();
-    expect(await service.save("u1", "cust", "contract", "ffffffffffffffffffffffff", contract)).toEqual({ ok: false, error: "That contract no longer exists" });
-    expect(await service.save("u1", "cust", "contract", "bad", contract)).toEqual({ ok: false, error: "That contract no longer exists" });
+    expect(await service.save("u1", "cust", "contract", "ffffffffffffffffffffffff", contract)).toMatchObject({ ok: false, problem: { key: "gone", values: { noun: "contract" } } });
+    expect(await service.save("u1", "cust", "contract", "bad", contract)).toMatchObject({ ok: false, problem: { key: "gone", values: { noun: "contract" } } });
     expect(await service.remove("u1", "cust", "contract", "bad")).toBe(false);
   });
 
@@ -80,7 +80,7 @@ describe("record service", () => {
     const mine = (await service.list("u1", "cust"))!.contract[0].id;
     const theirs = (await service.list("u1", "cust2"))!.contract[0].id;
     expect(await service.save("u1", "cust", "project", null, { name: "P", contract: mine, status: "Active" })).toEqual({ ok: true });
-    expect(await service.save("u1", "cust", "project", null, { name: "P", contract: theirs, status: "Active" })).toEqual({ ok: false, error: "Choose one of this customer's contracts" });
+    expect(await service.save("u1", "cust", "project", null, { name: "P", contract: theirs, status: "Active" })).toMatchObject({ ok: false, problem: { key: "reference", values: { field: "contract" } } });
   });
 
   it("clears the contract of projects when the contract is removed", async () => {
