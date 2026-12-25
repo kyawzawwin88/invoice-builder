@@ -15,5 +15,5 @@
 ## 3. Checks
 
 - [x] 3.1 Test catalogue parity, and guard against new hardcoded interface text
-- [ ] 3.2 Pass lint, typecheck, unit tests with 100% coverage, and architecture checks
+- [x] 3.2 Pass lint, typecheck, unit tests with 100% coverage, and architecture checks
 - [x] 3.3 `openspec validate localize-and-personalise-apps --strict` passes
