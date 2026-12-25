@@ -25,7 +25,7 @@ const full: InvoiceDetailData = {
 
 const show = (invoice: InvoiceDetailData, children?: React.ReactNode) =>
   render(
-    <InvoiceDetail invoice={invoice} customerName="Acme">
+    <InvoiceDetail reversePayment={vi.fn()} invoice={invoice} customerName="Acme">
       {children}
     </InvoiceDetail>,
   );
@@ -76,6 +76,24 @@ describe("InvoiceDetail", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+});
+
+describe("InvoiceDetail payments", () => {
+  const paymentHistory = { payments: [], totalPaid: 0, remaining: 10800, markedPaid: false };
+
+  it("shows the Payments section after the line items and before the composed actions", () => {
+    show({ ...full, draft: false, status: "issued", paymentHistory }, <p>composed actions</p>);
+    const section = screen.getByRole("region", { name: "Payments" });
+    const follows = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(screen.getByRole("table", { name: "Line items" }).compareDocumentPosition(section) & follows).toBeTruthy();
+    expect(section.compareDocumentPosition(screen.getByText("composed actions")) & follows).toBeTruthy();
+    expect(value("Remaining balance")).toBe("$108.00");
+  });
+
+  it("has no Payments section without a history", () => {
+    show(full);
+    expect(screen.queryByRole("region", { name: "Payments" })).toBeNull();
+  });
 });
 
 describe("InvoiceDetail status", () => {
@@ -130,7 +148,7 @@ describe("InvoiceDetail issuance", () => {
       errors: { sellerName: "Seller name is required" },
       lineItemErrors: { 1: { quantity: "Enter a quantity" } },
     };
-    render(<InvoiceDetail invoice={full} customerName="Acme" issues={issues} />);
+    render(<InvoiceDetail reversePayment={vi.fn()} invoice={full} customerName="Acme" issues={issues} />);
     const list = screen.getByRole("region", { name: "Before you can issue" });
     expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Seller name is required",
@@ -150,7 +168,7 @@ describe("a void invoice", () => {
   const invoice: InvoiceDetailData = { ...full, draft: false, status: "void", voided };
 
   it("shows a Void badge with the reason, actor and date", () => {
-    render(<InvoiceDetail invoice={invoice} customerName="Acme" voidedByName="ada@example.com" />);
+    render(<InvoiceDetail reversePayment={vi.fn()} invoice={invoice} customerName="Acme" voidedByName="ada@example.com" />);
     expect(badges()).toEqual(["Void"]);
     expect(["Reason", "Voided by", "Voided on"].map(value)).toEqual(["Sent by mistake", "ada@example.com", "Mar 12, 2026"]);
   });

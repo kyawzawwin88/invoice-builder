@@ -78,6 +78,13 @@ describe("workspace invoice detail page", () => {
     expect(screen.getByText("Voided by").nextElementSibling?.textContent).toBe(shown);
   });
 
+  it("lists recorded payments with Reverse", async () => {
+    const paid = { amount: 4000, date: new Date("2026-03-10T00:00:00Z"), reference: "TX-1" };
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false, status: "issued", paymentHistory: { payments: [paid], totalPaid: 4000, remaining: 6000, markedPaid: false } });
+    await show();
+    expect(screen.getByRole("button", { name: "Reverse payment TX-1" })).toBeTruthy();
+  });
+
   it("names a missing customer as unknown and offers no email", async () => {
     mocks.getInvoiceDetail.mockResolvedValue(invoice);
     mocks.getContacts.mockResolvedValue(null);

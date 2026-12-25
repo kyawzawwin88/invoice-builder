@@ -10,6 +10,19 @@ export interface Payment {
   reference: string;
 }
 
+/**
+ * Takes back one payment without touching it. `date` and `reference` are copied from that payment
+ * and `amount` is its opposite, so the three identify it.
+ */
+export interface Reversal extends Payment {
+  reason: string;
+  /** When the reversal was made. */
+  at: Date;
+}
+
+/** One stored line of `payments`: a payment, or a reversal with a negative amount. */
+export type PaymentEntry = Payment | Reversal;
+
 /** The invoice to pay, as read. The stored total, when there is one, wins over `total`. */
 export interface PaymentTarget {
   _id: ObjectId;
@@ -18,10 +31,48 @@ export interface PaymentTarget {
 }
 
 /** Total minus payments, both read from the stored document at the time of the write. */
-function balanceOf(total: number) {
+export function balanceOf(total: number) {
   const issued = { $ifNull: ["$snapshot.totals.total", "$totals.total", total] };
   return { $subtract: [issued, { $sum: "$payments.amount" }] };
 }
+
+/** The latest date among the payments that have no reversal beside them. */
+const PAID_ON = {
+  $max: {
+    $map: {
+      input: {
+        $filter: {
+          input: "$payments",
+          as: "paid",
+          cond: {
+            $and: [
+              { $gt: ["$$paid.amount", 0] },
+              {
+                $not: {
+                  $anyElementTrue: {
+                    $map: {
+                      input: "$payments",
+                      as: "other",
+                      in: {
+                        $and: [
+                          { $eq: ["$$other.amount", { $multiply: ["$$paid.amount", -1] }] },
+                          { $eq: ["$$other.date", "$$paid.date"] },
+                          { $eq: ["$$other.reference", "$$paid.reference"] },
+                        ],
+                      },
+                    },
+                  },
+                },
+              },
+            ],
+          },
+        },
+      },
+      as: "paid",
+      in: "$$paid.date",
+    },
+  },
+};
 
 export function createPaymentStore(db: Db) {
   const invoices = db.collection("invoices");
@@ -47,7 +98,7 @@ export function createPaymentStore(db: Db) {
           {
             $set: {
               status: { $cond: [settled, "paid", "$status"] },
-              paidAt: { $cond: [settled, { $max: "$payments.date" }, "$paidAt"] },
+              paidAt: { $cond: [settled, PAID_ON, "$paidAt"] },
             },
           },
         ],

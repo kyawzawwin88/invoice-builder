@@ -84,6 +84,10 @@ export async function recordPayment(...args: Parameters<typeof actions.recordPay
   return actions.recordPayment(...args);
 }
 
+export async function reversePayment(...args: Parameters<typeof actions.reversePayment>) {
+  return actions.reversePayment(...args);
+}
+
 export async function saveContact(...args: Parameters<typeof actions.saveContact>) {
   return actions.saveContact(...args);
 }

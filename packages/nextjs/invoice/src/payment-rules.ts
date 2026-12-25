@@ -15,6 +15,11 @@ export const MAX_REFERENCE_LENGTH = 100;
 /** The time zone furthest ahead of UTC, so nobody is refused their own today. */
 const FURTHEST_AHEAD_MS = (14 * DAY_MS) / 24;
 
+export const samePayment = (payment: Payment) => (stored: Payment) =>
+  stored.amount === payment.amount &&
+  stored.date.getTime() === payment.date.getTime() &&
+  stored.reference === payment.reference;
+
 export function readPayment(formData: FormData): PaymentValues {
   const text = (name: keyof PaymentValues) => String(formData.get(name) ?? "");
   return { amount: text("amount"), date: text("date"), reference: text("reference") };

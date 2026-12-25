@@ -19,6 +19,7 @@ import type { ListSelectable } from "./record-selection";
 import type { FieldValues } from "./validation";
 import { voidInvoice, type VoidResult } from "./record-void";
 import { recordPayment, type RecordPaymentResult } from "./record-payment";
+import { reversePayment, type ReversalResult } from "./record-reversal";
 import { invoiceStatusOf, type PaymentValues } from "./payment-rules";
 
 export type { CreateResult, DeleteResult, UpdateResult };
@@ -75,6 +76,11 @@ export interface InvoiceService {
    * payment that settles the balance marks the invoice paid.
    */
   recordPayment(ownerId: string, id: string, values: PaymentValues): Promise<RecordPaymentResult>;
+  /**
+   * Reverses a recorded payment in full, once however often it is submitted. `payment` is its key.
+   * An invoice that the payments had settled becomes open again.
+   */
+  reversePayment(ownerId: string, id: string, payment: string, reason: string): Promise<ReversalResult>;
   /** Voids an issued invoice that has no payment and is not paid, keeping everything else on it. */
   voidInvoice(ownerId: string, id: string, reason: string): Promise<VoidResult>;
   /** Removes a draft permanently; anything else is refused and kept. */
@@ -215,6 +221,7 @@ export function createInvoiceService(
     issue: (ownerId, id) => issueInvoice({ store, ownsCustomer, customerName, now }, ownerId, id),
 
     recordPayment: (ownerId, id, values) => recordPayment(store, now, ownerId, id, values),
+    reversePayment: (ownerId, id, payment, reason) => reversePayment(store, now, ownerId, id, payment, reason),
     voidInvoice: (ownerId, id, reason) => voidInvoice(store, now, ownerId, id, reason),
 
     async setStatus(ownerId, id, status) {
