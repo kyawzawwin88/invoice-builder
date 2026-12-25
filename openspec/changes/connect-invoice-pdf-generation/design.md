@@ -14,6 +14,9 @@ Statement PDFs and customer CSV jobs already use this shape: Next.js publishes a
 - D8. QStash messages are limited to 1 MB. Next.js refuses an oversized request before publishing. The worker answers with `failed` when the encoded PDF does not fit. The callback route stops reading an oversized body.
 - D9. The download route checks the session, then loads the invoice and its job by owner. A missing invoice, another user's invoice and an invoice without a ready PDF all return the same 404. The response is `private, no-store`.
 
+- D10. QStash plumbing is shared instead of copied a third time: `packages/go/qstash` (publisher and signature check, used by all three workers) and `packages/nextjs/queue` (configuration, publisher and signature-checked callback route; statements and customer CSV jobs use it too). Existing behaviour is unchanged.
+- D11. The page offers Generate, Retry and Download only on an invoice that can have a PDF. The failure message of a `failed` answer is the worker's fixed text.
+
 ## Events
 
 | Event | Direction | Fields |
@@ -24,7 +27,7 @@ Statement PDFs and customer CSV jobs already use this shape: Next.js publishes a
 
 ## Configuration
 
-`INVOICE_PDF_WORKER_URL`, `INVOICE_PDF_PORT` (default 8083), `INVOICE_PDF_CALLBACK_BASE_URL` and its per-app override `INVOICE_PDF_CALLBACK_BASE_URL_<APP_ID>` follow the statement variables. The `QSTASH_*` variables are shared.
+`INVOICE_PDF_WORKER_URL`, `INVOICE_PDF_PORT` (default 8083), `INVOICE_PDF_CALLBACK_BASE_URL` and its per-app override `INVOICE_PDF_CALLBACK_BASE_URL_<APP_ID>` follow the statement variables. The worker endpoint is `POST /invoices/pdf`. It answers 413 to a body over 1 MB. The `QSTASH_*` variables are shared.
 
 ## Rollback
 

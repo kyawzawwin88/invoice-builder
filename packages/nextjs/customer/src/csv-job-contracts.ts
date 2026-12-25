@@ -1,3 +1,4 @@
+import { MAX_MESSAGE_BYTES } from "@invoice-builder/nextjs-queue";
 import { z } from "zod";
 import { FIELD_NAMES, type FieldName } from "./validation";
 
@@ -13,8 +14,7 @@ export const CSV_JOB_EVENTS = {
 
 export const CALLBACK_PATH = "/api/webhooks/customer-csv";
 
-/** QStash accepts messages up to 1 MB, in either direction. */
-export const MAX_MESSAGE_BYTES = 1_000_000;
+export { MAX_MESSAGE_BYTES };
 
 /** Padded standard base64: whole four-character groups, the last one possibly ending in `=` or `==`. */
 const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;

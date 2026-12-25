@@ -30,6 +30,7 @@ vi.mock("@invoice-builder/nextjs-customer-records", () => ({
 vi.mock("@invoice-builder/nextjs-invoice", () => ({
   createInvoiceRuntime: mocks.invoiceRuntime.mockImplementation(() => ({
     getInvoiceService: async () => ({ listForCustomer: mocks.listForCustomer, setStatus: mocks.setStatus }),
+    getInvoicePdfService: async () => "invoice-pdf-service",
   })),
 }));
 
@@ -57,6 +58,7 @@ describe("createWorkspaceServices", () => {
     expect(mocks.invoiceRuntime).toHaveBeenCalledWith("small-business", expect.any(Function), undefined, expect.any(Function));
     await expect(services.getInvoiceService()).resolves.toHaveProperty("listForCustomer");
     await expect(services.getStatementService()).resolves.toBe("statement-service");
+    await expect(services.getInvoicePdfService()).resolves.toBe("invoice-pdf-service");
     expect(mocks.statementRuntime).toHaveBeenCalledWith("small-business", expect.any(Function));
     await expect(services.getCustomerService()).resolves.toHaveProperty("get");
     await expect(services.getSyncService()).resolves.toBe("sync-service");

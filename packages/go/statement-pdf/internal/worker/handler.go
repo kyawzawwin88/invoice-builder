@@ -11,7 +11,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/kyawzawwin88/invoice-builder/packages/go/statement-pdf/internal/signature"
+	"github.com/kyawzawwin88/invoice-builder/packages/go/qstash/signature"
 	"github.com/kyawzawwin88/invoice-builder/packages/go/statement-pdf/internal/statement"
 )
 

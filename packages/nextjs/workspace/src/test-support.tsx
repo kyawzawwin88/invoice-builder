@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   latePayerIds: vi.fn(),
   getInvoice: vi.fn(),
   getInvoiceDetail: vi.fn(),
+  invoicePdfView: vi.fn(),
   issuanceCheck: vi.fn(),
   getLineItems: vi.fn(),
   getTotals: vi.fn(),
@@ -64,6 +65,7 @@ vi.mock("./services", () => ({
       paymentInsights: mocks.paymentInsights,
       latePayerIds: mocks.latePayerIds,
     }),
+    getInvoicePdfService: async () => ({ view: mocks.invoicePdfView }),
     getStatementService: async () => ({ panel: mocks.statementPanel }),
     getPortalService: async () => ({ listLinks: mocks.portalLinks, overview: mocks.portalOverview }),
     getSyncService: async () => ({ overview: mocks.syncOverview }),
@@ -223,6 +225,7 @@ export const createTestPages = (
       recordPayment: bind("payment"),
       reversePayment: bind("reverse"),
       voidInvoice: bind("void"),
+      requestInvoicePdf: bind("pdf"),
       saveContact: vi.fn(),
       removeContact: vi.fn(),
       saveNote: vi.fn(),
@@ -256,6 +259,7 @@ beforeEach(() => {
   mocks.list.mockResolvedValue(customers);
   mocks.getLineItems.mockResolvedValue([]);
   mocks.selectedRecordIds.mockResolvedValue([]);
+  mocks.invoicePdfView.mockResolvedValue(null);
   mocks.getTotals.mockResolvedValue(null);
   mocks.issuanceCheck.mockResolvedValue({ ok: true });
   mocks.listSummaries.mockResolvedValue([]);

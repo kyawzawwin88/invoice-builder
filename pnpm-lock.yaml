@@ -390,11 +390,25 @@ importers:
         specifier: ^4.3.5
         version: 4.3.5
 
-  packages/go/customer-csv: {}
+  packages/go/customer-csv:
+    dependencies:
+      '@invoice-builder/go-qstash':
+        specifier: workspace:*
+        version: link:../qstash
 
-  packages/go/invoice-pdf: {}
+  packages/go/invoice-pdf:
+    dependencies:
+      '@invoice-builder/go-qstash':
+        specifier: workspace:*
+        version: link:../qstash
 
-  packages/go/statement-pdf: {}
+  packages/go/qstash: {}
+
+  packages/go/statement-pdf:
+    dependencies:
+      '@invoice-builder/go-qstash':
+        specifier: workspace:*
+        version: link:../qstash
 
   packages/nextjs/app-shell:
     dependencies:
@@ -503,6 +517,9 @@ importers:
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../auth
+      '@invoice-builder/nextjs-queue':
+        specifier: workspace:*
+        version: link:../queue
       '@upstash/qstash':
         specifier: ^2
         version: 2.13.0
@@ -562,9 +579,15 @@ importers:
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../auth
+      '@invoice-builder/nextjs-queue':
+        specifier: workspace:*
+        version: link:../queue
       mongodb:
         specifier: ^7.8.0
         version: 7.10.1
+      zod:
+        specifier: ^4
+        version: 4.6.7
     devDependencies:
       mongodb-memory-server:
         specifier: ^12.1.0
@@ -620,6 +643,15 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
 
+  packages/nextjs/queue:
+    dependencies:
+      '@upstash/qstash':
+        specifier: ^2
+        version: 2.13.0
+      zod:
+        specifier: ^4
+        version: 4.6.7
+
   packages/nextjs/statement:
     dependencies:
       '@invoice-builder/nextjs-app-shell':
@@ -634,6 +666,9 @@ importers:
       '@invoice-builder/nextjs-notification':
         specifier: workspace:*
         version: link:../notification
+      '@invoice-builder/nextjs-queue':
+        specifier: workspace:*
+        version: link:../queue
       '@upstash/qstash':
         specifier: ^2
         version: 2.13.0

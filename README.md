@@ -15,7 +15,7 @@ pnpm exec playwright install chromium   # once, for pnpm test:e2e
 
 | Command | What it does |
 | --- | --- |
-| `pnpm dev` | Starts all six apps in development mode on their ports, plus the Go statement PDF worker on port 8081 and the Go customer CSV worker on port 8082. The workers need Go installed and the `QSTASH_*`, `STATEMENT_PDF_WORKER_URL`, and `CUSTOMER_CSV_WORKER_URL` values from `.env.example` in the root `.env` or `.env.local` |
+| `pnpm dev` | Starts all six apps in development mode on their ports, plus the Go statement PDF worker on port 8081, the Go customer CSV worker on port 8082 and the Go invoice PDF worker on port 8083. The workers need Go installed and the `QSTASH_*`, `STATEMENT_PDF_WORKER_URL`, `CUSTOMER_CSV_WORKER_URL`, and `INVOICE_PDF_WORKER_URL` values from `.env.example` in the root `.env` or `.env.local` |
 | `pnpm start` | Builds, then serves all six built apps with `next start` on ports 3001-3006. One app: `pnpm --filter @invoice-builder/<dir> start` (after `pnpm build`) |
 | `pnpm build` | Builds every workspace |
 | `pnpm lint` | ESLint 9 with `--max-warnings=0` |
@@ -55,7 +55,8 @@ openspec/                         Specs and change records
 | --- | --- |
 | `packages/go/statement-pdf` | Worker that renders customer statement PDFs |
 | `packages/go/customer-csv` | Worker for customer CSV jobs |
-| `packages/go/invoice-pdf` | Library that renders one issued invoice as an A4 PDF. It has no worker yet. Payment instructions are built from the issued values, and characters outside Windows-1252 are replaced |
+| `packages/go/invoice-pdf` | Renders one issued invoice as an A4 PDF, and the worker that serves PDF requests. Payment instructions are built from the issued values, and characters outside Windows-1252 are replaced |
+| `packages/go/qstash` | QStash publishing and signature verification shared by the workers |
 
 ## Boundaries (enforced by `pnpm arch`)
 
@@ -65,7 +66,7 @@ openspec/                         Specs and change records
 - No import cycles.
 - No workspace manifest depends on an app package.
 
-Each app owns its invoices and data; shared packages carry only identity, settings, and navigation. Cross-app and cross-worker communication goes through QStash events (not built yet).
+Each app owns its invoices and data; shared packages carry only identity, settings, and navigation. Cross-app and cross-worker communication goes through QStash events. `packages/nextjs/queue` holds the shared Next.js publisher and signature-checked callback route.
 
 ## Authentication
 
