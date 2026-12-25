@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   invoiceCallback: vi.fn(),
   invoicePdf: vi.fn(),
   requireSession: vi.fn(),
+  reminders: vi.fn(),
 }));
 
 vi.mock("@invoice-builder/nextjs-customer", async (importOriginal) => ({
@@ -35,6 +36,7 @@ vi.mock("./services", () => ({
     getSyncService: "sync-service-getter",
     getPortalService: "portal-service-getter",
     getCsvJobService: "csv-job-service-getter",
+    getReminderService: mocks.reminders,
   }),
 }));
 
@@ -74,5 +76,20 @@ describe("invoice PDF routes", () => {
     expect(routes).toMatchObject({ invoicePdfCallback: { POST: "invoice-post" }, invoicePdf: { GET: "invoice-get" } });
     expect(mocks.invoiceCallback).toHaveBeenCalledWith("freelancers", "invoice-pdf-service-getter");
     expect(mocks.invoicePdf).toHaveBeenCalledWith("invoice-pdf-service-getter");
+  });
+});
+
+describe("payment reminder run route", () => {
+  it("runs nothing without a valid QStash signature", async () => {
+    const { reminderRun } = createWorkspaceRoutes("freelancers");
+    const call = (headers: Record<string, string>) =>
+      reminderRun.POST(new Request("https://app.test/api/webhooks/reminder-run", { method: "POST", body: "{}", headers }));
+    vi.stubEnv("REMINDER_RUN_BASE_URL", "https://app.test");
+    vi.stubEnv("QSTASH_CURRENT_SIGNING_KEY", "current-key");
+    vi.stubEnv("QSTASH_NEXT_SIGNING_KEY", "next-key");
+    expect((await call({})).status).toBe(401);
+    expect((await call({ "Upstash-Signature": "forged" })).status).toBe(401);
+    expect(mocks.reminders).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
   });
 });

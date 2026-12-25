@@ -6,7 +6,7 @@ import { OWNER, seed } from "./pdf-test-support";
 import { startMongo } from "./test-support";
 
 const APP_ID = "small-business";
-const { closeInvoiceRuntime, getDeliveryService, getInvoicePdfService, getInvoiceService } = createInvoiceRuntime(APP_ID);
+const { closeInvoiceRuntime, getDeliveryService, getInvoicePdfService, getInvoiceService, getReminderService } = createInvoiceRuntime(APP_ID);
 const DRAFT = {
   sellerName: "",
   sellerBillingAddress: "",
@@ -137,5 +137,19 @@ describe("getInvoicePdfService", () => {
     await expect((await getInvoicePdfService(complete)).request(OWNER, id)).resolves.toEqual(queued);
     await client.close();
     vi.restoreAllMocks();
+  });
+});
+
+describe("getReminderService", () => {
+  it("fails on missing config, then finds candidates through an indexed query", async () => {
+    await closeInvoiceRuntime();
+    await expect(getReminderService({})).rejects.toThrow("MONGODB_URI");
+    await expect(getReminderService()).rejects.toThrow("MONGODB_URI");
+    const env = { MONGODB_URI: server.getUri(), MONGODB_DB: "rt_reminders" };
+    await expect((await getReminderService(env)).candidates()).resolves.toEqual([]);
+    const client = await new MongoClient(server.getUri()).connect();
+    const indexes = await client.db(invoiceDbName(APP_ID, env)).collection("invoices").indexes();
+    await client.close();
+    expect(indexes).toContainEqual(expect.objectContaining({ key: { reminderSchedule: 1, dueDate: 1 } }));
   });
 });

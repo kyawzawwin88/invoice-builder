@@ -17,6 +17,8 @@ const OUTCOMES: Readonly<Record<DeliveryView["status"], string>> = {
 const timeOf = (date: Date) =>
   `${date.toLocaleString("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC`;
 
+const KINDS: Readonly<Record<DeliveryView["kind"], string>> = { invoice: "Invoice", reminder: "Payment reminder" };
+
 function recipientsText({ to, cc }: DeliveryView) {
   return `${to.join(", ")}${cc.length > 0 ? `, CC ${cc.join(", ")}` : ""}`;
 }
@@ -50,6 +52,7 @@ function DeliveryRow(row: Readonly<RowProps>) {
   return (
     <tr>
       <th scope="row">{recipientsText(row.delivery)}</th>
+      <td data-label="Email">{KINDS[row.delivery.kind]}</td>
       <td data-label="Attempts">
         <ul>
           {attempts.map(({ startedAt, outcome, message }) => (
@@ -88,6 +91,7 @@ export function InvoiceDeliveries({ deliveries, retry }: Readonly<{ deliveries: 
             <thead>
               <tr>
                 <th scope="col">Recipients</th>
+                <th scope="col">Email</th>
                 <th scope="col">Attempts</th>
                 <th scope="col">Outcome</th>
               </tr>

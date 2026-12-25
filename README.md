@@ -78,6 +78,10 @@ Each app also lists the user's customers at `/customers`, with search by name or
 
 Each customer row opens `/customers/[id]`, which shows the saved details with an Edit link and the customer's invoices newest first, with status badges and total outstanding and overdue in the customer's default currency. Invoices are drafts without amounts today, so both totals are 0 until issuing exists. Spec: `openspec/changes/add-customer-detail/`.
 
+## Payment reminders
+
+Every app serves `POST /api/webhooks/reminder-run`, which emails the customer one reminder for each of that app's issued invoices whose reminder day is the current UTC day and which still has a balance. Create one QStash schedule per app pointing at it, hourly (`0 * * * *`): a later run of the same day sends what an earlier one did not reach, and never sends a reminder twice. Days that passed without a run are not sent later. Set `REMINDER_RUN_BASE_URL` (per app: `REMINDER_RUN_BASE_URL_<APP_ID>`) and the QStash signing keys from `.env.example`. Locally, set `NOTIFICATION_TRANSPORT=mailpit` so nothing is delivered. Decisions: `openspec/changes/send-invoice-payment-reminders/design.md`.
+
 ## Out of scope
 
 These are follow-up issues and have no dependencies in this repository yet: QStash, the Go worker and PDF generation, roles and per-app authorization rules beyond a valid session, invoices and invoice data, and selected-invoice migrations. Montserrat is loaded once through `next/font/google` by the shared app shell; the system sans-serif stack is the fallback.

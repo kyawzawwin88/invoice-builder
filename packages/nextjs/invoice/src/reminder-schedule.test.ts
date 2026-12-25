@@ -1,4 +1,4 @@
-import { reminderDayOf } from "./reminder-schedule";
+import { reminderDayOf, reminderDueDays } from "./reminder-schedule";
 import { REMINDER_SCHEDULES } from "./validation";
 
 const due = new Date("2026-03-10T14:30:00.000Z");
@@ -37,6 +37,21 @@ describe("reminder day", () => {
   it("has a timing for every preset except none", () => {
     for (const schedule of REMINDER_SCHEDULES) {
       expect(reminderDayOf(schedule, due) === null).toBe(schedule === "none");
+    }
+  });
+});
+
+describe("due dates that are reminded today", () => {
+  const now = new Date("2026-03-02T23:59:59.999Z");
+
+  it("gives one UTC day per preset that sends, each mapping back to today", () => {
+    const ranges = reminderDueDays(now);
+    expect(ranges.map(({ schedule }) => schedule)).toEqual(REMINDER_SCHEDULES.filter((schedule) => schedule !== "none"));
+    for (const { schedule, from, before } of ranges) {
+      for (const dueDate of [from, new Date(before.getTime() - 1)]) {
+        expect(reminderDayOf(schedule, dueDate)).toEqual(day("2026-03-02"));
+      }
+      expect(reminderDayOf(schedule, before)).not.toEqual(day("2026-03-02"));
     }
   });
 });

@@ -8,6 +8,7 @@ import { InvoiceDeliveries } from "./invoice-deliveries";
 const at = (hour: number) => new Date(`2026-03-04T${hour}:00:00Z`);
 const delivery = (fields: Partial<DeliveryView>): DeliveryView => ({
   id: "d1",
+  kind: "invoice",
   to: ["ann@acme.test"],
   cc: [],
   status: "sent",
@@ -32,6 +33,16 @@ describe("InvoiceDeliveries", () => {
     render(<InvoiceDeliveries deliveries={[delivery({})]} retry={async () => undefined} />);
     expect(screen.getByRole("rowheader").textContent).toBe("ann@acme.test");
     expect(screen.getByRole("listitem").textContent).toMatch(/Mar 4, 2026.*10:00.*UTC: Sent$/);
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("tells a reminder apart from an invoice email and offers no retry on it", () => {
+    const reminder = delivery({ id: "d2", kind: "reminder", status: "failed", attempts: [{ startedAt: at(12), outcome: "failed" }] });
+    render(<InvoiceDeliveries deliveries={[delivery({}), reminder]} retry={async () => undefined} />);
+    expect(screen.getAllByRole("row").slice(1).map((row) => row.querySelector('[data-label="Email"]')?.textContent)).toEqual([
+      "Invoice",
+      "Payment reminder",
+    ]);
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
 
