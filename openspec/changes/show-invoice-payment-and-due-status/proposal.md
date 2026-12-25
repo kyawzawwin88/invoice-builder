@@ -12,7 +12,7 @@ An owner cannot see which invoices still need money. Issuing stores `issued` and
 ## Decisions
 
 - S1. Both statuses are derived on the server when an invoice is read, by one pure rule in the invoice package. Nothing is written, so a status is never stale and needs no job or migration.
-- S2. Payment status comes from the recorded payments and the issued total (`remainingBalanceOf`). An invoice stored as paid is Paid, also without recorded payments. An issued invoice with nothing left to pay is Paid.
+- S2. Payment status comes from the recorded payments and the issued total (`remainingBalanceOf`). An invoice stored as paid is Paid, also without recorded payments. An issued invoice with nothing left to pay is Paid when its amount is known: it has stored totals or line items, so a known zero total is Paid. An issued invoice saved before amounts existed (no snapshot, stored totals or line items) has an unknown amount: unless stored as paid, it stays open and Unpaid, keeps its due flag, and stays in the open counts, statements and portal rows.
 - S3. Days are UTC calendar days, as dates are shown. Overdue starts the day after the due date. Due soon is the due date and the 7 days before it. The issue names no window, so 7 days is an assumption, kept in one constant.
 - S4. The due flag is separate from the payment status, because a partially paid invoice can also be overdue. Drafts and paid invoices never have one.
 - S5. An invoice without a due date has no day to compare, so it keeps the due-soon or overdue status it was stored with.

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Payment status
-Every issued invoice SHALL show one payment status with a visible label: Unpaid when no payment is recorded, Partially paid when payments leave a remaining balance, and Paid when nothing is left to pay or the invoice is stored as paid. A draft SHALL show Draft and no payment status.
+Every issued invoice SHALL show one payment status with a visible label: Unpaid when no payment is recorded, Partially paid when payments leave a remaining balance, and Paid when the amount is known and nothing is left to pay, or the invoice is stored as paid. The amount is known when the invoice has stored totals or line items. An issued invoice of unknown amount SHALL stay open and Unpaid unless it is stored as paid. A draft SHALL show Draft and no payment status.
 
 #### Scenario: No payments
 - **WHEN** an issued invoice with a total above zero has no recorded payments
@@ -14,6 +14,14 @@ Every issued invoice SHALL show one payment status with a visible label: Unpaid 
 #### Scenario: Full payment
 - **WHEN** a payment brings the remaining balance to zero, or the invoice is stored as paid without recorded payments
 - **THEN** it shows Paid
+
+#### Scenario: Known zero total
+- **WHEN** an issued invoice has a known total of zero
+- **THEN** it shows Paid
+
+#### Scenario: Unknown amount
+- **WHEN** an issued invoice has no snapshot, stored totals or line items and is not stored as paid
+- **THEN** it shows Unpaid with any due-date flag, and stays in the open counts, statements and portal rows
 
 ### Requirement: Due-date flag
 An issued invoice with a remaining balance SHALL also show Due soon from 7 UTC calendar days before its due date through the due date, and Overdue from the day after it. The flag SHALL follow the current date without a write to the invoice. Drafts and paid invoices SHALL have no flag.
