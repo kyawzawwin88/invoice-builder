@@ -182,6 +182,11 @@
   max-width: 960px;
 }
 
+/* Keeps its line while empty, so the tiles do not move when the message appears. */
+.ib-app-status {
+  min-height: 1.5em;
+}
+
 .ib-app-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -197,8 +202,17 @@
   text-align: left;
 }
 
-.ib-app-tile:hover {
+.ib-app-tile:hover:not(:disabled) {
   background: color-mix(in srgb, white 35%, var(--lq-control));
+}
+
+/* While a choice is being opened the other tiles fade; the chosen one stays clear. */
+.ib-app-tile:disabled {
+  cursor: progress;
+}
+
+.ib-app-tile:disabled:not([aria-busy="true"]) {
+  opacity: 0.5;
 }
 
 .ib-app-tile-name {
