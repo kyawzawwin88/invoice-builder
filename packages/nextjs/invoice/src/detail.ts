@@ -1,11 +1,12 @@
 import { withoutSources, type StoredLineItem } from "./line-items";
-import { isPayableStatus, remainingBalanceOf } from "./payment-rules";
+import { invoiceStatusOf, isPayableStatus, remainingBalanceOf } from "./payment-rules";
+import type { ReadStatus } from "./status";
 import { isDraft, type InvoiceDoc } from "./store";
 import { storedTotals, type InvoiceTotals } from "./totals";
 import type { FieldValues } from "./validation";
 
 /** One invoice as its read-only page shows it; the customer's name is added by the page that composes both domains. */
-export interface InvoiceDetailData {
+export interface InvoiceDetailData extends ReadStatus {
   id: string;
   /** Whether the invoice can still be edited or deleted. */
   draft: boolean;
@@ -35,13 +36,14 @@ export interface InvoiceDetailData {
   totals: InvoiceTotals;
 }
 
-export function detailOf(doc: InvoiceDoc): InvoiceDetailData {
+export function detailOf(doc: InvoiceDoc, now: Date): InvoiceDetailData {
   // An issued invoice reads from its snapshot, never from later writes to the draft fields.
   const shown = { ...doc, ...doc.snapshot };
   const balance = isPayableStatus(doc.status) ? remainingBalanceOf(doc) : 0;
   return {
     id: doc._id.toHexString(),
     draft: isDraft(doc),
+    ...invoiceStatusOf(doc, now),
     customerId: shown.customerId,
     ...(doc.snapshot && { customerName: doc.snapshot.customerName }),
     ...(shown.sellerName && { sellerName: shown.sellerName }),

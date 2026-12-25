@@ -8,7 +8,7 @@ import { assignNumber, type AssignmentResult } from "./assign-number";
 import { issueInvoice, type CustomerName, type IssueResult } from "./issue";
 import { detailOf, fieldValuesOf, type InvoiceDetailData } from "./detail";
 import { daysPast, type InvoiceRow, type InvoiceStatus } from "./status";
-import type { InvoiceStore, PaymentRecord } from "./store";
+import type { InvoiceDoc, InvoiceStore, PaymentRecord } from "./store";
 import { checkIssuance, type IssuanceCheck, type OwnsCustomer } from "./issuance";
 import { lineItemsOf, type LineItem } from "./line-items";
 import { listRowOf, newestFirst, type InvoiceListRow } from "./list";
@@ -18,7 +18,7 @@ import type { RecurringSource } from "./recurring-store";
 import type { ListSelectable } from "./record-selection";
 import type { FieldValues } from "./validation";
 import { recordPayment, type RecordPaymentResult } from "./record-payment";
-import type { PaymentValues } from "./payment-rules";
+import { invoiceStatusOf, type PaymentValues } from "./payment-rules";
 
 export type { CreateResult, DeleteResult, UpdateResult };
 export type { CustomerName, IssueResult, OwnsCustomer };
@@ -106,6 +106,19 @@ function samplesOf(records: readonly Omit<PaymentRecord, "customerId">[]): Sampl
 
 type Clock = () => Date;
 
+function customerRowOf(doc: InvoiceDoc, now: Date): InvoiceRow {
+  const read = invoiceStatusOf(doc, now);
+  return {
+    id: doc._id.toHexString(),
+    ...read,
+    createdAt: doc.createdAt,
+    ...(doc.issuedAt && { issuedAt: doc.issuedAt }),
+    ...(doc.dueDate && { dueDate: doc.dueDate }),
+    ...(doc.dueDate && read.status === "overdue" && { daysOverdue: daysPast(doc.dueDate, now) }),
+    amount: 0,
+  };
+}
+
 function summaries(store: InvoiceStore, now: Clock) {
   return {
     async lastInvoiceDates(ownerId: string) {
@@ -115,19 +128,14 @@ function summaries(store: InvoiceStore, now: Clock) {
 
     async listForCustomer(ownerId: string, customerId: string) {
       const docs = await store.listForCustomer(ownerId, customerId);
-      return docs.map((doc) => ({
-        id: doc._id.toHexString(),
-        status: doc.status,
-        createdAt: doc.createdAt,
-        ...(doc.issuedAt && { issuedAt: doc.issuedAt }),
-        ...(doc.dueDate && { dueDate: doc.dueDate }),
-        ...(doc.dueDate && doc.status === "overdue" && { daysOverdue: daysPast(doc.dueDate, now()) }),
-        amount: 0,
-      }));
+      const at = now();
+      return docs.map((doc) => customerRowOf(doc, at));
     },
 
     async list(ownerId: string) {
-      return (await store.listOwned(ownerId)).map(listRowOf).sort(newestFirst);
+      const docs = await store.listOwned(ownerId);
+      const at = now();
+      return docs.map((doc) => listRowOf(doc, at)).sort(newestFirst);
     },
 
     count: (ownerId: string) => store.countOwned(ownerId),
@@ -158,11 +166,11 @@ function insights(store: InvoiceStore, now: Clock) {
   };
 }
 
-function drafts(store: InvoiceStore) {
+function drafts(store: InvoiceStore, now: Clock) {
   return {
     async detail(ownerId: string, id: string) {
       const doc = await store.findOwned(id, ownerId);
-      return doc ? detailOf(doc) : null;
+      return doc ? detailOf(doc, now()) : null;
     },
 
     async get(ownerId: string, id: string) {
@@ -196,7 +204,7 @@ export function createInvoiceService(
   return {
     ...summaries(store, now),
     ...insights(store, now),
-    ...drafts(store),
+    ...drafts(store, now),
     ...draftWrites(store, { ownsCustomer, listSelectable }, now),
     issuanceCheck: (ownerId, id) => checkIssuance(store, ownsCustomer, ownerId, id),
     assignNumber: (ownerId, id) => assignNumber(store, ownsCustomer, now, ownerId, id),

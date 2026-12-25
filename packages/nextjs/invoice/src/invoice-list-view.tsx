@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { GlassButton, ListTable } from "@invoice-builder/nextjs-app-shell";
 import { isFiltered, type InvoiceListQuery, type InvoiceListRow } from "./list";
 import { FilterForm, FilterSummary } from "./list-filters";
-import { formatDay, STATUS_BADGES } from "./status";
+import { formatDay } from "./status";
+import { StatusBadges } from "./status-badges";
 import { formatMoney } from "./totals";
 
 export interface InvoiceListItem extends InvoiceListRow {
@@ -21,7 +22,6 @@ interface InvoiceListProps {
 }
 
 function Row({ row }: Readonly<{ row: InvoiceListItem }>) {
-  const { tone, label } = STATUS_BADGES[row.status];
   return (
     <tr>
       <th scope="row" data-label="Customer">
@@ -33,7 +33,7 @@ function Row({ row }: Readonly<{ row: InvoiceListItem }>) {
         {formatMoney(row.totals.total, row.currency)}
       </td>
       <td data-label="Status">
-        <span className={`ib-badge ib-badge--${tone}`}>{label}</span>
+        <StatusBadges status={row.status} paymentStatus={row.paymentStatus} />
       </td>
     </tr>
   );

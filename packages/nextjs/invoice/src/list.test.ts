@@ -61,6 +61,34 @@ describe("filterInvoices", () => {
   });
 });
 
+describe("status filter", () => {
+  const rows = [
+    { customerName: "draft", status: "draft" },
+    { customerName: "unpaid", status: "issued", paymentStatus: "unpaid" },
+    { customerName: "unpaid late", status: "overdue", paymentStatus: "unpaid" },
+    { customerName: "partial soon", status: "due-soon", paymentStatus: "partially-paid" },
+    { customerName: "partial late", status: "overdue", paymentStatus: "partially-paid" },
+    { customerName: "paid", status: "paid", paymentStatus: "paid" },
+  ] as const;
+
+  it.each([
+    ["draft", ["draft"]],
+    ["unpaid", ["unpaid", "unpaid late"]],
+    ["partially-paid", ["partial soon", "partial late"]],
+    ["paid", ["paid"]],
+    ["due-soon", ["partial soon"]],
+    ["overdue", ["unpaid late", "partial late"]],
+  ])("matches %s against the payment status or the due-date flag", (status, names) => {
+    const query = parseInvoiceQuery({ status });
+    expect(query.status).toBe(status);
+    expect(filterInvoices(rows, query).map((row) => row.customerName)).toEqual(names);
+  });
+
+  it("ignores issued, which is no longer offered", () => {
+    expect(parseInvoiceQuery({ status: "issued" }).status).toBeUndefined();
+  });
+});
+
 describe("isFiltered and invoiceListHref", () => {
   it("omits inactive values", () => {
     expect(isFiltered({ q: "" })).toBe(false);

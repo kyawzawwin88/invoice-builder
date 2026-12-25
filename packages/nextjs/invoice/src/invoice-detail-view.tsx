@@ -4,6 +4,7 @@ import type { InvoiceDetailData } from "./detail";
 import { issueMessages } from "./issuance-notices";
 import type { StoredLineItem } from "./line-items";
 import { formatDay } from "./status";
+import { StatusBadges } from "./status-badges";
 import { computeTotals, formatMoney, formatUnitPrice } from "./totals";
 import { TotalsSummary } from "./totals-summary";
 import type { IssuanceIssues } from "./validation";
@@ -142,6 +143,9 @@ export function InvoiceDetail({ invoice, customerName, issues, issueStep, childr
         <h1>{invoice.number ? `Invoice ${invoice.number}` : "Invoice"}</h1>
         {invoice.draft ? <GlassButton href={`/invoices/${invoice.id}/edit`}>Edit invoice</GlassButton> : null}
       </div>
+      <p>
+        <StatusBadges status={invoice.status} paymentStatus={invoice.paymentStatus} />
+      </p>
       {issueStep}
       {issues ? <Outstanding issues={issues} /> : null}
       <Details id="billing-details" title="Billing details" fields={billingFields(invoice, customerName)} />

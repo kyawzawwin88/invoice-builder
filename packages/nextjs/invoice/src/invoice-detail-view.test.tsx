@@ -7,6 +7,7 @@ const day = (value: string) => new Date(`${value}T00:00:00Z`);
 const full: InvoiceDetailData = {
   id: "a1",
   draft: true,
+  status: "draft",
   customerId: "c1",
   number: "INV-7",
   currency: "USD",
@@ -27,6 +28,8 @@ const show = (invoice: InvoiceDetailData, children?: React.ReactNode) =>
       {children}
     </InvoiceDetail>,
   );
+
+const badges = () => [...document.querySelectorAll(".ib-badge")].map((badge) => badge.textContent);
 
 /** The value shown beside a label in the billing details, dates or totals. */
 const value = (label: string) => screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
@@ -72,6 +75,18 @@ describe("InvoiceDetail", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+});
+
+describe("InvoiceDetail status", () => {
+  it("shows Draft for a draft", () => {
+    show(full);
+    expect(badges()).toEqual(["Draft"]);
+  });
+
+  it("shows the payment status and the due-date flag of an issued invoice", () => {
+    show({ ...full, draft: false, status: "overdue", paymentStatus: "partially-paid" });
+    expect(badges()).toEqual(["Partially paid", "Overdue"]);
+  });
 });
 
 describe("InvoiceDetail with absent or zero-decimal values", () => {

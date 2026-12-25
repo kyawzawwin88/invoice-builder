@@ -67,6 +67,7 @@ describe("invoice list", () => {
       number: "INV-7",
       date: day("2026-02-03"),
       status: "paid",
+      paymentStatus: "paid",
       currency: "EUR",
       totals: { subtotal: 1000, tax: 80, total: 1080 },
     });

@@ -211,7 +211,7 @@ describe("invoice service listings", () => {
     const at = (iso: string) => new Date(`${iso}T09:00:00Z`);
     const service = createInvoiceService(createInvoiceStore(db), owns, () => at("2026-03-13"));
     const dates = { issuedAt: at("2026-02-01"), dueDate: at("2026-03-01") };
-    const base = { ownerId: "user-25", customerId: "late" };
+    const base = { ownerId: "user-25", customerId: "late", totals: { subtotal: 100, tax: 0, total: 100 } };
     await db.collection("invoices").insertMany([
       { ...base, status: "overdue", createdAt: at("2026-02-02"), ...dates },
       { ...base, status: "paid", createdAt: at("2026-02-01"), ...dates },
@@ -220,10 +220,29 @@ describe("invoice service listings", () => {
     const rows = await service.listForCustomer("user-25", "late");
     const id = expect.any(String);
     expect(rows).toEqual([
-      { id, status: "overdue", createdAt: at("2026-02-02"), ...dates, daysOverdue: 12, amount: 0 },
-      { id, status: "paid", createdAt: at("2026-02-01"), ...dates, amount: 0 },
-      { id, status: "overdue", createdAt: at("2026-01-01"), amount: 0 },
+      { id, status: "overdue", paymentStatus: "unpaid", createdAt: at("2026-02-02"), ...dates, daysOverdue: 12, amount: 0 },
+      { id, status: "paid", paymentStatus: "paid", createdAt: at("2026-02-01"), ...dates, amount: 0 },
+      { id, status: "overdue", paymentStatus: "unpaid", createdAt: at("2026-01-01"), amount: 0 },
     ]);
+  });
+
+  it("derives the same statuses for the list, the detail and the customer's rows", async () => {
+    const service = createInvoiceService(createInvoiceStore(db), owns, () => new Date("2026-03-13T00:00:00Z"));
+    const { insertedId } = await db.collection("invoices").insertOne({
+      ownerId: "user-26",
+      customerId: "c9",
+      status: "issued",
+      currency: "USD",
+      createdAt: new Date("2026-02-01T00:00:00Z"),
+      dueDate: new Date("2026-03-12T00:00:00Z"),
+      totals: { subtotal: 100, tax: 0, total: 100 },
+      payments: [{ amount: 40, date: new Date("2026-03-01T00:00:00Z"), reference: "r" }],
+    });
+    const read = { status: "overdue", paymentStatus: "partially-paid" };
+    expect(await service.list("user-26")).toMatchObject([read]);
+    expect(await service.detail("user-26", insertedId.toHexString())).toMatchObject(read);
+    expect(await service.listForCustomer("user-26", "c9")).toMatchObject([{ ...read, daysOverdue: 1 }]);
+    expect(await db.collection("invoices").findOne({ _id: insertedId })).toMatchObject({ status: "issued" });
   });
 
   it("reports whether the owner has any invoice for a customer", async () => {
