@@ -9,3 +9,4 @@ export {
 export { TERMS, type Term, type TermPlaceholder } from "./terms";
 export { defineMessages, translator, type Catalog, type Locale, type MessageArgs, type Translate } from "./translate";
 export { DATE_LOCALES, formatDate } from "./format";
+export { translateStored } from "./stored";

@@ -1,13 +1,13 @@
 "use client";
 
 import { GlassButton, GlassDrawer, useConfirm, type ConfirmRequest } from "@invoice-builder/nextjs-app-shell";
-import type { Translate } from "@invoice-builder/nextjs-app-shell/i18n";
-import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { translateStored, type Translate } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { startTransition, useActionState, useCallback, useState } from "react";
 import type { SetupFormState } from "./actions";
 import { AutopaySetupForm, type AutopaySetupFormProps } from "./autopay-setup-form";
 import { AUTOPAY_MESSAGES } from "./messages/autopay";
-import { NOTICE_MESSAGES, translateNotice } from "./messages/notices";
+import { NOTICE_MESSAGES } from "./messages/notices";
 import type { AutopayStatus } from "./service";
 
 interface AutopaySectionProps extends Pick<AutopaySetupFormProps, "enableAction"> {
@@ -61,7 +61,7 @@ function AutopaySwitch({ status, resumeAction, disableAction }: Readonly<Pick<Au
 /** Autopay status, the saved payment method and one row of actions. Saving a method opens in a drawer. */
 export function AutopaySection({ status, setupAction, enableAction, ...actions }: Readonly<AutopaySectionProps>) {
   const t = useMessages(AUTOPAY_MESSAGES);
-  const noticeText = useMessages(NOTICE_MESSAGES);
+  const { language } = useLocale();
   const [setup, beginSetup, settingUp] = useActionState(setupAction, undefined);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -83,7 +83,7 @@ export function AutopaySection({ status, setupAction, enableAction, ...actions }
         <ul aria-label={t("problems")}>
           {status.notices.map((notice) => (
             <li key={notice} role="alert">
-              {translateNotice(notice, noticeText)}
+              {translateStored(NOTICE_MESSAGES, language, notice)}
             </li>
           ))}
         </ul>
