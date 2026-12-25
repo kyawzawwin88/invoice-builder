@@ -22,6 +22,6 @@ describe("client locale", () => {
         <Probe />
       </LocaleProvider>,
     );
-    expect(screen.getByText("my client မင်္ဂလာပါ အမှုသည်")).toBeTruthy();
+    expect(screen.getByText("my client မင်္ဂလာပါ ကလိုင်းယင့်")).toBeTruthy();
   });
 });

@@ -24,7 +24,7 @@ describe("translator", () => {
   it("names the people the app bills in singular and plural", () => {
     expect(translator(messages, { language: "en", term: "client" })("who")).toBe("Client, Clients, client, clients");
     expect(translator(messages, { language: "en", term: "customer" })("who")).toBe("Customer, Customers, customer, customers");
-    expect(translator(messages, { language: "my", term: "client" })("who")).toBe("အမှုသည်၊ အမှုသည်များ၊ အမှုသည်၊ အမှုသည်များ");
+    expect(translator(messages, { language: "my", term: "client" })("who")).toBe("ကလိုင်းယင့်၊ ကလိုင်းယင့်များ၊ ကလိုင်းယင့်၊ ကလိုင်းယင့်များ");
     expect(translator(messages, { language: "my", term: "customer" })("who")).toContain("ဖောက်သည်များ");
   });
 
