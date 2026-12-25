@@ -5,7 +5,7 @@ Issue #273 (https://github.com/kyawzawwin88/invoice-builder/issues/273): the Bea
 ## What Changes
 
 - The customer sync test helper no longer contains literal client secrets.
-- The app shell and the centered shell apply the theme before first paint without a flagged unsafe HTML sink.
+- The app shell and the centered shell keep their theme script markup. The unsafe HTML sink finding is a false positive, because the script is a constant, so each of the two sites has a documented inline suppression. Removing the sink in code would change the payload of every page.
 - The three copies of the impeccable skill's ignore matcher no longer trigger the dynamic regular expression rule, and stay identical.
 - The three flagged comparisons in the client portal, customer sync, and payments packages no longer trigger the timing rule. None of them compares a stored secret with user input, so their behaviour does not change.
 

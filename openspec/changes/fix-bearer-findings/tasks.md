@@ -1,7 +1,7 @@
 ## 1. Implementation
 
 - [x] 1.1 Remove the literal client secrets from the customer sync test helper.
-- [x] 1.2 Remove the flagged HTML sink from `app-shell.tsx` and `centered-shell.tsx`, and test the server-rendered theme script.
+- [x] 1.2 Suppress the unsafe HTML sink false positive inline, with its reason, in `app-shell.tsx` and `centered-shell.tsx`, and test the server-rendered theme script.
 - [x] 1.3 Resolve the dynamic regular expression finding identically in the three impeccable skill copies, and test the matcher.
 - [x] 1.4 Resolve the timing findings in `client-portal`, `customer`, and `payments`, and test the preserved behaviour.
 
