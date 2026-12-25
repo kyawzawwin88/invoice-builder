@@ -4,6 +4,11 @@ packages:
   - "packages/go/*"
   - "tooling/*"
 
+# CVE-2026-118764: archunit declares minimatch ^10.0.1, which has no patched release, and 11 removed
+# makeRe, which archunit calls. 6.2.3 is outside the affected range of every published minimatch advisory.
+overrides:
+  "archunit>minimatch": "~6.2.3"
+
 allowBuilds:
   mongodb-memory-server: false
 
