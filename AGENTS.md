@@ -51,5 +51,6 @@ Always use liquid glass. Every new or changed screen, component, and style follo
 - Pass linting.
 - Achieve 100% unit test coverage.
 - Pass ArchUnitTS architecture checks.
+- Pass the Trivy and Bearer scans in `.github/workflows/security.yml`.
 - Keep every function to 60 lines of code or fewer.
 - Keep every file to 300 lines or fewer.
