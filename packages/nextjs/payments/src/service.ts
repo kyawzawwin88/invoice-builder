@@ -1,5 +1,6 @@
 import type { InAppNotifications } from "@invoice-builder/nextjs-notification/in-app";
 import { SETUP_TOKEN, type PaymentProvider } from "./provider";
+import type { PaymentErrorKey } from "./messages/errors";
 import type { PaymentsStore } from "./store";
 import { CONSENT_TEXT, validateSetup, type SetupErrors, type SetupFields } from "./validation";
 
@@ -26,7 +27,7 @@ export type EnableResult =
 
 export type SetupResult =
   | { ok: true; setupToken: string }
-  | { ok: false; error: string }
+  | { ok: false; error: PaymentErrorKey }
   | { ok: false; notFound: true };
 
 /** One invoice for one billing period; together they name the charge. */
@@ -60,14 +61,17 @@ export type Charged = Exclude<ChargeResult, { status: "skipped" }>;
 export type PayResult =
   | Charged
   | { status: "notFound" }
-  | { status: "rejected"; error: string };
+  | { status: "rejected"; error: PaymentErrorKey };
 
 export interface PaymentsService {
   status(ownerId: string, customerId: string): Promise<AutopayStatus>;
   /** Asks the provider to start a payment method setup for a customer the owner has; returns its token. */
   beginSetup(ownerId: string, customerId: string): Promise<SetupResult>;
-  /** Saves the provider's reference to the payment method with the user's consent, and turns autopay on. */
-  enable(ownerId: string, customerId: string, raw: SetupFields): Promise<EnableResult>;
+  /**
+   * Saves the provider's reference to the payment method with the user's consent, and turns autopay on.
+   * `consentText` is the wording the user was shown.
+   */
+  enable(ownerId: string, customerId: string, raw: SetupFields, consentText?: string): Promise<EnableResult>;
   /** Turns autopay on again with the saved method and its consent; false when the owner has none for the customer. */
   resume(ownerId: string, customerId: string): Promise<boolean>;
   /** Turns autopay off; false when the owner has no saved method for the customer. */
@@ -180,11 +184,11 @@ export function createPaymentsService({
         const { setupToken } = await provider.createSetupToken({ customerKey: `${ownerId}:${customerId}` });
         return { ok: true, setupToken };
       } catch {
-        return { ok: false, error: "The payment provider could not start a payment method setup" };
+        return { ok: false, error: "providerStart" };
       }
     },
 
-    async enable(ownerId, customerId, raw) {
+    async enable(ownerId, customerId, raw, consentText = CONSENT_TEXT) {
       const checked = validateSetup(raw);
       if (!checked.ok) {
         return checked;
@@ -202,7 +206,7 @@ export function createPaymentsService({
         // The provider's own message is not echoed: it is provider text, not ours to surface.
         return {
           ok: false,
-          errors: { setupToken: "The payment provider could not save this payment method" },
+          errors: { setupToken: "providerSave" },
         };
       }
       const at = now();
@@ -211,7 +215,7 @@ export function createPaymentsService({
         customerId,
         ...saved,
         autopay: true,
-        consent: { by: ownerId, at, text: CONSENT_TEXT },
+        consent: { by: ownerId, at, text: consentText },
         updatedAt: at,
       });
       return { ok: true };
@@ -244,13 +248,13 @@ export function createPaymentsService({
       }
       const setupToken = request.setupToken.trim();
       if (!SETUP_TOKEN.test(setupToken)) {
-        return { status: "rejected", error: "Set up a payment method first to get the provider's token" };
+        return { status: "rejected", error: "setupTokenMissing" };
       }
       let saved;
       try {
         saved = await provider.savePaymentMethod({ setupToken, customerKey: `${ownerId}:${request.customerId}` });
       } catch {
-        return { status: "rejected", error: "The payment provider could not use this payment method" };
+        return { status: "rejected", error: "providerUse" };
       }
       return execute(
         ownerId,
