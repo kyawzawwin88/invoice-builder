@@ -9,11 +9,9 @@ import {
 } from "./crypto";
 import { SESSION_TTL_MS, type AuthConfig } from "./config";
 import { hashPassword, verifyPassword } from "./password";
+import type { AuthErrorKey } from "./messages/errors";
 import type { AuthStore } from "./store";
 import { validateCredentials, type Credentials } from "./validation";
-
-export const INVALID_LOGIN = "Invalid email or password";
-export const DUPLICATE_EMAIL = "An account with this email already exists";
 
 export interface SessionUser {
   userId: string;
@@ -22,10 +20,10 @@ export interface SessionUser {
   selectedApp?: AppId;
 }
 
-export type RegisterResult = { ok: true } | { ok: false; error: string };
+export type RegisterResult = { ok: true } | { ok: false; error: AuthErrorKey };
 export type SignInResult =
   | { ok: true; token: string; expiresAt: Date }
-  | { ok: false; error: string };
+  | { ok: false; error: AuthErrorKey };
 
 export interface AuthService {
   register(credentials: Credentials): Promise<RegisterResult>;
@@ -55,13 +53,13 @@ export function createAuthService(
         passwordHash: await hashPassword(credentials.password),
         createdAt: now(),
       });
-      return id ? { ok: true } : { ok: false, error: DUPLICATE_EMAIL };
+      return id ? { ok: true } : { ok: false, error: "duplicateEmail" };
     },
 
     async signIn(credentials) {
       const invalid = validateCredentials(credentials);
       if (invalid) {
-        return { ok: false, error: INVALID_LOGIN };
+        return { ok: false, error: "invalidLogin" };
       }
       const user = await store.findUserByEmailIndex(
         emailBlindIndex(credentials.email, config.hmacKey),
@@ -69,7 +67,7 @@ export function createAuthService(
       decoyHash ??= hashPassword(generateToken());
       const verified = await verifyPassword(user?.passwordHash ?? (await decoyHash), credentials.password);
       if (!user || !verified) {
-        return { ok: false, error: INVALID_LOGIN };
+        return { ok: false, error: "invalidLogin" };
       }
       const token = generateToken();
       const createdAt = now();

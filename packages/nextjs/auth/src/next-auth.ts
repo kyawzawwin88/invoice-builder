@@ -1,8 +1,12 @@
 import { getApp, isAppId, type AppId } from "@invoice-builder/nextjs-app-shell";
+import { translator } from "@invoice-builder/nextjs-app-shell/i18n";
+import { getLanguage } from "@invoice-builder/nextjs-app-shell/i18n/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { AUTH_ERRORS, type AuthErrorKey } from "./messages/errors";
 import { getAuthService } from "./runtime";
 import type { AuthService, SessionUser } from "./service";
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "./validation";
 
 export { NextResponse, type NextRequest } from "next/server";
 
@@ -27,6 +31,12 @@ function field(formData: FormData, name: string): string {
 
 function readCredentials(formData: FormData) {
   return { email: field(formData, "email"), password: field(formData, "password") };
+}
+
+/** The error in the user's language, with the email echoed back. */
+async function failure(error: AuthErrorKey, email: string): Promise<FormState> {
+  const t = translator(AUTH_ERRORS, { language: await getLanguage() });
+  return { error: t(error, { min: MIN_PASSWORD_LENGTH, max: MAX_PASSWORD_LENGTH }), email };
 }
 
 /**
@@ -55,7 +65,7 @@ export function createAuth({
       const credentials = readCredentials(formData);
       const result = await (await getService()).register(credentials);
       if (!result.ok) {
-        return { error: result.error, email: credentials.email };
+        return failure(result.error, credentials.email);
       }
       redirect(LOGIN_PATH);
     },
@@ -64,7 +74,7 @@ export function createAuth({
       const credentials = readCredentials(formData);
       const result = await (await getService()).signIn(credentials);
       if (!result.ok) {
-        return { error: result.error, email: credentials.email };
+        return failure(result.error, credentials.email);
       }
       (await cookies()).set(SESSION_COOKIE, result.token, {
         httpOnly: true,

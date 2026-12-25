@@ -42,9 +42,9 @@ beforeEach(() => {
 
 describe("register", () => {
   it("returns the service error", async () => {
-    service.register.mockResolvedValue({ ok: false, error: "dup" });
+    service.register.mockResolvedValue({ ok: false, error: "duplicateEmail" });
     await expect(auth.register(undefined, form({ email: "a@b.co", password: "x" }))).resolves.toEqual({
-      error: "dup",
+      error: "An account with this email already exists",
       email: "a@b.co",
     });
   });
@@ -60,7 +60,7 @@ describe("register", () => {
 
 describe("signIn", () => {
   it("returns the generic error and sets no cookie", async () => {
-    service.signIn.mockResolvedValue({ ok: false, error: "Invalid email or password" });
+    service.signIn.mockResolvedValue({ ok: false, error: "invalidLogin" });
     await expect(auth.signIn(undefined, form({ email: "a@b.co", password: "p" }))).resolves.toEqual({
       error: "Invalid email or password",
       email: "a@b.co",
@@ -79,6 +79,21 @@ describe("signIn", () => {
       secure: true,
       path: "/",
       expires: expiresAt,
+    });
+  });
+});
+
+describe("errors in the chosen language", () => {
+  it.each([
+    ["invalidEmail", "မှန်ကန်သော အီးမေးလ်လိပ်စာကို ထည့်ပါ"],
+    ["passwordTooShort", "စကားဝှက်သည် အနည်းဆုံး စာလုံး 8 လုံး ရှိရပါမည်"],
+    ["passwordTooLong", "စကားဝှက်သည် အများဆုံး စာလုံး 128 လုံးသာ ဖြစ်ရပါမည်"],
+  ])("reports %s in Burmese with its limit", async (error, message) => {
+    jar.set("ib-lang", "my");
+    service.register.mockResolvedValue({ ok: false, error });
+    await expect(auth.register(undefined, form({ email: "a@b.co", password: "x" }))).resolves.toEqual({
+      error: message,
+      email: "a@b.co",
     });
   });
 });

@@ -22,19 +22,19 @@ describe("validateCredentials", () => {
       "a@example.",
       "a@ex..com",
     ]) {
-      expect(validateCredentials({ ...ok, email })).toBe("Enter a valid email address");
+      expect(validateCredentials({ ...ok, email })).toBe("invalidEmail");
     }
     const long = `${"a".repeat(250)}@example.com`;
-    expect(validateCredentials({ ...ok, email: long })).toBe("Enter a valid email address");
+    expect(validateCredentials({ ...ok, email: long })).toBe("invalidEmail");
   });
 
   it("enforces password length bounds", () => {
     expect(validateCredentials({ ...ok, password: "1234567" })).toBe(
-      "Password must be at least 8 characters",
+      "passwordTooShort",
     );
     expect(validateCredentials({ ...ok, password: "12345678" })).toBeNull();
     expect(validateCredentials({ ...ok, password: "x".repeat(129) })).toBe(
-      "Password must be at most 128 characters",
+      "passwordTooLong",
     );
   });
 });

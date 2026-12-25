@@ -6,7 +6,7 @@
 
 ## 2. Interface text
 
-- [ ] 2.1 Localize `app-shell` and `auth`
+- [x] 2.1 Localize `app-shell` and `auth`
 - [ ] 2.2 Localize `customer`, `customer-records`, `client-portal`, and `statement`
 - [ ] 2.3 Localize `invoice`, `payments`, `payment-records`, and `workspace`
 - [ ] 2.4 Localize the text in the six apps
