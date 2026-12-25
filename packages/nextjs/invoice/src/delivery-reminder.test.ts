@@ -64,6 +64,26 @@ describe("a reminder delivery", () => {
     expect(transmit).toHaveBeenCalledTimes(2);
   });
 
+  it("stores nothing while another email of the invoice is being sent, and sends later", async () => {
+    let release!: (result: Transmission) => void;
+    let called!: () => void;
+    const calling = new Promise<void>((resolve) => (called = resolve));
+    const invoiceEmail = service().send("u1", "i1", { key: "form-key", ...to }, () => {
+      called();
+      return new Promise<Transmission>((resolve) => (release = resolve));
+    });
+    await calling;
+    const transmit = provider();
+    expect(await remind(transmit)).toEqual({ fresh: false, report: { status: "busy" } });
+    expect(await list()).toHaveLength(1);
+    release(SENT);
+    await invoiceEmail;
+    expect((await remind(transmit)).fresh).toBe(true);
+    expect(transmit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("retrying a delivery", () => {
   it.each(["failed", "unconfirmed"] as const)("is not sent again, or retried, after it %s", async (outcome) => {
     const transmit = provider({ outcome, message: "no" });
     await remind(transmit);
@@ -82,24 +102,6 @@ describe("a reminder delivery", () => {
     expect(await remind(transmit)).toMatchObject({ fresh: false, report: { status: "unconfirmed" } });
     expect(await service().retry("u1", "i1", (await list())[0].id, transmit)).toEqual({ status: "no-retry" });
     expect(transmit).not.toHaveBeenCalled();
-  });
-
-  it("stores nothing while another email of the invoice is being sent, and sends later", async () => {
-    let release!: (result: Transmission) => void;
-    let called!: () => void;
-    const calling = new Promise<void>((resolve) => (called = resolve));
-    const invoiceEmail = service().send("u1", "i1", { key: "form-key", ...to }, () => {
-      called();
-      return new Promise<Transmission>((resolve) => (release = resolve));
-    });
-    await calling;
-    const transmit = provider();
-    expect(await remind(transmit)).toEqual({ fresh: false, report: { status: "busy" } });
-    expect(await list()).toHaveLength(1);
-    release(SENT);
-    await invoiceEmail;
-    expect((await remind(transmit)).fresh).toBe(true);
-    expect(transmit).toHaveBeenCalledTimes(1);
   });
 
   it("leaves a delivery stored without a kind an invoice email that can be retried", async () => {
