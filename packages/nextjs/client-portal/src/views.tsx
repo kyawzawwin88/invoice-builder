@@ -6,7 +6,7 @@ import { STATUS_BADGES, formatMoney, OPEN_STATUSES, type InvoiceRow } from "@inv
 import { useActionState } from "react";
 import type { PayFormState, SendLinkState } from "./actions";
 import type { LinkView, PortalOverview } from "./service";
-import { ConfirmSubmitButton, GlassButton, GlassInput, LanguageToggle } from "@invoice-builder/nextjs-app-shell";
+import { CenteredShell, ConfirmSubmitButton, GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
 import { LINKS_MESSAGES } from "./messages/links";
 import { PORTAL_MESSAGES } from "./messages/portal";
 import { STATUS_MESSAGES } from "@invoice-builder/nextjs-invoice/status";
@@ -157,40 +157,51 @@ function PortalInvoice({ invoice, payAction }: Readonly<{ invoice: InvoiceRow; p
       <td data-label={t("status")}>
         <span className={`ib-badge ib-badge--${STATUS_BADGES[status].tone}`}>{statusText(status)}</span>
       </td>
-      <td data-label={t("total")}>{formatMoney(invoice.total, currency)}</td>
-      <td data-label={t("balance")}>{formatMoney(invoice.balance, currency)}</td>
+      <td className="ib-num" data-label={t("total")}>{formatMoney(invoice.total, currency)}</td>
+      <td className="ib-num" data-label={t("balance")}>{formatMoney(invoice.balance, currency)}</td>
       {payAction ? <td data-label={t("payHeader")}>{OPEN_STATUSES.includes(status) ? <PayForm invoiceId={id} payAction={payAction} /> : null}</td> : null}
     </tr>
+  );
+}
+
+function InvoiceTable({ invoices, payAction }: Readonly<{ invoices: readonly InvoiceRow[]; payAction?: PayAction }>) {
+  const t = useMessages(PORTAL_MESSAGES);
+  return (
+    <table className="ib-table">
+      <caption className="ib-visually-hidden">{t("caption")}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{t("invoice")}</th>
+          <th scope="col">{t("created")}</th>
+          <th scope="col">{t("status")}</th>
+          <th scope="col" className="ib-num">
+            {t("total")}
+          </th>
+          <th scope="col" className="ib-num">
+            {t("balance")}
+          </th>
+          {payAction ? <th scope="col">{t("payHeader")}</th> : null}
+        </tr>
+      </thead>
+      <tbody>
+        {invoices.map((invoice) => (
+          <PortalInvoice key={invoice.id} invoice={invoice} payAction={payAction} />
+        ))}
+      </tbody>
+    </table>
   );
 }
 
 function PortalInvoices({ invoices, payAction }: Readonly<{ invoices: readonly InvoiceRow[]; payAction?: PayAction }>) {
   const t = useMessages(PORTAL_MESSAGES);
   return (
-    <section aria-labelledby="portal-invoices">
-      <h2 id="portal-invoices">{t("invoices")}</h2>
-      {invoices.length === 0 ? (
-        <p>{t("noInvoices")}</p>
-      ) : (
-        <table className="ib-table">
-          <caption className="ib-visually-hidden">{t("caption")}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t("invoice")}</th>
-              <th scope="col">{t("created")}</th>
-              <th scope="col">{t("status")}</th>
-              <th scope="col">{t("total")}</th>
-              <th scope="col">{t("balance")}</th>
-              {payAction ? <th scope="col">{t("payHeader")}</th> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {invoices.map((invoice) => (
-              <PortalInvoice key={invoice.id} invoice={invoice} payAction={payAction} />
-            ))}
-          </tbody>
-        </table>
-      )}
+    <section className="ib-list-table" aria-labelledby="portal-invoices">
+      <div className="ib-list-table__head">
+        <h2 id="portal-invoices">{t("invoices")}</h2>
+      </div>
+      <div className="ib-list-table__body">
+        {invoices.length === 0 ? <p className="ib-empty">{t("noInvoices")}</p> : <InvoiceTable invoices={invoices} payAction={payAction} />}
+      </div>
     </section>
   );
 }
@@ -200,15 +211,18 @@ export function PortalPage({ overview, payAction, signOutAction }: Readonly<Port
   const { customerName, paymentAvailable, invoices, statement } = overview;
   const t = useMessages(PORTAL_MESSAGES);
   return (
-    <main className="ib-portal">
-      <h1>{customerName}</h1>
-      <form action={signOutAction}>
-        <GlassButton type="submit">{t("signOut")}</GlassButton>
-      </form>
+    <CenteredShell wide>
+      <div className="ib-section-head">
+        <h1>{customerName}</h1>
+        <form action={signOutAction}>
+          <GlassButton type="submit" variant="glass">
+            {t("signOut")}
+          </GlassButton>
+        </form>
+      </div>
       <PortalStatement statement={statement} />
       <PortalInvoices invoices={invoices} payAction={paymentAvailable ? payAction : undefined} />
-      <LanguageToggle />
-    </main>
+    </CenteredShell>
   );
 }
 
@@ -216,10 +230,9 @@ export function PortalPage({ overview, payAction, signOutAction }: Readonly<Port
 export function PortalLinkInvalid() {
   const t = useMessages(PORTAL_MESSAGES);
   return (
-    <main className="ib-portal">
+    <CenteredShell>
       <h1>{t("invalidTitle")}</h1>
       <p>{t("invalidHelp")}</p>
-      <LanguageToggle />
-    </main>
+    </CenteredShell>
   );
 }

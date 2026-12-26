@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { CenteredShell } from "./centered-shell";
 import { THEME_SCRIPT } from "./theme";
 
@@ -21,5 +22,15 @@ describe("CenteredShell", () => {
     expect(screen.queryByRole("heading", { name: "Invoice Builder" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Theme" })).toBeNull();
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["English", "မြန်မာ"]);
+  });
+
+  it("keeps the sign-in panel's markup unless a wide panel is asked for", () => {
+    const narrow = renderToString(<CenteredShell>panel</CenteredShell>);
+    expect(renderToString(<CenteredShell wide={false}>panel</CenteredShell>)).toBe(narrow);
+    expect(narrow).toContain("ib-content ib-centered-panel");
+    expect(narrow).not.toContain("ib-centered-panel--wide");
+    const wide = renderToString(<CenteredShell wide>panel</CenteredShell>);
+    expect(wide).not.toBe(narrow);
+    expect(wide.replace(" ib-centered-panel--wide", "")).toBe(narrow);
   });
 });

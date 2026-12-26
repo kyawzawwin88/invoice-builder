@@ -138,6 +138,63 @@ describe("PortalPage amounts", () => {
   });
 });
 
+const expectOneCenteredPage = () => {
+  const main = screen.getByRole("main");
+  expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  expect(screen.getByRole("link", { name: "Skip to main content" }).getAttribute("href")).toBe(`#${main.id}`);
+  expect(screen.getAllByRole("group", { name: "Language" })).toHaveLength(1);
+  expect(screen.queryByRole("navigation")).toBeNull();
+};
+
+describe("PortalPage layout (issue #301)", () => {
+  const show = (props = overview) =>
+    render(<PortalPage overview={props} payAction={async () => undefined} signOutAction={async () => {}} />);
+  const card = () => screen.getByRole("region", { name: "Invoices" });
+
+  it("renders one wide centered panel with a skip link, one h1 and one language choice", () => {
+    const { container } = show();
+    expectOneCenteredPage();
+    expect(container.querySelectorAll(".ib-centered-panel.ib-centered-panel--wide")).toHaveLength(1);
+    expect(container.querySelector(".ib-portal")).toBeNull();
+  });
+
+  it("orders the header, statement, invoices and language choice", () => {
+    const { container } = show();
+    const head = container.querySelector(".ib-section-head")!;
+    expect(head.contains(screen.getByRole("heading", { level: 1, name: "Acme" }))).toBe(true);
+    expect(head.contains(screen.getByRole("button", { name: "Sign out" }))).toBe(true);
+    const order = [head, screen.getByRole("region", { name: "Statement" }), card(), screen.getByRole("group", { name: "Language" })];
+    for (const [index, element] of order.slice(1).entries()) {
+      expect(order[index]!.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it("bounds the table in one card and right-aligns the amount columns", () => {
+    show();
+    expect(card().classList.contains("ib-list-table")).toBe(true);
+    expect(card().querySelector(".ib-list-table__body > table.ib-table")).toBeTruthy();
+    const numbers = [...card().querySelectorAll(".ib-num")].map((cell) => cell.textContent);
+    expect(numbers).toEqual(["Total", "Balance", "$100.00", "$25.00", "$10.00", "$0.00"]);
+  });
+
+  it("shows the empty message in the card instead of a table", () => {
+    show({ ...overview, invoices: [] });
+    expect(card().querySelector(".ib-list-table__body > .ib-empty")?.textContent).toBe("No invoices yet");
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+});
+
+describe("PortalLinkInvalid layout (issue #301)", () => {
+  it("renders the message in the same panel as sign-in", () => {
+    const { container } = render(<PortalLinkInvalid />);
+    expectOneCenteredPage();
+    const panel = container.querySelector(".ib-centered-panel")!;
+    expect(panel.textContent).toContain("Links expire after 7 days");
+    expect(panel.classList.contains("ib-centered-panel--wide")).toBe(false);
+    expect(container.querySelector(".ib-portal")).toBeNull();
+  });
+});
+
 describe("PortalLinkInvalid", () => {
   it("reveals nothing about the customer", () => {
     render(<PortalLinkInvalid />);

@@ -107,6 +107,11 @@
   width: min(100%, 28rem);
 }
 
+/* The client portal: the same panel, wide enough for its invoice table. */
+.ib-content.ib-centered-panel--wide {
+  width: min(100%, 64rem);
+}
+
 .ib-content-inner {
   flex: 1 1 auto;
   min-width: 0;
