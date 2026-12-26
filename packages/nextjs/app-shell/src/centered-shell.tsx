@@ -4,8 +4,9 @@ import { LanguageToggle } from "./language-toggle";
 import { SkipLink } from "./skip-link";
 import { THEME_SCRIPT } from "./theme";
 
-/** A page with one centered glass panel and no navigation, brand, or theme toggle (sign-in and registration). It ends with the language choice. */
-export function CenteredShell({ children }: Readonly<{ children: ReactNode }>) {
+/** A page with one centered glass panel and no navigation, brand, or theme toggle (sign-in and registration). It ends with the language choice. `wide` makes room for a table, as the client portal needs. */
+export function CenteredShell({ children, wide }: Readonly<{ children: ReactNode; wide?: boolean }>) {
+  const panel = wide ? "ib-content ib-centered-panel ib-centered-panel--wide" : "ib-content ib-centered-panel";
   return (
     <div className="ib-shell">
       <script
@@ -16,7 +17,7 @@ export function CenteredShell({ children }: Readonly<{ children: ReactNode }>) {
       />
       <SkipLink />
       <main id="main" className="ib-main ib-centered-main">
-        <GlassSurface className="ib-content ib-centered-panel" contentClassName="ib-content-inner">
+        <GlassSurface className={panel} contentClassName="ib-content-inner">
           {children}
           <div className="ib-centered-language">
             <LanguageToggle />
