@@ -49,6 +49,7 @@ describe("auth forms in Burmese", () => {
 
   it("translates the registration form", () => {
     render(<RegisterForm action={async () => undefined} />, burmese);
+    expect(screen.getByLabelText("စကားဝှက်").getAttribute("autocomplete")).toBe("new-password");
     expect(screen.getByRole("button", { name: "စာရင်းသွင်းရန်" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /ဝင်ရောက်ပါ/ }).getAttribute("href")).toBe("/login");
   });

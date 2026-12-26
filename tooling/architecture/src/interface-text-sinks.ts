@@ -14,6 +14,9 @@ const SETTER = /^set\w*(Error|Message|Status)$/;
 /** `toast(...)`, `toast.success(...)`, `showToast(...)`, `notify(...)`. */
 const NOTIFIER = /(^|\.)\w*(toast|notify)\w*(\.\w+)?$/i;
 
+/** Operators that give their left side the value of their right side. Compound ones do not count. */
+const ASSIGNMENTS: ReadonlySet<ts.SyntaxKind> = new Set([ts.SyntaxKind.EqualsToken]);
+
 /** The expression under type wrappers, parentheses and `Object.freeze`. */
 function unwrap(node: ts.Expression): ts.Expression {
   if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
@@ -49,7 +52,7 @@ function assignment(node: ts.Node): [string, ts.Expression] | null {
   if (ts.isVariableDeclaration(node) || ts.isPropertyDeclaration(node) || ts.isPropertyAssignment(node)) {
     return node.initializer ? [nameOf(node.name as ts.PropertyName), node.initializer] : null;
   }
-  const assigns = ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken;
+  const assigns = ts.isBinaryExpression(node) && ASSIGNMENTS.has(node.operatorToken.kind);
   return assigns ? [node.left.getText().split(".").at(-1)!, node.right] : null;
 }
 
