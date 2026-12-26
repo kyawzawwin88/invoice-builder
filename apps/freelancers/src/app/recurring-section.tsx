@@ -1,3 +1,4 @@
+import { getLanguage } from "@invoice-builder/nextjs-app-shell/i18n/server";
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { valuesForCustomer } from "@invoice-builder/nextjs-invoice/views";
 import { createWorkspaceServices } from "@invoice-builder/nextjs-workspace";
@@ -22,9 +23,10 @@ export async function RecurringInvoiceSection({ customerId }: Readonly<{ custome
     blankTemplate(user.userId, customerId),
   ]);
   const now = new Date();
+  const language = await getLanguage();
   return (
     <RecurringInvoices
-      items={schedules.map((schedule) => toScheduleItem(schedule, now))}
+      items={schedules.map((schedule) => toScheduleItem(schedule, now, language))}
       blank={blank}
       saveAction={saveRecurringInvoice.bind(null, customerId)}
       removeAction={removeRecurringInvoice.bind(null, customerId)}

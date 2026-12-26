@@ -22,7 +22,7 @@ function issuedOf({ snapshot, number, issuedAt, dueDate }: InvoiceDoc): IssueRes
 const NO_CUSTOMER: Refusal = {
   ok: false,
   reason: "incomplete",
-  errors: { customerId: "Choose one of your customers" },
+  errors: { customerId: "ownCustomer" },
   lineItemErrors: {},
 };
 

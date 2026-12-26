@@ -49,7 +49,7 @@ describe("workspace invoice detail page", () => {
 
   it("lists what still blocks issuing the draft", async () => {
     mocks.getInvoiceDetail.mockResolvedValue(invoice);
-    const errors = { sellerName: "Seller name is required" };
+    const errors = { sellerName: "sellerNameRequired" };
     mocks.issuanceCheck.mockResolvedValue({ ok: false, reason: "incomplete", errors, lineItemErrors: {} });
     await show();
     expect(mocks.issuanceCheck).toHaveBeenCalledWith("u1", "i1");

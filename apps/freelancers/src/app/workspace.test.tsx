@@ -71,6 +71,7 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
 });
 vi.mock("../domains/identity/actions", () => ({ signOut: "sign-out" }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({ createAuth: () => ({ requireSession: mocks.requireSession }) }));
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => "en" }));
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("next/navigation", () => import("@invoice-builder/nextjs-app-shell/vitest-navigation"));
 vi.mock("../domains/recurring-invoicing/runtime", () => ({
@@ -89,6 +90,7 @@ import { app } from "../domains/recurring-invoicing/entry";
 import { templateForm } from "../domains/recurring-invoicing/template-test-support";
 import { render, screen } from "@testing-library/react";
 import { RecurringInvoiceSection } from "./recurring-section";
+import { term } from "./term";
 
 const actionsCall = mocks.createWorkspaceActions.mock.calls[0];
 const pagesCall = mocks.createWorkspacePages.mock.calls[0];
@@ -97,15 +99,15 @@ const autopayCall = mocks.createAutopayActions.mock.calls[0];
 
 describe("freelancers workspace wiring", () => {
   it("builds the shared workspace pages and actions for this app's id", () => {
-    expect(actionsCall).toEqual([app.id]);
+    expect(actionsCall).toEqual([app.id, { term }]);
     expect(pagesCall).toEqual([{
-      appId: app.id,
+      appId: app.id, term,
       actions: appActions,
       signOut: "sign-out",
       autopay: { beginSetup: appActions.beginAutopaySetup, enableAutopay: appActions.enableAutopay, resumeAutopay: appActions.resumeAutopay, disableAutopay: appActions.disableAutopay },
       customerSections: expect.any(Function),
     }]);
-    expect(autopayCall).toEqual([app.id]);
+    expect(autopayCall).toEqual([app.id, term]);
   });
 
   it("serves each route with the matching shared page", () => {

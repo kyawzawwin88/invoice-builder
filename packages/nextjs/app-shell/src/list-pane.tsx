@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "./i18n/client";
+import { LIST_DETAIL_MESSAGES } from "./messages/list-detail";
 import { GlassButton } from "./glass-button";
 import type { ListDetailProps } from "./list-detail-props";
 import { RemovableItemMenu, type RemoveQuestion } from "./removable-item";
@@ -35,12 +37,13 @@ function ItemList<T extends { id: string }>({
   confirmation,
   beforeRemove,
 }: Readonly<ItemListProps<T>>) {
+  const t = useMessages(LIST_DETAIL_MESSAGES);
   return (
     <ul aria-label={label}>
       {items.map((item) => (
         <li key={item.id}>
           <RemovableItemMenu
-            items={[{ label: "Edit", onSelect: () => onEdit(item) }, ...(itemActions?.(item) ?? [])]}
+            items={[{ label: t("edit"), onSelect: () => onEdit(item) }, ...(itemActions?.(item) ?? [])]}
             removeAction={removeAction.bind(null, item.id)}
             onRemove={() => onRemove(item)}
             confirmation={() => confirmation(item)}

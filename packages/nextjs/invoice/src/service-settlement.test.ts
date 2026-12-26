@@ -43,7 +43,8 @@ describe("settlement on a draft", () => {
     const id = await draft(full);
     expect((await read(id))?.settlement).toEqual(stored);
     expect(await service().settlementValues("u1", id)).toEqual(full);
-    expect((await service().detail("u1", id))?.settlement).toEqual(stored);
+    const totals = { subtotal: "0", tax: "0", total: "0" };
+    expect((await service().detail("u1", id))?.settlement).toEqual({ ...stored, totals });
   });
 
   it("is not stored when all three are empty", async () => {

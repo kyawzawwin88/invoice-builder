@@ -4,6 +4,7 @@ export {
   createWorkspaceActions,
   type AutopayActions,
   type WorkspaceActions,
+  type WorkspaceActionsOptions,
 } from "./actions";
 export { createWorkspacePages, type WorkspacePagesOptions } from "./pages";
 export { createWorkspaceRoutes } from "./routes";

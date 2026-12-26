@@ -1,3 +1,7 @@
+"use client";
+
+import { useMessages } from "./i18n/client";
+import { TABLE_MESSAGES } from "./messages/table";
 export interface SortableHeaderProps {
   label: string;
   /** Where a click goes: the list sorted by this column. */
@@ -10,6 +14,7 @@ export interface SortableHeaderProps {
 
 /** A column header that links to its own sort and shows the direction icon at the end of the cell (DESIGN.md, list tables). */
 export function SortableHeader({ label, href, direction, numeric }: Readonly<SortableHeaderProps>) {
+  const t = useMessages(TABLE_MESSAGES);
   const ascending = direction === "asc";
   const ariaSort = ascending ? "ascending" : "descending";
   return (
@@ -21,7 +26,7 @@ export function SortableHeader({ label, href, direction, numeric }: Readonly<Sor
             <span className="ib-th-sort__icon" aria-hidden="true">
               {ascending ? "↑" : "↓"}
             </span>
-            <span className="ib-visually-hidden">{`, ${ariaSort}`}</span>
+            <span className="ib-visually-hidden">{`, ${t(ariaSort)}`}</span>
           </>
         ) : null}
       </a>

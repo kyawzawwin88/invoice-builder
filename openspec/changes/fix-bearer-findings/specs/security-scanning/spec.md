@@ -15,7 +15,7 @@ The app shell and the centered shell SHALL server-render the theme script so tha
 - **THEN** the script in the delivered HTML is valid JavaScript and sets the dark theme on the document root before the page content is painted
 
 ### Requirement: Security fixes preserve behaviour
-Resolving the findings SHALL NOT change the results of the client portal payment action, the customer sync provider adapters, the local payment provider, or the impeccable ignore matcher.
+Resolving the findings SHALL NOT change the results of the client portal payment action, the customer sync provider adapters, the local payment provider, the impeccable ignore matcher, the sign-in and registration labels, or the interface text checks.
 
 #### Scenario: Provider without a secret
 - **WHEN** a customer sync provider has a client ID and no client secret
@@ -32,3 +32,11 @@ Resolving the findings SHALL NOT change the results of the client portal payment
 #### Scenario: Ignore pattern matching
 - **WHEN** an ignore pattern contains wildcards, alternatives, or characters that are special in regular expressions
 - **THEN** it matches the same paths as before the change
+
+#### Scenario: Password field label
+- **WHEN** the sign-in or registration form is shown in English or Burmese
+- **THEN** the password field is labelled `Password` or `စကားဝှက်` as before
+
+#### Scenario: Interface text operators
+- **WHEN** the interface text check reads an `&&` expression or an assignment to a label map
+- **THEN** it reads only the right side of `&&`, and reads a label map only from a plain `=` assignment

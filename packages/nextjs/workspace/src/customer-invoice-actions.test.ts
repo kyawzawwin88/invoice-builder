@@ -10,6 +10,8 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
 }));
 
+const locale = vi.hoisted(() => ({ language: "en" as "en" | "my" }));
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => locale.language }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 
 type Arguments = Parameters<typeof createSendInvoiceEmail>;
@@ -49,6 +51,7 @@ const action = (notifier: () => unknown = () => ({ send: mocks.send })) =>
       getNotifier: notifier,
       getDeliveryService: async () => deliveries,
     } as unknown as Arguments[1],
+    "customer",
   );
 
 const form = (fields: Record<string, string> = {}) => {
@@ -101,7 +104,7 @@ describe("sendInvoiceEmail", () => {
 
 describe("sendInvoiceEmail refusals", () => {
   it("returns why the invoice cannot be emailed, sending nothing", async () => {
-    mocks.issuedEmail.mockResolvedValue({ ok: false, error: "Generate the PDF first, then send the invoice." });
+    mocks.issuedEmail.mockResolvedValue({ ok: false, error: "emailNotReady" });
     expect(await send()).toEqual({ error: "Generate the PDF first, then send the invoice." });
     expect(mocks.getContacts).not.toHaveBeenCalled();
     expect(mocks.send).not.toHaveBeenCalled();

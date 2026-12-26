@@ -116,23 +116,23 @@ describe("validatePayment", () => {
   });
 
   it.each(["", "0", "0.00", "-5", "1e2", "10.505"])("refuses the amount %j", (amount) => {
-    expect(errorsOf({ amount })).toEqual({ amount: "Enter an amount greater than 0 with at most 2 decimals" });
+    expect(errorsOf({ amount })).toEqual({ amount: { key: "amountDecimals", values: { digits: 2 } } });
   });
 
   it("allows no decimals in a zero-decimal currency, the snapshot's", () => {
     const snapshot = { currency: "JPY", totals: { subtotal: 100, tax: 0, total: 100 } } as InvoiceDoc["snapshot"];
     expect(errorsOf({ amount: "10.50" }, invoice({ snapshot }))).toEqual({
-      amount: "Enter an amount greater than 0 with no decimals",
+      amount: "amountWhole",
     });
   });
 
   it.each(["", "2026-02-30", "2026-13-01", "10/03/2026", "2026-3-10"])("refuses the date %j", (date) => {
-    expect(errorsOf({ date })).toEqual({ date: "Enter a valid date" });
+    expect(errorsOf({ date })).toEqual({ date: "invalidDate" });
   });
 
   it("accepts from the UTC issue day, whatever the time of issue", () => {
     expect(errorsOf({ date: "2026-03-04" })).toEqual({});
-    expect(errorsOf({ date: "2026-03-03" })).toEqual({ date: "The date cannot be before the issue date" });
+    expect(errorsOf({ date: "2026-03-03" })).toEqual({ date: "beforeIssue" });
   });
 
   it("uses the creation day when no issue date was recorded", () => {
@@ -140,36 +140,38 @@ describe("validatePayment", () => {
     expect(errorsOf({ date: "2026-03-01" }, doc)).toEqual({});
     expect(errorsOf({ date: "2026-02-28" }, doc)).toHaveProperty("date");
   });
+});
 
+describe("validatePayment reference and balance", () => {
   it.each([
     ["2026-03-20T09:59:59Z", "2026-03-20"],
     ["2026-03-20T10:00:00Z", "2026-03-21"],
   ])("at %s accepts up to %s, today at UTC+14", (now, last) => {
     const after = new Date(new Date(`${last}T00:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10);
     expect(errorsOf({ date: last }, invoice(), new Date(now))).toEqual({});
-    expect(errorsOf({ date: after }, invoice(), new Date(now))).toEqual({ date: "The date cannot be in the future" });
+    expect(errorsOf({ date: after }, invoice(), new Date(now))).toEqual({ date: "futureDate" });
   });
 
   it("needs a reference of 1 to 100 characters after trimming", () => {
-    expect(errorsOf({ reference: "   " })).toEqual({ reference: "Reference is required" });
+    expect(errorsOf({ reference: "   " })).toEqual({ reference: "referenceRequired" });
     expect(errorsOf({ reference: ` ${"x".repeat(MAX_REFERENCE_LENGTH)} ` })).toEqual({});
     expect(errorsOf({ reference: "x".repeat(MAX_REFERENCE_LENGTH + 1) })).toEqual({
-      reference: "Reference must be at most 100 characters",
+      reference: { key: "referenceLong", values: { max: 100 } },
     });
   });
 
   it("leaves an amount above the balance to the write, unless another field is wrong", () => {
     expect(errorsOf({ amount: "100.01" })).toEqual({});
     expect(errorsOf({ amount: "100.01", reference: "" })).toEqual({
-      amount: "The amount is more than the remaining balance of $100.00",
-      reference: "Reference is required",
+      amount: { key: "amountAboveBalance", values: { amount: "$100.00" } },
+      reference: "referenceRequired",
     });
   });
 
   it.each(["99999999999999999", "9".repeat(400)])("calls the amount %j above the balance and never accepts it", (amount) => {
     expect(validatePayment({ ...valid, amount }, invoice(), NOW)).toEqual({
       ok: false,
-      errors: { amount: "The amount is more than the remaining balance of $100.00" },
+      errors: { amount: { key: "amountAboveBalance", values: { amount: "$100.00" } } },
     });
   });
 

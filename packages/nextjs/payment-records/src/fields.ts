@@ -1,14 +1,8 @@
+import type { ActionErrorKey } from "./messages/actions";
+
 /** The record fields a CSV column can fill. The Go worker knows the same names. */
 export const PAYMENT_FIELDS = ["date", "amount", "reference", "payer", "currency"] as const;
 export type PaymentField = (typeof PAYMENT_FIELDS)[number];
-
-export const FIELD_LABELS: Record<PaymentField, string> = {
-  date: "Date",
-  amount: "Amount",
-  reference: "Reference",
-  payer: "Payer",
-  currency: "Currency",
-};
 
 /** The user says how the file writes dates, so an ambiguous one is never guessed. */
 export const DATE_FORMATS = ["YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY"] as const;
@@ -38,10 +32,10 @@ export function readMapping(formData: FormData, columns: number): Mapping {
 }
 
 /** Why a mapping cannot be imported, or undefined when it can. */
-export function mappingError(mapping: Mapping): string | undefined {
+export function mappingError(mapping: Mapping): ActionErrorKey | undefined {
   const used = mapping.filter(Boolean);
   if (new Set(used).size !== used.length) {
-    return "Map each field to one column only.";
+    return "mapOnce";
   }
-  return used.includes("date") && used.includes("amount") ? undefined : "Choose the date column and the amount column.";
+  return used.includes("date") && used.includes("amount") ? undefined : "chooseColumns";
 }

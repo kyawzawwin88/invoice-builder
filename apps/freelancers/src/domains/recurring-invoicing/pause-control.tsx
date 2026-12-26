@@ -1,7 +1,10 @@
 "use client";
 
 import { Toast, type GlassMenuItem } from "@invoice-builder/nextjs-app-shell";
+import { translateStored } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { useState, useTransition } from "react";
+import { RECURRING_ERRORS, RECURRING_MESSAGES } from "./messages";
 import type { ScheduleItem } from "./schedule-form";
 
 export type SetPaused = (scheduleId: string, paused: boolean) => Promise<{ error?: string }>;
@@ -14,26 +17,28 @@ export function usePauseControl(setPaused: SetPaused) {
   const [target, setTarget] = useState<{ id: string; label: string }>();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
+  const t = useMessages(RECURRING_MESSAGES);
+  const { language } = useLocale();
 
   function change({ id, title, paused }: ScheduleItem) {
     setError(undefined);
-    setTarget({ id, label: paused ? "Resuming…" : "Pausing…" });
-    const failed = `“${title}” was not ${paused ? "resumed" : "paused"}`;
+    setTarget({ id, label: t(paused ? "resuming" : "pausing") });
+    const failed = t(paused ? "notResumed" : "notPaused", { title });
     startTransition(async () => {
       try {
         const result = await setPaused(id, !paused);
         if (result.error) {
-          setError(`${failed}: ${result.error}`);
+          setError(t("failedWhy", { failed, reason: translateStored(RECURRING_ERRORS, language, result.error) }));
         }
       } catch {
-        setError(`${failed}. Try again.`);
+        setError(t("tryAgain", { failed }));
       }
     });
   }
 
   return {
     actions: (item: ScheduleItem): GlassMenuItem[] =>
-      pending ? [] : [{ label: item.paused ? "Resume" : "Pause", onSelect: () => change(item) }],
+      pending ? [] : [{ label: t(item.paused ? "resume" : "pause"), onSelect: () => change(item) }],
     /** What the row's badge says while its request runs. */
     pendingLabel: (id: string) => (pending && target?.id === id ? target.label : undefined),
     toast: error ? (

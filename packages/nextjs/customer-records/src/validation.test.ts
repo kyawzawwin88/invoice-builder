@@ -5,6 +5,16 @@ const contract = { title: "MSA", reference: "C-1", startDate: "2026-01-01", endD
 const project = { name: "Site", contract: "c1", status: "Active" };
 const refs = { contract: ["c1"] };
 
+describe("the refusal's key", () => {
+  it("comes with the English of it", () => {
+    expect(validateValues(CONTRACT, { title: "", reference: "", startDate: "", endDate: "", value: "" }, {})).toEqual({
+      ok: false,
+      error: "Title is required",
+      problem: { key: "required", values: { field: "Title" } },
+    });
+  });
+});
+
 describe("readValues", () => {
   it("trims text and reads missing or file fields as empty", () => {
     const data = new FormData();
@@ -23,22 +33,22 @@ describe("validateValues", () => {
   });
 
   it.each([
-    [{ title: "" }, "Title is required"],
-    [{ title: "x".repeat(201) }, "Title must be at most 200 characters"],
-    [{ startDate: "2026-02-30" }, "Start date must be a date"],
-    [{ startDate: "01/02/2026" }, "Start date must be a date"],
-    [{ endDate: "nope" }, "End date must be a date"],
-    [{ endDate: "2025-12-31" }, "End date must not be before the start date"],
-    [{ value: "12.345" }, "Value must be an amount such as 42.00"],
-    [{ value: "-1" }, "Value must be an amount such as 42.00"],
-  ])("refuses %j", (change, error) => {
-    expect(validateValues(CONTRACT, { ...contract, ...change }, refs)).toEqual({ ok: false, error });
+    [{ title: "" }, { key: "required", values: { field: "Title" } }],
+    [{ title: "x".repeat(201) }, { key: "tooLong", values: { field: "Title", max: 200 } }],
+    [{ startDate: "2026-02-30" }, { key: "date", values: { field: "Start date" } }],
+    [{ startDate: "01/02/2026" }, { key: "date", values: { field: "Start date" } }],
+    [{ endDate: "nope" }, { key: "date", values: { field: "End date" } }],
+    [{ endDate: "2025-12-31" }, { key: "beforeStart", values: { field: "End date" } }],
+    [{ value: "12.345" }, { key: "amount", values: { field: "Value" } }],
+    [{ value: "-1" }, { key: "amount", values: { field: "Value" } }],
+  ])("refuses %j", (change, problem) => {
+    expect(validateValues(CONTRACT, { ...contract, ...change }, refs)).toMatchObject({ ok: false, problem });
   });
 
   it("refuses a status outside the list and a contract that is not the customer's", () => {
-    expect(validateValues(PROJECT, { ...project, status: "Done" }, refs)).toEqual({ ok: false, error: "Choose a status from the list" });
-    expect(validateValues(PROJECT, { ...project, contract: "other" }, refs)).toEqual({ ok: false, error: "Choose one of this customer's contracts" });
-    expect(validateValues(PROJECT, project, {})).toEqual({ ok: false, error: "Choose one of this customer's contracts" });
+    expect(validateValues(PROJECT, { ...project, status: "Done" }, refs)).toMatchObject({ ok: false, problem: { key: "choose", values: { field: "status" } } });
+    expect(validateValues(PROJECT, { ...project, contract: "other" }, refs)).toMatchObject({ ok: false, problem: { key: "reference", values: { field: "contract" } } });
+    expect(validateValues(PROJECT, project, {})).toMatchObject({ ok: false, problem: { key: "reference", values: { field: "contract" } } });
   });
 });
 
@@ -50,6 +60,6 @@ describe("validateValues for a percentage", () => {
   });
 
   it.each(["-1", "100.01", "101", "1000", "1.234", "1e2", ".5", "5.", "50%", "abc"])("refuses %s", (done) => {
-    expect(validateValues(task, { done }, {})).toEqual({ ok: false, error: "Done must be from 0 to 100 with at most 2 decimals" });
+    expect(validateValues(task, { done }, {})).toMatchObject({ ok: false, problem: { key: "percent", values: { field: "Done" } } });
   });
 });

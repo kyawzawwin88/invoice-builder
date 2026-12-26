@@ -41,9 +41,15 @@ We have three tokens of our own. Do not add more.
 
 - Offer three modes: **System** (the default), **Light**, and **Dark**. System follows `prefers-color-scheme` and tracks later OS changes. Light and Dark override it.
 - The shared app shell sets the resolved theme on `<html>` as `data-theme='light'|'dark'`, plus the `dark` class for dark. Apps never set the theme themselves.
-- Put the System / Light / Dark liqui Toggle Group at the bottom of the left nav, directly above Logout (the last item of the nav column when there is no workspace nav, such as on app selection; the sign-in and registration pages have no left nav and show only a centered panel as tall as its form). No separator sits above it. Show no visible **Theme** label; the group is named `Theme` with `aria-label`. One option is always on.
+- Put the System / Light / Dark liqui Toggle Group at the bottom of the left nav, directly above Logout (the last item of the nav column when there is no workspace nav, such as on app selection; the sign-in and registration pages have no left nav and show only a centered panel as tall as its form and the language choice). No separator sits above it. Show no visible **Theme** label; the group is named `Theme` with `aria-label`. One option is always on.
 - Persist the choice in the `ib-theme` cookie (path `/`, one year, `SameSite=Lax`). Cookies ignore ports, so apps on the same host share it. An inline script in the shell applies the theme before first paint, so the wrong theme never flashes. An unknown cookie value means System.
 - The app shell paints a fixed background photo on `<html>`: `bg-light.jpg` in light and `bg-dark.jpg` in dark, over the `--ib-canvas` colour. It is the only backdrop.
+
+### Language
+
+- Offer **English** (the default) and **မြန်မာ** (Burmese) with the shared `LanguageToggle`, a default liqui Toggle Group named `Language` with `aria-label`. Each option is written in its own language with a matching `lang` attribute. One option is always on.
+- It sits directly above the Theme toggle in the left nav, and under the form on the sign-in and registration pages, so it is reachable before sign-in.
+- The choice is stored in the `ib-lang` cookie (path `/`, one year, `SameSite=Lax`). The server reads it, renders in that language and sets `<html lang>`.
 
 ### Contrast
 
@@ -55,7 +61,7 @@ Keep status colors self-contained: Success `#176244` on `#E9F6EF`, Warning `#805
 
 ## Typography and spacing
 
-Use Montserrat for headings, body text, and controls, with the system sans-serif stack as a fallback. Start with 14 px body text and 28–32 px page titles; controls and labels keep liqui's 13 px. Use tabular numerals and right-align monetary columns. Show currency codes where symbols could be ambiguous, such as `USD 1,250.00` and `SGD 1,250.00`.
+Use Montserrat for headings, body text, and controls, with the system sans-serif stack as a fallback. Montserrat has no Myanmar script, so a Burmese page adds Noto Sans Myanmar after it, with looser line height. An English page does not download it. Start with 14 px body text and 28–32 px page titles; controls and labels keep liqui's 13 px. Use tabular numerals and right-align monetary columns. Show currency codes where symbols could be ambiguous, such as `USD 1,250.00` and `SGD 1,250.00`.
 
 Use a 4 px spacing base, with 8 px between related controls, 16 px within compact sections, and 24–32 px between sections. Control sizes, corners and shadows are the library's own. Use 16 px corners on flat cards. Keep one accent-filled primary action per step.
 

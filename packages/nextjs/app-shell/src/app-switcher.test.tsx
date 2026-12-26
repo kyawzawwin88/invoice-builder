@@ -62,6 +62,43 @@ describe("AppSwitcher", () => {
   });
 });
 
+describe("AppSwitcher current app", () => {
+  const disabled = () =>
+    screen
+      .getAllByRole("option")
+      .filter((o) => o.getAttribute("aria-disabled") === "true")
+      .map((o) => o.textContent);
+
+  it("disables only the current app's option, which stays selected", async () => {
+    render(<AppSwitcher appId="freelancers" action={async () => {}} />);
+    await open();
+    expect(disabled()).toEqual(["Freelancers"]);
+    const current = screen.getByRole("option", { name: "Freelancers" });
+    expect(current.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("enables every option without a current app", async () => {
+    render(<AppSwitcher action={async () => {}} />);
+    await open();
+    expect(screen.getAllByRole("option")).toHaveLength(APP_LIST.length);
+    expect(disabled()).toEqual([]);
+  });
+
+  it.each(["Enter", " "])("does nothing when the current app is activated with %j", async (key) => {
+    const action = vi.fn<(data: FormData) => Promise<void>>(async () => {});
+    render(<AppSwitcher appId="freelancers" action={action} />);
+    await open();
+    const current = screen.getByRole("option", { name: "Freelancers" });
+    await waitFor(() => expect(document.activeElement).toBe(current));
+    await act(async () => {
+      fireEvent.keyDown(current, { key });
+      fireEvent.keyUp(current, { key });
+    });
+    expect(action).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("option")).toHaveLength(APP_LIST.length);
+  });
+});
+
 describe("AppSwitcher keyboard", () => {
   it("closes on Escape without choosing", async () => {
     const action = vi.fn<(data: FormData) => Promise<void>>(async () => {});

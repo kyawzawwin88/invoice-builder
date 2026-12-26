@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "./i18n/client";
+import { REMOVABLE_MESSAGES } from "./messages/removable-item";
 import { useRef, useState, useTransition, type ReactElement, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { useConfirm, type ConfirmRequest } from "./confirm-dialog";
@@ -28,8 +30,9 @@ export interface RemovableItemMenuProps {
 
 function ItemMenu({ items, onRemove, ...menu }: Readonly<Omit<RemovableItemMenuProps, "removeAction" | "confirmation" | "beforeRemove">>) {
   const { pending } = useFormStatus();
+  const t = useMessages(REMOVABLE_MESSAGES);
   return (
-    <GlassMenu {...menu} disabled={pending} items={[...items, { label: "Remove", variant: "danger", onSelect: onRemove }]} />
+    <GlassMenu {...menu} disabled={pending} items={[...items, { label: t("remove"), variant: "danger", onSelect: onRemove }]} />
   );
 }
 
@@ -46,9 +49,10 @@ export function RemovableItemMenu({
 }: Readonly<RemovableItemMenuProps>) {
   const form = useRef<HTMLFormElement>(null);
   const { confirm, dialog } = useConfirm();
+  const t = useMessages(REMOVABLE_MESSAGES);
 
   function ask() {
-    confirm({ ...confirmation(), confirmLabel: "Remove", tone: "danger" }, () => {
+    confirm({ ...confirmation(), confirmLabel: t("remove"), tone: "danger" }, () => {
       beforeRemove?.();
       form.current?.requestSubmit();
     });
@@ -76,6 +80,7 @@ export interface RemovedToastProps {
 export function RemovedToast({ name, restore, onDone }: Readonly<RemovedToastProps>) {
   const [error, setError] = useState<string>();
   const [undoing, startUndoing] = useTransition();
+  const t = useMessages(REMOVABLE_MESSAGES);
 
   const undo =
     restore &&
@@ -91,12 +96,12 @@ export function RemovedToast({ name, restore, onDone }: Readonly<RemovedToastPro
 
   return error ? (
     <Toast key="error" tone="error" onDismiss={onDone}>
-      {name} was not put back: {error}
+      {t("notPutBack", { name, error })}
     </Toast>
   ) : (
     // No second Undo while the first one runs: it would add the item twice.
-    <Toast tone="success" onDismiss={onDone} action={undo && !undoing ? { label: "Undo", onClick: undo } : undefined}>
-      {name} removed.
+    <Toast tone="success" onDismiss={onDone} action={undo && !undoing ? { label: t("undo"), onClick: undo } : undefined}>
+      {t("removed", { name })}
     </Toast>
   );
 }

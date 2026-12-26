@@ -18,6 +18,9 @@ import {
   type InvoiceFormState,
   type IssuanceIssues,
 } from "./validation";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { EDITOR_MESSAGES } from "./messages/editor";
+import { issueTexts } from "./issue-texts";
 
 interface InvoiceEditorProps {
   action: (state: InvoiceFormState, formData: FormData) => Promise<InvoiceFormState>;
@@ -46,10 +49,24 @@ function useShownTotals(lineItems: readonly LineItem[], { currency, taxRate }: F
 }
 
 function LockedNotice({ href }: Readonly<{ href: string }>) {
+  const t = useMessages(EDITOR_MESSAGES);
   return (
     <p role="alert">
-      The invoice was not saved because it is no longer a draft. <a href={href}>View invoice</a>
+      {t("locked")} <a href={href}>{t("view")}</a>
     </p>
+  );
+}
+
+function FormActions({ state, pending, submitLabel }: Readonly<{ state: InvoiceFormState; pending: boolean; submitLabel: string }>) {
+  const t = useMessages(EDITOR_MESSAGES);
+  return (
+    <div className="ib-form-actions ib-invoice-form__actions">
+      {state?.saved ? <output>{t("saved")}</output> : null}
+      {state?.lockedHref ? <LockedNotice href={state.lockedHref} /> : null}
+      <GlassButton type="submit" variant="neutral" disabled={pending}>
+        {submitLabel}
+      </GlassButton>
+    </div>
   );
 }
 
@@ -69,12 +86,14 @@ export function InvoiceEditor({
   submitLabel,
   renderAddCustomer,
 }: Readonly<InvoiceEditorProps>) {
+  const t = useMessages(EDITOR_MESSAGES);
+  const locale = useLocale();
   const [state, formAction, pending] = useActionState(action, undefined);
   const [adding, setAdding] = useState(false);
   const closeDrawer = useCallback(() => setAdding(false), []);
   const { values, customers, added, pick, change } = useEditorValues(initial, initialCustomers, closeDrawer);
   const { lineItems, setLineItems, status, convert } = useLineItems(initialLineItems, state, values.customerId, selection?.convert);
-  const shown = shownErrors(state, initialIssues, lineItems);
+  const shown = shownErrors(state, initialIssues && issueTexts(initialIssues, locale), lineItems);
   const settlementFields = useSettlementFields(settlement, values.currency, shown.errors);
   const totals = useShownTotals(lineItems, values, initialTotals);
 
@@ -106,15 +125,9 @@ export function InvoiceEditor({
           totals={totals}
           onChange={setLineItems}
         />
-        <div className="ib-form-actions ib-invoice-form__actions">
-          {state?.saved ? <output>Invoice saved</output> : null}
-          {state?.lockedHref ? <LockedNotice href={state.lockedHref} /> : null}
-          <GlassButton type="submit" variant="neutral" disabled={pending}>
-            {submitLabel}
-          </GlassButton>
-        </div>
+        <FormActions state={state} pending={pending} submitLabel={submitLabel} />
       </form>
-      <GlassDrawer open={adding} onClose={() => setAdding(false)} title="New customer">
+      <GlassDrawer open={adding} onClose={() => setAdding(false)} title={t("newCustomer")}>
         {renderAddCustomer(added)}
       </GlassDrawer>
     </>

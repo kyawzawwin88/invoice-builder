@@ -56,7 +56,7 @@ describe("template form", () => {
   it("shows every error beside its field and keeps what was typed", async () => {
     const save = vi.fn<SaveSchedule>(async () => ({
       values: EMPTY_SCHEDULE,
-      error: "Choose one of your customers",
+      error: "Choose one of your clients",
       errors: { name: "Bad name", billingAddress: "Bad address", lineItems: "Add at least one line item" },
       lineItemErrors: { 0: { quantity: "Bad quantity" } },
     }));
@@ -74,7 +74,7 @@ describe("template form", () => {
       "Bad address",
       "Add at least one line item",
       "Bad quantity",
-      "Choose one of your customers",
+      "Choose one of your clients",
     ]);
     expect(field(/^Name/).getAttribute("aria-describedby")).toBe("recurring-new-name-error");
     expect([field(/^Name/).value, field(/^Billing address/).value, field(/Quantity 1/).value]).toEqual(["Typed", "Typed address", "abc"]);
@@ -82,7 +82,7 @@ describe("template form", () => {
   });
 
   it("posts a chosen currency and keeps it after a refusal", async () => {
-    const save = vi.fn<SaveSchedule>(async () => ({ values: EMPTY_SCHEDULE, error: "Choose one of your customers" }));
+    const save = vi.fn<SaveSchedule>(async () => ({ values: EMPTY_SCHEDULE, error: "Choose one of your clients" }));
     render(page(save));
     await chooseOption("Currency", "JPY");
     await submit("Add recurring invoice");

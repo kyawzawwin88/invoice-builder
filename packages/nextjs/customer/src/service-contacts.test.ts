@@ -61,7 +61,7 @@ describe("customer contacts", () => {
   it("returns field errors for invalid input and stores nothing", async () => {
     expect(await service.saveContact("u1", id, null, emptyContactValues())).toMatchObject({
       ok: false,
-      errors: { name: "Name is required" },
+      errors: { name: { key: "nameRequired" } },
     });
     expect(await contactsOf()).toEqual([]);
   });
@@ -70,7 +70,7 @@ describe("customer contacts", () => {
     await service.saveContact("u1", id, null, ann);
     expect(await service.saveContact("u1", id, null, { ...bob, email: "ANN@acme.test" })).toEqual({
       ok: false,
-      errors: { email: "Another contact already uses this email" },
+      errors: { email: { key: "duplicateEmail" } },
     });
     await service.saveContact("u1", id, null, bob);
     const second = ((await contactsOf()) ?? [])[1];
@@ -79,10 +79,12 @@ describe("customer contacts", () => {
     });
     expect(await service.saveContact("u1", id, second.id, { ...bob, name: "Robert" })).toEqual({ ok: true });
   });
+});
 
+describe("customer contacts guards", () => {
   it("keeps at least one To once contacts exist", async () => {
     const noTo = { ...ann, recipient: "cc" };
-    const refused = { ok: false, errors: { form: "Choose at least one contact to receive invoice emails as To" } };
+    const refused = { ok: false, errors: { form: { key: "needsTo" } } };
     expect(await service.saveContact("u1", id, null, noTo)).toEqual(refused);
 
     await service.saveContact("u1", id, null, ann);
@@ -120,7 +122,7 @@ describe("customer contacts", () => {
     );
     expect(await racing.saveContact("u1", id, null, ann)).toEqual({
       ok: false,
-      errors: { form: "The contacts changed while you were editing. Try again." },
+      errors: { form: { key: "conflict" } },
     });
     expect(await contactsOf()).toEqual([]);
   });

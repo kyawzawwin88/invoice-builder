@@ -1,6 +1,9 @@
+import { translator, type Term } from "@invoice-builder/nextjs-app-shell/i18n";
+import { getLanguage } from "@invoice-builder/nextjs-app-shell/i18n/server";
 import { createAuth, type Auth } from "@invoice-builder/nextjs-auth";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { PORTAL_ERRORS, type PortalErrorKey } from "./messages/errors";
 import { PORTAL_COOKIE, PORTAL_PATH, currentPortalSession, type GetPortalService } from "./session";
 
 export type SendLinkState = { sent: string } | { error: string } | undefined;
@@ -13,7 +16,9 @@ function formText(formData: FormData, name: string): string {
 }
 
 /** Actions of the workspace user (send, revoke) and of the portal visitor (pay, sign out). */
-export function createPortalActions(getService: GetPortalService, auth: Pick<Auth, "requireSession"> = createAuth()) {
+export function createPortalActions(getService: GetPortalService, auth: Pick<Auth, "requireSession"> = createAuth(), term: Term) {
+  const errorText = async (key: PortalErrorKey) => translator(PORTAL_ERRORS, { language: await getLanguage(), term })(key);
+
   return {
     /** A workspace user emails one of their own customers a login link. */
     async sendPortalLink(customerId: string): Promise<SendLinkState> {
@@ -22,7 +27,7 @@ export function createPortalActions(getService: GetPortalService, auth: Pick<Aut
       if ("notFound" in result) {
         notFound();
       }
-      return result.ok ? { sent: result.sentTo } : { error: result.error };
+      return result.ok ? { sent: result.sentTo } : { error: await errorText(result.error) };
     },
 
     /** A workspace user revokes one of their own links. */
@@ -46,7 +51,7 @@ export function createPortalActions(getService: GetPortalService, auth: Pick<Aut
       if ("notFound" in result) {
         notFound();
       }
-      return { error: result.error };
+      return { error: await errorText(result.error) };
     },
 
     async signOutOfPortal(): Promise<void> {

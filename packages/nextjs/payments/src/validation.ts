@@ -1,3 +1,4 @@
+import type { PaymentErrorKey } from "./messages/errors";
 import { SETUP_TOKEN } from "./provider";
 
 export interface SetupFields {
@@ -6,9 +7,9 @@ export interface SetupFields {
   consent: string;
 }
 
-export type SetupErrors = { setupToken?: string; consent?: string };
+export type SetupErrors = { setupToken?: PaymentErrorKey; consent?: PaymentErrorKey };
 
-/** The wording the user agrees to; it is stored with the consent record. */
+/** The English wording for a customer; the user agrees to, and the record keeps, the wording their app shows. */
 export const CONSENT_TEXT =
   "I agree that this payment method is charged automatically when a recurring invoice for this customer falls due.";
 
@@ -18,10 +19,10 @@ export function validateSetup(
   const errors: SetupErrors = {};
   const setupToken = fields.setupToken.trim();
   if (!SETUP_TOKEN.test(setupToken)) {
-    errors.setupToken = "Set up a payment method first to get the provider's token";
+    errors.setupToken = "setupTokenMissing";
   }
   if (fields.consent !== "on") {
-    errors.consent = "Agree to automatic charging to turn on autopay";
+    errors.consent = "consentRequired";
   }
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, setupToken };
 }

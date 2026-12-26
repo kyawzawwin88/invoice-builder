@@ -63,6 +63,17 @@ describe("NotesSection", () => {
     await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
     expect(Object.fromEntries(saveAction.mock.calls[0][1])).toEqual({ text: "Prefers email" });
   });
+
+  it("says why Undo failed", async () => {
+    const saveAction = vi.fn(async () => ({ value: "", error: "Note is required" }));
+    const section = (notes: Note[]) => <NotesSection notes={notes} saveAction={saveAction} removeAction={noop} />;
+    const { rerender } = render(section([note]));
+    await chooseMenuItem(screen.getByRole("button", { name: /^Prefers email/ }), "Remove");
+    await pressInDialog("Remove");
+    rerender(section([]));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Note is required");
+  });
 });
 
 describe("TextForm", () => {

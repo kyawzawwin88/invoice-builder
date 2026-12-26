@@ -1,9 +1,9 @@
-import type { FieldErrors, FieldName } from "./validation";
+import type { FieldMessages, FieldName } from "./validation";
 
 /** Props and messages that tie one field to the errors and warnings the server returned for it. */
 export function createFieldHelpers(
-  errors: FieldErrors,
-  warnings: FieldErrors,
+  errors: FieldMessages,
+  warnings: FieldMessages,
   formId: string,
 ) {
 

@@ -44,13 +44,13 @@ describe("validateVoidReason", () => {
   });
 
   it("requires a reason", () => {
-    expect(validateVoidReason(" \r\n ")).toEqual({ ok: false, error: "Reason is required" });
+    expect(validateVoidReason(" \r\n ")).toEqual({ ok: false, error: "reasonRequired" });
   });
 
   it("limits the length", () => {
     expect(validateVoidReason("a".repeat(MAX_VOID_REASON_LENGTH + 1))).toEqual({
       ok: false,
-      error: "Reason must be at most 500 characters",
+      error: { key: "reasonLong", values: { max: 500 } },
     });
   });
 });

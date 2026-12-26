@@ -1,5 +1,10 @@
+"use client";
+
+import { useMessages } from "./i18n/client";
+import { NAV_MESSAGES } from "./messages/nav";
 import { DefaultAvatar } from "./default-avatar";
 import { GlassButton } from "./glass-button";
+import { LanguageToggle } from "./language-toggle";
 import { ThemeToggle } from "./theme-toggle";
 
 export type NavSection = "customers" | "invoices";
@@ -11,31 +16,33 @@ export interface SideNavProps {
   signOut: () => Promise<void>;
 }
 
-const ITEMS: ReadonlyArray<{ section: NavSection; label: string; href: string }> = [
-  { section: "customers", label: "Customer", href: "/customers" },
-  { section: "invoices", label: "Invoice", href: "/invoices" },
-];
+const ITEMS = [
+  { section: "customers", message: "people", href: "/customers" },
+  { section: "invoices", message: "invoices", href: "/invoices" },
+] as const;
 
-/** Left navigation for authenticated pages: Customer and Invoice at the top, the Theme toggle and Logout (with the default avatar) pinned at the bottom, toggle first. */
+/** Left navigation for authenticated pages: the app's term for who it bills and Invoice at the top, the Language and Theme toggles and Logout (with the default avatar) pinned at the bottom, toggles first. */
 export function SideNav({ current, signOut }: Readonly<SideNavProps>) {
+  const t = useMessages(NAV_MESSAGES);
   return (
-    <nav className="ib-sidenav" aria-label="Workspace">
+    <nav className="ib-sidenav" aria-label={t("workspace")}>
       <ul className="ib-sidenav-list">
         {ITEMS.map((item) => (
           <li key={item.section}>
             <GlassButton block href={item.href} current={item.section === current}>
-              {item.label}
+              {t(item.message)}
             </GlassButton>
           </li>
         ))}
       </ul>
       <div className="ib-sidenav-theme">
+        <LanguageToggle />
         <ThemeToggle />
       </div>
       <form className="ib-sidenav-logout" action={signOut}>
         <GlassButton block type="submit" variant="glass">
           <DefaultAvatar />
-          Logout
+          {t("logout")}
         </GlassButton>
       </form>
     </nav>

@@ -32,7 +32,7 @@ describe("sendLink", () => {
 
   it("needs an email address", async () => {
     const { service, sent, store } = await setup();
-    expect(await service.sendLink("u1", "c2")).toMatchObject({ ok: false, error: expect.stringContaining("email address") });
+    expect(await service.sendLink("u1", "c2")).toMatchObject({ ok: false, error: "noEmail" });
     expect(sent).toHaveLength(0);
     expect(await store.listLinks("u1", "c2")).toEqual([]);
   });
@@ -45,7 +45,7 @@ describe("sendLink", () => {
         },
       },
     });
-    expect(await service.sendLink("u1", "c1")).toEqual({ ok: false, error: "The email could not be sent" });
+    expect(await service.sendLink("u1", "c1")).toEqual({ ok: false, error: "sendFailed" });
     const [link] = await store.listLinks("u1", "c1");
     expect(link?.revokedAt).toBeInstanceOf(Date);
   });
@@ -185,7 +185,7 @@ describe("pay", () => {
     const overview = await service.overview(mine);
     expect(overview?.invoices).toMatchObject([{ id: "i-void", status: "void" }]);
     expect(overview?.statement).toEqual({ invoices: [], balances: [{ currency: "USD", amount: 0 }] });
-    expect(await service.pay(mine, "i-void", "tok")).toEqual({ ok: false, error: "This invoice is not open for payment" });
+    expect(await service.pay(mine, "i-void", "tok")).toEqual({ ok: false, error: "notOpen" });
     expect(payInvoice).not.toHaveBeenCalled();
     expect(paid).toEqual([]);
   });
@@ -196,17 +196,17 @@ describe("pay refusals", () => {
 
   it("refuses drafts, paid invoices and invoices without an amount", async () => {
     const { service, payInvoice } = await setup();
-    expect(await service.pay(mine, "i-draft", "tok_visa")).toMatchObject({ ok: false, error: expect.stringContaining("not open") });
-    expect(await service.pay(mine, "i-paid", "tok_visa")).toMatchObject({ ok: false, error: expect.stringContaining("not open") });
-    expect(await service.pay(mine, "i-late", "tok_visa")).toMatchObject({ ok: false, error: expect.stringContaining("no amount") });
+    expect(await service.pay(mine, "i-draft", "tok_visa")).toMatchObject({ ok: false, error: "notOpen" });
+    expect(await service.pay(mine, "i-paid", "tok_visa")).toMatchObject({ ok: false, error: "notOpen" });
+    expect(await service.pay(mine, "i-late", "tok_visa")).toMatchObject({ ok: false, error: "nothingDue" });
     expect(payInvoice).not.toHaveBeenCalled();
   });
 
   it.each([
     [{ status: "notFound" }, { ok: false, notFound: true }],
-    [{ status: "rejected", error: "bad token" }, { ok: false, error: "bad token" }],
-    [{ status: "pending" }, { ok: false, error: expect.stringContaining("still being processed") }],
-    [{ status: "failed", reason: "card_declined", duplicate: false }, { ok: false, error: expect.stringContaining("declined") }],
+    [{ status: "rejected", error: "providerUse" }, { ok: false, error: "providerUse" }],
+    [{ status: "pending" }, { ok: false, error: "processing" }],
+    [{ status: "failed", reason: "card_declined", duplicate: false }, { ok: false, error: "declined" }],
   ])("reports payment result %j without marking paid", async (result, expected) => {
     const { service, paid } = await setup({ payment: { payInvoice: async () => result as never, markPaid: async () => expect.unreachable() } });
     expect(await service.pay(mine, "i-open", "tok_visa")).toEqual(expected);

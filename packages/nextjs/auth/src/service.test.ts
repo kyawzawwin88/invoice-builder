@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { SESSION_TTL_MS } from "./config";
 import { hashToken } from "./crypto";
 import { verifyPassword } from "./password";
-import { DUPLICATE_EMAIL, INVALID_LOGIN, createAuthService, type AuthService } from "./service";
+import { createAuthService, type AuthService } from "./service";
 import { createAuthStore, type AuthStore } from "./store";
 import { startMongo } from "./test-support";
 
@@ -56,14 +56,14 @@ describe("register", () => {
     await service.register(credentials);
     await expect(
       service.register({ email: "  ada@example.COM ", password: "another pass" }),
-    ).resolves.toEqual({ ok: false, error: DUPLICATE_EMAIL });
+    ).resolves.toEqual({ ok: false, error: "duplicateEmail" });
     await expect(users().countDocuments()).resolves.toBe(1);
   });
 
   it("rejects invalid input without writing", async () => {
     await expect(service.register({ email: "nope", password: "correct horse" })).resolves.toEqual({
       ok: false,
-      error: "Enter a valid email address",
+      error: "invalidEmail",
     });
     await expect(users().countDocuments()).resolves.toBe(0);
   });
@@ -91,7 +91,7 @@ describe("signIn", () => {
     const unknown = await service.signIn({ email: "who@example.com", password: "correct horse" });
     const malformed = await service.signIn({ email: "nope", password: "x" });
     for (const result of [wrong, unknown, malformed]) {
-      expect(result).toEqual({ ok: false, error: INVALID_LOGIN });
+      expect(result).toEqual({ ok: false, error: "invalidLogin" });
     }
     await expect(sessions().countDocuments()).resolves.toBe(0);
   });

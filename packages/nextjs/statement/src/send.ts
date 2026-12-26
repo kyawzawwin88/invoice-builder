@@ -1,10 +1,10 @@
 import type { Binary } from "mongodb";
+import { FAILURE_MESSAGES } from "./messages/failures";
 import { amountsOf, balancesText } from "./amounts";
 import type { StatementDoc } from "./store";
-import { NOT_FOUND, safeMessage, staleBefore, type StatementContext, type StatementResult } from "./types";
+import { NOT_FOUND, NO_RECIPIENT, safeMessage, staleBefore, type StatementContext, type StatementResult } from "./types";
 
-const SEND_FAILED = "The email could not be sent";
-const NO_RECIPIENT = "This customer has no email address to send the statement to";
+const { notSent: SEND_FAILED, nothingToSend: NOTHING_TO_SEND } = FAILURE_MESSAGES.en;
 
 export const pdfBytes = (pdf: Binary) => Buffer.from(pdf.buffer.subarray(0, pdf.length()));
 
@@ -33,7 +33,7 @@ export async function sendStatement(context: StatementContext, ownerId: string, 
     ? await store.beginSending(latest._id.toHexString(), ownerId, customerId, staleBefore(context), now())
     : null;
   if (!claimed?.pdf) {
-    return { ok: false, error: "There is no generated statement to send" };
+    return { ok: false, error: NOTHING_TO_SEND };
   }
   const id = claimed._id.toHexString();
   try {

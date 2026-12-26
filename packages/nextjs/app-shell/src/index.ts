@@ -40,10 +40,11 @@ export { ListTable, type ListTableProps } from "./list-table";
 export { SortableHeader, type SortableHeaderProps } from "./sortable-header";
 export {
   THEME_COOKIE,
-  THEME_OPTIONS,
+  THEME_PREFERENCES,
   parsePreference,
   resolveTheme,
   type ResolvedTheme,
   type ThemePreference,
 } from "./theme";
 export { ThemeToggle } from "./theme-toggle";
+export { LanguageToggle } from "./language-toggle";

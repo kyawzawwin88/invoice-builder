@@ -148,7 +148,7 @@ describe("InvoiceEditor converted lines", () => {
         action={async () => undefined}
         initial={valuesForCustomer(acme)}
         initialLineItems={[{ description: "", quantity: "", unitPrice: "" }, line("Stored")]}
-        initialIssues={{ errors: {}, lineItemErrors: { 1: { unitPrice: "Bad price" } } }}
+        initialIssues={{ errors: {}, lineItemErrors: { 1: { unitPrice: "unitPrice" } } }}
         customers={[acme]}
         selection={selection}
         submitLabel="Save"

@@ -75,6 +75,7 @@ vi.mock("@invoice-builder/nextjs-payment-records", () => {
 vi.mock("../domains/identity/actions", () => ({ signOut: "sign-out" }));
 
 import { app } from "../domains/manual-invoicing/entry";
+import { term } from "./term";
 
 const actionsCall = mocks.createWorkspaceActions.mock.calls[0];
 const pagesCall = mocks.createWorkspacePages.mock.calls[0];
@@ -84,12 +85,12 @@ const paymentCalls = [mocks.createPaymentRecordActions, mocks.createPaymentRecor
 
 describe("small-business workspace wiring", () => {
   it("builds the shared workspace pages and actions for this app's id", () => {
-    expect(actionsCall).toEqual([app.id]);
+    expect(actionsCall).toEqual([app.id, { term }]);
     expect(pagesCall).toEqual([{
-      appId: app.id,
+      appId: app.id, term,
       actions: appActions,
       signOut: "sign-out",
-      invoiceListLinks: [{ href: "/payment-records", label: "Review queue" }],
+      invoiceListLinks: [{ href: "/payment-records", label: expect.objectContaining({ en: { label: "Review queue" } }) }],
     }]);
   });
 

@@ -11,4 +11,10 @@ export const MILESTONE: RecordKind = {
     { name: "amount", label: "Billable amount", type: "amount", required: true },
     { name: "status", label: "Status", type: "select", required: true, options: ["Pending", "Approved"] },
   ],
+  my: {
+    title: "မှတ်တိုင်များ",
+    noun: "မှတ်တိုင်",
+    fields: { name: "အမည်", project: "ပရောဂျက်", amount: "ငွေတောင်းခံနိုင်သော ပမာဏ", status: "အခြေအနေ" },
+    options: { Pending: "စောင့်ဆိုင်းနေသည်", Approved: "အတည်ပြုပြီး" },
+  },
 };

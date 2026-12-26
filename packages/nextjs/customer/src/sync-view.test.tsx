@@ -2,7 +2,9 @@ import { render, screen, within } from "@testing-library/react";
 import { optionTexts, selectInput } from "@invoice-builder/nextjs-app-shell/vitest-select";
 import type { ProviderView } from "./sync-service";
 import type { RunDoc } from "./sync-store";
-import { CONFLICT_RULE, SyncPanel } from "./sync-view";
+import { SyncPanel } from "./sync-view";
+import { CONFLICT_RULE } from "./views";
+import { EN } from "./locale-test-support";
 
 const actions = { connect: vi.fn(), disconnect: vi.fn(), saveMapping: vi.fn(), sync: vi.fn() };
 const counts = { created: 1, updated: 2, linked: 3, unchanged: 4, conflicts: 0, failed: 0 };
@@ -28,7 +30,7 @@ const view = (over: Partial<ProviderView> = {}): ProviderView => ({
   ...over,
 });
 const show = (providers: ProviderView[], extra: { provider?: string; notice?: string; problem?: string } = {}) =>
-  render(<SyncPanel providers={providers} actions={actions} {...extra} />);
+  render(<SyncPanel locale={EN} providers={providers} actions={actions} {...extra} />);
 
 describe("SyncPanel", () => {
   it("always states the one-way rule and the conflict rule", () => {
@@ -70,7 +72,9 @@ describe("SyncPanel", () => {
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
+});
 
+describe("SyncPanel run results", () => {
   it("a partial run lists conflicts and failed records, and offers Retry", () => {
     const partial = run({
       status: "partial",
@@ -108,7 +112,9 @@ describe("SyncPanel", () => {
     expect(screen.getByRole("alert").textContent).toBe("Xero could not be reached. Try again later.");
     expect(screen.getByRole("button", { name: "Retry sync" })).toBeTruthy();
   });
+});
 
+describe("SyncPanel notices", () => {
   it("announces a notice or a problem for the provider the action was about", () => {
     const { unmount } = show([view()], { provider: "xero", notice: "synced" });
     expect(screen.getByRole("status").textContent).toBe("Xero sync finished. See the result below.");

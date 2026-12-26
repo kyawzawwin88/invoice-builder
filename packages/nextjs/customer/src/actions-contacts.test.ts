@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   service: { saveContact: vi.fn(), removeContact: vi.fn() },
 }));
 
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => "en" }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({
   createAuth: () => ({ requireSession: mocks.requireSession }),
 }));
@@ -18,7 +19,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { saveContact, removeContact } = createCustomerActions(async () => mocks.service as never, async () => mocks.csvJobs as never);
+const { saveContact, removeContact } = createCustomerActions(async () => mocks.service as never, async () => mocks.csvJobs as never, "customer");
 
 function form(fields: Record<string, string>) {
   const data = new FormData();
@@ -51,9 +52,9 @@ describe("saveContact", () => {
   });
 
   it("returns errors with the entered values", async () => {
-    mocks.service.saveContact.mockResolvedValue({ ok: false, errors: { email: "bad" } });
+    mocks.service.saveContact.mockResolvedValue({ ok: false, errors: { email: { key: "invalidEmail" } } });
     expect(await saveContact("cust", undefined, form(entered))).toEqual({
-      errors: { email: "bad" },
+      errors: { email: "Enter a valid email address" },
       values: entered,
     });
   });
@@ -78,7 +79,7 @@ describe("removeContact", () => {
   });
 
   it("sends a refused removal back with a flag", async () => {
-    mocks.service.removeContact.mockResolvedValue({ ok: false, errors: { form: "x" } });
+    mocks.service.removeContact.mockResolvedValue({ ok: false, errors: { form: { key: "conflict" } } });
     await expect(removeContact("cust", "c1")).rejects.toThrow("REDIRECT:/customers/cust?contacts=refused");
   });
 
