@@ -1,40 +1,15 @@
 "use client";
 
+import { useMessages } from "./i18n/client";
+import { LIST_DETAIL_MESSAGES } from "./messages/list-detail";
 import { useSearchParams } from "next/navigation";
-import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
 import { useConfirm } from "./confirm-dialog";
-import { GlassButton } from "./glass-button";
-import { RemovableItemMenu, RemovedToast, type RemoveQuestion } from "./removable-item";
+import type { ListDetailProps } from "./list-detail-props";
+import { ListPane } from "./list-pane";
+import { RemovedToast, type RemoveQuestion } from "./removable-item";
 
-export interface ListDetailProps<T extends { id: string }> {
-  /** Id of the page tab that holds this list; kept in `?tab=` so a refresh opens the same tab. */
-  tab: string;
-  /** Query parameter that holds the selected item's id, such as `contact`. */
-  param: string;
-  /** Accessible name of the list. */
-  label: string;
-  items: readonly T[];
-  /** Shown instead of the list while there are no items. */
-  empty: ReactNode;
-  /** The button that goes back to a blank form. */
-  newLabel: string;
-  /** One row; it is a button that opens the item's menu, so use phrasing content only. */
-  renderItem: (item: T) => ReactNode;
-  /** Removes an item; the page then renders without it, or with a notice when that was refused. */
-  removeAction: (id: string) => Promise<void>;
-  /** Adds a removed item again for Undo; resolves to the error when that fails. Without it there is no Undo. */
-  restore?: (item: T) => Promise<string | undefined>;
-  /** Says what a removal means, in the Alert Dialog that asks first; use it when there is no Undo. */
-  removeQuestion?: (item: T) => string;
-  /** Names an item in the message after its removal, such as `Contact Ann`. */
-  nameOf: (item: T) => string;
-  /** Heading above the form; the item is absent for a new one. */
-  titleOf: (item?: T) => string;
-  /** The saved form values by field name, used to notice unsaved changes. */
-  valuesOf: (item?: T) => Readonly<Record<string, string>>;
-  /** The form. It remounts when the selection changes. */
-  children: (item?: T) => ReactNode;
-}
+export type { ListDetailProps };
 
 /** Same width as the media query of `.ib-list-detail`. */
 const STACKED = "(max-width: 767px)";
@@ -63,52 +38,6 @@ function writeSelection(tab: string, param: string, id: string | undefined) {
     query.set(param, id);
   }
   window.history.pushState(null, "", `?${query}`);
-}
-
-interface ItemListProps<T extends { id: string }>
-  extends Pick<ListDetailProps<T>, "label" | "items" | "renderItem" | "removeAction"> {
-  selected?: T;
-  onEdit: (item: T) => void;
-  onRemove: (item: T) => void;
-  confirmation: (item: T) => RemoveQuestion;
-  beforeRemove: () => void;
-}
-
-function ItemList<T extends { id: string }>({
-  label,
-  items,
-  renderItem,
-  removeAction,
-  selected,
-  onEdit,
-  onRemove,
-  confirmation,
-  beforeRemove,
-}: Readonly<ItemListProps<T>>) {
-  return (
-    <ul aria-label={label}>
-      {items.map((item) => (
-        <li key={item.id}>
-          <RemovableItemMenu
-            items={[{ label: "Edit", onSelect: () => onEdit(item) }]}
-            removeAction={removeAction.bind(null, item.id)}
-            onRemove={() => onRemove(item)}
-            confirmation={() => confirmation(item)}
-            beforeRemove={beforeRemove}
-            trigger={
-              <button
-                type="button"
-                className="ib-list-detail-item"
-                aria-current={item === selected ? "true" : undefined}
-              />
-            }
-          >
-            {renderItem(item)}
-          </RemovableItemMenu>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 /** On phones the form is below the list, so choosing an item moves there. */
@@ -154,16 +83,6 @@ function useRemoved<T extends { id: string }>(items: readonly T[], heading: RefO
   return { removed, setTarget };
 }
 
-/**
- * A removal redirects to the page without a query. Next.js remounts a page whose query changes,
- * which would lose the open tab and the Undo message, so the query goes first.
- */
-function clearQuery() {
-  if (window.location.search) {
-    window.history.replaceState(null, "", window.location.pathname);
-  }
-}
-
 type Pane = ReturnType<typeof useReveal>;
 
 type ActionProps<T extends { id: string }> = Pick<
@@ -175,6 +94,7 @@ type ActionProps<T extends { id: string }> = Pick<
 function useListActions<T extends { id: string }>(props: ActionProps<T>, selected: T | undefined, pane: Pane) {
   const { tab, param, valuesOf, nameOf, removeQuestion, restore } = props;
   const { confirm, dialog } = useConfirm();
+  const t = useMessages(LIST_DETAIL_MESSAGES);
 
   /** True when the form holds changes that leaving it would lose. */
   function isDirty() {
@@ -184,10 +104,10 @@ function useListActions<T extends { id: string }>(props: ActionProps<T>, selecte
   /** The question before a removal; it also says so when the open form has unsaved changes. */
   function removal(item: T): RemoveQuestion {
     const name = nameOf(item);
-    const meaning = removeQuestion?.(item) ?? (restore ? "You can undo this right after." : "This cannot be undone.");
+    const meaning = removeQuestion?.(item) ?? t(restore ? "canUndo" : "cannotUndo");
     return {
-      title: `Remove ${name}?`,
-      description: isDirty() ? `${meaning} Your unsaved changes will be discarded.` : meaning,
+      title: t("removeTitle", { name }),
+      description: isDirty() ? t("alsoDiscards", { meaning }) : meaning,
     };
   }
 
@@ -203,9 +123,9 @@ function useListActions<T extends { id: string }>(props: ActionProps<T>, selecte
     if (isDirty()) {
       confirm(
         {
-          title: "Discard unsaved changes?",
-          description: "The changes in the form have not been saved.",
-          confirmLabel: "Discard",
+          title: t("discardTitle"),
+          description: t("discardText"),
+          confirmLabel: t("discard"),
           tone: "danger",
         },
         open,
@@ -218,41 +138,9 @@ function useListActions<T extends { id: string }>(props: ActionProps<T>, selecte
   return { select, removal, dialog };
 }
 
-type ListPaneProps<T extends { id: string }> = Pick<
-  ListDetailProps<T>,
-  "label" | "items" | "empty" | "newLabel" | "renderItem" | "removeAction"
-> & {
-  selected?: T;
-  select: (id: string | undefined) => void;
-  onRemove: (item: T) => void;
-  confirmation: (item: T) => RemoveQuestion;
-};
-
-function ListPane<T extends { id: string }>({
-  empty,
-  newLabel,
-  select,
-  ...list
-}: Readonly<ListPaneProps<T>>) {
-  return (
-    <div className="ib-list-detail-list">
-      {list.items.length === 0 ? (
-        <p>{empty}</p>
-      ) : (
-        <>
-          <GlassButton type="button" onClick={() => select(undefined)}>
-            {newLabel}
-          </GlassButton>
-          <ItemList {...list} onEdit={(item) => select(item.id)} beforeRemove={clearQuery} />
-        </>
-      )}
-    </div>
-  );
-}
-
 /**
  * A list beside the form that edits its selected item: two columns on wide screens, list above form
- * on phones. Each item opens a menu with **Edit** and **Remove**. With nothing selected the form is blank and adds a new item.
+ * on phones. Each item opens a menu with **Edit**, any `itemActions` and **Remove**. With nothing selected the form is blank and adds a new item.
  */
 export function ListDetail<T extends { id: string }>(props: Readonly<ListDetailProps<T>>) {
   const { param, items, nameOf, restore, titleOf, children } = props;

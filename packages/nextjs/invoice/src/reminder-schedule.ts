@@ -11,6 +11,16 @@ const DAYS_AFTER_DUE: Record<(typeof REMINDER_SCHEDULES)[number], number | null>
 };
 const TIMINGS = new Map(Object.entries(DAYS_AFTER_DUE));
 
+/** For each preset that sends one: the due dates whose reminder day is the UTC day of `now`. */
+export function reminderDueDays(now: Date) {
+  const today = new Date(Math.floor(now.getTime() / DAY_MS) * DAY_MS);
+  return Object.entries(DAYS_AFTER_DUE).flatMap(([schedule, days]) => {
+    if (days === null) return [];
+    const from = dueDateOf(today, -days);
+    return [{ schedule, from, before: dueDateOf(from, 1) }];
+  });
+}
+
 /**
  * The start of the UTC day on which an invoice's reminder is scheduled, or null for no reminder.
  * A due date does not mean the invoice is issued (a numbered draft has one too), so a sender must

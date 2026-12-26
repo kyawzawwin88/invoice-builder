@@ -1,10 +1,14 @@
 "use client";
 
-import { formatDay, formatMoney } from "@invoice-builder/nextjs-invoice/status";
+import { formatDate, type Language, type Translate } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { formatMoney } from "@invoice-builder/nextjs-invoice/status";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect } from "react";
 import type { StatementActionState } from "./actions";
 import { useFailureToast } from "./failure-toast";
+import { ACTION_MESSAGES } from "./messages/actions";
+import { PANEL_MESSAGES } from "./messages/panel";
 import type { StatementPanelData, StatementView } from "./service";
 import { ConfirmSubmitButton, GlassButton, Toast, type ConfirmRequest } from "@invoice-builder/nextjs-app-shell";
 
@@ -12,29 +16,32 @@ type Tone = "neutral" | "success" | "critical";
 
 const POLL_MS = 3000;
 
-const LABELS: Record<StatementView["status"], { label: string; tone: Tone }> = {
-  requested: { label: "Generating", tone: "neutral" },
-  generated: { label: "Ready", tone: "success" },
-  sending: { label: "Sending", tone: "neutral" },
-  sent: { label: "Sent", tone: "success" },
-  failed: { label: "Failed", tone: "critical" },
+const TONES: Record<StatementView["status"], Tone> = {
+  requested: "neutral",
+  generated: "success",
+  sending: "neutral",
+  sent: "success",
+  failed: "critical",
 };
 
-type StatusLine = (view: StatementView, data: StatementPanelData) => string;
+type PanelText = Translate<typeof PANEL_MESSAGES.en>;
 
-const lastSentLine = ({ lastSent }: StatementPanelData) =>
-  lastSent ? `Last sent ${formatDay(lastSent.at)} to ${lastSent.to}.` : "Not sent yet.";
+const lastSentLine = ({ lastSent }: StatementPanelData, t: PanelText, language: Language) =>
+  lastSent ? t("lastSent", { date: formatDate(lastSent.at, language), to: lastSent.to }) : t("notSent");
 
-const STATUS_LINES: Record<StatementView["status"], StatusLine> = {
-  requested: () => "Generating the statement PDF. This page updates when it is ready.",
-  generated: (_view, data) => `Ready to download or email. ${lastSentLine(data)}`,
-  sending: () => "Sending the statement email.",
-  sent: (_view, data) => lastSentLine(data),
+function statusLine(status: StatementView["status"], data: StatementPanelData, t: PanelText, language: Language) {
+  if (status === "requested") {
+    return t("requestedLine");
+  }
+  if (status === "sending") {
+    return t("sendingLine");
+  }
+  if (status === "generated") {
+    return t("generatedLine", { lastSent: lastSentLine(data, t, language) });
+  }
   // The reason is in the Toast; this line only says what to do next.
-  failed: () => "Press Retry to try again.",
-};
-
-const GENERATE_NOTE = "A statement PDF of the customer's open invoices and their total balance is generated.";
+  return status === "sent" ? lastSentLine(data, t, language) : t("failedLine");
+}
 
 type Action = () => Promise<StatementActionState>;
 
@@ -75,23 +82,28 @@ function ActionForm({ action, label, busy, secondary, confirmation }: Readonly<A
   );
 }
 
+/** Each currency's balance; they are never added together. */
+const totalsText = (balances: StatementView["balances"], and: string) =>
+  balances.map(({ amount, currency }) => formatMoney(amount, currency)).join(and);
+
 /** What the statement covers, and where the next email goes when the status line does not say it. */
 function StatementNote({ statement, data }: Readonly<{ statement: StatementView; data: StatementPanelData }>) {
+  const t = useMessages(PANEL_MESSAGES);
   const { recipient, lastSent } = data;
   const count = statement.invoices.length;
   const covers =
     count === 0
-      ? "No open invoices on it."
-      : `Covers ${count} open ${count === 1 ? "invoice" : "invoices"}, ${formatMoney(statement.balance, statement.currency)} in total.`;
+      ? t("noInvoices")
+      : t(count === 1 ? "coversOne" : "coversMany", { count, total: totalsText(statement.balances, t("and")) });
   return (
     <>
       <p className="ib-action-card__note">
         {covers}
-        {recipient && recipient !== lastSent?.to ? ` Emails go to ${recipient}.` : null}
+        {recipient && recipient !== lastSent?.to ? ` ${t("emailsGoTo", { recipient })}` : null}
       </p>
       {recipient ? null : (
         <p role="note" className="ib-action-card__note">
-          Add a contact or an email address to this customer to email the statement.
+          {t("addContact")}
         </p>
       )}
     </>
@@ -104,6 +116,8 @@ type StatementActionsProps = Omit<StatementPanelProps, "data"> & { statement: St
 function StatementActions(props: Readonly<StatementActionsProps>) {
   const { statement, recipient, generateAction, retryAction, sendAction, downloadHref } = props;
   const { status, hasPdf } = statement;
+  const t = useMessages(ACTION_MESSAGES);
+  const note = useMessages(PANEL_MESSAGES)("generateNote");
   if (status === "requested" || status === "sending") {
     return null;
   }
@@ -111,28 +125,28 @@ function StatementActions(props: Readonly<StatementActionsProps>) {
   const emailNext = status === "generated" && recipient !== null;
   return (
     <div className="ib-action-card__actions">
-      {hasPdf ? <GlassButton href={downloadHref}>Download PDF</GlassButton> : null}
-      {failed ? <ActionForm action={retryAction} label="Retry" busy="Retrying…" /> : null}
+      {hasPdf ? <GlassButton href={downloadHref}>{t("download")}</GlassButton> : null}
+      {failed ? <ActionForm action={retryAction} label={t("retry")} busy={t("retrying")} /> : null}
       {!failed && recipient !== null ? (
         <ActionForm
           action={sendAction}
-          label={emailNext ? "Email statement" : "Send again"}
-          busy="Sending…"
+          label={emailNext ? t("email") : t("sendAgain")}
+          busy={t("sending")}
           secondary={!emailNext}
           confirmation={{
-            title: "Email statement?",
-            description: `The statement is emailed to ${recipient}.`,
-            confirmLabel: "Send email",
+            title: t("emailTitle"),
+            description: t("emailDescription", { recipient }),
+            confirmLabel: t("sendEmail"),
           }}
         />
       ) : null}
       {failed ? null : (
         <ActionForm
           action={generateAction}
-          label="Generate new statement"
-          busy="Requesting…"
+          label={t("generateNew")}
+          busy={t("requesting")}
           secondary={emailNext}
-          confirmation={{ title: "Generate a new statement?", description: GENERATE_NOTE, confirmLabel: "Generate" }}
+          confirmation={{ title: t("generateNewTitle"), description: note, confirmLabel: t("confirmGenerate") }}
         />
       )}
     </div>
@@ -141,29 +155,29 @@ function StatementActions(props: Readonly<StatementActionsProps>) {
 
 function StatementCard({ data, ...actions }: Readonly<StatementPanelProps>) {
   const { statement, recipient } = data;
+  const t = useMessages(PANEL_MESSAGES);
+  const buttons = useMessages(ACTION_MESSAGES);
+  const { language } = useLocale();
   if (!statement) {
     return (
       <div className="ib-card ib-action-card">
-        <p className="ib-action-card__text">
-          No statement yet. A statement lists the customer&apos;s open invoices and their total balance.
-        </p>
+        <p className="ib-action-card__text">{t("none")}</p>
         <ActionForm
           action={actions.generateAction}
-          label="Generate statement"
-          busy="Requesting…"
-          confirmation={{ title: "Generate statement?", description: GENERATE_NOTE, confirmLabel: "Generate" }}
+          label={buttons("generate")}
+          busy={buttons("requesting")}
+          confirmation={{ title: buttons("generateTitle"), description: t("generateNote"), confirmLabel: buttons("confirmGenerate") }}
         />
       </div>
     );
   }
-  const badge = LABELS[statement.status];
   return (
     <div className="ib-card ib-action-card">
       <div className="ib-action-card__text">
         <div>
-          <span className={`ib-badge ib-badge--${badge.tone}`}>{badge.label}</span>{" "}
+          <span className={`ib-badge ib-badge--${TONES[statement.status]}`}>{t(statement.status)}</span>{" "}
           <span role="status">
-            {STATUS_LINES[statement.status](statement, data)}
+            {statusLine(statement.status, data, t, language)}
           </span>
         </div>
         <StatementNote statement={statement} data={data} />
@@ -181,6 +195,7 @@ function StatementCard({ data, ...actions }: Readonly<StatementPanelProps>) {
 export function StatementPanel(props: Readonly<StatementPanelProps>) {
   const router = useRouter();
   const { toast, track, dismiss } = useFailureToast(props.data.statement);
+  const t = useMessages(PANEL_MESSAGES);
   const status = props.data.statement?.status;
   const inFlight = status === "requested" || status === "sending";
 
@@ -194,7 +209,7 @@ export function StatementPanel(props: Readonly<StatementPanelProps>) {
 
   return (
     <section aria-labelledby="customer-statement">
-      <h2 id="customer-statement">Statement</h2>
+      <h2 id="customer-statement">{t("heading")}</h2>
       <StatementCard
         {...props}
         generateAction={track(props.generateAction)}

@@ -20,7 +20,7 @@ function hundredths(value: number): bigint {
 }
 
 /** `numerator / denominator` rounded half away from zero; both are non-negative here. */
-function divideRounded(numerator: bigint, denominator: bigint): bigint {
+export function divideRounded(numerator: bigint, denominator: bigint): bigint {
   return (numerator * 2n + denominator) / (denominator * 2n);
 }
 
@@ -67,15 +67,20 @@ export function previewTotals(rows: readonly LineItem[], currency: string, taxRa
   return computeTotals(items, currency, AMOUNT.test(rate) ? Number(rate) : null);
 }
 
-/** An amount in minor units as text in the invoice currency, with that currency's own decimals. */
-export function formatMoney(minorUnits: number, currency: string): string {
+/**
+ * An amount in minor units as text in the invoice currency, with that currency's own decimals.
+ * `code` writes the currency code instead of its symbol, for text that mixes currencies.
+ */
+export function formatMoney(minorUnits: number | string, currency: string, display: "symbol" | "code" = "symbol"): string {
   const digits = currencyDigits(currency);
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
+    currencyDisplay: display,
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  }).format(minorUnits / 10 ** digits);
+  // Integer text is formatted as an exact decimal, without passing through a number.
+  }).format(typeof minorUnits === "string" ? (`${minorUnits}E-${digits}` as `${number}`) : minorUnits / 10 ** digits);
 }
 
 /**

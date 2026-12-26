@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   service: { sendLink: vi.fn(), revokeLink: vi.fn(), pay: vi.fn(), endSession: vi.fn(), resolve: vi.fn() },
 }));
 
+const locale = vi.hoisted(() => ({ language: "en" as "en" | "my" }));
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => locale.language }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({ createAuth: () => ({ requireSession: mocks.requireSession }) }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: mocks.get, delete: mocks.del }) }));
 vi.mock("next/navigation", () => ({
@@ -18,7 +20,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const actions = createPortalActions(async () => mocks.service as never);
+const actions = createPortalActions(async () => mocks.service as never, undefined, "customer");
 const form = (setupToken?: unknown) => {
   const data = new FormData();
   if (setupToken !== undefined) {
@@ -29,6 +31,7 @@ const form = (setupToken?: unknown) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  locale.language = "en";
   mocks.requireSession.mockResolvedValue({ userId: "u1", email: "a@b.co" });
 });
 
@@ -40,8 +43,8 @@ describe("sendPortalLink", () => {
   });
 
   it("shows why nothing was sent", async () => {
-    mocks.service.sendLink.mockResolvedValue({ ok: false, error: "Add an email" });
-    expect(await actions.sendPortalLink("c1")).toEqual({ error: "Add an email" });
+    mocks.service.sendLink.mockResolvedValue({ ok: false, error: "noEmail" });
+    expect(await actions.sendPortalLink("c1")).toEqual({ error: "Add an email address for this customer before sending a portal link" });
   });
 
   it("is not found for a customer of another workspace", async () => {
@@ -90,8 +93,8 @@ describe("payPortalInvoice", () => {
   it("treats a missing or non-text token as empty", async () => {
     mocks.get.mockReturnValue({ value: "portal-token" });
     mocks.service.resolve.mockResolvedValue(session);
-    mocks.service.pay.mockResolvedValue({ ok: false, error: "no token" });
-    expect(await actions.payPortalInvoice("i1", undefined, form())).toEqual({ error: "no token" });
+    mocks.service.pay.mockResolvedValue({ ok: false, error: "setupTokenMissing" });
+    expect(await actions.payPortalInvoice("i1", undefined, form())).toEqual({ error: expect.stringContaining("payment method first") });
     await actions.payPortalInvoice("i1", undefined, form(new Blob(["x"])));
     expect(mocks.service.pay).toHaveBeenNthCalledWith(1, session, "i1", "");
     expect(mocks.service.pay).toHaveBeenNthCalledWith(2, session, "i1", "");
@@ -117,5 +120,14 @@ describe("signOutOfPortal", () => {
     mocks.get.mockReturnValue(undefined);
     await expect(actions.signOutOfPortal()).rejects.toThrow("REDIRECT:/portal");
     expect(mocks.service.endSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("portal errors for an app that bills clients, in Burmese", () => {
+  it("names the client in the workspace user's language", async () => {
+    locale.language = "my";
+    mocks.service.sendLink.mockResolvedValue({ ok: false, error: "noEmail" });
+    const clients = createPortalActions(async () => mocks.service as never, undefined, "client");
+    expect(await clients.sendPortalLink("c1")).toEqual({ error: expect.stringContaining("ဤကလိုင်းယင့်") });
   });
 });

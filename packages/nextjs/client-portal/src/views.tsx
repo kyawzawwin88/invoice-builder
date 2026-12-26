@@ -1,16 +1,20 @@
 "use client";
 
-import { STATUS_BADGES, formatDay, formatMoney, OPEN_STATUSES } from "@invoice-builder/nextjs-invoice/status";
+import { formatDate, type Translate } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { STATUS_BADGES, formatMoney, OPEN_STATUSES, type InvoiceRow } from "@invoice-builder/nextjs-invoice/status";
 import { useActionState } from "react";
 import type { PayFormState, SendLinkState } from "./actions";
 import type { LinkView, PortalOverview } from "./service";
-import { ConfirmSubmitButton, GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
+import { CenteredShell, ConfirmSubmitButton, GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
+import { LINKS_MESSAGES } from "./messages/links";
+import { PORTAL_MESSAGES } from "./messages/portal";
+import { STATUS_MESSAGES } from "@invoice-builder/nextjs-invoice/status";
 
 type SendAction = () => Promise<SendLinkState>;
 type RevokeAction = (linkId: string) => Promise<void>;
 type PayAction = (invoiceId: string, state: PayFormState, formData: FormData) => Promise<PayFormState>;
 
-const LINK_LABELS = { active: "Active", expired: "Expired", revoked: "Revoked" } as const;
 const LINK_TONES = { active: "success", expired: "neutral", revoked: "critical" } as const;
 
 interface PortalLinksPanelProps {
@@ -19,60 +23,70 @@ interface PortalLinksPanelProps {
   revokeAction: RevokeAction;
 }
 
+type LinksText = Translate<typeof LINKS_MESSAGES.en>;
+
+function LinkRow({ link, revokeAction, t }: Readonly<{ link: LinkView; revokeAction: RevokeAction; t: LinksText }>) {
+  const { language } = useLocale();
+  return (
+    <tr>
+      <th scope="row" data-label={t("sentToHeader")}>
+        {link.sentTo}
+      </th>
+      <td data-label={t("sent")}>{formatDate(link.createdAt, language)}</td>
+      <td data-label={t("expires")}>{formatDate(link.expiresAt, language)}</td>
+      <td data-label={t("status")}>
+        <span className={`ib-badge ib-badge--${LINK_TONES[link.state]}`}>{t(link.state)}</span>
+      </td>
+      <td data-label={t("actions")}>
+        {link.state === "active" ? (
+          <form action={revokeAction.bind(null, link.id)}>
+            <GlassButton type="submit">{t("revoke")}</GlassButton>
+          </form>
+        ) : null}
+      </td>
+    </tr>
+  );
+}
+
 /** On the customer page: send a login link to the customer, and revoke the ones already sent. */
 export function PortalLinksPanel({ links, sendAction, revokeAction }: Readonly<PortalLinksPanelProps>) {
   const [state, formAction, pending] = useActionState<SendLinkState>(() => sendAction(), undefined);
+  const t = useMessages(LINKS_MESSAGES);
   return (
     <section aria-labelledby="customer-portal">
-      <h2 id="customer-portal">Client portal</h2>
-      <p>Email the customer a secure link to view their invoices and statement and pay open invoices. A link works for 7 days.</p>
+      <h2 id="customer-portal">{t("heading")}</h2>
+      <p>{t("intro")}</p>
       <form action={formAction}>
         <ConfirmSubmitButton
           disabled={pending}
           confirmation={{
-            title: "Send portal link?",
-            description: "A secure sign-in link is emailed to the customer. It works for 7 days.",
-            confirmLabel: "Send link",
+            title: t("confirmTitle"),
+            description: t("confirmDescription"),
+            confirmLabel: t("confirm"),
           }}
         >
-          {pending ? "Sending…" : "Send portal link"}
+          {pending ? t("sending") : t("send")}
         </ConfirmSubmitButton>
       </form>
-      {state && "sent" in state ? <output>Link emailed to {state.sent}.</output> : null}
+      {state && "sent" in state ? <output>{t("sentTo", { email: state.sent })}</output> : null}
       {state && "error" in state ? <p role="alert">{state.error}</p> : null}
       {links.length === 0 ? null : (
         <table className="ib-table">
-          <caption className="ib-visually-hidden">Portal links sent to this customer, newest first</caption>
+          <caption className="ib-visually-hidden">{t("caption")}</caption>
           <thead>
             <tr>
-              <th scope="col">Sent to</th>
-              <th scope="col">Sent</th>
-              <th scope="col">Expires</th>
-              <th scope="col">Status</th>
+              <th scope="col">{t("sentToHeader")}</th>
+              <th scope="col">{t("sent")}</th>
+              <th scope="col">{t("expires")}</th>
+              <th scope="col">{t("status")}</th>
               <th scope="col">
-                <span className="ib-visually-hidden">Actions</span>
+                <span className="ib-visually-hidden">{t("actions")}</span>
               </th>
             </tr>
           </thead>
           <tbody>
             {links.map((link) => (
-              <tr key={link.id}>
-                <th scope="row" data-label="Sent to">
-                  {link.sentTo}
-                </th>
-                <td data-label="Sent">{formatDay(link.createdAt)}</td>
-                <td data-label="Expires">{formatDay(link.expiresAt)}</td>
-                <td data-label="Status">
-                  <span className={`ib-badge ib-badge--${LINK_TONES[link.state]}`}>{LINK_LABELS[link.state]}</span>
-                </td>
-                <td data-label="Actions">
-                  {link.state === "active" ? (
-                    <form action={revokeAction.bind(null, link.id)}>
-                      <GlassButton type="submit">Revoke</GlassButton>
-                    </form>
-                  ) : null}
-                </td>
-              </tr>
+              <LinkRow key={link.id} link={link} revokeAction={revokeAction} t={t} />
             ))}
           </tbody>
         </table>
@@ -83,15 +97,16 @@ export function PortalLinksPanel({ links, sendAction, revokeAction }: Readonly<P
 
 function PayForm({ invoiceId, payAction }: Readonly<{ invoiceId: string; payAction: PayAction }>) {
   const [state, formAction, pending] = useActionState(payAction.bind(null, invoiceId), undefined);
+  const t = useMessages(PORTAL_MESSAGES);
   if (state && "paid" in state) {
-    return <output>Paid. Thank you.</output>;
+    return <output>{t("paid")}</output>;
   }
   return (
     <form action={formAction}>
-      <label htmlFor={`pay-${invoiceId}`}>Payment method token from the payment provider</label>
+      <label htmlFor={`pay-${invoiceId}`}>{t("tokenLabel")}</label>
       <GlassInput id={`pay-${invoiceId}`} name="setupToken" autoComplete="off" required aria-describedby={`pay-${invoiceId}-error`} />
       <GlassButton type="submit" disabled={pending}>
-        {pending ? "Paying…" : "Pay invoice"}
+        {pending ? t("paying") : t("pay")}
       </GlassButton>
       <p id={`pay-${invoiceId}-error`} role="alert">
         {state?.error}
@@ -106,76 +121,118 @@ interface PortalPageProps {
   signOutAction: () => Promise<void>;
 }
 
-/** What the customer sees: only their own issued invoices, their statement, and a pay form per open invoice. */
-export function PortalPage({ overview, payAction, signOutAction }: Readonly<PortalPageProps>) {
-  const { customerName, currency, invoices, statement } = overview;
+function PortalStatement({ statement }: Readonly<Pick<PortalOverview, "statement">>) {
+  const t = useMessages(PORTAL_MESSAGES);
   return (
-    <main className="ib-portal">
-      <h1>{customerName}</h1>
-      <form action={signOutAction}>
-        <GlassButton type="submit">Sign out</GlassButton>
-      </form>
-      <section aria-labelledby="portal-statement">
-        <h2 id="portal-statement">Statement</h2>
-        <dl className="ib-totals">
-          <div>
-            <dt>Open invoices</dt>
-            <dd>{statement.invoices.length}</dd>
-          </div>
-          <div>
-            <dt>Total balance</dt>
-            <dd>{formatMoney(statement.balance, currency)}</dd>
-          </div>
-        </dl>
-      </section>
-      <section aria-labelledby="portal-invoices">
-        <h2 id="portal-invoices">Invoices</h2>
-        {invoices.length === 0 ? (
-          <p>No invoices yet</p>
-        ) : (
-          <table className="ib-table">
-            <caption className="ib-visually-hidden">Your invoices</caption>
-            <thead>
-              <tr>
-                <th scope="col">Invoice</th>
-                <th scope="col">Created</th>
-                <th scope="col">Status</th>
-                <th scope="col">Amount</th>
-                <th scope="col">Pay</th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoices.map((invoice) => (
-                <tr key={invoice.id}>
-                  <th scope="row" data-label="Invoice">
-                    {invoice.id}
-                  </th>
-                  <td data-label="Created">{formatDay(invoice.createdAt)}</td>
-                  <td data-label="Status">
-                    <span className={`ib-badge ib-badge--${STATUS_BADGES[invoice.status].tone}`}>
-                      {STATUS_BADGES[invoice.status].label}
-                    </span>
-                  </td>
-                  <td data-label="Amount">{formatMoney(invoice.amount, currency)}</td>
-                  <td data-label="Pay">
-                    {OPEN_STATUSES.includes(invoice.status) ? <PayForm invoiceId={invoice.id} payAction={payAction} /> : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-    </main>
+    <section aria-labelledby="portal-statement">
+      <h2 id="portal-statement">{t("statement")}</h2>
+      <dl className="ib-totals">
+        <div>
+          <dt>{t("openInvoices")}</dt>
+          <dd>{statement.invoices.length}</dd>
+        </div>
+        <div>
+          <dt>{t("totalBalance")}</dt>
+          {statement.balances.map(({ amount, currency }) => (
+            <dd key={currency}>{formatMoney(amount, currency)}</dd>
+          ))}
+        </div>
+      </dl>
+    </section>
+  );
+}
+
+/** `payAction` is absent while payment is unavailable, and so is the column. */
+function PortalInvoice({ invoice, payAction }: Readonly<{ invoice: InvoiceRow; payAction?: PayAction }>) {
+  const { id, status, currency } = invoice;
+  const t = useMessages(PORTAL_MESSAGES);
+  const statusText = useMessages(STATUS_MESSAGES);
+  const { language } = useLocale();
+  return (
+    <tr>
+      <th scope="row" data-label={t("invoice")}>
+        {id}
+      </th>
+      <td data-label={t("created")}>{formatDate(invoice.createdAt, language)}</td>
+      <td data-label={t("status")}>
+        <span className={`ib-badge ib-badge--${STATUS_BADGES[status].tone}`}>{statusText(status)}</span>
+      </td>
+      <td className="ib-num" data-label={t("total")}>{formatMoney(invoice.total, currency)}</td>
+      <td className="ib-num" data-label={t("balance")}>{formatMoney(invoice.balance, currency)}</td>
+      {payAction ? <td data-label={t("payHeader")}>{OPEN_STATUSES.includes(status) ? <PayForm invoiceId={id} payAction={payAction} /> : null}</td> : null}
+    </tr>
+  );
+}
+
+function InvoiceTable({ invoices, payAction }: Readonly<{ invoices: readonly InvoiceRow[]; payAction?: PayAction }>) {
+  const t = useMessages(PORTAL_MESSAGES);
+  return (
+    <table className="ib-table">
+      <caption className="ib-visually-hidden">{t("caption")}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{t("invoice")}</th>
+          <th scope="col">{t("created")}</th>
+          <th scope="col">{t("status")}</th>
+          <th scope="col" className="ib-num">
+            {t("total")}
+          </th>
+          <th scope="col" className="ib-num">
+            {t("balance")}
+          </th>
+          {payAction ? <th scope="col">{t("payHeader")}</th> : null}
+        </tr>
+      </thead>
+      <tbody>
+        {invoices.map((invoice) => (
+          <PortalInvoice key={invoice.id} invoice={invoice} payAction={payAction} />
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function PortalInvoices({ invoices, payAction }: Readonly<{ invoices: readonly InvoiceRow[]; payAction?: PayAction }>) {
+  const t = useMessages(PORTAL_MESSAGES);
+  return (
+    <section className="ib-list-table" aria-labelledby="portal-invoices">
+      <div className="ib-list-table__head">
+        <h2 id="portal-invoices">{t("invoices")}</h2>
+      </div>
+      <div className="ib-list-table__body">
+        {invoices.length === 0 ? <p className="ib-empty">{t("noInvoices")}</p> : <InvoiceTable invoices={invoices} payAction={payAction} />}
+      </div>
+    </section>
+  );
+}
+
+/** What the customer sees: only their own issued invoices and statement, and a pay form where payment is available. */
+export function PortalPage({ overview, payAction, signOutAction }: Readonly<PortalPageProps>) {
+  const { customerName, paymentAvailable, invoices, statement } = overview;
+  const t = useMessages(PORTAL_MESSAGES);
+  return (
+    <CenteredShell wide>
+      <div className="ib-section-head">
+        <h1>{customerName}</h1>
+        <form action={signOutAction}>
+          <GlassButton type="submit" variant="glass">
+            {t("signOut")}
+          </GlassButton>
+        </form>
+      </div>
+      <PortalStatement statement={statement} />
+      <PortalInvoices invoices={invoices} payAction={paymentAvailable ? payAction : undefined} />
+    </CenteredShell>
   );
 }
 
 /** Shown for a missing, expired or revoked link or session. It reveals nothing about the customer or workspace. */
 export function PortalLinkInvalid() {
+  const t = useMessages(PORTAL_MESSAGES);
   return (
-    <main className="ib-portal">
-      <h1>This link is no longer valid</h1>
-      <p>Links expire after 7 days and can be revoked. Ask the business that invoiced you to send a new one.</p>
-    </main>
+    <CenteredShell>
+      <h1>{t("invalidTitle")}</h1>
+      <p>{t("invalidHelp")}</p>
+    </CenteredShell>
   );
 }

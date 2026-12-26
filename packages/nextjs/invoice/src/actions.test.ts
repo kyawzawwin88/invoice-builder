@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
 }));
 
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({
   createAuth: () => ({ requireSession: mocks.requireSession }),
 }));
@@ -32,7 +33,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { createInvoice, updateInvoice, issueInvoice, deleteInvoice } = createInvoiceActions(async () => mocks.service as never);
+const { createInvoice, updateInvoice, issueInvoice, deleteInvoice } = createInvoiceActions(async () => mocks.service as never, false, "customer");
 
 function form(customerId: string) {
   const data = new FormData();
@@ -56,9 +57,9 @@ describe("createInvoice", () => {
   });
 
   it("returns errors and the entered values", async () => {
-    mocks.service.create.mockResolvedValue({ ok: false, errors: { customerId: "bad" } });
+    mocks.service.create.mockResolvedValue({ ok: false, errors: { customerId: "chooseCustomer" } });
     await expect(createInvoice(undefined, form("x"))).resolves.toEqual({
-      errors: { customerId: "bad" },
+      errors: { customerId: "Choose a customer" },
       values: submitted("x"),
       lineItems: [],
     });
@@ -67,7 +68,7 @@ describe("createInvoice", () => {
   it("passes the submitted rows to the service and echoes them with the row errors", async () => {
     const rows = [{ description: "", quantity: "2", unitPrice: "5" }];
     const lineItemErrors = { 0: { description: "Description is required" } };
-    mocks.service.create.mockResolvedValue({ ok: false, errors: {}, lineItemErrors });
+    mocks.service.create.mockResolvedValue({ ok: false, errors: {}, lineItemErrors: { 0: { description: "descriptionRequired" } } });
     const data = form("x");
     data.set("lineItems", JSON.stringify(rows));
     await expect(createInvoice(undefined, data)).resolves.toMatchObject({ lineItemErrors, lineItems: rows });
@@ -106,9 +107,9 @@ describe("updateInvoice", () => {
   });
 
   it("returns errors and the entered values", async () => {
-    mocks.service.update.mockResolvedValue({ ok: false, errors: { customerId: "bad" } });
+    mocks.service.update.mockResolvedValue({ ok: false, errors: { customerId: "chooseCustomer" } });
     await expect(updateInvoice("abc", undefined, form("x"))).resolves.toEqual({
-      errors: { customerId: "bad" },
+      errors: { customerId: "Choose a customer" },
       values: submitted("x"),
       lineItems: [],
     });
@@ -116,8 +117,8 @@ describe("updateInvoice", () => {
 
   it("passes the submitted rows to the service and returns the row errors", async () => {
     const rows = [{ description: "A", quantity: "0", unitPrice: "5" }];
-    const lineItemErrors = { 0: { quantity: "bad" } };
-    mocks.service.update.mockResolvedValue({ ok: false, errors: {}, lineItemErrors });
+    const lineItemErrors = { 0: { quantity: "Enter a quantity greater than 0 with at most 2 decimals" } };
+    mocks.service.update.mockResolvedValue({ ok: false, errors: {}, lineItemErrors: { 0: { quantity: "quantity" } } });
     const data = form("x");
     data.set("lineItems", JSON.stringify(rows));
     await expect(updateInvoice("abc", undefined, data)).resolves.toMatchObject({ lineItemErrors, lineItems: rows });
@@ -126,10 +127,11 @@ describe("updateInvoice", () => {
 
   it("returns the stored draft's outstanding errors after a saved and a refused edit", async () => {
     const issues = { errors: { sellerName: "Seller name is required" }, lineItemErrors: {} };
-    mocks.service.issuanceCheck.mockResolvedValue({ ok: false, reason: "incomplete", ...issues });
+    const found = { errors: { sellerName: "sellerNameRequired" }, lineItemErrors: {} };
+    mocks.service.issuanceCheck.mockResolvedValue({ ok: false, reason: "incomplete", ...found });
     mocks.service.update.mockResolvedValue({ ok: true });
     await expect(updateInvoice("abc", undefined, form("c2"))).resolves.toMatchObject({ saved: true, issues });
-    mocks.service.update.mockResolvedValue({ ok: false, errors: { customerId: "bad" } });
+    mocks.service.update.mockResolvedValue({ ok: false, errors: { customerId: "chooseCustomer" } });
     await expect(updateInvoice("abc", undefined, form("c2"))).resolves.toMatchObject({ issues });
     expect(mocks.service.issuanceCheck).toHaveBeenCalledWith("u1", "abc");
   });

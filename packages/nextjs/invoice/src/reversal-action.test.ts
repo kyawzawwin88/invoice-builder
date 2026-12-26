@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
 }));
 
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@invoice-builder/nextjs-auth", () => ({
   createAuth: () => ({ requireSession: mocks.requireSession }),
 }));
@@ -17,7 +18,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { reversePayment } = createInvoiceActions(mocks.getService);
+const { reversePayment } = createInvoiceActions(mocks.getService, false, "customer");
 
 function submit(fields: Record<string, string> = { payment: "key", reason: "Mistake" }) {
   const data = new FormData();
@@ -52,7 +53,7 @@ describe("reversePayment action", () => {
   });
 
   it("returns a reason error for its payment without re-rendering", async () => {
-    mocks.reversePayment.mockResolvedValue({ ok: false, reason: "invalid", error: "Reason is required" });
+    mocks.reversePayment.mockResolvedValue({ ok: false, reason: "invalid", error: "reasonRequired" });
     await expect(submit()).resolves.toEqual({ error: "Reason is required", payment: "key" });
     expect(mocks.refresh).not.toHaveBeenCalled();
   });

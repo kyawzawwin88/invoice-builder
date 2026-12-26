@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { MongoClient } from "mongodb";
+import { MongoClient, ObjectId } from "mongodb";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { addMonths, createScheduleStore, periodOf, skipMissed, validateSchedule, type ScheduleInput } from "./schedule";
 
@@ -44,7 +44,7 @@ describe("skipMissed", () => {
 describe("validateSchedule", () => {
   it("accepts a well-formed schedule and names the first problem otherwise", () => {
     expect(validateSchedule(valid)).toBeNull();
-    expect(validateSchedule({ ...valid, customerId: "nope" })).toMatch(/customers/);
+    expect(validateSchedule({ ...valid, customerId: "nope" })).toMatch(/clients/);
     expect(validateSchedule({ ...valid, amountMinor: 0 })).toMatch(/amount/);
     expect(validateSchedule({ ...valid, amountMinor: 1.5 })).toMatch(/amount/);
     expect(validateSchedule({ ...valid, currency: "usd" })).toMatch(/currency/);
@@ -87,27 +87,23 @@ describe("schedule store", () => {
     await store.add("u3", { ...valid, nextDueAt: new Date("2026-09-01T00:00:00Z") });
     expect((await store.dueOwners(new Date("2026-04-01T00:00:00Z"))).sort()).toEqual(["u1", "u2"]);
   });
+});
 
-  it("edits, pauses and resumes a schedule of this owner and customer only", async () => {
+describe("schedule store edits", () => {
+  it("edits a schedule of this owner and customer only, and never its paused state", async () => {
     const store = createScheduleStore(client.db("sched_edit"));
     const id = await store.add("u1", valid);
     const now = new Date("2026-05-20T10:00:00Z");
-    const edit = { ...valid, name: "Hosting", amountMinor: 900, paused: true };
-    expect(await store.update("u2", id, edit, now)).toBe(false);
-    expect(await store.update("u1", id, { ...edit, customerId: "b".repeat(24) }, now)).toBe(false);
+    const edit = { ...valid, name: "Hosting", amountMinor: 900 };
+    expect(await store.update("u2", id, edit)).toBe(false);
+    expect(await store.update("u1", id, { ...edit, customerId: "b".repeat(24) })).toBe(false);
+    expect(await store.update("u1", id, edit)).toBe(true);
+    expect((await store.listForCustomer("u1", valid.customerId))[0]).not.toHaveProperty("pausedAt");
 
-    expect(await store.update("u1", id, edit, now)).toBe(true);
-    expect(await store.update("u1", id, edit, new Date("2026-05-21T10:00:00Z"))).toBe(true);
+    await store.setPaused("u1", valid.customerId, id, true, now);
+    expect(await store.update("u1", id, { ...edit, amountMinor: 700 })).toBe(true);
     const [paused] = await store.listForCustomer("u1", valid.customerId);
-    expect(paused).toMatchObject({ name: "Hosting", amountMinor: 900, pausedAt: now, nextDueAt: valid.nextDueAt });
-    expect(await store.due("u1", now)).toEqual([]);
-    expect(await store.dueOwners(now)).toEqual([]);
-
-    expect(await store.update("u1", id, { ...edit, paused: false }, now)).toBe(true);
-    const [resumed] = await store.listForCustomer("u1", valid.customerId);
-    expect(resumed).toMatchObject({ pausedAt: null, nextDueAt: new Date("2026-06-15T00:00:00Z") });
-    expect(await store.update("u1", id, { ...edit, paused: false }, now)).toBe(true);
-    expect((await store.due("u1", now)).map((due) => due.nextDueAt)).toEqual([valid.nextDueAt]);
+    expect(paused).toMatchObject({ name: "Hosting", amountMinor: 700, pausedAt: now, nextDueAt: valid.nextDueAt });
   });
 
   it("removes a schedule from lists and runs but keeps its record", async () => {
@@ -121,7 +117,76 @@ describe("schedule store", () => {
     await store.remove("u1", valid.customerId, id, now);
     expect((await store.listForCustomer("u1", valid.customerId)).map((schedule) => schedule.id)).toEqual([kept]);
     expect((await store.due("u1", now)).map((schedule) => schedule.id)).toEqual([kept]);
-    expect(await store.update("u1", id, { ...valid, paused: false }, now)).toBe(false);
+    expect(await store.update("u1", id, valid)).toBe(false);
+    expect(await store.setPaused("u1", valid.customerId, id, true, now)).toBe(false);
     expect(await db.collection("recurring_schedules").countDocuments({ removedAt: now })).toBe(1);
+  });
+});
+
+const now = new Date("2026-05-20T10:00:00Z");
+const later = new Date("2026-07-01T10:00:00Z");
+
+async function setUp(name: string, nextDueAt = valid.nextDueAt) {
+  const db = client.db(name);
+  const collection = db.collection("recurring_schedules");
+  const store = createScheduleStore({ collection: () => collection } as unknown as typeof db);
+  const id = await store.add("u1", { ...valid, name: "Hosting", nextDueAt });
+  const record = () => collection.findOne({ _id: new ObjectId(id) });
+  const set = (paused: boolean, at = now) => store.setPaused("u1", valid.customerId, id, paused, at);
+  return { store, collection, id, record, set };
+}
+
+describe("pausing and resuming", () => {
+  it("changes only the paused state, and a repeated request changes nothing", async () => {
+    const { store, record, set } = await setUp("sched_pause");
+    const before = await record();
+    expect(await set(false)).toBe(true);
+    expect(await record()).toEqual(before);
+    expect(await set(true)).toBe(true);
+    expect(await record()).toEqual({ ...before, pausedAt: now });
+    expect(await set(true, later)).toBe(true);
+    expect(await record()).toEqual({ ...before, pausedAt: now });
+    expect(await store.due("u1", later)).toEqual([]);
+    expect(await store.dueOwners(later)).toEqual([]);
+  });
+
+  it("resumes past the missed periods once", async () => {
+    const { record, set } = await setUp("sched_missed");
+    await set(true);
+    expect(await set(false)).toBe(true);
+    expect(await record()).toMatchObject({ pausedAt: null, nextDueAt: new Date("2026-06-15T00:00:00Z") });
+    expect(await set(false, later)).toBe(true);
+    expect(await record()).toMatchObject({ nextDueAt: new Date("2026-06-15T00:00:00Z") });
+  });
+
+  it.each(["2026-05-20", "2026-08-01"])("keeps a due date of %s, today or later, on resume", async (day) => {
+    const nextDueAt = new Date(`${day}T00:00:00Z`);
+    const { record, set } = await setUp(`sched_keep_${day}`, nextDueAt);
+    await set(true);
+    await set(false);
+    expect(await record()).toMatchObject({ pausedAt: null, nextDueAt });
+  });
+
+  it("leaves another owner's, another customer's and an unknown schedule alone", async () => {
+    const { store, id, record } = await setUp("sched_scope");
+    const before = await record();
+    expect(await store.setPaused("u2", valid.customerId, id, true, now)).toBe(false);
+    expect(await store.setPaused("u1", "b".repeat(24), id, true, now)).toBe(false);
+    expect(await store.setPaused("u1", valid.customerId, new ObjectId().toHexString(), true, now)).toBe(false);
+    expect(await record()).toEqual(before);
+  });
+
+  it("reads again when the schedule changed between its read and its write", async () => {
+    const { collection, record, set } = await setUp("sched_race");
+    await set(true);
+    const read = collection.findOne.bind(collection);
+    const spy = vi.spyOn(collection, "findOne").mockImplementationOnce(async (filter) => {
+      const seen = await read(filter!);
+      await collection.updateOne(filter!, { $set: { intervalMonths: 3 } });
+      return seen;
+    });
+    expect(await set(false)).toBe(true);
+    spy.mockRestore();
+    expect(await record()).toMatchObject({ pausedAt: null, intervalMonths: 3, nextDueAt: new Date("2026-06-15T00:00:00Z") });
   });
 });

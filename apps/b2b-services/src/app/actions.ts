@@ -1,11 +1,12 @@
 "use server";
 
-import { CONTRACT_AND_PROJECT_KINDS } from "@invoice-builder/nextjs-customer-records";
 import { createCustomerRecordActions, createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
 import { app } from "../domains/milestone-billing/entry";
+import { RECORD_KINDS } from "../domains/milestone-billing/record-kinds";
+import { term } from "./term";
 
-const actions = createWorkspaceActions(app.id);
-const records = createCustomerRecordActions(app.id, CONTRACT_AND_PROJECT_KINDS);
+const actions = createWorkspaceActions(app.id, { term });
+const records = createCustomerRecordActions(app.id, RECORD_KINDS, term);
 
 export async function createCustomer(...args: Parameters<typeof actions.createCustomer>) {
   return actions.createCustomer(...args);
@@ -115,6 +116,10 @@ export async function sendInvoiceEmail(...args: Parameters<typeof actions.sendIn
   return actions.sendInvoiceEmail(...args);
 }
 
+export async function retryInvoiceEmail(...args: Parameters<typeof actions.retryInvoiceEmail>) {
+  return actions.retryInvoiceEmail(...args);
+}
+
 export async function generateStatement(...args: Parameters<typeof actions.generateStatement>) {
   return actions.generateStatement(...args);
 }
@@ -149,4 +154,8 @@ export async function saveRecord(...args: Parameters<typeof records.saveRecord>)
 
 export async function removeRecord(...args: Parameters<typeof records.removeRecord>) {
   return records.removeRecord(...args);
+}
+
+export async function requestInvoicePdf(...args: Parameters<typeof actions.requestInvoicePdf>) {
+  return actions.requestInvoicePdf(...args);
 }

@@ -1,6 +1,10 @@
+import type { Term } from "@invoice-builder/nextjs-app-shell/i18n";
+import { getLanguage } from "@invoice-builder/nextjs-app-shell/i18n/server";
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { refresh } from "next/cache";
 import { notFound, redirect } from "next/navigation";
+import { errorTexts } from "./error-text";
+import { issueTexts, lineErrorTexts } from "./issue-texts";
 import type { InvoiceService } from "./service";
 import { issuesOf } from "./issuance";
 import { createPaymentAction } from "./payment-action";
@@ -8,7 +12,14 @@ import { createReversalAction } from "./reversal-action";
 import { createVoidAction } from "./void-action";
 import { readLineItems } from "./line-items";
 import { readRecordIds } from "./record-selection";
-import { readFields, type InvoiceFormState } from "./validation";
+import { readSettlement } from "./settlement";
+import {
+  readFields,
+  type FieldProblems,
+  type InvoiceFormState,
+  type IssuanceIssues,
+  type LineItemProblems,
+} from "./validation";
 
 /** Gets the app's invoice service; the actions never know which app they serve. */
 export type GetInvoiceService = () => Promise<InvoiceService>;
@@ -65,12 +76,31 @@ function createDeleteAction(getService: GetInvoiceService, auth: ReturnType<type
   };
 }
 
-/**
- * Plain functions, not server actions: each app re-exports them from its own `"use server"`
- * module so Next.js sees them as actions of that app.
- */
-export function createInvoiceActions(getService: GetInvoiceService) {
-  const auth = createAuth();
+/** Saving a new or an edited draft. */
+/** A refused save's errors, and the draft's outstanding ones, in the user's language. */
+async function shownRefusal(
+  term: Term,
+  refused: { errors: FieldProblems; lineItemErrors?: LineItemProblems },
+) {
+  const locale = { language: await getLanguage(), term };
+  const { errors, lineItemErrors } = refused;
+  return {
+    errors: errorTexts(errors, locale),
+    lineItemErrors: lineItemErrors && lineErrorTexts(lineItemErrors, locale),
+  };
+}
+
+const shownIssues = async (term: Term, issues: IssuanceIssues | undefined) =>
+  issues && issueTexts(issues, { language: await getLanguage(), term });
+
+function createSaveActions(
+  getService: GetInvoiceService,
+  auth: ReturnType<typeof createAuth>,
+  capturesSettlement: boolean,
+  term: Term,
+) {
+  /** Empty for an app that captures no settlement, so what a client submits for it is never read. */
+  const settlementOf = (formData: FormData) => (capturesSettlement ? [readSettlement(formData)] as const : ([] as const));
 
   async function createInvoice(
     _state: InvoiceFormState,
@@ -79,10 +109,11 @@ export function createInvoiceActions(getService: GetInvoiceService) {
     const user = await auth.requireSession();
     const values = readFields(formData);
     const lineItems = readLineItems(formData);
-    const result = await (await getService()).create(user.userId, values, lineItems, readRecordIds(formData));
+    const settlement = settlementOf(formData);
+    const result = await (await getService()).create(user.userId, values, lineItems, readRecordIds(formData), ...settlement);
     if (!result.ok) {
-      const { errors, lineItemErrors, invalidRecordIds } = result;
-      return { errors, lineItemErrors, invalidRecordIds, values, lineItems };
+      const shown = await shownRefusal(term, result);
+      return { ...shown, invalidRecordIds: result.invalidRecordIds, values: { ...values, ...settlement[0] }, lineItems };
     }
     redirect(`/invoices/${result.id}/edit`);
   }
@@ -93,10 +124,12 @@ export function createInvoiceActions(getService: GetInvoiceService) {
     formData: FormData,
   ): Promise<InvoiceFormState> {
     const user = await auth.requireSession();
-    const values = readFields(formData);
+    const fields = readFields(formData);
     const lineItems = readLineItems(formData);
+    const settlement = settlementOf(formData);
+    const values = { ...fields, ...settlement[0] };
     const service = await getService();
-    const result = await service.update(user.userId, id, values, lineItems, readRecordIds(formData));
+    const result = await service.update(user.userId, id, fields, lineItems, readRecordIds(formData), ...settlement);
     if (!result.ok && "notFound" in result) {
       notFound();
     }
@@ -104,22 +137,30 @@ export function createInvoiceActions(getService: GetInvoiceService) {
     if (!result.ok && "notDraft" in result) {
       return { values, lineItems, lockedHref: `/invoices/${encodeURIComponent(id)}` };
     }
-    const issues = issuesOf(await service.issuanceCheck(user.userId, id));
+    const issues = await shownIssues(term, issuesOf(await service.issuanceCheck(user.userId, id)));
     if (result.ok) {
       return { values, lineItems, saved: true, issues };
     }
-    const { errors, lineItemErrors, invalidRecordIds } = result;
-    return { errors, lineItemErrors, invalidRecordIds, values, lineItems, issues };
+    const shown = await shownRefusal(term, result);
+    return { ...shown, invalidRecordIds: result.invalidRecordIds, values, lineItems, issues };
   }
 
+  return { createInvoice, updateInvoice };
+}
+
+/**
+ * Plain functions, not server actions: each app re-exports them from its own `"use server"`
+ * module so Next.js sees them as actions of that app.
+ */
+export function createInvoiceActions(getService: GetInvoiceService, capturesSettlement = false, term: Term) {
+  const auth = createAuth();
   return {
-    createInvoice,
-    updateInvoice,
+    ...createSaveActions(getService, auth, capturesSettlement, term),
     issueInvoice: createIssueAction(getService, auth),
     deleteInvoice: createDeleteAction(getService, auth),
-    recordPayment: createPaymentAction(getService, auth),
-    reversePayment: createReversalAction(getService, auth),
-    voidInvoice: createVoidAction(getService, auth),
+    recordPayment: createPaymentAction(getService, auth, term),
+    reversePayment: createReversalAction(getService, auth, term),
+    voidInvoice: createVoidAction(getService, auth, term),
   };
 }
 

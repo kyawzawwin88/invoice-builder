@@ -1,3 +1,5 @@
+import type { AuthErrorKey } from "./messages/errors";
+
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
 const MAX_EMAIL_LENGTH = 254;
@@ -17,16 +19,16 @@ export interface Credentials {
   password: string;
 }
 
-export function validateCredentials({ email, password }: Credentials): string | null {
+export function validateCredentials({ email, password }: Credentials): AuthErrorKey | null {
   const trimmed = email.trim();
   if (trimmed.length > MAX_EMAIL_LENGTH || !isEmail(trimmed)) {
-    return "Enter a valid email address";
+    return "invalidEmail";
   }
   if (password.length < MIN_PASSWORD_LENGTH) {
-    return `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;
+    return "passwordTooShort";
   }
   if (password.length > MAX_PASSWORD_LENGTH) {
-    return `Password must be at most ${MAX_PASSWORD_LENGTH} characters`;
+    return "passwordTooLong";
   }
   return null;
 }

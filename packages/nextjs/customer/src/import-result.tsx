@@ -1,11 +1,10 @@
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import { reportCsv, type ImportRow } from "./import";
+import { FIELD_ERRORS } from "./messages/field-errors";
+import { IMPORT_ERRORS } from "./messages/import-errors";
+import { RESULT_TEXT } from "./messages/import-result";
+import { storedText } from "./problem";
 
-const STATUS_LABELS: Record<ImportRow["status"], string> = {
-  valid: "Valid",
-  invalid: "Invalid",
-  duplicate: "Duplicate",
-  limit: "Over limit",
-};
 const STATUS_TONES: Record<ImportRow["status"], string> = {
   valid: "success",
   invalid: "critical",
@@ -14,26 +13,29 @@ const STATUS_TONES: Record<ImportRow["status"], string> = {
 };
 
 function RowsTable({ rows, caption }: Readonly<{ rows: readonly ImportRow[]; caption: string }>) {
+  const t = useMessages(RESULT_TEXT);
+  const locale = useLocale();
+  const reason = (text: string) => storedText([FIELD_ERRORS, IMPORT_ERRORS], text, locale);
   return (
     <table className="ib-table">
       <caption className="ib-visually-hidden">{caption}</caption>
       <thead>
         <tr>
-          <th scope="col">Row</th>
-          <th scope="col">Name</th>
-          <th scope="col">Status</th>
-          <th scope="col">Reason</th>
+          <th scope="col">{t("row")}</th>
+          <th scope="col">{t("name")}</th>
+          <th scope="col">{t("status")}</th>
+          <th scope="col">{t("reason")}</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((item) => (
           <tr key={item.row}>
-            <th scope="row" data-label="Row">{item.row}</th>
-            <td data-label="Name">{item.name || "(no name)"}</td>
-            <td data-label="Status">
-              <span className={`ib-badge ib-badge--${STATUS_TONES[item.status]}`}>{STATUS_LABELS[item.status]}</span>
+            <th scope="row" data-label={t("row")}>{item.row}</th>
+            <td data-label={t("name")}>{item.name || t("noName")}</td>
+            <td data-label={t("status")}>
+              <span className={`ib-badge ib-badge--${STATUS_TONES[item.status]}`}>{t(item.status)}</span>
             </td>
-            <td data-label="Reason">{item.reasons.join("; ")}</td>
+            <td data-label={t("reason")}>{item.reasons.map(reason).join("; ")}</td>
           </tr>
         ))}
       </tbody>
@@ -43,29 +45,30 @@ function RowsTable({ rows, caption }: Readonly<{ rows: readonly ImportRow[]; cap
 
 /** What an import did: how many customers were created and which rows were skipped, with a report to download. */
 export function ImportResult({ created, skipped }: Readonly<{ created: number; skipped: readonly ImportRow[] }>) {
+  const t = useMessages(RESULT_TEXT);
   return (
     <section aria-labelledby="import-result">
       <h2 id="import-result" tabIndex={-1}>
-        {created} {created === 1 ? "customer" : "customers"} imported
+        {t(created === 1 ? "importedOne" : "importedMany", { count: created })}
       </h2>
       {skipped.length === 0 ? (
-        <p>Every row was imported.</p>
+        <p>{t("everyRow")}</p>
       ) : (
         <>
           <p>
-            {skipped.length} {skipped.length === 1 ? "row was" : "rows were"} not imported.{" "}
+            {t(skipped.length === 1 ? "skippedOne" : "skippedMany", { count: skipped.length })}{" "}
             <a
               href={`data:text/csv;charset=utf-8,${encodeURIComponent(reportCsv(skipped))}`}
               download="customer-import-errors.csv"
             >
-              Download the error report (CSV)
+              {t("report")}
             </a>
           </p>
-          <RowsTable rows={skipped} caption="Rows that were not imported" />
+          <RowsTable rows={skipped} caption={t("caption")} />
         </>
       )}
       <p>
-        <a href="/customers">Back to customers</a>
+        <a href="/customers">{t("back")}</a>
       </p>
     </section>
   );

@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./test-support": "./src/term-test-support.tsx"
   },
   "scripts": {
     "lint": "eslint . --max-warnings=0",
@@ -27,6 +28,7 @@
     "react": "^19"
   },
   "devDependencies": {
+    "mongodb": "^7.8.0",
     "mongodb-memory-server": "^12.1.0",
     "next": "^16.5.3",
     "react": "^19.3.1",

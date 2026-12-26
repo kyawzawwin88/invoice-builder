@@ -1,5 +1,6 @@
-import { Binary, ObjectId, type Db } from "mongodb";
-import type { StatementLine } from "./open-invoices";
+import type { Money } from "@invoice-builder/nextjs-invoice/status";
+import { Binary, ObjectId, type Collection, type Db } from "mongodb";
+import type { StatementContent, StatementLine } from "./open-invoices";
 
 export type StatementStatus = "requested" | "generated" | "sending" | "sent" | "failed";
 export type FailureStage = "generation" | "sending";
@@ -12,9 +13,12 @@ export interface StatementDoc {
   failureStage?: FailureStage;
   failureMessage?: string;
   customerName: string;
-  currency: string;
-  balance: number;
-  invoices: StatementLine[];
+  /** One per currency, in minor units; absent on statements stored before they were separated. */
+  balances?: Money[];
+  /** Only on those earlier statements: their one currency and balance, in major units. */
+  currency?: string;
+  balance?: number;
+  invoices: (Omit<StatementLine, "currency"> & { currency?: string })[];
   pdf?: Binary;
   sentTo?: string;
   requestedAt: Date;
@@ -23,27 +27,20 @@ export interface StatementDoc {
   sentAt?: Date;
 }
 
-export type NewStatement = Pick<
-  StatementDoc,
-  "ownerId" | "customerId" | "customerName" | "currency" | "balance" | "invoices"
->;
+/** What a request is built from, again on retry. */
+export type Snapshot = Pick<StatementDoc, "customerName"> & StatementContent;
 
-/** What a request is built from again on retry. */
-export type Snapshot = Pick<StatementDoc, "customerName" | "currency" | "balance" | "invoices">;
+export type NewStatement = Pick<StatementDoc, "ownerId" | "customerId"> & Snapshot;
 
 function toId(id: string): ObjectId | null {
   return ObjectId.isValid(id) && id.length === 24 ? new ObjectId(id) : null;
 }
 
-/**
- * Every query carries `ownerId` and `customerId`, so a statement is only reachable through the
- * customer it was made for. State changes are conditional updates on the expected status, which
- * makes duplicate or out-of-order deliveries harmless.
- */
-export function createStatementStore(db: Db) {
-  const statements = db.collection<StatementDoc>("statements");
+type Statements = Collection<StatementDoc>;
 
-  async function transition(
+/** A conditional update on the expected state; null when the statement is not in it. */
+function transitionOn(statements: Statements) {
+  return async function transition(
     id: string,
     scope: { ownerId: string; customerId?: string },
     from: Record<string, unknown>,
@@ -59,8 +56,12 @@ export function createStatementStore(db: Db) {
       { $set: set, ...(unset.length > 0 && { $unset: Object.fromEntries(unset.map((key) => [key, ""])) }) },
       { returnDocument: "after" },
     );
-  }
+  };
+}
 
+type Transition = ReturnType<typeof transitionOn>;
+
+function records(statements: Statements) {
   return {
     async insert(doc: NewStatement, now: Date): Promise<string> {
       const result = await statements.insertOne({
@@ -89,7 +90,11 @@ export function createStatementStore(db: Db) {
       const _id = toId(id);
       return _id ? statements.findOne({ _id, ownerId, customerId }) : null;
     },
+  };
+}
 
+function generationWrites(transition: Transition) {
+  return {
     /** The worker's answer, applied once: only a `requested` statement of the same owner moves. */
     completeGeneration(id: string, ownerId: string, pdf: Buffer, now: Date) {
       return transition(
@@ -122,10 +127,15 @@ export function createStatementStore(db: Db) {
           ],
         },
         { ...snapshot, status: "requested", requestedAt: now, updatedAt: now },
-        ["failureStage", "failureMessage", "pdf", "generatedAt"],
+        // `currency` and `balance` are the earlier shape, which the fresh content replaces.
+        ["failureStage", "failureMessage", "pdf", "generatedAt", "currency", "balance"],
       );
     },
+  };
+}
 
+function sendingWrites(transition: Transition) {
+  return {
     /** Claims a statement for sending; fails when someone else is already sending it. */
     beginSending(id: string, ownerId: string, customerId: string, staleBefore: Date, now: Date) {
       return transition(
@@ -162,6 +172,17 @@ export function createStatementStore(db: Db) {
       );
     },
   };
+}
+
+/**
+ * Every query carries `ownerId` and `customerId`, so a statement is only reachable through the
+ * customer it was made for. State changes are conditional updates on the expected status, which
+ * makes duplicate or out-of-order deliveries harmless.
+ */
+export function createStatementStore(db: Db) {
+  const statements = db.collection<StatementDoc>("statements");
+  const transition = transitionOn(statements);
+  return { ...records(statements), ...generationWrites(transition), ...sendingWrites(transition) };
 }
 
 export type StatementStore = ReturnType<typeof createStatementStore>;

@@ -22,10 +22,19 @@ export {
   type TaxIdStatus,
 } from "./tax-id-status";
 export { exportCustomers, exportFilename } from "./export";
+export { readImportHeaders } from "./import";
+export { STALE_AFTER_MS } from "./csv-job-view";
 export { createCsvJobCallbackRoute } from "./csv-job-route";
 export type { ExportCustomer } from "./csv-job-contracts";
 export type { CsvJobService, CsvJobView, StartResult } from "./csv-job-service";
-export { buildCustomerList, countLatePayers, parseListQuery, visibleCustomers } from "./list";
+export {
+  buildCustomerList,
+  countLatePayers,
+  parseListQuery,
+  visibleCustomers,
+  type Outstanding,
+  type OutstandingTotal,
+} from "./list";
 export { workspaceTags, type Note } from "./notes-tags";
 export { createCustomerRuntime, customerDbName, type CustomerRuntime } from "./runtime";
 export {
@@ -57,3 +66,6 @@ export {
   type PlanId,
   type Plans,
 } from "./plan";
+export { englishText, problemText, storedText, type Problem } from "./problem";
+export { CONTACT_ERRORS } from "./messages/contact-errors";
+export { IMPORT_ERRORS } from "./messages/import-errors";

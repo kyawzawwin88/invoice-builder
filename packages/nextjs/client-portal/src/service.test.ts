@@ -1,78 +1,13 @@
 // @vitest-environment node
-import { MongoClient } from "mongodb";
-import type { MongoMemoryServer } from "mongodb-memory-server";
-import type { InvoiceRow } from "@invoice-builder/nextjs-invoice/status";
 import type { EmailMessage } from "@invoice-builder/nextjs-notification";
 import {
   LINK_TTL_MS,
   SESSION_TTL_MS,
-  createPortalService,
-  toMinorUnits,
-  type PortalSubject,
 } from "./service";
-import { createPortalStore } from "./store";
 import { hashToken } from "./token";
-import { startMongo } from "./test-support";
+import { row, setupPortalService, subjects } from "./service-test-support";
 
-let server: MongoMemoryServer;
-let client: MongoClient;
-let dbCount = 0;
-
-beforeAll(async () => {
-  server = await startMongo();
-  client = await new MongoClient(server.getUri()).connect();
-});
-afterAll(async () => {
-  await client.close();
-  await server.stop();
-});
-
-const row = (id: string, status: InvoiceRow["status"], amount = 0): InvoiceRow => ({
-  id,
-  status,
-  amount,
-  createdAt: new Date("2026-02-01T00:00:00Z"),
-});
-
-/** Two workspaces, each with its own customers; a customer id alone never reaches another workspace's data. */
-const subjects: Record<string, PortalSubject> = {
-  "u1:c1": {
-    customerName: "Acme",
-    currency: "USD",
-    recipient: "ap@acme.test",
-    invoices: [row("i-draft", "draft", 5), row("i-open", "due-soon", 25), row("i-late", "overdue", 0), row("i-paid", "paid", 10)],
-  },
-  "u1:c2": { customerName: "Other", currency: "USD", recipient: null, invoices: [row("i-c2", "overdue", 40)] },
-  "u2:c1": { customerName: "Foreign", currency: "JPY", recipient: "x@y.test", invoices: [row("i-u2", "overdue", 900)] },
-};
-
-async function setup(overrides: Partial<Parameters<typeof createPortalService>[0]> = {}) {
-  const store = createPortalStore(client.db(`svc_${dbCount++}`));
-  await store.ensureIndexes();
-  const clock = { now: new Date("2026-03-01T00:00:00Z") };
-  const sent: EmailMessage[] = [];
-  const paid: string[] = [];
-  const payInvoice = vi.fn(async () => ({ status: "succeeded", chargeRef: "ch", duplicate: false }) as const);
-  const service = createPortalService({
-    store,
-    loadSubject: async (ownerId, customerId) => subjects[`${ownerId}:${customerId}`] ?? null,
-    notifier: { send: async (message) => void sent.push(message) },
-    linkUrl: (token) => `http://portal.test/portal/login/${token}`,
-    payInvoice,
-    markPaid: async (ownerId, invoiceId) => (paid.push(`${ownerId}:${invoiceId}`), true),
-    now: () => clock.now,
-    ...overrides,
-  });
-  const tokenOf = (message: EmailMessage) => message.text.match(/login\/(\S+)/)?.[1] as string;
-  return { store, service, clock, sent, paid, payInvoice, tokenOf };
-}
-
-describe("toMinorUnits", () => {
-  it("uses the currency's own decimals", () => {
-    expect(toMinorUnits(25.5, "USD")).toBe(2550);
-    expect(toMinorUnits(900, "JPY")).toBe(900);
-  });
-});
+const setup = setupPortalService();
 
 describe("sendLink", () => {
   it("emails the customer a link that expires in 7 days and stores only its hash", async () => {
@@ -97,7 +32,7 @@ describe("sendLink", () => {
 
   it("needs an email address", async () => {
     const { service, sent, store } = await setup();
-    expect(await service.sendLink("u1", "c2")).toMatchObject({ ok: false, error: expect.stringContaining("email address") });
+    expect(await service.sendLink("u1", "c2")).toMatchObject({ ok: false, error: "noEmail" });
     expect(sent).toHaveLength(0);
     expect(await store.listLinks("u1", "c2")).toEqual([]);
   });
@@ -110,7 +45,7 @@ describe("sendLink", () => {
         },
       },
     });
-    expect(await service.sendLink("u1", "c1")).toEqual({ ok: false, error: "The email could not be sent" });
+    expect(await service.sendLink("u1", "c1")).toEqual({ ok: false, error: "sendFailed" });
     const [link] = await store.listLinks("u1", "c1");
     expect(link?.revokedAt).toBeInstanceOf(Date);
   });
@@ -199,7 +134,7 @@ describe("overview", () => {
     expect(overview?.customerName).toBe("Acme");
     expect(overview?.invoices.map((invoice) => invoice.id)).toEqual(["i-open", "i-late", "i-paid"]);
     expect(overview?.statement.invoices.map((line) => line.id).sort()).toEqual(["i-late", "i-open"]);
-    expect(overview?.statement.balance).toBe(25);
+    expect(overview?.statement.balances).toEqual([{ currency: "USD", amount: 2500 }]);
   });
 
   it("sees only its own workspace's customer: same customer id, other workspace", async () => {
@@ -249,27 +184,31 @@ describe("pay", () => {
     });
     const overview = await service.overview(mine);
     expect(overview?.invoices).toMatchObject([{ id: "i-void", status: "void" }]);
-    expect(overview?.statement).toEqual({ invoices: [], balance: 0 });
-    expect(await service.pay(mine, "i-void", "tok")).toEqual({ ok: false, error: "This invoice is not open for payment" });
+    expect(overview?.statement).toEqual({ invoices: [], balances: [{ currency: "USD", amount: 0 }] });
+    expect(await service.pay(mine, "i-void", "tok")).toEqual({ ok: false, error: "notOpen" });
     expect(payInvoice).not.toHaveBeenCalled();
     expect(paid).toEqual([]);
   });
+});
+
+describe("pay refusals", () => {
+  const mine = { ownerId: "u1", customerId: "c1" };
 
   it("refuses drafts, paid invoices and invoices without an amount", async () => {
     const { service, payInvoice } = await setup();
-    expect(await service.pay(mine, "i-draft", "tok_visa")).toMatchObject({ ok: false, error: expect.stringContaining("not open") });
-    expect(await service.pay(mine, "i-paid", "tok_visa")).toMatchObject({ ok: false, error: expect.stringContaining("not open") });
-    expect(await service.pay(mine, "i-late", "tok_visa")).toMatchObject({ ok: false, error: expect.stringContaining("no amount") });
+    expect(await service.pay(mine, "i-draft", "tok_visa")).toMatchObject({ ok: false, error: "notOpen" });
+    expect(await service.pay(mine, "i-paid", "tok_visa")).toMatchObject({ ok: false, error: "notOpen" });
+    expect(await service.pay(mine, "i-late", "tok_visa")).toMatchObject({ ok: false, error: "nothingDue" });
     expect(payInvoice).not.toHaveBeenCalled();
   });
 
   it.each([
     [{ status: "notFound" }, { ok: false, notFound: true }],
-    [{ status: "rejected", error: "bad token" }, { ok: false, error: "bad token" }],
-    [{ status: "pending" }, { ok: false, error: expect.stringContaining("still being processed") }],
-    [{ status: "failed", reason: "card_declined", duplicate: false }, { ok: false, error: expect.stringContaining("declined") }],
+    [{ status: "rejected", error: "providerUse" }, { ok: false, error: "providerUse" }],
+    [{ status: "pending" }, { ok: false, error: "processing" }],
+    [{ status: "failed", reason: "card_declined", duplicate: false }, { ok: false, error: "declined" }],
   ])("reports payment result %j without marking paid", async (result, expected) => {
-    const { service, paid } = await setup({ payInvoice: async () => result as never });
+    const { service, paid } = await setup({ payment: { payInvoice: async () => result as never, markPaid: async () => expect.unreachable() } });
     expect(await service.pay(mine, "i-open", "tok_visa")).toEqual(expected);
     expect(paid).toEqual([]);
   });

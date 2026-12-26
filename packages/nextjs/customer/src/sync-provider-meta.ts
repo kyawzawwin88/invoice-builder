@@ -1,3 +1,4 @@
+import { PROVIDER_FIELDS } from "./messages/sync-fields";
 import type { Mapping } from "./sync-mapping";
 import type { ProviderId } from "./sync-provider-types";
 
@@ -7,20 +8,22 @@ interface Meta {
   defaultMapping: Mapping;
 }
 
+const FIELD = PROVIDER_FIELDS.en;
+
 export const PROVIDERS: Record<ProviderId, Meta> = {
   xero: {
     label: "Xero",
     fields: {
-      name: "Name",
-      email: "Email address",
-      taxNumber: "Tax number",
-      currency: "Default currency",
-      line1: "Address line 1",
-      line2: "Address line 2",
-      city: "City",
-      region: "Region",
-      postalCode: "Postal code",
-      country: "Country",
+      name: FIELD.name,
+      email: FIELD.email,
+      taxNumber: FIELD.taxNumber,
+      currency: FIELD.defaultCurrency,
+      line1: FIELD.line1,
+      line2: FIELD.line2,
+      city: FIELD.city,
+      region: FIELD.region,
+      postalCode: FIELD.postalCode,
+      country: FIELD.country,
     },
     defaultMapping: {
       name: "name",
@@ -38,16 +41,16 @@ export const PROVIDERS: Record<ProviderId, Meta> = {
   quickbooks: {
     label: "QuickBooks Online",
     fields: {
-      name: "Display name",
-      company: "Company name",
-      email: "Email address",
-      currency: "Currency",
-      line1: "Billing address line 1",
-      line2: "Billing address line 2",
-      city: "City",
-      region: "State or region",
-      postalCode: "Postal code",
-      country: "Country",
+      name: FIELD.displayName,
+      company: FIELD.companyName,
+      email: FIELD.email,
+      currency: FIELD.currency,
+      line1: FIELD.billingLine1,
+      line2: FIELD.billingLine2,
+      city: FIELD.city,
+      region: FIELD.stateOrRegion,
+      postalCode: FIELD.postalCode,
+      country: FIELD.country,
     },
     defaultMapping: {
       name: "name",
@@ -64,15 +67,15 @@ export const PROVIDERS: Record<ProviderId, Meta> = {
   hubspot: {
     label: "HubSpot",
     fields: {
-      name: "Company, else contact name",
-      company: "Company",
-      contactName: "Contact name",
-      email: "Email address",
-      line1: "Address",
-      city: "City",
-      region: "State or region",
-      postalCode: "Postal code",
-      country: "Country",
+      name: FIELD.companyElseContact,
+      company: FIELD.company,
+      contactName: FIELD.contactName,
+      email: FIELD.email,
+      line1: FIELD.address,
+      city: FIELD.city,
+      region: FIELD.stateOrRegion,
+      postalCode: FIELD.postalCode,
+      country: FIELD.country,
     },
     defaultMapping: {
       name: "name",

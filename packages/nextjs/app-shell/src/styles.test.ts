@@ -89,6 +89,11 @@ describe("app selection tiles", () => {
     expect(rule(".ib-app-grid", media("max-width: 640px"))).toContain("grid-template-columns: minmax(0, 1fr)");
   });
 
+  it("fades every disabled tile but the chosen one and keeps hover off them", () => {
+    expect(rule('.ib-app-tile:disabled:not([aria-busy="true"])')).toContain("opacity: 0.5");
+    expect(rule(".ib-app-tile:hover:not(:disabled)")).toContain("background");
+  });
+
   it("gives the chooser the wide content width while ordinary forms stay narrow", () => {
     expect(rule(".ib-main form.ib-app-selection")).toContain("max-width: 960px");
     expect(rule(":is(.ib-main, .ib-drawer) form:not(.ib-search)")).toContain("max-width: 560px");
@@ -136,6 +141,10 @@ describe("tables", () => {
     expect(rule('.ib-list-table__actions [role="toolbar"] > *')).toContain("flex-wrap: wrap");
   });
 
+  it("sizes a card's h2 title like its h1 title", () => {
+    expect(rule(".ib-list-table__head h1,\n.ib-list-table__head h2")).toContain("margin: 0");
+  });
+
   it("gives each sort link a touch-sized target", () => {
     expect(rule(".ib-table thead .ib-th-sort", narrow)).toContain("min-height: 44px");
   });
@@ -148,9 +157,22 @@ describe("centered sign-in panel", () => {
     expect(rule(".ib-centered-main")).toContain("align-items: center");
   });
 
+  it("caps the sign-in panel at 28rem and lets only the wide one grow", () => {
+    expect(rule(".ib-content.ib-centered-panel")).toContain("width: min(100%, 28rem)");
+    expect(rule(".ib-content.ib-centered-panel--wide")).toContain("width: min(100%, 64rem)");
+    expect(css.indexOf(".ib-content.ib-centered-panel--wide {")).toBeGreaterThan(css.indexOf(".ib-content.ib-centered-panel {"));
+  });
+
   it("keeps the centered main at full viewport height on small screens", () => {
     const small = css.match(/@media \(max-width: 767px\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
     expect(small).toContain(".ib-body .ib-main {");
     expect(small).not.toMatch(/(^|\n)\s*\.ib-main \{/);
+  });
+});
+
+describe("Burmese text", () => {
+  it("names the Myanmar font only for a Burmese page, so English pages never download it", () => {
+    expect(css.match(/var\(--font-myanmar\)/g)).toHaveLength(1);
+    expect(rule("html:lang(my) body")).toContain("var(--font-myanmar)");
   });
 });

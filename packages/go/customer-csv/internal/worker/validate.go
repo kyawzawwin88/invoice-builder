@@ -52,6 +52,9 @@ func validPayload(r request) bool {
 	case EventImportRequested:
 		return r.CSV != "" && len(r.Mapping) >= 1 && len(r.Mapping) <= maxMapping && r.Mapping.Known() &&
 			r.Customers == nil
+	case EventPaymentRequested:
+		return r.CSV != "" && len(r.Mapping) >= 1 && len(r.Mapping) <= maxMapping && r.Mapping.KnownPayment() &&
+			r.Customers == nil
 	case EventExportRequested:
 		return r.Customers != nil && r.CSV == "" && r.Mapping == nil
 	}

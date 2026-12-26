@@ -35,9 +35,19 @@ export interface CustomerSummary {
   createdAt?: Date;
 }
 
+/** What a customer owes in one currency. The route layer computes and words it from the invoices. */
+export interface OutstandingTotal {
+  currency: string;
+  /** In the currency's minor units; only comparable within one currency. */
+  amount: number;
+  text: string;
+}
+
+/** Outstanding totals by lowercase customer id, the default currency's first. */
+export type Outstanding = ReadonlyMap<string, readonly OutstandingTotal[]>;
+
 export interface CustomerRow extends CustomerSummary {
-  /** Total of issued unpaid invoices. Invoices cannot be issued yet, so this is always 0. */
-  outstanding: number;
+  outstanding: readonly OutstandingTotal[];
   /** Creation date of the customer's most recent invoice, or null when it has none. */
   lastInvoiceAt: Date | null;
   /** Flagged by the invoice domain's payment rule; the route layer supplies the ids. */
@@ -67,14 +77,18 @@ export function toRows(
   customers: readonly CustomerSummary[],
   lastInvoices: ReadonlyMap<string, Date>,
   latePayers: ReadonlySet<string> = new Set(),
+  outstanding: Outstanding = new Map(),
 ): CustomerRow[] {
-  return customers.map((customer) => ({
-    ...customer,
-    outstanding: 0,
-    lastInvoiceAt: lastInvoices.get(customer.id) ?? null,
+  return customers.map((customer) => {
     // Invoices store the lowercase hex id; customer ids may arrive in either case.
-    latePayer: latePayers.has(customer.id.toLowerCase()),
-  }));
+    const invoiceKey = customer.id.toLowerCase();
+    return {
+      ...customer,
+      outstanding: outstanding.get(invoiceKey) ?? [],
+      lastInvoiceAt: lastInvoices.get(customer.id) ?? null,
+      latePayer: latePayers.has(invoiceKey),
+    };
+  });
 }
 
 /** Case-insensitive, trimmed substring match on name, billing email and tags. */
@@ -95,6 +109,16 @@ function byName(a: CustomerRow, b: CustomerRow): number {
   return a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || a.id.localeCompare(b.id);
 }
 
+/**
+ * Amounts in different currencies cannot be ranked, so rows are grouped by the currency of their
+ * first total, by code, and the direction applies to the amount within a group.
+ */
+function byOutstanding(a: CustomerRow, b: CustomerRow, sign: number): number {
+  const first = (row: CustomerRow) => row.outstanding[0] ?? { currency: row.currency, amount: 0 };
+  const [left, right] = [first(a), first(b)];
+  return left.currency.localeCompare(right.currency) || sign * (left.amount - right.amount) || byName(a, b);
+}
+
 /** Ties are ordered by name; customers without an invoice sort last in both directions. */
 export function sortRows(rows: readonly CustomerRow[], sort: SortKey, dir: SortDir): CustomerRow[] {
   const sign = dir === "asc" ? 1 : -1;
@@ -103,7 +127,7 @@ export function sortRows(rows: readonly CustomerRow[], sort: SortKey, dir: SortD
       return sign * byName(a, b);
     }
     if (sort === "outstanding") {
-      return sign * (a.outstanding - b.outstanding) || byName(a, b);
+      return byOutstanding(a, b, sign);
     }
     if (a.lastInvoiceAt === null || b.lastInvoiceAt === null) {
       return Number(a.lastInvoiceAt === null) - Number(b.lastInvoiceAt === null) || byName(a, b);
@@ -149,20 +173,13 @@ export function buildCustomerList(
   lastInvoices: ReadonlyMap<string, Date>,
   query: ListQuery,
   latePayers: ReadonlySet<string> = new Set(),
+  outstanding: Outstanding = new Map(),
 ): CustomerRow[] {
   const visible = visibleCustomers(customers, query);
-  const searched = searchRows(toRows(filterByTag(visible, query.tag), lastInvoices, latePayers), query.q);
+  const rows = toRows(filterByTag(visible, query.tag), lastInvoices, latePayers, outstanding);
+  const searched = searchRows(rows, query.q);
   const matching = query.late ? searched.filter((row) => row.latePayer) : searched;
   return sortRows(matching, query.sort, query.dir);
-}
-
-/** The currency code, not its symbol: one list mixes currencies, and `$` alone is ambiguous (DESIGN.md). */
-export function formatAmount(amount: number, currency: string): string {
-  return new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: "code" }).format(amount);
-}
-
-export function formatDate(date: Date): string {
-  return date.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 }
 
 /** The list URL for a query; defaults are omitted so the plain list keeps a clean address. */

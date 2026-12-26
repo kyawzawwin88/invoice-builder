@@ -84,3 +84,13 @@ describe("createScheduledRunRoute", () => {
     expect(run).not.toHaveBeenCalled();
   });
 });
+
+describe("scheduledRunUrl with its own variable", () => {
+  it("reads that variable and its per-app override, never autopay's", () => {
+    const own = { AUTOPAY_RUN_BASE_URL: "https://autopay.test", REMINDER_RUN_BASE_URL: "https://remind.test/" };
+    expect(scheduledRunUrl("b2b-services", PATH, own, "REMINDER_RUN_BASE_URL")).toBe(`https://remind.test${PATH}`);
+    const override = { ...own, REMINDER_RUN_BASE_URL_B2B_SERVICES: "https://b2b.test" };
+    expect(scheduledRunUrl("b2b-services", PATH, override, "REMINDER_RUN_BASE_URL")).toBe(`https://b2b.test${PATH}`);
+    expect(() => scheduledRunUrl("freelancers", PATH, env, "REMINDER_RUN_BASE_URL")).toThrow("REMINDER_RUN_BASE_URL");
+  });
+});

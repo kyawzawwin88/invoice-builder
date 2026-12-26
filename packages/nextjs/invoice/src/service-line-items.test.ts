@@ -64,9 +64,9 @@ describe("invoice service line item writes", () => {
       errors: {},
       lineItemErrors: {
         1: {
-          description: "Description is required",
-          quantity: "Enter a quantity greater than 0 with at most 2 decimals",
-          unitPrice: "Enter a unit price of 0 or more with at most 2 decimals",
+          description: "descriptionRequired",
+          quantity: "quantity",
+          unitPrice: "unitPrice",
         },
       },
     });

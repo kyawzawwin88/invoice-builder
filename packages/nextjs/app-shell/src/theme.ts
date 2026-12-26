@@ -5,11 +5,7 @@ export const THEME_COOKIE = "ib-theme";
 export const DARK_QUERY = "(prefers-color-scheme: dark)";
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
-export const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string }> = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-];
+export const THEME_PREFERENCES: readonly ThemePreference[] = ["system", "light", "dark"];
 
 /** Anything other than a known preference, such as a missing or tampered value, means System. */
 export function parsePreference(value: string | null | undefined): ThemePreference {

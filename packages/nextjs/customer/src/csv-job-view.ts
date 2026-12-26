@@ -1,10 +1,12 @@
 import type { ImportRow } from "./import";
+import { englishText } from "./problem";
+import { IMPORT_ERRORS } from "./messages/import-errors";
 import type { CsvJobDoc, CsvJobKind, CsvJobStatus } from "./csv-job-store";
 
 /** A job that has not finished in this long is shown as failed, so the user can try again. */
 export const STALE_AFTER_MS = 10 * 60 * 1000;
 
-const TIMED_OUT = "The job took too long. Try again.";
+const TIMED_OUT = englishText(IMPORT_ERRORS, { key: "timedOut" });
 
 export interface CsvJobView {
   id: string;

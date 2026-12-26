@@ -25,7 +25,7 @@ const full: InvoiceDetailData = {
 
 const show = (invoice: InvoiceDetailData, children?: React.ReactNode) =>
   render(
-    <InvoiceDetail reversePayment={vi.fn()} invoice={invoice} customerName="Acme">
+    <InvoiceDetail locale={{ language: "en", term: "customer" }} reversePayment={vi.fn()} invoice={invoice} customerName="Acme">
       {children}
     </InvoiceDetail>,
   );
@@ -145,14 +145,14 @@ describe("InvoiceDetail issuance", () => {
 
   it("lists every outstanding error beside the edit action", () => {
     const issues = {
-      errors: { sellerName: "Seller name is required" },
-      lineItemErrors: { 1: { quantity: "Enter a quantity" } },
-    };
-    render(<InvoiceDetail reversePayment={vi.fn()} invoice={full} customerName="Acme" issues={issues} />);
+      errors: { sellerName: "sellerNameRequired" },
+      lineItemErrors: { 1: { quantity: "quantity" } },
+    } as const;
+    render(<InvoiceDetail locale={{ language: "en", term: "customer" }} reversePayment={vi.fn()} invoice={full} customerName="Acme" issues={issues} />);
     const list = screen.getByRole("region", { name: "Before you can issue" });
     expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Seller name is required",
-      "Line item 2: Enter a quantity",
+      "Line item 2: Enter a quantity greater than 0 with at most 2 decimals",
     ]);
     expect(value("Seller name")).toBe("–");
   });
@@ -168,7 +168,7 @@ describe("a void invoice", () => {
   const invoice: InvoiceDetailData = { ...full, draft: false, status: "void", voided };
 
   it("shows a Void badge with the reason, actor and date", () => {
-    render(<InvoiceDetail reversePayment={vi.fn()} invoice={invoice} customerName="Acme" voidedByName="ada@example.com" />);
+    render(<InvoiceDetail locale={{ language: "en", term: "customer" }} reversePayment={vi.fn()} invoice={invoice} customerName="Acme" voidedByName="ada@example.com" />);
     expect(badges()).toEqual(["Void"]);
     expect(["Reason", "Voided by", "Voided on"].map(value)).toEqual(["Sent by mistake", "ada@example.com", "Mar 12, 2026"]);
   });
@@ -176,5 +176,21 @@ describe("a void invoice", () => {
   it("shows the stored id without a name for the actor", () => {
     show(invoice);
     expect(value("Voided by")).toBe("u1");
+  });
+});
+
+describe("settlement rows", () => {
+  it("shows the settlement currency, the rate in words and the rate date", () => {
+    show({ ...full, currency: "USD", settlement: { currency: "SGD", rate: "1.34567891", rateDate: "2026-03-10" } });
+    expect(value("Settlement currency")).toBe("SGD");
+    expect(value("Exchange rate")).toBe("1 USD = 1.34567891 SGD");
+    expect(value("Rate date")).toBe("Mar 10, 2026");
+  });
+
+  it("has none without a settlement", () => {
+    show(full);
+    for (const label of ["Settlement currency", "Exchange rate", "Rate date"]) {
+      expect(screen.queryByText(label, { selector: "dt" })).toBeNull();
+    }
   });
 });

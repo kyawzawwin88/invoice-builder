@@ -11,6 +11,7 @@ let client: MongoClient;
 let db: Db;
 
 const owns = async () => true;
+const owed = { currency: "USD", total: 100, balance: 100 };
 
 const input: FieldValues = {
   sellerName: "",
@@ -60,7 +61,7 @@ describe("invoice service", () => {
     const bad = { ...input, customerId: "" };
     expect(await service.create("user-1", bad)).toEqual({
       ok: false,
-      errors: { customerId: "Choose a customer" },
+      errors: { customerId: "chooseCustomer" },
       lineItemErrors: {},
     });
     expect(await db.collection("invoices").countDocuments()).toBe(before);
@@ -84,7 +85,6 @@ describe("invoice service", () => {
       updatedAt: edited,
     });
   });
-
 });
 
 describe("invoice service lookups", () => {
@@ -127,7 +127,6 @@ describe("invoice service lookups", () => {
     expect(await service.count("user-count")).toBe(2);
     expect(await service.count("nobody")).toBe(0);
   });
-
 });
 
 describe("invoice service customer ownership", () => {
@@ -159,7 +158,7 @@ describe("invoice service customer ownership", () => {
 
     expect(await service.create("user-20", { ...input, customerId: "theirs" })).toEqual({
       ok: false,
-      errors: { customerId: "Choose one of your customers" },
+      errors: { customerId: "ownCustomer" },
       lineItemErrors: {},
     });
     expect(ownsCustomer).toHaveBeenCalledWith("user-20", "theirs");
@@ -176,7 +175,7 @@ describe("invoice service customer ownership", () => {
 
     expect(await service.update("user-21", id, { ...input, customerId: "theirs" })).toEqual({
       ok: false,
-      errors: { customerId: "Choose one of your customers" },
+      errors: { customerId: "ownCustomer" },
       lineItemErrors: {},
     });
     expect((await service.get("user-21", id))?.customerId).toBe("mine");
@@ -185,11 +184,10 @@ describe("invoice service customer ownership", () => {
   it("owns no customer by default", async () => {
     expect(await ownsNoCustomer("u", "c")).toBe(false);
   });
-
 });
 
 describe("invoice service listings", () => {
-  it("lists one customer's invoices for the owner, newest first, with status and no amount", async () => {
+  it("lists one customer's invoices for the owner, newest first, with status and amounts", async () => {
     let clock = new Date("2026-01-01T00:00:00Z");
     const service = createInvoiceService(createInvoiceStore(db), owns, () => clock);
     const first = await service.create("user-20", { ...input, customerId: "d1" });
@@ -201,8 +199,8 @@ describe("invoice service listings", () => {
 
     const rows = await service.listForCustomer("user-20", "d1");
     expect(rows).toEqual([
-      { id: newest.ok ? newest.id : "", status: "draft", createdAt: new Date("2026-03-01T00:00:00Z"), amount: 0 },
-      { id: first.ok ? first.id : "", status: "draft", createdAt: new Date("2026-01-01T00:00:00Z"), amount: 0 },
+      { id: newest.ok ? newest.id : "", status: "draft", createdAt: new Date("2026-03-01T00:00:00Z"), currency: "SGD", total: 0, balance: 0 },
+      { id: first.ok ? first.id : "", status: "draft", createdAt: new Date("2026-01-01T00:00:00Z"), currency: "SGD", total: 0, balance: 0 },
     ]);
     expect(await service.listForCustomer("user-20", "none")).toEqual([]);
   });
@@ -211,7 +209,7 @@ describe("invoice service listings", () => {
     const at = (iso: string) => new Date(`${iso}T09:00:00Z`);
     const service = createInvoiceService(createInvoiceStore(db), owns, () => at("2026-03-13"));
     const dates = { issuedAt: at("2026-02-01"), dueDate: at("2026-03-01") };
-    const base = { ownerId: "user-25", customerId: "late", totals: { subtotal: 100, tax: 0, total: 100 } };
+    const base = { ownerId: "user-25", customerId: "late", currency: "USD", totals: { subtotal: 100, tax: 0, total: 100 } };
     await db.collection("invoices").insertMany([
       { ...base, status: "overdue", createdAt: at("2026-02-02"), ...dates },
       { ...base, status: "paid", createdAt: at("2026-02-01"), ...dates },
@@ -220,12 +218,14 @@ describe("invoice service listings", () => {
     const rows = await service.listForCustomer("user-25", "late");
     const id = expect.any(String);
     expect(rows).toEqual([
-      { id, status: "overdue", paymentStatus: "unpaid", createdAt: at("2026-02-02"), ...dates, daysOverdue: 12, amount: 0 },
-      { id, status: "paid", paymentStatus: "paid", createdAt: at("2026-02-01"), ...dates, amount: 0 },
-      { id, status: "overdue", paymentStatus: "unpaid", createdAt: at("2026-01-01"), amount: 0 },
+      { id, status: "overdue", paymentStatus: "unpaid", createdAt: at("2026-02-02"), ...dates, daysOverdue: 12, ...owed },
+      { id, status: "paid", paymentStatus: "paid", createdAt: at("2026-02-01"), ...dates, ...owed, balance: 0 },
+      { id, status: "overdue", paymentStatus: "unpaid", createdAt: at("2026-01-01"), ...owed },
     ]);
   });
+});
 
+describe("invoice service listing statuses", () => {
   it("derives the same statuses for the list, the detail and the customer's rows", async () => {
     const service = createInvoiceService(createInvoiceStore(db), owns, () => new Date("2026-03-13T00:00:00Z"));
     const { insertedId } = await db.collection("invoices").insertOne({
@@ -252,7 +252,6 @@ describe("invoice service listings", () => {
     expect(await service.hasInvoicesForCustomer("user-30", "e2")).toBe(false);
     expect(await service.hasInvoicesForCustomer("user-31", "e1")).toBe(false);
   });
-
 });
 
 describe("invoice service stored settings", () => {

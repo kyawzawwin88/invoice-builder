@@ -2,14 +2,16 @@ import type { OwnsCustomer } from "./issuance";
 import type { LineItem } from "./line-items";
 import { checkRecordIds, type ListSelectable } from "./record-selection";
 import type { RecurringSource } from "./recurring-store";
+import type { Settlement, SettlementValues } from "./settlement";
+import { validateSettlement, type SettlementValidation } from "./settlement-rules";
 import { isDraft, type InvoiceStore } from "./store";
 import { computeTotals } from "./totals";
-import { validateDraft, type FieldErrors, type FieldValues, type LineItemErrors } from "./validation";
+import { validateDraft, type FieldProblems, type FieldValues, type LineItemProblems } from "./validation";
 
 export type Invalid = {
   ok: false;
-  errors: FieldErrors;
-  lineItemErrors: LineItemErrors;
+  errors: FieldProblems;
+  lineItemErrors: LineItemProblems;
   /** Submitted record ids that cannot be selected. */
   invalidRecordIds?: string[];
 };
@@ -26,7 +28,7 @@ const NOT_DRAFT: Locked = { ok: false, notDraft: true };
 
 const NOT_OWNED: Invalid = {
   ok: false,
-  errors: { customerId: "Choose one of your customers" },
+  errors: { customerId: "ownCustomer" },
   lineItemErrors: {},
 };
 
@@ -35,6 +37,16 @@ export interface DraftPorts {
   /** Omitted by an app without a record selection: it stores no ids and accepts none. */
   listSelectable?: ListSelectable;
 }
+
+/** Undefined when none were submitted, which leaves what is stored alone. */
+const checkSettlement = (values: SettlementValues | undefined, raw: FieldValues, now: Date) =>
+  values && validateSettlement(values, raw.currency.trim(), now);
+
+/** A new draft stores no settlement rather than a null one. */
+const withoutNoSettlement = <Value extends { settlement?: Settlement | null }>({ settlement, ...value }: Value) => ({
+  ...value,
+  ...(settlement && { settlement }),
+});
 
 /**
  * Everything a save must pass, and what it then stores. The totals are computed here and every
@@ -46,12 +58,18 @@ async function checkDraft(
   raw: FieldValues,
   lineItems: readonly LineItem[],
   recordIds: readonly string[],
+  settlement?: SettlementValidation,
 ) {
   const checked = validateDraft(raw, lineItems);
   const records = await checkRecordIds(listSelectable, ownerId, raw.customerId.trim(), recordIds);
   const refused = records.invalid.length > 0 ? { invalidRecordIds: records.invalid } : {};
-  if (!checked.ok) {
-    return { ...checked, ...refused };
+  if (!checked.ok || settlement?.ok === false) {
+    return {
+      ok: false as const,
+      errors: { ...(!checked.ok && checked.errors), ...(settlement?.ok === false && settlement.errors) },
+      lineItemErrors: checked.ok ? {} : checked.lineItemErrors,
+      ...refused,
+    };
   }
   if (!(await ownsCustomer(ownerId, checked.value.customerId))) {
     return NOT_OWNED;
@@ -66,6 +84,7 @@ async function checkDraft(
       ...draft,
       totals: computeTotals(draft.lineItems, draft.currency, draft.taxRate),
       ...(listSelectable && { selectedRecordIds: records.unique }),
+      ...(settlement && { settlement: settlement.value }),
     },
   };
 }
@@ -84,13 +103,15 @@ function draftOnlyWrites(store: InvoiceStore, ports: DraftPorts, now: () => Date
       raw: FieldValues,
       lineItems: readonly LineItem[] = [],
       recordIds: readonly string[] = [],
+      settlement?: SettlementValues,
     ): Promise<UpdateResult> {
       // Asked first, so that an issued invoice is never answered with field errors.
       const doc = await store.findOwned(id, ownerId);
       if (!doc || !isDraft(doc)) {
         return doc ? NOT_DRAFT : NOT_FOUND;
       }
-      const checked = await checkDraft(ports, ownerId, raw, lineItems, recordIds);
+      const settled = checkSettlement(settlement, raw, now());
+      const checked = await checkDraft(ports, ownerId, raw, lineItems, recordIds, settled);
       if (!checked.ok) {
         return checked;
       }
@@ -112,13 +133,15 @@ export function draftWrites(store: InvoiceStore, ports: DraftPorts, now: () => D
       raw: FieldValues,
       lineItems: readonly LineItem[] = [],
       recordIds: readonly string[] = [],
+      settlement?: SettlementValues,
     ): Promise<CreateResult> {
-      const checked = await checkDraft(ports, ownerId, raw, lineItems, recordIds);
+      const settled = checkSettlement(settlement, raw, now());
+      const checked = await checkDraft(ports, ownerId, raw, lineItems, recordIds, settled);
       if (!checked.ok) {
         return checked;
       }
       const at = now();
-      const id = await store.insert({ ...checked.value, ownerId, status: "draft", createdAt: at, updatedAt: at });
+      const id = await store.insert({ ...withoutNoSettlement(checked.value), ownerId, status: "draft", createdAt: at, updatedAt: at });
       return { ok: true, id };
     },
 
@@ -141,7 +164,7 @@ export function draftWrites(store: InvoiceStore, ports: DraftPorts, now: () => D
         return checked;
       }
       const at = now();
-      const doc = { ...checked.value, ownerId, status: "draft" as const, createdAt: at, updatedAt: at };
+      const doc = { ...withoutNoSettlement(checked.value), ownerId, status: "draft" as const, createdAt: at, updatedAt: at };
       return { ok: true, ...(await store.insertForSource(doc, source)) };
     },
     ...draftOnlyWrites(store, ports, now),

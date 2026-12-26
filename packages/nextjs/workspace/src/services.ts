@@ -1,3 +1,4 @@
+import type { Term } from "@invoice-builder/nextjs-app-shell/i18n";
 import { createPortalRuntime } from "@invoice-builder/nextjs-client-portal";
 import { createCustomerRuntime } from "@invoice-builder/nextjs-customer";
 import { createCustomerRecords, type RecordKind } from "@invoice-builder/nextjs-customer-records";
@@ -18,7 +19,7 @@ export function createWorkspaceServices(appId: string, selection?: RecordSelecti
   const customerName: CustomerName = async (ownerId, customerId) =>
     (await (await customers.getCustomerService()).get(ownerId, customerId))?.name ?? null;
   const listSelectable = selection && selectableRecords(appId, selection, ownsCustomer);
-  const invoices = createInvoiceRuntime(appId, ownsCustomer, listSelectable, customerName);
+  const invoices = createInvoiceRuntime(appId, ownsCustomer, listSelectable, customerName, selection?.lines?.billingText);
   /**
    * What a statement needs to know about a customer. A customer the owner does not own yields
    * null, which is what keeps every statement action inside the owner's own customers. The
@@ -46,15 +47,11 @@ export function createWorkspaceServices(appId: string, selection?: RecordSelecti
   const payments = createPaymentsRuntime(appId, ownsCustomer);
   const statements = createStatementRuntime(appId, loadStatementSubject);
   /**
-   * The portal reads what the statement reads (the owner's customer, never another's) and pays
-   * through the payments domain. Each port is called with the owner and customer of a server-side
-   * portal session, so the portal never chooses its own workspace.
+   * The portal reads what the statement reads (the owner's customer, never another's). It is given
+   * no payment port, so it takes no payments: an invoice could still be voided or paid between the
+   * charge and the write that marks it paid.
    */
-  const portal = createPortalRuntime(appId, {
-    loadSubject: loadStatementSubject,
-    payInvoice: async (ownerId, request) => (await payments.getPaymentsService()).payInvoice(ownerId, request),
-    markPaid: async (ownerId, invoiceId) => (await invoices.getInvoiceService()).setStatus(ownerId, invoiceId, "paid"),
-  });
+  const portal = createPortalRuntime(appId, { loadSubject: loadStatementSubject });
   return {
     getStatementService: statements.getStatementService,
     getPortalService: portal.getPortalService,
@@ -63,9 +60,13 @@ export function createWorkspaceServices(appId: string, selection?: RecordSelecti
     getCsvJobService: customers.getCsvJobService,
     getSyncService: customers.getSyncService,
     getInvoiceService: invoices.getInvoiceService,
-    listSelectable,
+    getInvoicePdfService: invoices.getInvoicePdfService,
+    getDeliveryService: invoices.getDeliveryService,
+    getReminderService: invoices.getReminderService,
+    /** What the editor offers: the selectable records that are not yet billed. */
+    listSelectable: invoices.listSelectable,
     /** The records of the given kinds, kept only on customers the owner has. */
-    customerRecords: (kinds: readonly RecordKind[]) => createCustomerRecords(appId, kinds, ownsCustomer),
+    customerRecords: (kinds: readonly RecordKind[], term: Term) => createCustomerRecords(appId, kinds, ownsCustomer, term),
     /** Resolved on first send, so an app without email settings still runs everything else. */
     getNotifier: () => createNotifier(),
   };

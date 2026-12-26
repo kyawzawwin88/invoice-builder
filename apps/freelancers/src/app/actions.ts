@@ -1,5 +1,6 @@
 "use server";
 
+import { getLanguage } from "@invoice-builder/nextjs-app-shell/i18n/server";
 import { createAutopayActions, createWorkspaceActions } from "@invoice-builder/nextjs-workspace";
 import { createAuth } from "@invoice-builder/nextjs-auth";
 import { refresh } from "next/cache";
@@ -7,9 +8,10 @@ import { app } from "../domains/recurring-invoicing/entry";
 import { createRecurringService } from "../domains/recurring-invoicing/runtime";
 import { saveRecurring } from "../domains/recurring-invoicing/save-recurring";
 import type { ScheduleFormState } from "../domains/recurring-invoicing/schedule-form";
+import { term } from "./term";
 
-const actions = createWorkspaceActions(app.id);
-const autopay = createAutopayActions(app.id);
+const actions = createWorkspaceActions(app.id, { term });
+const autopay = createAutopayActions(app.id, term);
 
 export async function createCustomer(...args: Parameters<typeof actions.createCustomer>) {
   return actions.createCustomer(...args);
@@ -119,6 +121,10 @@ export async function sendInvoiceEmail(...args: Parameters<typeof actions.sendIn
   return actions.sendInvoiceEmail(...args);
 }
 
+export async function retryInvoiceEmail(...args: Parameters<typeof actions.retryInvoiceEmail>) {
+  return actions.retryInvoiceEmail(...args);
+}
+
 export async function generateStatement(...args: Parameters<typeof actions.generateStatement>) {
   return actions.generateStatement(...args);
 }
@@ -150,11 +156,20 @@ export async function disableAutopay(...args: Parameters<typeof autopay.disableA
 /** Adds a recurring invoice for one of the signed-in user's customers, or edits the one in `scheduleId`. */
 export async function saveRecurringInvoice(customerId: string, _state: ScheduleFormState, formData: FormData): Promise<ScheduleFormState> {
   const user = await createAuth().requireSession();
-  const state = await saveRecurring(createRecurringService(), user.userId, customerId, formData);
+  const locale = { language: await getLanguage(), term };
+  const state = await saveRecurring(createRecurringService(), user.userId, customerId, formData, locale);
   if (state?.saved) {
     refresh();
   }
   return state;
+}
+
+/** Pauses or resumes a recurring invoice. The page is refreshed either way, so one that is gone leaves the list. */
+export async function setRecurringInvoicePaused(customerId: string, scheduleId: string, paused: boolean): Promise<{ error?: string }> {
+  const user = await createAuth().requireSession();
+  const result = await createRecurringService().setSchedulePaused(user.userId, customerId, scheduleId, paused === true);
+  refresh();
+  return result.ok ? {} : { error: result.error };
 }
 
 /** Ends a recurring invoice. Past charges and invoices stay. */
@@ -178,4 +193,8 @@ export async function payPortalInvoice(...args: Parameters<typeof actions.payPor
 
 export async function signOutOfPortal(...args: Parameters<typeof actions.signOutOfPortal>) {
   return actions.signOutOfPortal(...args);
+}
+
+export async function requestInvoicePdf(...args: Parameters<typeof actions.requestInvoicePdf>) {
+  return actions.requestInvoicePdf(...args);
 }

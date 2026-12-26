@@ -22,3 +22,4 @@ export {
   type PaymentsService,
 } from "./service";
 export { CONSENT_TEXT } from "./validation";
+export { PAYMENT_ERRORS, type PaymentErrorKey } from "./messages/errors";

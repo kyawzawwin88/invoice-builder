@@ -4,9 +4,10 @@ import { createCustomerRecordActions, createWorkspaceActions } from "@invoice-bu
 import { app } from "../domains/timesheet-invoicing/entry";
 import { RECORD_KINDS } from "../domains/timesheet-invoicing/record-kinds";
 import { TIMESHEET_SELECTION } from "../domains/timesheet-invoicing/timesheet";
+import { term } from "./term";
 
-const actions = createWorkspaceActions(app.id, TIMESHEET_SELECTION);
-const records = createCustomerRecordActions(app.id, RECORD_KINDS);
+const actions = createWorkspaceActions(app.id, { term, selection: TIMESHEET_SELECTION });
+const records = createCustomerRecordActions(app.id, RECORD_KINDS, term);
 
 export async function createCustomer(...args: Parameters<typeof actions.createCustomer>) {
   return actions.createCustomer(...args);
@@ -116,6 +117,10 @@ export async function sendInvoiceEmail(...args: Parameters<typeof actions.sendIn
   return actions.sendInvoiceEmail(...args);
 }
 
+export async function retryInvoiceEmail(...args: Parameters<typeof actions.retryInvoiceEmail>) {
+  return actions.retryInvoiceEmail(...args);
+}
+
 export async function generateStatement(...args: Parameters<typeof actions.generateStatement>) {
   return actions.generateStatement(...args);
 }
@@ -150,4 +155,8 @@ export async function saveRecord(...args: Parameters<typeof records.saveRecord>)
 
 export async function removeRecord(...args: Parameters<typeof records.removeRecord>) {
   return records.removeRecord(...args);
+}
+
+export async function requestInvoicePdf(...args: Parameters<typeof actions.requestInvoicePdf>) {
+  return actions.requestInvoicePdf(...args);
 }

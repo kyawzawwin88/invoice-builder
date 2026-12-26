@@ -8,10 +8,9 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"net/url"
 	"time"
 
-	"github.com/kyawzawwin88/invoice-builder/packages/go/statement-pdf/internal/signature"
+	"github.com/kyawzawwin88/invoice-builder/packages/go/qstash/signature"
 	"github.com/kyawzawwin88/invoice-builder/packages/go/statement-pdf/internal/statement"
 )
 
@@ -40,31 +39,12 @@ type Handler struct {
 	Render    func(statement.Statement) ([]byte, error)
 }
 
-type request struct {
-	Event        string              `json:"event"`
-	StatementID  string              `json:"statementId"`
-	OwnerID      string              `json:"ownerId"`
-	CallbackURL  string              `json:"callbackUrl"`
-	CustomerName string              `json:"customerName"`
-	Currency     string              `json:"currency"`
-	GeneratedAt  string              `json:"generatedAt"`
-	Balance      float64             `json:"balance"`
-	Invoices     []statement.Invoice `json:"invoices"`
-}
-
 type result struct {
 	Event       string `json:"event"`
 	StatementID string `json:"statementId"`
 	OwnerID     string `json:"ownerId"`
 	PDFBase64   string `json:"pdfBase64,omitempty"`
 	Reason      string `json:"reason,omitempty"`
-}
-
-func valid(r request) bool {
-	callback, err := url.Parse(r.CallbackURL)
-	return r.Event == EventRequested && r.StatementID != "" && r.OwnerID != "" &&
-		r.Currency != "" && err == nil && (callback.Scheme == "http" || callback.Scheme == "https") &&
-		callback.Host != ""
 }
 
 func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -87,13 +67,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := result{StatementID: req.StatementID, OwnerID: req.OwnerID}
-	pdf, err := h.Render(statement.Statement{
-		CustomerName: req.CustomerName,
-		Currency:     req.Currency,
-		GeneratedAt:  req.GeneratedAt,
-		Balance:      req.Balance,
-		Invoices:     req.Invoices,
-	})
+	pdf, err := h.Render(statementOf(req))
 	if err != nil {
 		out.Event, out.Reason = EventFailed, safeFailure
 	} else {

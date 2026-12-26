@@ -1,10 +1,13 @@
 import type { FieldDef, RecordKind, RecordValues } from "./definition";
+import { refused, type RecordProblem, type Refused } from "./problem";
 
 const AMOUNT = /^\d{1,9}(\.\d{1,2})?$/;
+/** 0 to 100 with at most 2 decimals. */
+const PERCENT = /^(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_TEXT = 200;
 
-export type Validated = { ok: true; values: RecordValues } | { ok: false; error: string };
+export type Validated = { ok: true; values: RecordValues } | Refused;
 
 /** What the form posts, as trimmed text; a missing or non-text field reads as empty. */
 export function readValues(kind: RecordKind, formData: FormData): RecordValues {
@@ -21,32 +24,35 @@ function isDate(value: string): boolean {
 }
 
 /** The problem with one non-empty value, judged by the field's type. Null when it is fine. */
-function typeError(field: FieldDef, value: string, references: Readonly<Record<string, readonly string[]>>): string | null {
+function typeError(field: FieldDef, value: string, references: Readonly<Record<string, readonly string[]>>): RecordProblem | null {
+  const { label } = field;
   switch (field.type) {
     case "text":
-      return value.length > MAX_TEXT ? `${field.label} must be at most ${MAX_TEXT} characters` : null;
+      return value.length > MAX_TEXT ? { key: "tooLong", values: { field: label, max: MAX_TEXT } } : null;
     case "date":
-      return isDate(value) ? null : `${field.label} must be a date`;
+      return isDate(value) ? null : { key: "date", values: { field: label } };
     case "amount":
-      return AMOUNT.test(value) ? null : `${field.label} must be an amount such as 42.00`;
+      return AMOUNT.test(value) ? null : { key: "amount", values: { field: label } };
+    case "percent":
+      return PERCENT.test(value) ? null : { key: "percent", values: { field: label } };
     case "select":
-      return field.options.includes(value) ? null : `Choose a ${field.label.toLowerCase()} from the list`;
+      return field.options.includes(value) ? null : { key: "choose", values: { field: label.toLowerCase() } };
     case "reference":
-      return references[field.refKind]?.includes(value) ? null : `Choose one of this customer's ${field.label.toLowerCase()}s`;
+      return references[field.refKind]?.includes(value) ? null : { key: "reference", values: { field: label.toLowerCase() } };
   }
 }
 
 /** The first problem with one field's value, or null. */
-function fieldError(field: FieldDef, values: RecordValues, references: Readonly<Record<string, readonly string[]>>): string | null {
+function fieldError(field: FieldDef, values: RecordValues, references: Readonly<Record<string, readonly string[]>>): RecordProblem | null {
   const value = values[field.name];
   if (value === "") {
-    return field.required ? `${field.label} is required` : null;
+    return field.required ? { key: "required", values: { field: field.label } } : null;
   }
   const problem = typeError(field, value, references);
   if (problem) {
     return problem;
   }
-  return field.notBefore && value < values[field.notBefore] ? `${field.label} must not be before the start date` : null;
+  return field.notBefore && value < values[field.notBefore] ? { key: "beforeStart", values: { field: field.label } } : null;
 }
 
 /**
@@ -59,9 +65,9 @@ export function validateValues(
   references: Readonly<Record<string, readonly string[]>>,
 ): Validated {
   for (const field of kind.fields) {
-    const error = fieldError(field, values, references);
-    if (error) {
-      return { ok: false, error };
+    const problem = fieldError(field, values, references);
+    if (problem) {
+      return refused(problem);
     }
   }
   return { ok: true, values };

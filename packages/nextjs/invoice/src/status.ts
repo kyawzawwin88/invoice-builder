@@ -1,3 +1,8 @@
+import { formatDate, type Language } from "@invoice-builder/nextjs-app-shell/i18n";
+import { STATUS_MESSAGES } from "./messages/status";
+
+export { STATUS_MESSAGES };
+
 export type InvoiceStatus = "draft" | "issued" | "due-soon" | "overdue" | "paid" | "void";
 export type Tone = "neutral" | "success" | "warning" | "critical";
 /** How much of an issued invoice is paid. A draft has none. */
@@ -14,20 +19,22 @@ export interface ReadStatus {
   paymentStatus?: PaymentStatus;
 }
 
-/** DESIGN.md status tones. Draft, Issued and Void have no DESIGN.md color, so they are neutral. */
+const LABEL = STATUS_MESSAGES.en;
+
+/** DESIGN.md status tones. Draft, Issued and Void have no DESIGN.md color, so they are neutral. The labels are English; views use `STATUS_MESSAGES`. */
 export const STATUS_BADGES: Readonly<Record<InvoiceStatus, { label: string; tone: Tone }>> = {
-  draft: { label: "Draft", tone: "neutral" },
-  issued: { label: "Issued", tone: "neutral" },
-  "due-soon": { label: "Due soon", tone: "warning" },
-  overdue: { label: "Overdue", tone: "critical" },
-  paid: { label: "Paid", tone: "success" },
-  void: { label: "Void", tone: "neutral" },
+  draft: { label: LABEL.draft, tone: "neutral" },
+  issued: { label: LABEL.issued, tone: "neutral" },
+  "due-soon": { label: LABEL["due-soon"], tone: "warning" },
+  overdue: { label: LABEL.overdue, tone: "critical" },
+  paid: { label: LABEL.paid, tone: "success" },
+  void: { label: LABEL.void, tone: "neutral" },
 };
 
 /** DESIGN.md has a color only for Paid, so the unsettled payment statuses are neutral. */
 export const PAYMENT_BADGES: Readonly<Record<PaymentStatus, { label: string; tone: Tone }>> = {
-  unpaid: { label: "Unpaid", tone: "neutral" },
-  "partially-paid": { label: "Partially paid", tone: "neutral" },
+  unpaid: { label: LABEL.unpaid, tone: "neutral" },
+  "partially-paid": { label: LABEL["partially-paid"], tone: "neutral" },
   paid: STATUS_BADGES.paid,
 };
 
@@ -42,13 +49,23 @@ export interface InvoiceRow extends ReadStatus {
   dueDate?: Date;
   /** Whole days past the due date; only on an overdue invoice whose due date is known. */
   daysOverdue?: number;
-  /** Invoices carry no amounts until issuing exists, so this is 0 for every invoice today. */
+  /** The invoice's own currency: the issued one once it is issued. */
+  currency: string;
+  /** In the currency's minor units; 0 when an invoice saved before amounts existed has none. */
+  total: number;
+  /** What is still owed, in minor units; 0 on any invoice that is not open. */
+  balance: number;
+}
+
+/** An amount of one currency, in its minor units. */
+export interface Money {
+  currency: string;
   amount: number;
 }
 
 export interface Totals {
-  outstanding: number;
-  overdue: number;
+  outstanding: Money[];
+  overdue: Money[];
 }
 
 /** Issued and unpaid: what a customer still owes. Drafts, paid and void invoices are not open. */
@@ -59,15 +76,35 @@ export function openInvoicesOf<Row extends Pick<InvoiceRow, "status">>(rows: rea
   return rows.filter((row) => OPEN_STATUSES.includes(row.status));
 }
 
-function sum(rows: readonly InvoiceRow[], statuses: readonly InvoiceStatus[]): number {
-  return rows.filter((row) => statuses.includes(row.status)).reduce((n, row) => n + row.amount, 0);
+/**
+ * One total for each currency that is owed, never added across currencies: the default currency
+ * first, then by code. When nothing is owed, 0 in the default currency.
+ */
+export function currencyTotals(
+  rows: readonly Pick<InvoiceRow, "currency" | "balance">[],
+  defaultCurrency: string,
+): Money[] {
+  const sums = new Map<string, number>();
+  for (const { currency, balance } of rows) {
+    sums.set(currency, (sums.get(currency) ?? 0) + balance);
+  }
+  const rank = (currency: string) => (currency === defaultCurrency ? 0 : 1);
+  const owed = [...sums]
+    .filter(([, amount]) => amount > 0)
+    .map(([currency, amount]) => ({ currency, amount }))
+    .sort((a, b) => rank(a.currency) - rank(b.currency) || a.currency.localeCompare(b.currency));
+  return owed.length > 0 ? owed : [{ currency: defaultCurrency, amount: 0 }];
 }
 
-/** Issued unpaid invoices are outstanding; those past due are also overdue. Drafts count toward neither. */
-export function totalsOf(rows: readonly InvoiceRow[]): Totals {
+/** Open invoices are outstanding; those past due are also overdue. Drafts count toward neither. */
+export function totalsOf(rows: readonly InvoiceRow[], defaultCurrency: string): Totals {
+  const open = openInvoicesOf(rows);
   return {
-    outstanding: sum(rows, OPEN_STATUSES),
-    overdue: sum(rows, ["overdue"]),
+    outstanding: currencyTotals(open, defaultCurrency),
+    overdue: currencyTotals(
+      open.filter((row) => row.status === "overdue"),
+      defaultCurrency,
+    ),
   };
 }
 
@@ -95,10 +132,9 @@ export function dueDateOf(from: Date, days: number): Date {
   return new Date(from.getTime() + days * DAY_MS);
 }
 
-export function formatMoney(amount: number, currency: string): string {
-  return new Intl.NumberFormat("en", { style: "currency", currency }).format(amount);
-}
+export { currencyDigits, formatMoney } from "./totals";
 
-export function formatDay(date: Date): string {
-  return date.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
+/** The UTC day of the date. PDFs, emails and CSV files leave the language out and get English. */
+export function formatDay(date: Date, language: Language): string {
+  return formatDate(date, language);
 }

@@ -1,3 +1,4 @@
+import type { Locale } from "@invoice-builder/nextjs-app-shell/i18n";
 import { GONE, type createRecurringService } from "./runtime";
 import { readScheduleForm, toScheduleInput, type ScheduleFormState } from "./schedule-form";
 import { toTemplateInput } from "./template-input";
@@ -13,6 +14,7 @@ export async function saveRecurring(
   ownerId: string,
   customerId: string,
   formData: FormData,
+  locale: Required<Locale>,
 ): Promise<ScheduleFormState> {
   const values = readScheduleForm(formData);
   const scheduleId = formData.get("scheduleId");
@@ -24,7 +26,7 @@ export async function saveRecurring(
   const parsed =
     saved && !saved.defaults
       ? toScheduleInput(customerId, values)
-      : toTemplateInput(customerId, values, formData);
+      : toTemplateInput(customerId, values, formData, locale);
   if (!parsed.ok) {
     return "error" in parsed
       ? { error: parsed.error, values }
@@ -33,6 +35,6 @@ export async function saveRecurring(
   const result =
     id === undefined
       ? await service.addSchedule(ownerId, parsed.input)
-      : await service.updateSchedule(ownerId, id, { ...parsed.input, paused: values.status === "paused" });
+      : await service.updateSchedule(ownerId, id, parsed.input);
   return result.ok ? { saved: true, values } : { error: result.error, values };
 }

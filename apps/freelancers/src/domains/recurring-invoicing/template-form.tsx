@@ -1,6 +1,8 @@
 "use client";
 
 import { GlassButton } from "@invoice-builder/nextjs-app-shell";
+import { translateStored } from "@invoice-builder/nextjs-app-shell/i18n";
+import { useLocale, useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
 import {
   EditorFields,
   LineItemsEditor,
@@ -8,6 +10,7 @@ import {
   type FieldChange,
 } from "@invoice-builder/nextjs-invoice/views";
 import { useActionState, useState } from "react";
+import { RECURRING_ERRORS, RECURRING_MESSAGES } from "./messages";
 import type { SaveSchedule } from "./recurring-form";
 import {
   EMPTY_SCHEDULE,
@@ -20,10 +23,10 @@ import { ScheduleFields } from "./schedule-fields";
 
 /** What the form posts when nothing was typed, by field name; used to notice unsaved changes. */
 export function templateFormValues(schedule: ScheduleFormValues, { fields, lineItems }: TemplateText) {
-  const { name, intervalMonths, nextDue, status } = schedule;
+  const { name, intervalMonths, nextDue } = schedule;
   // The page fixes the customer, so the form does not post it.
   const defaults = Object.fromEntries(Object.entries(fields).filter(([field]) => field !== "customerId"));
-  return { name, intervalMonths, nextDue, status, ...defaults, lineItems: JSON.stringify(lineItems) };
+  return { name, intervalMonths, nextDue, ...defaults, lineItems: JSON.stringify(lineItems) };
 }
 
 interface FieldsProps {
@@ -41,7 +44,10 @@ function TemplateFields({ item, initial, state, pending, formAction }: Readonly<
   const [values, setValues] = useState(initial.fields);
   const [lineItems, setLineItems] = useState(initial.lineItems);
   const idPrefix = `recurring-${item?.id ?? "new"}-`;
-  const errors = state?.errors ?? {};
+  const t = useMessages(RECURRING_MESSAGES);
+  const { language } = useLocale();
+  const translate = (text: string) => translateStored(RECURRING_ERRORS, language, text);
+  const errors = Object.fromEntries(Object.entries(state?.errors ?? {}).map(([field, text]) => [field, translate(text as string)]));
   const change: FieldChange = (name, value) => setValues((current) => ({ ...current, [name]: value }));
 
   return (
@@ -63,11 +69,11 @@ function TemplateFields({ item, initial, state, pending, formAction }: Readonly<
         totals={previewTotals(lineItems, values.currency, values.taxRate)}
         onChange={setLineItems}
       />
-      {state?.error ? <p role="alert">{state.error}</p> : null}
+      {state?.error ? <p role="alert">{translate(state.error)}</p> : null}
       <div className="ib-form-actions ib-invoice-form__actions">
-        {state?.saved ? <output>Recurring invoice saved.</output> : null}
+        {state?.saved ? <output>{t("saved")}</output> : null}
         <GlassButton type="submit" disabled={pending}>
-          {item ? "Save recurring invoice" : "Add recurring invoice"}
+          {t(item ? "save" : "add")}
         </GlassButton>
       </div>
     </form>

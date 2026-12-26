@@ -149,6 +149,19 @@ describe("ListDetail unsaved changes", () => {
   });
 });
 
+describe("ListDetail item actions", () => {
+  it("lists a row's own actions between Edit and Remove", async () => {
+    const chosen = vi.fn();
+    render(page(items, true, { itemActions: (item) => [{ label: `Archive ${item.id}`, onSelect: () => chosen(item.id) }] }));
+    await act(async () => fireEvent.click(row(/Alpha/)));
+    const labels = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
+    expect(labels).toEqual(["Edit", "Archive a", "Remove"]);
+    await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Archive a" })));
+    expect(chosen).toHaveBeenCalledExactlyOnceWith("a");
+    expect(window.location.search).toBe("");
+  });
+});
+
 describe("ListDetail on phones", () => {
   it("moves to the form on phones, also when the item is already selected", async () => {
     phone(true);

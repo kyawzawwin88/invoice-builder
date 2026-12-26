@@ -15,7 +15,7 @@ const CUSTOMER = "b".repeat(24);
 const now = () => new Date("2026-03-20T00:00:00Z");
 const owns = async (ownerId: string, customerId: string) => ownerId === OWNER && customerId === CUSTOMER;
 const service = () => createRecurringService(env, now, owns);
-const save = (data: FormData, owner = OWNER, customer = CUSTOMER) => saveRecurring(service(), owner, customer, data);
+const save = (data: FormData, owner = OWNER, customer = CUSTOMER) => saveRecurring(service(), owner, customer, data, { language: "en", term: "client" });
 const collection = () => client.db("save_freelancers").collection("recurring_schedules");
 const list = () => service().listSchedules(OWNER, CUSTOMER);
 
@@ -34,7 +34,7 @@ async function addPlain(customerId = CUSTOMER) {
 
 const plainForm = (id: string, fields: Record<string, string> = {}) => {
   const data = new FormData();
-  const all = { scheduleId: id, name: "Hosting", amount: "50.00", currency: "USD", intervalMonths: "1", nextDue: "2026-04-15", status: "active" };
+  const all = { scheduleId: id, name: "Hosting", amount: "50.00", currency: "USD", intervalMonths: "1", nextDue: "2026-04-15" };
   for (const [name, value] of Object.entries({ ...all, ...fields })) {
     data.set(name, value);
   }
@@ -62,9 +62,9 @@ afterAll(async () => {
 describe("saving a series template", () => {
   it("reads every value back exactly", async () => {
     expect(await save(templateForm())).toMatchObject({ saved: true });
-    const [item] = (await list()).map(toScheduleItem);
-    const { name, intervalMonths, nextDue, status, ...fields } = TEMPLATE_FIELDS;
-    expect(item.values).toMatchObject({ name, intervalMonths, nextDue, status, currency: "USD", amount: "86.14" });
+    const [item] = (await list()).map((schedule) => toScheduleItem(schedule, now(), "en"));
+    const { name, intervalMonths, nextDue, ...fields } = TEMPLATE_FIELDS;
+    expect(item.values).toMatchObject({ name, intervalMonths, nextDue, currency: "USD", amount: "86.14" });
     expect(item.template).toEqual({ fields: { ...fields, customerId: CUSTOMER }, lineItems: TEMPLATE_ROWS });
   });
 
@@ -72,7 +72,7 @@ describe("saving a series template", () => {
     await save(templateForm());
     const [{ id }] = await list();
     const rows = [{ description: "Design", quantity: "1", unitPrice: "100" }];
-    const edit = templateForm({ scheduleId: id, name: "New", intervalMonths: "3", taxRate: "", status: "paused" }, rows);
+    const edit = templateForm({ scheduleId: id, name: "New", intervalMonths: "3", taxRate: "" }, rows);
     expect(await save(edit)).toMatchObject({ saved: true });
     const saved = await list();
     expect(saved).toHaveLength(1);
@@ -81,9 +81,16 @@ describe("saving a series template", () => {
       name: "New",
       intervalMonths: 3,
       amountMinor: 10000,
-      pausedAt: now(),
       defaults: { taxRate: null, lineItems: [{ description: "Design", quantity: 1, unitPrice: 100 }] },
     });
+  });
+
+  it("keeps a series paused when its form was opened before the pause", async () => {
+    await save(templateForm());
+    const [{ id }] = await list();
+    await service().setSchedulePaused(OWNER, CUSTOMER, id, true);
+    expect(await save(templateForm({ scheduleId: id, name: "New", status: "active" }))).toMatchObject({ saved: true });
+    expect((await list())[0]).toMatchObject({ name: "New", pausedAt: now() });
   });
 
   it("saves nothing when anything is invalid", async () => {
@@ -115,8 +122,8 @@ describe("another owner", () => {
     await save(templateForm());
     const before = await list();
     const [{ id }] = before;
-    expect(await save(templateForm(), "u2")).toMatchObject({ error: "Choose one of your customers" });
-    expect(await save(templateForm(), OWNER, "c".repeat(24))).toMatchObject({ error: "Choose one of your customers" });
+    expect(await save(templateForm(), "u2")).toMatchObject({ error: "Choose one of your clients" });
+    expect(await save(templateForm(), OWNER, "c".repeat(24))).toMatchObject({ error: "Choose one of your clients" });
     for (const [owner, customer] of [["u2", CUSTOMER], [OWNER, "c".repeat(24)]]) {
       expect(await save(templateForm({ scheduleId: id, name: "Stolen" }), owner, customer)).toMatchObject({ error: GONE });
       expect(await service().getSchedule(owner, customer, id)).toBeUndefined();
@@ -157,7 +164,6 @@ describe("an edit of the other kind", () => {
     currency: "USD",
     intervalMonths: 2,
     nextDueAt: new Date("2026-05-01T00:00:00Z"),
-    paused: false,
   };
   const record = (id: string) => collection().findOne({ _id: new ObjectId(id) });
 
@@ -185,13 +191,13 @@ describe("schedules stored without defaults", () => {
     const id = await addPlain(customer);
     const mine = () => service().listSchedules(OWNER, customer);
     const edit = (fields: Record<string, string>) => save(plainForm(id, fields), OWNER, customer);
-    expect((await mine()).map(toScheduleItem)).toEqual([
+    expect((await mine()).map((schedule) => toScheduleItem(schedule, now(), "en"))).toEqual([
       {
         id,
         title: "Recurring invoice",
-        summary: "USD 42.00 · Every month · Next Mar 15, 2026",
+        summary: "USD 42.00 · Every month · Due now",
         paused: false,
-        values: { name: "", amount: "42.00", currency: "USD", intervalMonths: "1", nextDue: "2026-03-15", status: "active" },
+        values: { name: "", amount: "42.00", currency: "USD", intervalMonths: "1", nextDue: "2026-03-15" },
       },
     ]);
     const payments = await createPaymentsRuntime("freelancers", async () => true).getPaymentsService(env);
@@ -200,9 +206,11 @@ describe("schedules stored without defaults", () => {
     expect(localCharges().filter((charge) => charge.idempotencyKey.startsWith(id))).toMatchObject([{ amountMinor: 4200 }]);
     expect((await mine())[0].nextDueAt).toEqual(new Date("2026-04-15T00:00:00Z"));
 
-    expect(await edit({ nextDue: "2026-01-15", status: "paused" })).toMatchObject({ saved: true });
-    expect((await mine())[0].pausedAt).toEqual(now());
-    await edit({ nextDue: "2026-01-15" });
+    const pause = (paused: boolean) => service().setSchedulePaused(OWNER, customer, id, paused);
+    await pause(true);
+    expect(await edit({ nextDue: "2026-01-15" })).toMatchObject({ saved: true });
+    expect((await mine())[0]).toMatchObject({ pausedAt: now(), nextDueAt: new Date("2026-01-15T00:00:00Z") });
+    await pause(false);
     expect((await mine())[0]).toMatchObject({ pausedAt: null, nextDueAt: new Date("2026-04-15T00:00:00Z"), amountMinor: 5000 });
     expect((await mine())[0]).not.toHaveProperty("defaults");
     await service().removeSchedule(OWNER, customer, id);

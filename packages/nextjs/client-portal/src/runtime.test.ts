@@ -6,8 +6,6 @@ import { startMongo } from "./test-support";
 
 const ports: PortalPorts = {
   loadSubject: async () => ({ customerName: "Acme", currency: "USD", recipient: "a@b.co", invoices: [] }),
-  payInvoice: async () => ({ status: "pending" }),
-  markPaid: async () => true,
 };
 const { closePortalRuntime, getPortalService } = createPortalRuntime("freelancers", ports);
 let server: MongoMemoryServer;
@@ -52,7 +50,7 @@ describe("getPortalService", () => {
 
   it("fails a send without email settings and leaves no usable link behind", async () => {
     const service = await getPortalService({ MONGODB_URI: server.getUri(), MONGODB_DB: "portal_noemail" });
-    expect(await service.sendLink("u1", "c1")).toEqual({ ok: false, error: "The email could not be sent" });
+    expect(await service.sendLink("u1", "c1")).toEqual({ ok: false, error: "sendFailed" });
   });
 
   it.each([
@@ -62,7 +60,7 @@ describe("getPortalService", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("fetch failed"));
     const env = { MONGODB_URI: server.getUri(), MONGODB_DB: database, NOTIFICATION_TRANSPORT: transport };
     const service = await getPortalService({ ...env, PORTAL_BASE_URL: "http://portal.test" });
-    expect(await service.sendLink("u1", "c1")).toEqual({ ok: false, error: "The email could not be sent" });
+    expect(await service.sendLink("u1", "c1")).toEqual({ ok: false, error: "sendFailed" });
     fetchSpy.mockRestore();
   });
 });

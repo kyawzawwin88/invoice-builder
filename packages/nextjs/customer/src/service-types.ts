@@ -1,3 +1,4 @@
+import type { TextProblem } from "./notes-tags";
 import type { Contact, ContactErrors, ContactValues } from "./contacts";
 import type { ImportRow } from "./import";
 import type { TaxIdCheck } from "./tax-id-status";
@@ -77,7 +78,7 @@ export interface CustomerNotesTags {
 /** `error` is shown beside the note or tag form. */
 export type TextResult =
   | { ok: true }
-  | { ok: false; error: string }
+  | { ok: false; error: TextProblem }
   | { ok: false; notFound: true };
 
 export interface CustomerService {

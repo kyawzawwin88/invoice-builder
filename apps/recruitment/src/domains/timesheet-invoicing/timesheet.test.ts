@@ -40,3 +40,17 @@ describe("TIMESHEET_SELECTION lines", () => {
     }
   });
 });
+
+describe("TIMESHEET_SELECTION billing words", () => {
+  const { billed, repeated } = TIMESHEET_SELECTION.lines!.billingText!;
+
+  it("names the invoice or line and says what to do", () => {
+    expect(billed("INV-0001")).toMatchObject({ en: "This timesheet is already billed on invoice INV-0001. Delete this line to issue." });
+    expect(billed("INV-0001")).toMatchObject({ my: expect.stringContaining("INV-0001 တွင်") });
+    expect(billed(undefined)).toMatchObject({ en: "This timesheet is already billed on another invoice. Delete this line to issue." });
+    expect(repeated(2)).toMatchObject({
+      en: "This timesheet is already on line item 2. Delete one of the two lines to issue.",
+      my: expect.stringContaining("စာကြောင်း 2"),
+    });
+  });
+});

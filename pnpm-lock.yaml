@@ -181,6 +181,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  archunit>minimatch: ~6.2.3
+
 importers:
 
   .:
@@ -246,6 +249,9 @@ importers:
       '@tailwindcss/postcss':
         specifier: ^4.3.5
         version: 4.3.5
+      mongodb-memory-server:
+        specifier: ^12.1.0
+        version: 12.1.0(bare-buffer@3.7.4)(supports-color@7.2.0)
 
   apps/cross-border:
     dependencies:
@@ -345,6 +351,9 @@ importers:
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../../packages/nextjs/auth
+      '@invoice-builder/nextjs-payment-records':
+        specifier: workspace:*
+        version: link:../../packages/nextjs/payment-records
       '@invoice-builder/nextjs-workspace':
         specifier: workspace:*
         version: link:../../packages/nextjs/workspace
@@ -389,12 +398,29 @@ importers:
       '@tailwindcss/postcss':
         specifier: ^4.3.5
         version: 4.3.5
+      mongodb-memory-server:
+        specifier: ^12.1.0
+        version: 12.1.0(bare-buffer@3.7.4)(supports-color@7.2.0)
 
-  packages/go/customer-csv: {}
+  packages/go/customer-csv:
+    dependencies:
+      '@invoice-builder/go-qstash':
+        specifier: workspace:*
+        version: link:../qstash
 
-  packages/go/invoice-pdf: {}
+  packages/go/invoice-pdf:
+    dependencies:
+      '@invoice-builder/go-qstash':
+        specifier: workspace:*
+        version: link:../qstash
 
-  packages/go/statement-pdf: {}
+  packages/go/qstash: {}
+
+  packages/go/statement-pdf:
+    dependencies:
+      '@invoice-builder/go-qstash':
+        specifier: workspace:*
+        version: link:../qstash
 
   packages/nextjs/app-shell:
     dependencies:
@@ -503,6 +529,9 @@ importers:
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../auth
+      '@invoice-builder/nextjs-queue':
+        specifier: workspace:*
+        version: link:../queue
       '@upstash/qstash':
         specifier: ^2
         version: 2.13.0
@@ -562,9 +591,15 @@ importers:
       '@invoice-builder/nextjs-auth':
         specifier: workspace:*
         version: link:../auth
+      '@invoice-builder/nextjs-queue':
+        specifier: workspace:*
+        version: link:../queue
       mongodb:
         specifier: ^7.8.0
         version: 7.10.1
+      zod:
+        specifier: ^4
+        version: 4.6.7
     devDependencies:
       mongodb-memory-server:
         specifier: ^12.1.0
@@ -588,6 +623,46 @@ importers:
       mongodb-memory-server:
         specifier: ^12.1.0
         version: 12.1.0(bare-buffer@3.7.4)(supports-color@7.2.0)
+
+  packages/nextjs/payment-records:
+    dependencies:
+      '@invoice-builder/nextjs-app-shell':
+        specifier: workspace:*
+        version: link:../app-shell
+      '@invoice-builder/nextjs-auth':
+        specifier: workspace:*
+        version: link:../auth
+      '@invoice-builder/nextjs-customer':
+        specifier: workspace:*
+        version: link:../customer
+      '@invoice-builder/nextjs-invoice':
+        specifier: workspace:*
+        version: link:../invoice
+      '@invoice-builder/nextjs-queue':
+        specifier: workspace:*
+        version: link:../queue
+      mongodb:
+        specifier: ^7.8.0
+        version: 7.10.1
+      zod:
+        specifier: ^4
+        version: 4.6.7
+    devDependencies:
+      '@upstash/qstash':
+        specifier: ^2
+        version: 2.13.0
+      mongodb-memory-server:
+        specifier: ^12.1.0
+        version: 12.1.0(bare-buffer@3.7.4)(supports-color@7.2.0)
+      next:
+        specifier: ^16.5.3
+        version: 16.5.3(@babel/core@7.29.20(supports-color@7.2.0))(@playwright/test@1.66.1)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
 
   packages/nextjs/payments:
     dependencies:
@@ -620,6 +695,15 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
 
+  packages/nextjs/queue:
+    dependencies:
+      '@upstash/qstash':
+        specifier: ^2
+        version: 2.13.0
+      zod:
+        specifier: ^4
+        version: 4.6.7
+
   packages/nextjs/statement:
     dependencies:
       '@invoice-builder/nextjs-app-shell':
@@ -634,6 +718,9 @@ importers:
       '@invoice-builder/nextjs-notification':
         specifier: workspace:*
         version: link:../notification
+      '@invoice-builder/nextjs-queue':
+        specifier: workspace:*
+        version: link:../queue
       '@upstash/qstash':
         specifier: ^2
         version: 2.13.0
@@ -687,6 +774,9 @@ importers:
         specifier: workspace:*
         version: link:../statement
     devDependencies:
+      mongodb:
+        specifier: ^7.8.0
+        version: 7.10.1
       mongodb-memory-server:
         specifier: ^12.1.0
         version: 12.1.0(bare-buffer@3.7.4)(supports-color@7.2.0)
@@ -2086,6 +2176,9 @@ packages:
   brace-expansion@1.1.22:
     resolution: {integrity: sha512-CKLDTuSsN0+r1ThM0WkzzBI7dnPI6xEGfa/JnVYIK9JNBA1N1NyPwXVHor//NKD/y3sDxp764sZdLhFK7pH8XQ==}
 
+  brace-expansion@2.1.8:
+    resolution: {integrity: sha512-BnlDzDYQoplTsZSvPi86CNzmbcb07X8ufR8fk1zivaiEJlXJkiq1MQyDCVmlWcsWbj6aWXqHnrwwevbrm/Saig==}
+
   brace-expansion@5.1.6:
     resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
     engines: {node: 20 || >=22}
@@ -3007,16 +3100,16 @@ packages:
     resolution: {integrity: sha512-PXwfBhYu0hBCPw8Dn0E+WDYb7af3dSLVWKi3HGv84IdF4TyFoC0ysxFd0Goxw7nSv4T/PzEJQxsYsEiFCKo2BA==}
     engines: {node: '>=8.6'}
 
-  minimatch@10.2.6:
-    resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
-    engines: {node: 18 || 20 || >=22}
-
   minimatch@11.0.17:
     resolution: {integrity: sha512-SdnhZOAOPrdJXUaAO1pFPHYX7qNmY7hqNPyPvIog8rB9hf4C0cHb0LIM6mAOK1dxZ/A+B3L4NrlfbXoZHkco1Q==}
     engines: {node: 20 || >=22}
 
   minimatch@3.1.5:
     resolution: {integrity: sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w==}
+
+  minimatch@6.2.3:
+    resolution: {integrity: sha512-5rvZbDy5y2k40rre/0OBbYnl03en25XPU3gOVO7532beGMjAipq88VdS9OeLOZNrD+Tb0lDhBJHZ7Gcd8qKlPg==}
+    engines: {node: '>=10'}
 
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
@@ -4851,7 +4944,7 @@ snapshots:
   archunit@2.5.5:
     dependencies:
       '@zerollup/ts-helpers': 1.7.18(typescript@5.9.3)
-      minimatch: 10.2.6
+      minimatch: 6.2.3
       plantuml-parser: 0.4.0
       typescript: 5.9.3
 
@@ -5008,6 +5101,10 @@ snapshots:
     dependencies:
       balanced-match: 1.0.2
       concat-map: 0.0.1
+
+  brace-expansion@2.1.8:
+    dependencies:
+      balanced-match: 1.0.2
 
   brace-expansion@5.1.6:
     dependencies:
@@ -6063,10 +6160,6 @@ snapshots:
       braces: 3.0.3
       picomatch: 2.3.2
 
-  minimatch@10.2.6:
-    dependencies:
-      brace-expansion: 5.1.6
-
   minimatch@11.0.17:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.8
@@ -6075,6 +6168,10 @@ snapshots:
   minimatch@3.1.5:
     dependencies:
       brace-expansion: 1.1.22
+
+  minimatch@6.2.3:
+    dependencies:
+      brace-expansion: 2.1.8
 
   minimist@1.2.8: {}
 

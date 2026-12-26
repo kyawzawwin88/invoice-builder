@@ -1,3 +1,4 @@
+import { RECURRING_ERRORS } from "./messages";
 import type { DraftDetails } from "@invoice-builder/nextjs-invoice/views";
 import { ObjectId, type Collection, type Db } from "mongodb";
 
@@ -59,9 +60,6 @@ export function skipMissed(due: Date, intervalMonths: number, now: Date): Date {
 
 export type ScheduleInput = Pick<ScheduleDoc, "customerId" | "amountMinor" | "currency" | "intervalMonths" | "nextDueAt" | "name" | "defaults">;
 
-/** An edit of a saved schedule; the customer never changes. */
-export type ScheduleEdit = ScheduleInput & { paused: boolean };
-
 const MAX_NAME = 80;
 
 /** Every schedule problem, keyed by the form field that carries the value. */
@@ -77,22 +75,22 @@ export interface ScheduleErrors {
 export function scheduleErrors(input: ScheduleInput): ScheduleErrors {
   const errors: ScheduleErrors = {};
   if (!/^[0-9a-f]{24}$/.test(input.customerId)) {
-    errors.customerId = "Choose one of your customers";
+    errors.customerId = RECURRING_ERRORS.en.customer;
   }
   if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) {
-    errors.amount = "The amount must be a positive whole number of minor units";
+    errors.amount = RECURRING_ERRORS.en.amount;
   }
   if (!/^[A-Z]{3}$/.test(input.currency)) {
-    errors.currency = "The currency must be a three-letter code";
+    errors.currency = RECURRING_ERRORS.en.currency;
   }
   if (!Number.isInteger(input.intervalMonths) || input.intervalMonths < 1 || input.intervalMonths > 12) {
-    errors.intervalMonths = "The interval must be 1 to 12 months";
+    errors.intervalMonths = RECURRING_ERRORS.en.interval;
   }
   if ((input.name ?? "").length > MAX_NAME) {
-    errors.name = `The name can have up to ${MAX_NAME} characters`;
+    errors.name = RECURRING_ERRORS.en.longName.replace("{max}", String(MAX_NAME));
   }
   if (Number.isNaN(input.nextDueAt.getTime())) {
-    errors.nextDue = "The first due date is not a date";
+    errors.nextDue = RECURRING_ERRORS.en.firstDue;
   }
   return errors;
 }
@@ -137,32 +135,55 @@ function createScheduleReads(schedules: Collection) {
   };
 }
 
+/** Pausing and resuming, the only writes that change the paused state. */
+function createPauseWrites(schedules: Collection) {
+  /**
+   * Sets the paused state and nothing else, apart from the due date a resume moves past the missed periods. Asking for the
+   * state it is already in changes nothing. False when the schedule is gone or not this owner's and customer's.
+   */
+  async function setPaused(ownerId: string, customerId: string, id: string, paused: boolean, now: Date): Promise<boolean> {
+    const kept = { ...KEPT, _id: new ObjectId(id), ownerId, customerId };
+    const saved = await schedules.findOne(kept);
+    if (!saved) {
+      return false;
+    }
+    if (Boolean(saved.pausedAt) === paused) {
+      return true;
+    }
+    const { pausedAt = null, nextDueAt, intervalMonths } = saved;
+    const change = paused ? { pausedAt: now } : { pausedAt: null, nextDueAt: skipMissed(nextDueAt, intervalMonths, now) };
+    // Written only over what was just read; after a change in between, it reads again.
+    const result = await schedules.updateOne({ ...kept, pausedAt, nextDueAt, intervalMonths }, { $set: change });
+    return result.matchedCount === 1 || setPaused(ownerId, customerId, id, paused, now);
+  }
+
+  return { setPaused };
+}
+
 /** Recurring schedules live in this app's own database and every access is scoped to the owner. */
 export function createScheduleStore(db: Db) {
   const schedules = db.collection("recurring_schedules");
 
   return {
     ...createScheduleReads(schedules),
+    ...createPauseWrites(schedules),
 
     async add(ownerId: string, input: ScheduleInput): Promise<string> {
       const { insertedId } = await schedules.insertOne({ ownerId, ...input });
       return insertedId.toHexString();
     },
 
-    /** Saves an edit. A resumed schedule skips the periods it was paused for, so they are never charged. */
-    async update(ownerId: string, id: string, { customerId, paused, defaults, ...edit }: ScheduleEdit, now: Date): Promise<boolean> {
+    /** Saves an edit. It never writes the paused state, so a form opened before a pause or resume cannot undo it. */
+    async update(ownerId: string, id: string, { customerId, defaults, ...edit }: ScheduleInput): Promise<boolean> {
       const kept = { ...KEPT, _id: new ObjectId(id), ownerId, customerId };
       const saved = await schedules.findOne(kept);
       // An edit of the other kind would move the amount away from what it was computed or typed from.
       if (!saved || Boolean(saved.defaults) !== Boolean(defaults)) {
         return false;
       }
-      const resumed = Boolean(saved.pausedAt) && !paused;
-      const nextDueAt = resumed ? skipMissed(edit.nextDueAt, edit.intervalMonths, now) : edit.nextDueAt;
-      const pausedAt = paused ? (saved.pausedAt ?? now) : null;
       // A template takes its defaults in the same write as its amount.
       const template = defaults ? { defaults } : {};
-      const result = await schedules.updateOne(kept, { $set: { ...edit, ...template, nextDueAt, pausedAt } });
+      const result = await schedules.updateOne(kept, { $set: { ...edit, ...template } });
       return result.matchedCount === 1;
     },
 

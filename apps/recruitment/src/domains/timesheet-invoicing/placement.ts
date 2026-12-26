@@ -12,4 +12,9 @@ export const PLACEMENT: RecordKind = {
     { name: "endDate", label: "End date", type: "date", required: false, notBefore: "startDate" },
     { name: "rate", label: "Rate", type: "amount", required: true },
   ],
+  my: {
+    title: "ခန့်အပ်မှုများ",
+    noun: "ခန့်အပ်မှု",
+    fields: { candidateName: "လျှောက်ထားသူအမည်", role: "ရာထူး", startDate: "စတင်ရက်", endDate: "ပြီးဆုံးရက်", rate: "နှုန်းထား" },
+  },
 };

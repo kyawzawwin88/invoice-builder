@@ -1,5 +1,9 @@
+import type { Locale } from "@invoice-builder/nextjs-app-shell/i18n";
+import { RECURRING_ERRORS } from "./messages";
 import {
   computeTotals,
+  errorTexts,
+  lineErrorTexts,
   readFields,
   readLineItems,
   validateInvoice,
@@ -34,16 +38,16 @@ function totalOf(items: StoredRows, currency: string, taxRate: number | null): n
 
 function amountError(items: StoredRows, total: number): string | undefined {
   if (items.length === 0) {
-    return "Add at least one line item";
+    return RECURRING_ERRORS.en.noLines;
   }
   if (total === 0) {
-    return "The total must be more than zero";
+    return RECURRING_ERRORS.en.zeroTotal;
   }
-  return Number.isSafeInteger(total) ? undefined : "The total is too large";
+  return Number.isSafeInteger(total) ? undefined : RECURRING_ERRORS.en.largeTotal;
 }
 
 /** Checks the defaults with the invoice rules, then computes the amount; a posted amount is never read. */
-function checkDefaults(fields: FieldValues, rows: readonly LineItem[]) {
+function checkDefaults(fields: FieldValues, rows: readonly LineItem[], locale: Required<Locale>) {
   const details = validateInvoice(fields);
   const items = validateLineItems(rows);
   const taxRate = details.ok ? details.value.taxRate : null;
@@ -53,14 +57,20 @@ function checkDefaults(fields: FieldValues, rows: readonly LineItem[]) {
     details,
     items,
     total,
-    errors: { ...(details.ok ? {} : details.errors), ...(lineItems ? { lineItems } : {}) },
+    errors: { ...(details.ok ? {} : errorTexts(details.errors, locale)), ...(lineItems ? { lineItems } : {}) },
+    lineItemErrors: items.ok ? {} : lineErrorTexts(items.errors, locale),
   };
 }
 
 /** Turns the template form into a schedule with its defaults, or every error at once. */
-export function toTemplateInput(customerId: string, values: ScheduleFormValues, formData: FormData): TemplateInput {
+export function toTemplateInput(
+  customerId: string,
+  values: ScheduleFormValues,
+  formData: FormData,
+  locale: Required<Locale>,
+): TemplateInput {
   const fields = { ...readFields(formData), customerId };
-  const { details, items, total, errors: defaultErrors } = checkDefaults(fields, readLineItems(formData));
+  const { details, items, total, errors: defaultErrors, lineItemErrors } = checkDefaults(fields, readLineItems(formData), locale);
   const schedule = {
     customerId,
     name: values.name,
@@ -73,10 +83,10 @@ export function toTemplateInput(customerId: string, values: ScheduleFormValues, 
     ...defaultErrors,
   };
   if (errors.nextDue) {
-    errors.nextDue = "Choose a real due date";
+    errors.nextDue = RECURRING_ERRORS.en.realDue;
   }
   if (!details.ok || !items.ok || Object.keys(errors).length > 0) {
-    return { ok: false, errors, lineItemErrors: items.ok ? {} : items.errors };
+    return { ok: false, errors, lineItemErrors };
   }
   const { sellerName, sellerBillingAddress, paymentTerms, billingAddress, taxRate, language, reminderSchedule, currency } =
     details.value;

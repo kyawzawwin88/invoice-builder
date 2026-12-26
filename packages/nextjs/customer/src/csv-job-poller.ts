@@ -8,15 +8,18 @@ export type CsvJobStatusAction = (jobId: string) => Promise<CsvJobView | null>;
 
 export const POLL_MS = 1500;
 
-export const isOpen = (view: CsvJobView | null | undefined) =>
+export const isOpen = (view: Pick<CsvJobView, "status"> | null | undefined) =>
   view === undefined || view?.status === "queued" || view?.status === "applying";
 
 /**
  * Polls a job until it finishes or fails. `undefined` means no answer yet, `null` means the
  * job does not exist. A failed request is not an answer: the next poll tries again.
  */
-export function useCsvJob(jobId: string, status: CsvJobStatusAction): CsvJobView | null | undefined {
-  const [view, setView] = useState<CsvJobView | null | undefined>(undefined);
+export function useCsvJob<View extends Pick<CsvJobView, "status">>(
+  jobId: string,
+  status: (jobId: string) => Promise<View | null>,
+): View | null | undefined {
+  const [view, setView] = useState<View | null | undefined>(undefined);
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;

@@ -1,3 +1,4 @@
+import { convertSettlement, type ConvertedSettlement } from "./conversion";
 import { withoutSources, type StoredLineItem } from "./line-items";
 import { invoiceStatusOf, isPayableStatus, issuedTotalOf, remainingBalanceOf } from "./payment-rules";
 import type { PaymentEntry } from "./payment-store";
@@ -32,6 +33,8 @@ export interface InvoiceDetailData extends ReadStatus {
   /** Absent until a number is assigned. */
   number?: string;
   currency: string;
+  /** Absent when the invoice is settled in its own currency. */
+  settlement?: ConvertedSettlement;
   /** Days net. */
   paymentTerms: number;
   billingAddress: string;
@@ -67,11 +70,21 @@ function paymentHistoryOf(doc: InvoiceDoc): PaymentHistory {
   };
 }
 
+/** An issued invoice shows what was frozen; only a draft is converted from its current totals. */
+function settlementOf(doc: InvoiceDoc): ConvertedSettlement | undefined {
+  if (doc.snapshot?.settlement) {
+    return doc.snapshot.settlement;
+  }
+  const { settlement, currency } = doc;
+  return settlement && isDraft(doc) ? convertSettlement(settlement, currency, storedTotals(doc)) : settlement;
+}
+
 export function detailOf(doc: InvoiceDoc, now: Date): InvoiceDetailData {
   // An issued invoice reads from its snapshot, never from later writes to the draft fields.
   const shown = { ...doc, ...doc.snapshot };
   const balance = isPayableStatus(doc.status) ? remainingBalanceOf(doc) : 0;
   const read = invoiceStatusOf(doc, now);
+  const settlement = settlementOf(doc);
   return {
     id: doc._id.toHexString(),
     draft: isDraft(doc),
@@ -83,6 +96,7 @@ export function detailOf(doc: InvoiceDoc, now: Date): InvoiceDetailData {
     ...(shown.sellerBillingAddress && { sellerBillingAddress: shown.sellerBillingAddress }),
     ...(doc.number && { number: doc.number }),
     currency: shown.currency,
+    ...(settlement && { settlement }),
     paymentTerms: shown.paymentTerms,
     billingAddress: shown.billingAddress,
     taxRate: shown.taxRate ?? null,

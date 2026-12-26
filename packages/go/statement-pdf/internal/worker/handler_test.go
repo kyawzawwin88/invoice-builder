@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -50,6 +51,65 @@ func token(key string, body []byte) string {
 const goodBody = `{"event":"statement.pdf.requested","statementId":"s1","ownerId":"u1",` +
 	`"callbackUrl":"https://app.test/api/webhooks/statements","customerName":"Acme","currency":"USD",` +
 	`"generatedAt":"2026-03-01","balance":10,"invoices":[{"id":"i1","createdAt":"2026-02-01","status":"overdue","amount":10}]}`
+
+const currencyBody = `{"event":"statement.pdf.requested","statementId":"s1","ownerId":"u1",` +
+	`"callbackUrl":"https://app.test/api/webhooks/statements","customerName":"Acme","generatedAt":"2026-03-01",` +
+	`"balances":[{"currency":"USD","amount":6000},{"currency":"JPY","amount":5000}],` +
+	`"invoices":[{"id":"i1","createdAt":"2026-02-01","status":"overdue","currency":"USD","amount":6000},` +
+	`{"id":"i2","createdAt":"2026-02-02","status":"issued","currency":"JPY","amount":5000}]}`
+
+// rendered serves a signed body and returns what was handed to the renderer.
+func rendered(t *testing.T, body string) statement.Statement {
+	t.Helper()
+	var got statement.Statement
+	h := handler(&recorder{})
+	h.Render = func(s statement.Statement) ([]byte, error) { got = s; return []byte("%PDF-"), nil }
+	if res := serve(h, http.MethodPost, body, token("current", []byte(body))); res.Code != http.StatusAccepted {
+		t.Fatalf(statusFormat, res.Code)
+	}
+	return got
+}
+
+func TestRendersEachCurrencyFromMinorUnits(t *testing.T) {
+	got := rendered(t, currencyBody)
+	want := []statement.Balance{{Currency: "USD", Amount: 6000}, {Currency: "JPY", Amount: 5000}}
+	if !slices.Equal(got.Balances, want) || got.Invoices[0].Amount != 6000 || got.Invoices[1].Currency != "JPY" {
+		t.Fatalf("rendered %+v", got)
+	}
+}
+
+func TestRendersAnEarlierEventWithItsCurrencyAndBalance(t *testing.T) {
+	got := rendered(t, goodBody)
+	if !slices.Equal(got.Balances, []statement.Balance{{Currency: "USD", Amount: 1000}}) ||
+		got.Invoices[0].Currency != "USD" || got.Invoices[0].Amount != 1000 {
+		t.Fatalf("rendered %+v", got)
+	}
+	yen := rendered(t, strings.ReplaceAll(goodBody, "USD", "JPY"))
+	if yen.Balances[0].Amount != 10 || yen.Invoices[0].Amount != 10 {
+		t.Fatalf("rendered %+v", yen)
+	}
+}
+
+func TestRejectsAmountsThatCouldRenderWrongly(t *testing.T) {
+	replaced := func(body, old, new string) string { return strings.Replace(body, old, new, 1) }
+	for name, body := range map[string]string{
+		"no balances":         replaced(currencyBody, `[{"currency":"USD","amount":6000},{"currency":"JPY","amount":5000}]`, `[]`),
+		"balance currency":    replaced(currencyBody, `"currency":"USD"`, `"currency":""`),
+		"balance fraction":    replaced(currencyBody, `"amount":6000},`, `"amount":60.5},`),
+		"balance negative":    replaced(currencyBody, `"amount":6000},`, `"amount":-1},`),
+		"balance too large":   replaced(currencyBody, `"amount":6000},`, `"amount":1e300},`),
+		"line currency":       replaced(currencyBody, `"status":"issued","currency":"JPY"`, `"status":"issued"`),
+		"line fraction":       replaced(currencyBody, `"JPY","amount":5000}]}`, `"JPY","amount":0.5}]}`),
+		"earlier negative":    replaced(goodBody, `"balance":10`, `"balance":-1`),
+		"earlier line amount": replaced(goodBody, `"amount":10}]`, `"amount":-10}]`),
+	} {
+		pub := &recorder{}
+		res := serve(handler(pub), http.MethodPost, body, token("current", []byte(body)))
+		if res.Code != http.StatusBadRequest || pub.body != nil {
+			t.Fatalf("%s: status=%d", name, res.Code)
+		}
+	}
+}
 
 func serve(h Handler, method, body, sig string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, "/statements/pdf", strings.NewReader(body))

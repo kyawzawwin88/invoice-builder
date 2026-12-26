@@ -51,7 +51,7 @@ describe("invoice service record selection", () => {
 
   it("still refuses a customer the owner does not have", async () => {
     await expect(serviceWith(false).create("u", DRAFT, [], ["a"])).resolves.toMatchObject({
-      errors: { customerId: "Choose one of your customers" },
+      errors: { customerId: "ownCustomer" },
     });
   });
 });

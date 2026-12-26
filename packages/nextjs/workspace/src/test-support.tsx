@@ -10,12 +10,15 @@ const mocks = vi.hoisted(() => ({
   listSummaries: vi.fn(),
   syncOverview: vi.fn(),
   lastInvoiceDates: vi.fn(),
+  openRowsByCustomer: vi.fn(),
   listInvoices: vi.fn(),
   listForCustomer: vi.fn(),
   paymentInsights: vi.fn(),
   latePayerIds: vi.fn(),
   getInvoice: vi.fn(),
   getInvoiceDetail: vi.fn(),
+  invoicePdfView: vi.fn(),
+  listDeliveries: vi.fn(),
   issuanceCheck: vi.fn(),
   getLineItems: vi.fn(),
   getTotals: vi.fn(),
@@ -29,6 +32,8 @@ const mocks = vi.hoisted(() => ({
   countInvoices: vi.fn(),
   selectedRecordIds: vi.fn(),
   listSelectable: vi.fn(),
+  settlementValues: vi.fn(),
+  language: vi.fn((): "en" | "my" => "en"),
 }));
 
 vi.mock("@invoice-builder/nextjs-auth", () => ({
@@ -38,6 +43,7 @@ vi.mock("@invoice-builder/nextjs-auth", () => ({
   }),
 }));
 vi.mock("@invoice-builder/nextjs-auth/actions", () => ({ selectApp: vi.fn() }));
+vi.mock("@invoice-builder/nextjs-app-shell/i18n/server", () => ({ getLanguage: async () => mocks.language() }));
 vi.mock("./services", () => ({
   createWorkspaceServices: (_appId: string, selection?: unknown) => ({
     listSelectable: selection && mocks.listSelectable,
@@ -55,15 +61,19 @@ vi.mock("./services", () => ({
       detail: mocks.getInvoiceDetail,
       lineItems: mocks.getLineItems,
       selectedRecordIds: mocks.selectedRecordIds,
+      settlementValues: mocks.settlementValues,
       totals: mocks.getTotals,
       issuanceCheck: mocks.issuanceCheck,
       count: mocks.countInvoices,
       lastInvoiceDates: mocks.lastInvoiceDates,
+      openRowsByCustomer: mocks.openRowsByCustomer,
       list: mocks.listInvoices,
       listForCustomer: mocks.listForCustomer,
       paymentInsights: mocks.paymentInsights,
       latePayerIds: mocks.latePayerIds,
     }),
+    getInvoicePdfService: async () => ({ view: mocks.invoicePdfView }),
+    getDeliveryService: async () => ({ list: mocks.listDeliveries }),
     getStatementService: async () => ({ panel: mocks.statementPanel }),
     getPortalService: async () => ({ listLinks: mocks.portalLinks, overview: mocks.portalOverview }),
     getSyncService: async () => ({ overview: mocks.syncOverview }),
@@ -150,7 +160,9 @@ vi.mock("./invoice-editor", () => ({
     selection,
     customers,
     submitLabel,
+    ...rest
   }: {
+    settlement?: { settlementCurrency: string };
     action: unknown;
     initial: { customerId: string };
     initialLineItems?: unknown[];
@@ -164,6 +176,7 @@ vi.mock("./invoice-editor", () => ({
       editor {String(action)} [{initial.customerId}] {customers.map((c) => c.name).join(",")}{" "}
       {submitLabel} rows:{initialLineItems?.length ?? "none"} total:{initialTotals?.total ?? "none"}
       {initialIssues ? ` issues:${Object.keys(initialIssues.errors).join(",")}` : ""}
+      {"settlement" in rest ? ` settlement:${rest.settlement?.settlementCurrency}` : ""}
       {selection ? ` selection:${selection.title}:${selection.initial.join(",")}:${Object.keys(selection.options).join(",")}` : ""}
     </p>
   ),
@@ -184,6 +197,7 @@ export { mocks };
 
 import { APPS } from "@invoice-builder/nextjs-app-shell";
 import { createWorkspacePages } from "./pages";
+import type { Term } from "@invoice-builder/nextjs-app-shell/i18n";
 
 const bind = (prefix: string) => ({ bind: (_this: null, id: string) => `${prefix}:${id}` });
 
@@ -194,13 +208,19 @@ export const createTestPages = (
   records?: Parameters<typeof createWorkspacePages>[0]["records"],
   customerSections?: Parameters<typeof createWorkspacePages>[0]["customerSections"],
   recordSelection?: Parameters<typeof createWorkspacePages>[0]["recordSelection"],
+  invoiceListLinks?: Parameters<typeof createWorkspacePages>[0]["invoiceListLinks"],
+  settlementDetails?: boolean,
+  term: Term = "customer",
 ) =>
   createWorkspacePages({
     appId,
+    term,
     autopay,
     records,
     customerSections,
     recordSelection,
+    invoiceListLinks,
+    settlementDetails,
     signOut: vi.fn(),
     actions: {
       createCustomer: "create-customer",
@@ -223,6 +243,7 @@ export const createTestPages = (
       recordPayment: bind("payment"),
       reversePayment: bind("reverse"),
       voidInvoice: bind("void"),
+      requestInvoicePdf: bind("pdf"),
       saveContact: vi.fn(),
       removeContact: vi.fn(),
       saveNote: vi.fn(),
@@ -230,6 +251,7 @@ export const createTestPages = (
       addTag: vi.fn(),
       removeTag: vi.fn(),
       sendInvoiceEmail: bind("send"),
+      retryInvoiceEmail: bind("resend"),
       generateStatement: bind("generate"),
       retryStatement: bind("retry"),
       sendStatement: bind("email"),
@@ -256,11 +278,14 @@ beforeEach(() => {
   mocks.list.mockResolvedValue(customers);
   mocks.getLineItems.mockResolvedValue([]);
   mocks.selectedRecordIds.mockResolvedValue([]);
+  mocks.invoicePdfView.mockResolvedValue(null);
+  mocks.listDeliveries.mockResolvedValue([]);
   mocks.getTotals.mockResolvedValue(null);
   mocks.issuanceCheck.mockResolvedValue({ ok: true });
   mocks.listSummaries.mockResolvedValue([]);
   mocks.listInvoices.mockResolvedValue([]);
   mocks.latePayerIds.mockResolvedValue(new Set());
+  mocks.openRowsByCustomer.mockResolvedValue(new Map());
   mocks.paymentInsights.mockResolvedValue({ enough: false, paidCount: 0, latePayer: false });
   mocks.getContacts.mockResolvedValue({ name: "Acme", billingEmail: "ap@acme.test", contacts: [] });
   mocks.getNotesAndTags.mockResolvedValue({ notes: [], tags: [] });

@@ -1,9 +1,11 @@
 "use client";
 
+import { useMessages } from "./i18n/client";
+import { THEME_MESSAGES } from "./messages/theme";
 import { useEffect, useSyncExternalStore } from "react";
 import {
   DARK_QUERY,
-  THEME_OPTIONS,
+  THEME_PREFERENCES,
   applyTheme,
   readPreference,
   resolveTheme,
@@ -28,6 +30,7 @@ const readServer = (): ThemePreference => "system";
  * label, only `aria-label`. The pre-paint script has already set the theme.
  */
 export function ThemeToggle() {
+  const t = useMessages(THEME_MESSAGES);
   // The server and the first client render show System; the stored cookie value follows.
   const preference = useSyncExternalStore(subscribe, readStored, readServer);
 
@@ -43,7 +46,7 @@ export function ThemeToggle() {
 
   return (
     <ToggleGroup
-      aria-label="Theme"
+      aria-label={t("label")}
       className="w-full"
       glass={{ contentClassName: "w-full" }}
       value={[preference]}
@@ -54,9 +57,9 @@ export function ThemeToggle() {
         listeners.forEach((listener) => listener());
       }}
     >
-      {THEME_OPTIONS.map((option) => (
-        <Toggle key={option.value} value={option.value} className="flex-1">
-          {option.label}
+      {THEME_PREFERENCES.map((option) => (
+        <Toggle key={option} value={option} className="flex-1">
+          {t(option)}
         </Toggle>
       ))}
     </ToggleGroup>

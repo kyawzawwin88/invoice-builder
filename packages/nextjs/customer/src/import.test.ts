@@ -8,6 +8,14 @@ import {
 import { LABELS } from "./validation";
 
 describe("readImportHeaders", () => {
+  it("names the rows of the caller's file", () => {
+    expect(readImportHeaders("", "payment")).toEqual({
+      ok: false,
+      error: "The file needs a header row and at least one payment row.",
+      problem: { key: "noPaymentRows" },
+    });
+  });
+
   it("returns the trimmed headers of the first row", () => {
     expect(readImportHeaders(" Name ,Billing email\nAcme,a@acme.test\n")).toEqual({
       ok: true,

@@ -1,26 +1,28 @@
 import {
   paymentInsightsOf,
-  type OpenSample,
-  type PaidSample,
   type PaymentInsights,
 } from "./payment-insights";
+import { customerRowOf, rowsByCustomer } from "./customer-rows";
+import { unbilledOnly, type BillingText } from "./billing";
+import { samplesOf } from "./insight-samples";
 import { assignNumber, type AssignmentResult } from "./assign-number";
 import { issueInvoice, type CustomerName, type IssueResult } from "./issue";
 import { detailOf, fieldValuesOf, type InvoiceDetailData } from "./detail";
-import { daysPast, type InvoiceRow, type InvoiceStatus } from "./status";
-import type { InvoiceDoc, InvoiceStore, PaymentRecord } from "./store";
+import type { InvoiceRow, InvoiceStatus } from "./status";
+import type { InvoiceStore } from "./store";
 import { checkIssuance, type IssuanceCheck, type OwnsCustomer } from "./issuance";
 import { lineItemsOf, type LineItem } from "./line-items";
 import { listRowOf, newestFirst, type InvoiceListRow } from "./list";
 import { storedTotals, type InvoiceTotals } from "./totals";
 import { draftWrites, type CreateResult, type DeleteResult, type SeriesDraftResult, type UpdateResult } from "./draft-writes";
 import type { RecurringSource } from "./recurring-store";
+import { settlementValuesOf, type SettlementValues } from "./settlement";
 import type { ListSelectable } from "./record-selection";
 import type { FieldValues } from "./validation";
 import { voidInvoice, type VoidResult } from "./record-void";
 import { recordPayment, type RecordPaymentResult } from "./record-payment";
 import { reversePayment, type ReversalResult } from "./record-reversal";
-import { invoiceStatusOf, type PaymentValues } from "./payment-rules";
+import type { PaymentValues } from "./payment-rules";
 
 export type { CreateResult, DeleteResult, UpdateResult };
 export type { CustomerName, IssueResult, OwnsCustomer };
@@ -32,13 +34,21 @@ export const ownsNoCustomer: OwnsCustomer = async () => false;
 export const noCustomerName: CustomerName = async () => null;
 
 export interface InvoiceService {
-  create(ownerId: string, raw: FieldValues, lineItems?: readonly LineItem[], recordIds?: readonly string[]): Promise<CreateResult>;
+  create(
+    ownerId: string,
+    raw: FieldValues,
+    lineItems?: readonly LineItem[],
+    recordIds?: readonly string[],
+    settlement?: SettlementValues,
+  ): Promise<CreateResult>;
   /** The one draft of a recurring series and billing period, created if it does not exist yet. */
   createForSeries(ownerId: string, source: RecurringSource, raw: FieldValues, lineItems: readonly LineItem[]): Promise<SeriesDraftResult>;
   /** Creation date of each customer's most recent invoice, drafts included. */
   lastInvoiceDates(ownerId: string): Promise<Map<string, Date>>;
   /** The owner's invoices for one customer, newest first. */
   listForCustomer(ownerId: string, customerId: string): Promise<InvoiceRow[]>;
+  /** The open invoices of every customer of the owner that has any, from one query. */
+  openRowsByCustomer(ownerId: string): Promise<Map<string, InvoiceRow[]>>;
   /** Every invoice the owner has in this app, newest date first, with its stored (or recomputed) totals. */
   list(ownerId: string): Promise<InvoiceListRow[]>;
   /** How many invoices the owner has, whatever their status. */
@@ -57,6 +67,8 @@ export interface InvoiceService {
   lineItems(ownerId: string, id: string): Promise<LineItem[]>;
   /** The record ids chosen on the draft; empty when none were stored or it is not found. */
   selectedRecordIds(ownerId: string, id: string): Promise<string[]>;
+  /** The draft's settlement as form text; all empty when it has none or is not found. */
+  settlementValues(ownerId: string, id: string): Promise<SettlementValues>;
   /** The draft's stored totals, or the totals of its rows when it was saved before totals existed; null when not found. */
   totals(ownerId: string, id: string): Promise<InvoiceTotals | null>;
   /** Whether the stored draft can be issued, with every reason it cannot; changes nothing. */
@@ -92,41 +104,11 @@ export interface InvoiceService {
     raw: FieldValues,
     lineItems?: readonly LineItem[],
     recordIds?: readonly string[],
+    settlement?: SettlementValues,
   ): Promise<UpdateResult>;
 }
 
-interface Samples {
-  paid: PaidSample[];
-  open: OpenSample[];
-}
-
-/** Paid invoices need all three dates and open ones a due date; the rest are left out, never guessed. */
-function samplesOf(records: readonly Omit<PaymentRecord, "customerId">[]): Samples {
-  const samples: Samples = { paid: [], open: [] };
-  for (const { status, issuedAt, dueDate, paidAt } of records) {
-    if (status === "paid" && issuedAt && dueDate && paidAt) {
-      samples.paid.push({ issuedAt, dueDate, paidAt });
-    } else if (status !== "paid" && dueDate) {
-      samples.open.push({ dueDate });
-    }
-  }
-  return samples;
-}
-
 type Clock = () => Date;
-
-function customerRowOf(doc: InvoiceDoc, now: Date): InvoiceRow {
-  const read = invoiceStatusOf(doc, now);
-  return {
-    id: doc._id.toHexString(),
-    ...read,
-    createdAt: doc.createdAt,
-    ...(doc.issuedAt && { issuedAt: doc.issuedAt }),
-    ...(doc.dueDate && { dueDate: doc.dueDate }),
-    ...(doc.dueDate && read.status === "overdue" && { daysOverdue: daysPast(doc.dueDate, now) }),
-    amount: 0,
-  };
-}
 
 function summaries(store: InvoiceStore, now: Clock) {
   return {
@@ -139,6 +121,10 @@ function summaries(store: InvoiceStore, now: Clock) {
       const docs = await store.listForCustomer(ownerId, customerId);
       const at = now();
       return docs.map((doc) => customerRowOf(doc, at));
+    },
+
+    async openRowsByCustomer(ownerId: string) {
+      return rowsByCustomer(await store.listOpen(ownerId), now());
     },
 
     async list(ownerId: string) {
@@ -157,8 +143,8 @@ function summaries(store: InvoiceStore, now: Clock) {
 function insights(store: InvoiceStore, now: Clock) {
   return {
     async paymentInsights(ownerId: string, customerId: string) {
-      const { paid, open } = samplesOf(await store.paymentRecords(ownerId, customerId));
-      return paymentInsightsOf(paid, open, now());
+      const { paid, open, lastPaymentAt } = samplesOf(await store.paymentRecords(ownerId, customerId));
+      return paymentInsightsOf(paid, open, now(), lastPaymentAt);
     },
 
     async latePayerIds(ownerId: string) {
@@ -196,6 +182,10 @@ function drafts(store: InvoiceStore, now: Clock) {
       return (await store.findOwned(id, ownerId))?.selectedRecordIds ?? [];
     },
 
+    async settlementValues(ownerId: string, id: string) {
+      return settlementValuesOf((await store.findOwned(id, ownerId))?.settlement);
+    },
+
     async totals(ownerId: string, id: string) {
       const doc = await store.findOwned(id, ownerId);
       return doc ? storedTotals(doc) : null;
@@ -209,16 +199,19 @@ export function createInvoiceService(
   now: Clock = () => new Date(),
   listSelectable?: ListSelectable,
   customerName: CustomerName = noCustomerName,
+  billingText?: BillingText,
 ): InvoiceService {
+  const check = { store, ownsCustomer, billingText };
+  const selectable = listSelectable && unbilledOnly(store, listSelectable);
   return {
     ...summaries(store, now),
     ...insights(store, now),
     ...drafts(store, now),
-    ...draftWrites(store, { ownsCustomer, listSelectable }, now),
-    issuanceCheck: (ownerId, id) => checkIssuance(store, ownsCustomer, ownerId, id),
-    assignNumber: (ownerId, id) => assignNumber(store, ownsCustomer, now, ownerId, id),
+    ...draftWrites(store, { ownsCustomer, listSelectable: selectable }, now),
+    issuanceCheck: (ownerId, id) => checkIssuance(check, ownerId, id),
+    assignNumber: (ownerId, id) => assignNumber(check, now, ownerId, id),
 
-    issue: (ownerId, id) => issueInvoice({ store, ownsCustomer, customerName, now }, ownerId, id),
+    issue: (ownerId, id) => issueInvoice({ ...check, customerName, now }, ownerId, id),
 
     recordPayment: (ownerId, id, values) => recordPayment(store, now, ownerId, id, values),
     reversePayment: (ownerId, id, payment, reason) => reversePayment(store, now, ownerId, id, payment, reason),

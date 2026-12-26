@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { createTestPages, mocks } from "./test-support";
 
 vi.mock("./send-invoice-email", () => ({
-  SendInvoiceEmail: ({ action, contacts, billingEmail, variant }: { action: unknown; contacts: unknown[]; billingEmail: string; variant: string }) => (
+  SendInvoiceEmail: (props: { action: unknown; contacts: unknown[]; billingEmail: string; invoiceNumber: string; attachment: string }) => (
     <p>
-      send {String(action)} {contacts.length} {billingEmail} {variant}
+      send {String(props.action)} {props.contacts.length} {props.billingEmail} {props.invoiceNumber} {props.attachment}
     </p>
   ),
 }));
@@ -30,14 +30,13 @@ const page = (id = "i1") => pages.InvoiceDetailPage({ params: Promise.resolve({ 
 const show = async () => render((await page()) as ReactNode);
 
 describe("workspace invoice detail page", () => {
-  it("shows the user's invoice with the customer's name and the send-by-email control", async () => {
+  it("shows the user's invoice with the customer's name", async () => {
     mocks.getInvoiceDetail.mockResolvedValue(invoice);
     await show();
     expect(mocks.getInvoiceDetail).toHaveBeenCalledTimes(1);
     expect(mocks.getInvoiceDetail).toHaveBeenCalledWith("u1", "i1");
     expect(mocks.getContacts).toHaveBeenCalledWith("u1", "c1");
     expect(screen.getByText("Acme")).toBeTruthy();
-    expect(screen.getByText("send send:i1 0 ap@acme.test glass")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Edit invoice" }).getAttribute("href")).toBe("/invoices/i1/edit");
   });
 
@@ -50,7 +49,7 @@ describe("workspace invoice detail page", () => {
 
   it("lists what still blocks issuing the draft", async () => {
     mocks.getInvoiceDetail.mockResolvedValue(invoice);
-    const errors = { sellerName: "Seller name is required" };
+    const errors = { sellerName: "sellerNameRequired" };
     mocks.issuanceCheck.mockResolvedValue({ ok: false, reason: "incomplete", errors, lineItemErrors: {} });
     await show();
     expect(mocks.issuanceCheck).toHaveBeenCalledWith("u1", "i1");
@@ -78,6 +77,9 @@ describe("workspace invoice detail page", () => {
     expect(screen.getByText("Voided by").nextElementSibling?.textContent).toBe(shown);
   });
 
+});
+
+describe("workspace invoice detail page history and access", () => {
   it("lists recorded payments with Reverse", async () => {
     const paid = { amount: 4000, date: new Date("2026-03-10T00:00:00Z"), reference: "TX-1" };
     mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false, status: "issued", paymentHistory: { payments: [paid], totalPaid: 4000, remaining: 6000, markedPaid: false } });
@@ -88,6 +90,7 @@ describe("workspace invoice detail page", () => {
   it("names a missing customer as unknown and offers no email", async () => {
     mocks.getInvoiceDetail.mockResolvedValue(invoice);
     mocks.getContacts.mockResolvedValue(null);
+    mocks.invoicePdfView.mockResolvedValue({ status: "ready" });
     await show();
     expect(screen.getByText("Unknown customer")).toBeTruthy();
     expect(screen.queryByText(/^send /)).toBeNull();
@@ -137,7 +140,6 @@ describe("workspace invoice detail page issue step", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Invoice INV-0001");
     expect(screen.getByText("Due").nextElementSibling?.textContent).toContain("2026");
     expect(screen.queryByRole("button", { name: "Issue invoice" })).toBeNull();
-    expect(screen.getByText(/^send .* accent$/)).toBeTruthy();
   });
 });
 
@@ -154,5 +156,49 @@ describe("workspace invoice detail page payment step", () => {
     mocks.getInvoiceDetail.mockResolvedValue(invoice);
     await show();
     expect(screen.queryByRole("button", { name: "Record payment" })).toBeNull();
+  });
+});
+
+describe("workspace invoice detail page PDF", () => {
+  it("offers the download of the signed-in user's ready PDF", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: false, status: "issued", number: "INV-1" });
+    mocks.invoicePdfView.mockResolvedValue({ status: "ready" });
+    await show();
+    expect(mocks.invoicePdfView).toHaveBeenCalledWith("u1", "i1");
+    expect(screen.getByRole("link", { name: "Download PDF" }).getAttribute("href")).toBe("/invoices/i1/pdf");
+  });
+
+  it("shows nothing about a PDF on an invoice that cannot have one", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue(invoice);
+    await show();
+    expect(screen.queryByRole("heading", { name: "PDF" })).toBeNull();
+  });
+});
+
+describe("workspace invoice detail page email step", () => {
+  const issued = { ...invoice, draft: false, status: "issued", number: "INV/1" };
+  const heading = () => screen.queryByRole("heading", { name: "Email invoice" });
+
+  it("offers to send an issued invoice whose PDF is ready, under its download filename", async () => {
+    mocks.getInvoiceDetail.mockResolvedValue(issued);
+    mocks.invoicePdfView.mockResolvedValue({ status: "ready" });
+    await show();
+    expect(screen.getByText("send send:i1 0 ap@acme.test INV/1 invoice-INV_1.pdf")).toBeTruthy();
+  });
+
+  it.each(["none", "pending", "failed"])("explains that the PDF comes first while it is %s", async (status) => {
+    mocks.getInvoiceDetail.mockResolvedValue(issued);
+    mocks.invoicePdfView.mockResolvedValue({ status });
+    await show();
+    expect(heading()).toBeTruthy();
+    expect(screen.getByText(/Generate the PDF first/)).toBeTruthy();
+    expect(screen.queryByText(/^send /)).toBeNull();
+  });
+
+  it.each(["draft", "void"])("offers no send step on a %s invoice", async (status) => {
+    mocks.getInvoiceDetail.mockResolvedValue({ ...invoice, draft: status === "draft", status });
+    await show();
+    expect(heading()).toBeNull();
+    expect(screen.queryByText(/^send /)).toBeNull();
   });
 });

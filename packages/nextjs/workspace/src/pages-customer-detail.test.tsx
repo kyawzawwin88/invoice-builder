@@ -36,7 +36,7 @@ describe("workspace customer detail page", () => {
   it("shows the customer's details and invoices, scoped to the signed-in user", async () => {
     mocks.getDetail.mockResolvedValue({ values: acme, archived: false, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.listForCustomer.mockResolvedValue([
-      { id: "i1", status: "draft", createdAt: new Date("2026-03-01T00:00:00Z"), amount: 0 },
+      { id: "i1", status: "draft", createdAt: new Date("2026-03-01T00:00:00Z"), currency: "USD", total: 0, balance: 0 },
     ]);
     render((await pages.CustomerDetailPage({ params: Promise.resolve({ id: "ABC" }), searchParams: Promise.resolve({}) })) as ReactNode);
     expect(mocks.getDetail).toHaveBeenCalledWith("u1", "ABC");
@@ -49,7 +49,9 @@ describe("workspace customer detail page", () => {
     expect(screen.getByText("Status: Active")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Delete customer" })).toBeNull();
   });
+});
 
+describe("workspace customer detail page limits", () => {
   it("shows the last statement date, and offers no new invoice for an archived customer", async () => {
     mocks.getDetail.mockResolvedValue({ values: acme, archived: true, taxIdCheck: { status: "not_checked", checkedAt: null } });
     mocks.listForCustomer.mockResolvedValue([]);

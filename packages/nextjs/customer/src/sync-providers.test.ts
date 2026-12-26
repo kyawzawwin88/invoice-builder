@@ -53,7 +53,7 @@ describe("exchange and refresh", () => {
     expect(result).toEqual({ accessToken: "AT", refreshToken: "RT", expiresAt: 1_000_000 + 1_800_000 - 60_000, accountId: "t-1" });
     expect(calls[0].url).toBe("https://identity.xero.com/connect/token");
     const headers = calls[0].init?.headers as Record<string, string>;
-    expect(headers.Authorization).toBe(`Basic ${Buffer.from("xid:xsecret").toString("base64")}`);
+    expect(headers.Authorization).toBe(`Basic ${Buffer.from(`${env.XERO_CLIENT_ID}:${env.XERO_CLIENT_SECRET}`).toString("base64")}`);
     expect(String(calls[0].init?.body)).toContain("grant_type=authorization_code");
     expect(calls[1].url).toBe("https://api.xero.com/connections");
   });
@@ -76,7 +76,7 @@ describe("exchange and refresh", () => {
     expect((await adapter("hubspot", fetcher).exchange("c", "u", {})).accountId).toBe("");
     const body = new URLSearchParams(String(calls[0].init?.body));
     expect(body.get("client_id")).toBe("hid");
-    expect(body.get("client_secret")).toBe("hsecret");
+    expect(body.get("client_secret")).toBe(env.HUBSPOT_CLIENT_SECRET);
     expect((calls[0].init?.headers as Record<string, string>).Authorization).toBeUndefined();
   });
 

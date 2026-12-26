@@ -1,10 +1,11 @@
+import { RECURRING_ERRORS } from "./messages";
 import { createInvoiceRuntime } from "@invoice-builder/nextjs-invoice";
 import { createPaymentsRuntime, type InvoiceCharge, type OwnsCustomer } from "@invoice-builder/nextjs-payments";
 import { createWorkspaceServices } from "@invoice-builder/nextjs-workspace";
 import { MongoClient } from "mongodb";
 import { emptySummary, runDueAutopay, type AutopayRunSummary, type DraftSeries } from "./autopay-run";
 import { templateText } from "./schedule-form";
-import { createScheduleStore, periodOf, validateSchedule, type Schedule, type ScheduleEdit, type ScheduleInput } from "./schedule";
+import { createScheduleStore, periodOf, validateSchedule, type Schedule, type ScheduleInput } from "./schedule";
 import { app } from "./entry";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -13,7 +14,7 @@ type Holder = Record<symbol, Promise<MongoClient> | undefined>;
 
 const RUNTIME = Symbol.for(`invoice-builder.${app.id}.recurring.runtime`);
 const SCHEDULE_ID = /^[0-9a-f]{24}$/;
-export const GONE = "This recurring invoice no longer exists";
+export const GONE = RECURRING_ERRORS.en.gone;
 const payments = createPaymentsRuntime(app.id);
 
 async function connect(env: Env): Promise<MongoClient> {
@@ -54,18 +55,24 @@ function createScheduleMethods(env: Env, now: () => Date, owns: OwnsCustomer) {
         return { ok: false, error };
       }
       if (!(await owns(ownerId, input.customerId))) {
-        return { ok: false, error: "Choose one of your customers" };
+        return { ok: false, error: RECURRING_ERRORS.en.customer };
       }
       return { ok: true, id: await (await schedules(env)).add(ownerId, input) };
     },
 
     /** Edits one of the customer's schedules. */
-    async updateSchedule(ownerId: string, id: string, edit: ScheduleEdit): Promise<Saved> {
+    async updateSchedule(ownerId: string, id: string, edit: ScheduleInput): Promise<Saved> {
       const error = validateSchedule(edit);
       if (error) {
         return { ok: false, error };
       }
-      const found = SCHEDULE_ID.test(id) && (await (await schedules(env)).update(ownerId, id, edit, now()));
+      const found = SCHEDULE_ID.test(id) && (await (await schedules(env)).update(ownerId, id, edit));
+      return found ? { ok: true, id } : { ok: false, error: GONE };
+    },
+
+    /** Pauses or resumes one of the customer's schedules; the scheduled run leaves a paused one out. */
+    async setSchedulePaused(ownerId: string, customerId: string, id: string, paused: boolean): Promise<Saved> {
+      const found = SCHEDULE_ID.test(id) && (await (await schedules(env)).setPaused(ownerId, customerId, id, paused, now()));
       return found ? { ok: true, id } : { ok: false, error: GONE };
     },
 

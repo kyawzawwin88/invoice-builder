@@ -75,7 +75,8 @@
   align-items: end;
 }
 
-.ib-list-table__head h1 {
+.ib-list-table__head h1,
+.ib-list-table__head h2 {
   margin: 0;
   font-size: 1.25rem;
 }

@@ -19,7 +19,7 @@ pnpm exec playwright install chromium   # once, for pnpm test:e2e
 
 | Command | What it does |
 | --- | --- |
-| `pnpm dev` | Starts all six apps in development mode on their ports, plus the Go statement PDF worker on port 8081 and the Go customer CSV worker on port 8082. The workers need Go installed and the `QSTASH_*`, `STATEMENT_PDF_WORKER_URL`, and `CUSTOMER_CSV_WORKER_URL` values from `.env.example` in the root `.env` or `.env.local` |
+| `pnpm dev` | Starts all six apps in development mode on their ports, plus the Go statement PDF worker on port 8081, the Go customer CSV worker on port 8082 and the Go invoice PDF worker on port 8083. The workers need Go installed and the `QSTASH_*`, `STATEMENT_PDF_WORKER_URL`, `CUSTOMER_CSV_WORKER_URL`, and `INVOICE_PDF_WORKER_URL` values from `.env.example` in the root `.env` or `.env.local` |
 | `pnpm start` | Builds, then serves all six built apps with `next start` on ports 3001-3006. One app: `pnpm --filter @invoice-builder/<dir> start` (after `pnpm build`) |
 | `pnpm build` | Builds every workspace |
 | `pnpm lint` | ESLint 9 with `--max-warnings=0` |
@@ -58,8 +58,9 @@ openspec/                         Specs and change records
 | Go package | Purpose |
 | --- | --- |
 | `packages/go/statement-pdf` | Worker that renders customer statement PDFs |
-| `packages/go/customer-csv` | Worker for customer CSV jobs |
-| `packages/go/invoice-pdf` | Library that renders one issued invoice as an A4 PDF. It has no worker yet. Payment instructions are built from the issued values, and characters outside Windows-1252 are replaced |
+| `packages/go/customer-csv` | Worker for customer CSV jobs, which also parses Small Business payment record imports |
+| `packages/go/invoice-pdf` | Renders one issued invoice as an A4 PDF, and the worker that serves PDF requests. Payment instructions are built from the issued values, and characters outside Windows-1252 are replaced |
+| `packages/go/qstash` | QStash publishing and signature verification shared by the workers |
 
 ## Boundaries (enforced by `pnpm arch`)
 
@@ -69,7 +70,7 @@ openspec/                         Specs and change records
 - No import cycles.
 - No workspace manifest depends on an app package.
 
-Each app owns its invoices and data; shared packages carry only identity, settings, and navigation. Cross-app and cross-worker communication goes through QStash events (not built yet).
+Each app owns its invoices and data; shared packages carry only identity, settings, and navigation. Cross-app and cross-worker communication goes through QStash events. `packages/nextjs/queue` holds the shared Next.js publisher and signature-checked callback route.
 
 ## Authentication
 
@@ -80,6 +81,10 @@ Every app serves the shared `customer` domain (`packages/nextjs/customer`, compo
 Each app also lists the user's customers at `/customers`, with search by name or email and sorting by name, outstanding amount, and last invoice (`?q=&sort=&dir=`). Decisions: `openspec/changes/add-customer-list/design.md`.
 
 Each customer row opens `/customers/[id]`, which shows the saved details with an Edit link and the customer's invoices newest first, with status badges and total outstanding and overdue in the customer's default currency. Invoices are drafts without amounts today, so both totals are 0 until issuing exists. Spec: `openspec/changes/add-customer-detail/`.
+
+## Payment reminders
+
+Every app serves `POST /api/webhooks/reminder-run`, which emails the customer one reminder for each of that app's issued invoices whose reminder day is the current UTC day and which still has a balance. Create one QStash schedule per app pointing at it, hourly (`0 * * * *`): a later run of the same day sends what an earlier one did not reach, and never sends a reminder twice. Days that passed without a run are not sent later. Set `REMINDER_RUN_BASE_URL` (per app: `REMINDER_RUN_BASE_URL_<APP_ID>`) and the QStash signing keys from `.env.example`. Locally, set `NOTIFICATION_TRANSPORT=mailpit` so nothing is delivered. Decisions: `openspec/changes/send-invoice-payment-reminders/design.md`.
 
 ## Out of scope
 

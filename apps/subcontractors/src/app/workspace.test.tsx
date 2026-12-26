@@ -13,6 +13,8 @@ import Route6 from "./invoices/[id]/edit/page";
 import RouteInvoiceDetail from "./invoices/[id]/page";
 import { POST as statementCallbackPost } from "./api/webhooks/statements/route";
 import { GET as statementPdfGet } from "./customers/[id]/statement/pdf/route";
+import { POST as invoicePdfCallbackPost } from "./api/webhooks/invoice-pdf/route";
+import { GET as invoicePdfGet } from "./invoices/[id]/pdf/route";
 import RoutePortal from "./portal/page";
 import RoutePortalInvalid from "./portal/login/invalid/page";
 import { GET as portalLoginGet } from "./portal/login/[token]/route";
@@ -29,7 +31,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@invoice-builder/nextjs-workspace", () => {
-  for (const name of ['createCustomer', 'importCustomers', 'csvJobStatus', 'startCustomerExport', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'issueInvoice', 'deleteInvoice', 'recordPayment', 'reversePayment', 'voidInvoice', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'sendPortalLink', 'revokePortalLink', 'payPortalInvoice', 'signOutOfPortal']) {
+  for (const name of ['createCustomer', 'importCustomers', 'csvJobStatus', 'startCustomerExport', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'issueInvoice', 'deleteInvoice', 'recordPayment', 'reversePayment', 'voidInvoice', 'requestInvoicePdf', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'retryInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'sendPortalLink', 'revokePortalLink', 'payPortalInvoice', 'signOutOfPortal']) {
     mocks.actions[name] = vi.fn(async (...args: unknown[]) => `${name}:${args.join(",")}`);
   }
   for (const name of ['PortalPage', 'PortalLinkInvalidPage', 'DashboardPage', 'CustomersPage', 'ImportCustomersPage', 'SyncCustomersPage', 'NewCustomerPage', 'CustomerDetailPage', 'EditCustomerPage', 'NewInvoicePage', 'EditInvoicePage', 'InvoicesPage', 'InvoiceDetailPage']) {
@@ -40,6 +42,8 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
   mocks.createWorkspacePages.mockReturnValue(mocks.pages);
   mocks.createWorkspaceRoutes.mockReturnValue({
     statementCallback: { POST: "post:statement-callback" },
+    invoicePdfCallback: { POST: "post:invoice-pdf-callback" },
+    invoicePdf: { GET: "get:invoice-pdf" },
     statementPdf: { GET: "get:statement-pdf" },
     customerCsvCallback: { POST: "post:customer-csv-callback" },
     syncCallback: { GET: "get:sync-callback" },
@@ -54,8 +58,9 @@ vi.mock("@invoice-builder/nextjs-workspace", () => {
 });
 vi.mock("../domains/identity/actions", () => ({ signOut: "sign-out" }));
 
-import { CONTRACT_AND_PROJECT_KINDS } from "@invoice-builder/nextjs-customer-records";
 import { app } from "../domains/progress-billing/entry";
+import { RECORD_KINDS } from "../domains/progress-billing/record-kinds";
+import { term } from "./term";
 
 const actionsCall = mocks.createWorkspaceActions.mock.calls[0];
 const recordsCall = mocks.createCustomerRecordActions.mock.calls[0];
@@ -64,12 +69,12 @@ const routesCall = mocks.createWorkspaceRoutes.mock.calls[0];
 
 describe("subcontractors workspace wiring", () => {
   it("builds the shared workspace pages and actions for this app's id", () => {
-    expect(actionsCall).toEqual([app.id]);
+    expect(actionsCall).toEqual([app.id, { term }]);
     expect(pagesCall).toEqual([{
-      appId: app.id,
+      appId: app.id, term,
       actions: appActions,
       signOut: "sign-out",
-      records: { kinds: CONTRACT_AND_PROJECT_KINDS, saveRecord: appActions.saveRecord, removeRecord: appActions.removeRecord },
+      records: { kinds: RECORD_KINDS, saveRecord: appActions.saveRecord, removeRecord: appActions.removeRecord },
     }]);
   });
 
@@ -85,14 +90,14 @@ describe("subcontractors workspace wiring", () => {
   });
 
   it("delegates every server action to the shared workspace actions", async () => {
-    for (const name of ['createCustomer', 'importCustomers', 'csvJobStatus', 'startCustomerExport', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'issueInvoice', 'deleteInvoice', 'recordPayment', 'reversePayment', 'voidInvoice', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'sendPortalLink', 'revokePortalLink', 'payPortalInvoice', 'signOutOfPortal'] as const) {
+    for (const name of ['createCustomer', 'importCustomers', 'csvJobStatus', 'startCustomerExport', 'connectProvider', 'disconnectProvider', 'saveSyncMapping', 'syncProvider', 'addCustomerInline', 'updateCustomer', 'archiveCustomer', 'unarchiveCustomer', 'deleteCustomer', 'createInvoice', 'updateInvoice', 'issueInvoice', 'deleteInvoice', 'recordPayment', 'reversePayment', 'voidInvoice', 'requestInvoicePdf', 'saveContact', 'removeContact', 'saveNote', 'removeNote', 'addTag', 'removeTag', 'sendInvoiceEmail', 'retryInvoiceEmail', 'generateStatement', 'retryStatement', 'sendStatement', 'sendPortalLink', 'revokePortalLink', 'payPortalInvoice', 'signOutOfPortal'] as const) {
       await expect((appActions[name] as (...args: unknown[]) => Promise<string>)("a", "b")).resolves.toBe(`${name}:a,b`);
     }
   });
 
   it("keeps this app's record kinds on its customers", async () => {
-    expect(recordsCall).toEqual([app.id, CONTRACT_AND_PROJECT_KINDS]);
-    expect(CONTRACT_AND_PROJECT_KINDS.map(({ kind }) => kind)).toEqual(["contract", "project"]);
+    expect(recordsCall).toEqual([app.id, RECORD_KINDS, "client"]);
+    expect(RECORD_KINDS.map(({ kind }) => kind)).toEqual(["contract", "project", "billing-item"]);
     const data = new FormData();
     await expect(appActions.saveRecord("c1", "k", {}, data)).resolves.toEqual(["c1", "k", {}, data]);
     await expect(appActions.removeRecord("c1", "k", "r1")).resolves.toEqual(["c1", "k", "r1"]);
@@ -102,6 +107,8 @@ describe("subcontractors workspace wiring", () => {
     expect(routesCall).toEqual([app.id]);
     expect(statementCallbackPost).toBe("post:statement-callback");
     expect(statementPdfGet).toBe("get:statement-pdf");
+    expect(invoicePdfCallbackPost).toBe("post:invoice-pdf-callback");
+    expect(invoicePdfGet).toBe("get:invoice-pdf");
     expect(customerCsvCallbackPost).toBe("post:customer-csv-callback");
     expect(syncCallbackGet).toBe("get:sync-callback");
     expect(portalLoginGet).toBe("get:portal-login");

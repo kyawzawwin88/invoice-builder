@@ -8,12 +8,12 @@ const initial: FieldValues = { ...EMPTY_VALUES, name: "Acme", defaultCurrency: "
 describe("CustomerForm", () => {
   it("renders every field with its initial value and a submit button", () => {
     render(<CustomerForm action={async () => undefined} initial={initial} submitLabel="Save" />);
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Acme");
+    expect((screen.getByLabelText("Name (required)") as HTMLInputElement).value).toBe("Acme");
     expect(selectInput("Default currency").value).toBe("EUR");
     expect(
       (screen.getByLabelText("Default payment terms (days net)") as HTMLInputElement).value,
     ).toBe("30");
-    expect(screen.getByLabelText("Billing email").getAttribute("type")).toBe("email");
+    expect(screen.getByLabelText("Billing email (required)").getAttribute("type")).toBe("email");
     expect(screen.getByLabelText("Tax ID")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -63,15 +63,15 @@ describe("CustomerForm", () => {
       errors: { billingEmail: "Billing email is required", defaultCurrency: "Choose a currency" },
     }));
     render(<CustomerForm action={action} initial={initial} submitLabel="Save" />);
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Typed" } });
+    fireEvent.change(screen.getByLabelText("Name (required)"), { target: { value: "Typed" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(2));
-    const email = screen.getByLabelText("Billing email");
+    const email = screen.getByLabelText("Billing email (required)");
     expect(email.getAttribute("aria-invalid")).toBe("true");
     expect(email.getAttribute("aria-describedby")).toBe("billingEmail-error");
     expect(screen.getByText("Billing email is required").id).toBe("billingEmail-error");
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Typed");
+    expect((screen.getByLabelText("Name (required)") as HTMLInputElement).value).toBe("Typed");
   });
 
   it("shows an accessible upgrade prompt and keeps the values when the plan limit is reached", async () => {
@@ -80,14 +80,14 @@ describe("CustomerForm", () => {
       limitReached: { plan: "free", planLabel: "Free", limit: 25 },
     }));
     render(<CustomerForm action={action} initial={initial} submitLabel="Save" />);
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Typed" } });
+    fireEvent.change(screen.getByLabelText("Name (required)"), { target: { value: "Typed" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe(
       "You have reached the active customer limit for the Free plan (25). Upgrade your plan to raise the limit.",
     );
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Typed");
+    expect((screen.getByLabelText("Name (required)") as HTMLInputElement).value).toBe("Typed");
     expect(screen.queryByText("Customer added")).toBeNull();
   });
 
@@ -111,7 +111,7 @@ describe("CustomerForm", () => {
     });
     render(<CustomerForm action={action} initial={initial} submitLabel="Save" />);
 
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Renamed" } });
+    fireEvent.change(screen.getByLabelText("Name (required)"), { target: { value: "Renamed" } });
     fireEvent.change(screen.getByLabelText("Tax ID"), { target: { value: "TX-9" } });
     await chooseOption("Default currency", "JPY");
     fireEvent.change(screen.getByLabelText("Default payment terms (days net)"), {
@@ -123,7 +123,7 @@ describe("CustomerForm", () => {
     await waitFor(() => {
       expect(selectInput("Default currency").value).toBe("JPY");
     });
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Renamed");
+    expect((screen.getByLabelText("Name (required)") as HTMLInputElement).value).toBe("Renamed");
     expect((screen.getByLabelText("Tax ID") as HTMLInputElement).value).toBe("TX-9");
     expect(
       (screen.getByLabelText("Default payment terms (days net)") as HTMLInputElement).value,
@@ -186,11 +186,11 @@ describe("CustomerForm", () => {
       errors: { name: "Name is required" },
     });
     render(<CustomerForm action={action} initial={EMPTY_VALUES} submitLabel="Save" />);
-    expect(screen.getByLabelText("Name").getAttribute("aria-describedby")).toBeNull();
-    expect(screen.getByLabelText("Name").getAttribute("aria-invalid")).toBeNull();
+    expect(screen.getByLabelText("Name (required)").getAttribute("aria-describedby")).toBeNull();
+    expect(screen.getByLabelText("Name (required)").getAttribute("aria-invalid")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("alert");
-    const name = screen.getByLabelText("Name");
+    const name = screen.getByLabelText("Name (required)");
     expect(name.getAttribute("aria-invalid")).toBe("true");
     expect(name.getAttribute("aria-describedby")).toBe("name-error");
   });
@@ -215,10 +215,10 @@ describe("CustomerForm", () => {
 
     const warning = await screen.findByText('A customer named "Acme" already exists');
     expect(warning.id).toBe("name-warning");
-    const name = screen.getByLabelText("Name");
+    const name = screen.getByLabelText("Name (required)");
     expect(name.getAttribute("aria-describedby")).toBe("name-warning");
     expect(name.getAttribute("aria-invalid")).toBeNull();
-    expect(screen.getByLabelText("Billing email").getAttribute("aria-describedby")).toBe(
+    expect(screen.getByLabelText("Billing email (required)").getAttribute("aria-describedby")).toBe(
       "billingEmail-warning",
     );
     expect(screen.queryByRole("alert")).toBeNull();
@@ -239,7 +239,7 @@ describe("CustomerForm", () => {
     render(<CustomerForm action={action} initial={EMPTY_VALUES} submitLabel="Save" />);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("alert");
-    expect(screen.getByLabelText("Name").getAttribute("aria-describedby")).toBe(
+    expect(screen.getByLabelText("Name (required)").getAttribute("aria-describedby")).toBe(
       "name-error name-warning",
     );
   });

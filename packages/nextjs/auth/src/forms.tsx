@@ -3,6 +3,8 @@
 import { useActionState, type ReactNode } from "react";
 import type { FormAction } from "./next-auth";
 import { GlassButton, GlassInput } from "@invoice-builder/nextjs-app-shell";
+import { useMessages } from "@invoice-builder/nextjs-app-shell/i18n/client";
+import { AUTH_FORM_MESSAGES } from "./messages/forms";
 
 interface AuthFormProps {
   title: string;
@@ -14,19 +16,20 @@ interface AuthFormProps {
 
 function AuthForm({ title, submitLabel, passwordAutoComplete, action, footer }: Readonly<AuthFormProps>) {
   const [state, formAction, pending] = useActionState(action, undefined);
+  const t = useMessages(AUTH_FORM_MESSAGES);
   return (
     <form action={formAction} aria-labelledby="auth-title">
       <h1 id="auth-title">{title}</h1>
       {state?.error ? <p role="alert">{state.error}</p> : null}
       <div>
-        <label htmlFor="email">Email</label>
+        <label htmlFor="email">{t("email")}</label>
         <GlassInput id="email" name="email" type="email" autoComplete="email"
           defaultValue={state?.email}
           required
         />
       </div>
       <div>
-        <label htmlFor="password">Password</label>
+        <label htmlFor="password">{t("passwordLabel")}</label>
         <GlassInput
           id="password"
           name="password"
@@ -45,25 +48,27 @@ function AuthForm({ title, submitLabel, passwordAutoComplete, action, footer }: 
 }
 
 export function LoginForm({ action }: Readonly<{ action: FormAction }>) {
+  const t = useMessages(AUTH_FORM_MESSAGES);
   return (
     <AuthForm
-      title="Sign in"
-      submitLabel="Sign in"
+      title={t("signInTitle")}
+      submitLabel={t("signIn")}
       passwordAutoComplete="current-password"
       action={action}
-      footer={<a href="/register">Create an account</a>}
+      footer={<a href="/register">{t("toRegister")}</a>}
     />
   );
 }
 
 export function RegisterForm({ action }: Readonly<{ action: FormAction }>) {
+  const t = useMessages(AUTH_FORM_MESSAGES);
   return (
     <AuthForm
-      title="Create an account"
-      submitLabel="Register"
+      title={t("registerTitle")}
+      submitLabel={t("register")}
       passwordAutoComplete="new-password"
       action={action}
-      footer={<a href="/login">Already have an account? Sign in</a>}
+      footer={<a href="/login">{t("toSignIn")}</a>}
     />
   );
 }

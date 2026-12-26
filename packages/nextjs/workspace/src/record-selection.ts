@@ -1,6 +1,9 @@
+import { translateStored, type Catalog, type Language } from "@invoice-builder/nextjs-app-shell/i18n";
+import { getLanguage } from "@invoice-builder/nextjs-app-shell/i18n/server";
 import { createRecordsRuntime, type OwnsCustomer, type RecordValues } from "@invoice-builder/nextjs-customer-records";
 import {
   validateLineItems,
+  type BillingText,
   type ConvertText,
   type LineItem,
   type LineItemField,
@@ -19,6 +22,8 @@ export interface RecordSelection extends Omit<SelectionText, "convert"> {
   describe: (values: RecordValues) => Pick<SelectionOption, "label" | "detail">;
   /** How a selected record becomes a draft line; omitted by an app that converts none. */
   lines?: LineConversion;
+  /** Every English sentence above, and of `describe` and `line`, with its translation. */
+  messages?: Catalog<Readonly<Record<string, string>>>;
 }
 
 export interface LineConversion {
@@ -30,6 +35,8 @@ export interface LineConversion {
   /** The message for a line the row rules reject, by the rejected field. */
   rejectedText: Readonly<Record<LineItemField, string>>;
   text: ConvertText;
+  /** Why a converted line cannot be issued; the shared words when omitted. */
+  billingText?: BillingText;
 }
 
 /** The line of one record, held to the same rules as a typed row. */
@@ -74,6 +81,32 @@ export function selectableRecords(appId: string, selection: RecordSelection, own
   };
 }
 
+type Words = (stored: string) => string;
+
+/** A sentence of the selection, or the sentences `lineOf` joined, in the page's language. */
+function wordsIn(messages: RecordSelection["messages"], language: Language): Words {
+  if (!messages) {
+    return (stored) => stored;
+  }
+  const one: Words = (stored) => translateStored(messages, language, stored);
+  return (stored) => {
+    const whole = one(stored);
+    return whole === stored && language !== "en" ? stored.split(", ").map(one).join("၊ ") : whole;
+  };
+}
+
+function worded<T extends object>(texts: T, words: Words): T {
+  return Object.fromEntries(Object.entries(texts as Readonly<Record<string, string>>).map(([key, text]) => [key, words(text)])) as T;
+}
+
+function wordedOption(option: SelectionOption, words: Words): SelectionOption {
+  return {
+    ...option,
+    ...(option.detail !== undefined && { detail: words(option.detail) }),
+    ...("problem" in option && option.problem !== undefined && { problem: words(option.problem) }),
+  };
+}
+
 /** What the editor gets: the words and the options, never the records themselves. */
 export async function selectionProps(
   selection: RecordSelection | undefined,
@@ -86,7 +119,10 @@ export async function selectionProps(
     return undefined;
   }
   const { title, noCustomerText, emptyText, staleText, invalidText, unavailableText } = selection;
-  const options = Object.fromEntries(await list(ownerId, customers.map(({ id }) => id)));
-  const convert = selection.lines && { convert: selection.lines.text };
-  return { title, noCustomerText, emptyText, staleText, invalidText, unavailableText, ...convert, options, initial };
+  const words = wordsIn(selection.messages, selection.messages ? await getLanguage() : "en");
+  const listed = await list(ownerId, customers.map(({ id }) => id));
+  const options = Object.fromEntries([...listed].map(([id, found]) => [id, found.map((option) => wordedOption(option, words))]));
+  const convert = selection.lines && { convert: worded(selection.lines.text, words) };
+  const texts = worded({ title, noCustomerText, emptyText, staleText, invalidText, unavailableText }, words);
+  return { ...texts, ...convert, options, initial };
 }

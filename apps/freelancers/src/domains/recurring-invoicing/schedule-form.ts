@@ -1,3 +1,5 @@
+import { formatDate, translator, type Language } from "@invoice-builder/nextjs-app-shell/i18n";
+import { RECURRING_ERRORS, SCHEDULE_MESSAGES } from "./messages";
 import {
   EMPTY_VALUES,
   currencyDigits,
@@ -16,8 +18,6 @@ export interface ScheduleFormValues {
   currency: string;
   intervalMonths: string;
   nextDue: string;
-  /** `active` or `paused`. */
-  status: string;
 }
 
 /** A template's errors by field; `lineItems` is about the rows as a whole. */
@@ -59,7 +59,6 @@ export const EMPTY_SCHEDULE: ScheduleFormValues = {
   currency: "USD",
   intervalMonths: "1",
   nextDue: "",
-  status: "active",
 };
 
 export function templateText(customerId: string, currency: string, defaults: TemplateDefaults): TemplateText {
@@ -80,27 +79,40 @@ export function templateText(customerId: string, currency: string, defaults: Tem
   };
 }
 
+const utcDay = (date: Date) => date.toISOString().slice(0, 10);
+
+/** The trigger's time of day is configured outside the app, so only the UTC date is known. */
+function nextRun(nextDueAt: Date, paused: boolean, now: Date, language: Language): string {
+  const t = translator(SCHEDULE_MESSAGES, { language });
+  if (paused) {
+    return t("paused");
+  }
+  if (utcDay(nextDueAt) <= utcDay(now)) {
+    return t("dueNow");
+  }
+  return t("nextRun", { date: formatDate(nextDueAt, language) });
+}
+
 /** The amount keeps its currency code, because one customer can have schedules in several currencies. */
-export function toScheduleItem(schedule: Schedule): ScheduleItem {
+export function toScheduleItem(schedule: Schedule, now: Date, language: Language): ScheduleItem {
   const { id, name, customerId, amountMinor, currency, intervalMonths, nextDueAt, pausedAt, defaults } = schedule;
   // A schedule without defaults keeps the two decimals it was typed with.
   const digits = defaults ? currencyDigits(currency) : 2;
   const amount = (amountMinor / 10 ** digits).toFixed(digits);
   const paused = Boolean(pausedAt);
-  const frequency = intervalMonths === 1 ? "Every month" : `Every ${intervalMonths} months`;
-  const next = `Next ${nextDueAt.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}`;
+  const t = translator(SCHEDULE_MESSAGES, { language });
+  const frequency = intervalMonths === 1 ? t("monthly") : t("everyMonths", { months: intervalMonths });
   return {
     id,
-    title: name || "Recurring invoice",
-    summary: [`${currency} ${amount}`, frequency, ...(paused ? [] : [next])].join(" · "),
+    title: name || t("title"),
+    summary: [`${currency} ${amount}`, frequency, nextRun(nextDueAt, paused, now, language)].join(" · "),
     paused,
     values: {
       name: name ?? "",
       amount,
       currency,
       intervalMonths: String(intervalMonths),
-      nextDue: nextDueAt.toISOString().slice(0, 10),
-      status: paused ? "paused" : "active",
+      nextDue: utcDay(nextDueAt),
     },
     ...(defaults ? { template: templateText(customerId, currency, defaults) } : {}),
   };
@@ -121,7 +133,6 @@ export function readScheduleForm(formData: FormData): ScheduleFormValues {
     currency: read("currency").toUpperCase(),
     intervalMonths: read("intervalMonths"),
     nextDue: read("nextDue"),
-    status: read("status"),
   };
 }
 
@@ -131,10 +142,10 @@ export function toScheduleInput(
   values: ScheduleFormValues,
 ): { ok: true; input: ScheduleInput } | { ok: false; error: string } {
   if (!AMOUNT.test(values.amount)) {
-    return { ok: false, error: "Enter the amount as a number with up to two decimals, such as 42.00" };
+    return { ok: false, error: RECURRING_ERRORS.en.typedAmount };
   }
   if (!DATE.test(values.nextDue)) {
-    return { ok: false, error: "Choose the due date" };
+    return { ok: false, error: RECURRING_ERRORS.en.chooseDue };
   }
   const [whole, cents = ""] = values.amount.split(".");
   return {
