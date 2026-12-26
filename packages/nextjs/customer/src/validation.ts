@@ -86,7 +86,8 @@ export const EMPTY_VALUES: FieldValues = {
   defaultReminderSchedule: "",
 };
 
-const REQUIRED: readonly FieldName[] = ["name", "billingEmail", "line1", "country"];
+/** The fields a customer cannot be saved without; the form marks exactly these. */
+export const REQUIRED_FIELDS: readonly FieldName[] = ["name", "billingEmail", "line1", "country"];
 
 const MAX_LENGTH: Partial<Record<FieldName, number>> = {
   name: 200,
@@ -133,7 +134,7 @@ const isChoice = (choices: readonly string[], value: string): boolean => choices
 /** Required, length and email rules for the text fields. */
 function textErrors(v: FieldValues): FieldErrors {
   const errors: FieldErrors = {};
-  for (const name of REQUIRED) {
+  for (const name of REQUIRED_FIELDS) {
     if (!v[name]) {
       errors[name] = { key: `${name}Required` as "nameRequired" };
     }

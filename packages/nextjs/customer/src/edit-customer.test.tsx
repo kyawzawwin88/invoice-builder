@@ -16,7 +16,7 @@ function view(action: Action = save) {
 const editButton = () => document.getElementById("edit-customer") as HTMLElement;
 const open = () => act(async () => fireEvent.click(editButton()));
 const click = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
-const rename = (value: string) => fireEvent.change(screen.getByLabelText("Name"), { target: { value } });
+const rename = (value: string) => fireEvent.change(screen.getByLabelText("Name (required)"), { target: { value } });
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
 beforeEach(() => window.history.replaceState(null, "", "/customers/abc?tab=notes"));
@@ -28,7 +28,7 @@ describe("EditCustomer drawer", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await open();
     expect(screen.getByRole("dialog", { name: "Edit customer" })).toBeTruthy();
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Acme Ltd");
+    expect((screen.getByLabelText("Name (required)") as HTMLInputElement).value).toBe("Acme Ltd");
     expect(screen.queryByRole("tab")).toBeNull();
     expect(window.location.search).toBe("?tab=notes&edit=1");
   });
@@ -50,7 +50,7 @@ describe("EditCustomer drawer", () => {
     rename("Typed");
     fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
     expect(confirm).toHaveBeenCalledWith("Discard your unsaved changes?");
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Typed");
+    expect((screen.getByLabelText("Name (required)") as HTMLInputElement).value).toBe("Typed");
     await click("Cancel");
     await closed();
     expect(window.location.search).toBe("?tab=notes");
@@ -77,7 +77,7 @@ describe("EditCustomer saving", () => {
     rename("");
     await click("Save customer");
     expect(await screen.findByText("Name is required")).toBeTruthy();
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Name (required)") as HTMLInputElement).value).toBe("");
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 });

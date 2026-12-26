@@ -61,7 +61,7 @@ describe("customer views in Burmese for a client app", () => {
       />,
     );
     expect(screen.getByText("ကလိုင်းယင့် မရှိသေးပါ")).toBeTruthy();
-    expect(screen.getByLabelText("ငွေတောင်းခံရန် အီးမေးလ်")).toBeTruthy();
+    expect(screen.getByLabelText("ငွေတောင်းခံရန် အီးမေးလ် (လိုအပ်သည်)")).toBeTruthy();
     expect(screen.getByRole("button", { name: "ကလိုင်းယင့် ကို မော်ကွန်းတင်မည်" })).toBeTruthy();
     expect(screen.getByText(/နောက်ဆုံးစစ်ဆေးချိန် 2026-03-01 00:00 UTC/)).toBeTruthy();
     expect(screen.getByText("ပေးချေရမည့်ရက်တွင်")).toBeTruthy();

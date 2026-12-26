@@ -7,6 +7,7 @@ export const FORM_TEXT = defineMessages(
     saveAnyway: "Save anyway",
     cancel: "Cancel",
     noDefault: "No default",
+    required: "(required)",
   },
   {
     saved: "{Term} ကို သိမ်းပြီးပါပြီ",
@@ -14,6 +15,7 @@ export const FORM_TEXT = defineMessages(
     saveAnyway: "မည်သို့ပင်ဖြစ်စေ သိမ်းမည်",
     cancel: "မလုပ်တော့ပါ",
     noDefault: "မူလတန်ဖိုး မသတ်မှတ်ပါ",
+    required: "(လိုအပ်သည်)",
   },
 );
 
