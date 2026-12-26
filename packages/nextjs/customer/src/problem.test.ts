@@ -4,6 +4,7 @@ import { EXPORT_ERRORS } from "./messages/export";
 import { FIELD_ERRORS } from "./messages/field-errors";
 import { IMPORT_ERRORS } from "./messages/import-errors";
 import { SYNC_ERRORS } from "./messages/sync-errors";
+import { defineMessages } from "@invoice-builder/nextjs-app-shell/i18n";
 
 const my = { language: "my", term: "client" } as const;
 const client = { language: "en", term: "client" } as const;
@@ -55,6 +56,44 @@ describe("storedText", () => {
     expect(storedText(ALL, synced, client)).toBe(
       'A client named "A; B" already exists. It was already synced from another Xero record.',
     );
+  });
+
+  const synced = ". It was already synced from another ";
+  // Shows where the text is split: the wrapped sentence is translated, the text before it is kept.
+  const wrapped = defineMessages(
+    { alreadySynced: `{reasons}${synced}{provider} record.`, reason: "Name is required" },
+    { alreadySynced: "{reasons}|{provider}", reason: "named" },
+  );
+
+  it.each([
+    ["no reasons", `${synced}Xero record.`, "|Xero"],
+    ["an empty record name", `${synced} record.`, "|"],
+    ["joined reasons", `Name is required; Odd${synced}Xero record.`, "named; Odd|Xero"],
+    ["line breaks", `One\nTwo${synced}Xe\nro record.`, "One\nTwo|Xe\nro"],
+    ["a repeated sentence", `A${synced}B record.${synced}C record.`, "A|B|C"],
+    ["a last phrase with no record of its own", `A${synced}B${synced}record.`, `A|B${synced.trimEnd()}`],
+  ])("splits a wrapped reason with %s", (_name, text, expected) => {
+    expect(storedText([wrapped], text, my)).toBe(expected);
+  });
+
+  it.each([
+    `${synced}record.`,
+    `A${synced}record.`,
+    `A${synced}Xero record`,
+    `A${synced}Xero record. Later`,
+    "A record.",
+    " record.",
+    "",
+  ])("does not treat %j as wrapped", (text) => {
+    expect(storedText([wrapped], text, my)).toBe(text);
+  });
+
+  // A backtracking expression needs many minutes for this and fails the test's time limit.
+  it.each(["", " record."])("stays linear on a repeated phrase ending %j", (ending) => {
+    const text = synced.repeat(100_000) + ending;
+    const last = synced.repeat(99_999);
+    expect(storedText(ALL, text, client)).toBe(text);
+    expect(storedText([wrapped], text, my)).toBe(ending ? `${last}|` : text);
   });
 
   it("says customer when the page names no term", () => {
