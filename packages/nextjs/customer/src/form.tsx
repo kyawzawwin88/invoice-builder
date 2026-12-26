@@ -14,7 +14,7 @@ import type { CustomerLimit } from "./plan";
 import type { CustomerOption } from "./service";
 import type { TaxIdCheck } from "./tax-id-status";
 import { TaxIdCheckText } from "./tax-id-status-text";
-import type { FieldName, FieldValues } from "./validation";
+import { REQUIRED_FIELDS, type FieldName, type FieldValues } from "./validation";
 
 interface CustomerFormProps {
   action: (state: CustomerFormState, formData: FormData) => Promise<CustomerFormState>;
@@ -50,9 +50,13 @@ function IdentityFields({
   const { describe, error, warning } = helpers;
   const locale = useLocale();
   const label = useMessages(FIELD_LABELS);
+  const t = useMessages(FORM_TEXT);
   return TEXT_FIELDS.map(({ name, type = "text", autoComplete }) => (
     <div key={name}>
-      <label htmlFor={name}>{label(name)}</label>
+      <label htmlFor={name}>
+        {label(name)}
+        {REQUIRED_FIELDS.includes(name) ? <span> {t("required")}</span> : null}
+      </label>
       <GlassInput
         id={name}
         name={name}
