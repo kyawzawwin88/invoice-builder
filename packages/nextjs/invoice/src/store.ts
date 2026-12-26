@@ -1,4 +1,5 @@
 import { ObjectId, type Collection, type Db } from "mongodb";
+import type { ConvertedSettlement } from "./conversion";
 import { createIssueStore, DRAFT } from "./issue-store";
 import type { StoredLineItem } from "./line-items";
 import { createNumberStore, draftEditPipeline } from "./number-store";
@@ -26,6 +27,8 @@ export interface IssuedSnapshot {
   taxRate: number | null;
   lineItems: StoredLineItem[];
   totals: InvoiceTotals;
+  /** Absent when settled in the invoice currency, and on invoices issued before amounts were frozen. */
+  settlement?: ConvertedSettlement;
 }
 
 export interface InvoiceDoc extends Omit<InvoiceDetails, SellerField>, Partial<Pick<InvoiceDetails, SellerField>> {

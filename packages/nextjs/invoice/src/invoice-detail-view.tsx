@@ -132,6 +132,21 @@ function LineTable({ lineItems, currency, locale }: Readonly<Pick<InvoiceDetailD
   );
 }
 
+/** The totals, with their conversion beside them when the invoice has converted amounts. */
+function Totals({ invoice, locale }: Readonly<{ invoice: InvoiceDetailData; locale: Required<Locale> }>) {
+  const { totals, currency, settlement } = invoice;
+  const original = <TotalsSummary totals={totals} currency={currency} locale={locale} />;
+  if (!settlement?.totals) {
+    return original;
+  }
+  return (
+    <div className="ib-invoice-totals-pair">
+      {original}
+      <TotalsSummary totals={settlement.totals} currency={settlement.currency} locale={locale} converted />
+    </div>
+  );
+}
+
 /** Everything still stopping the draft from being issued. */
 function Outstanding({ issues, locale }: Readonly<{ issues: IssuanceIssues; locale: Required<Locale> }>) {
   const t = translator(DETAIL_MESSAGES, locale);
@@ -199,7 +214,7 @@ export function InvoiceDetail({ invoice, customerName, voidedByName, issues, rev
       <section aria-labelledby="line-items">
         <h2 id="line-items">{t("lineItems")}</h2>
         <LineTable lineItems={invoice.lineItems} currency={invoice.currency} locale={locale} />
-        <TotalsSummary totals={invoice.totals} currency={invoice.currency} locale={locale} />
+        <Totals invoice={invoice} locale={locale} />
       </section>
       {invoice.paymentHistory ? (
         <PaymentHistorySection history={invoice.paymentHistory} currency={invoice.currency} reversePayment={reversePayment} />
