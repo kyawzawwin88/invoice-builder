@@ -29,7 +29,7 @@ function AuthForm({ title, submitLabel, passwordAutoComplete, action, footer }: 
         />
       </div>
       <div>
-        <label htmlFor="password">{t("password")}</label>
+        <label htmlFor="password">{t("passwordLabel")}</label>
         <GlassInput
           id="password"
           name="password"

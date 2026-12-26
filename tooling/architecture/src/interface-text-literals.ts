@@ -13,6 +13,9 @@ const wordsOfLiteral = (node: ts.StringLiteralLike | ts.TemplateExpression): str
     ? [node.head.text, ...node.templateSpans.map((span) => span.literal.text)].join(" ")
     : node.text;
 
+/** Operators whose result is never wording from their left side. */
+const RIGHT_SIDE_ONLY: ReadonlySet<ts.SyntaxKind> = new Set([ts.SyntaxKind.AmpersandAmpersandToken]);
+
 /** The literals an expression can evaluate to: itself, either side of a choice, or items of a list. */
 export function literals(node: ts.Expression): Finding[] {
   if (isText(node)) {
@@ -23,7 +26,7 @@ export function literals(node: ts.Expression): Finding[] {
   }
   if (ts.isBinaryExpression(node)) {
     const { kind } = node.operatorToken;
-    const left = kind === ts.SyntaxKind.AmpersandAmpersandToken ? [] : literals(node.left);
+    const left = RIGHT_SIDE_ONLY.has(kind) ? [] : literals(node.left);
     const comparison = kind >= ts.SyntaxKind.LessThanToken && kind <= ts.SyntaxKind.ExclamationEqualsEqualsToken;
     return comparison ? [] : [...left, ...literals(node.right)];
   }

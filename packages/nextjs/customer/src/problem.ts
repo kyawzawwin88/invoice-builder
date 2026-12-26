@@ -46,8 +46,20 @@ function storedCatalog(catalog: Catalog, locale: Required<Locale>): Catalog {
   return { en: withTerm(catalog.en, STORED), my: withTerm(catalog[locale.language], locale) };
 }
 
-/** Reasons that wrap other reasons; `translateStored` carries them over in English. */
-const WRAPPED = /^(.*)(\. It was already synced from another .* record\.)$/s;
+const SYNCED = ". It was already synced from another ";
+const RECORD = " record.";
+
+/**
+ * Reasons that wrap other reasons, split before the last "already synced" sentence that still has its
+ * own " record." after it; `translateStored` carries the reasons over in English. Plain searches keep
+ * this linear in the length of `stored`; a backtracking expression here is not.
+ */
+function splitWrapped(stored: string): [reasons: string, tail: string] | null {
+  const latest = stored.length - SYNCED.length - RECORD.length;
+  // `lastIndexOf` reads a negative start as 0.
+  const at = latest >= 0 && stored.endsWith(RECORD) ? stored.lastIndexOf(SYNCED, latest) : -1;
+  return at < 0 ? null : [stored.slice(0, at), stored.slice(at)];
+}
 
 function known(catalogs: readonly Catalog[], stored: string, locale: Required<Locale>): string | null {
   for (const catalog of catalogs) {
@@ -73,11 +85,11 @@ const reasonsText = (catalogs: readonly Catalog[], stored: string, locale: Requi
  * known set; anything else is shown as stored.
  */
 export function storedText(catalogs: readonly Catalog[], stored: string, locale: Required<Locale>): string {
-  const wrapped = WRAPPED.exec(stored);
+  const wrapped = splitWrapped(stored);
   if (!wrapped) {
     return reasonsText(catalogs, stored, locale);
   }
-  const [, reasons, tail] = wrapped;
+  const [reasons, tail] = wrapped;
   const template = `{reasons}${tail}`;
   return (known(catalogs, template, locale) ?? template).replace("{reasons}", () => reasonsText(catalogs, reasons, locale));
 }

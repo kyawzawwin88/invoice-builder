@@ -49,4 +49,18 @@ const c = <p title={y === "two"} alt={/* none */} />;
 const d = <ul>{["Seven"]}</ul>;`;
     expect(findText("x.tsx", code)).toEqual(['x.tsx:1: "One"', 'x.tsx:1: "Four"', 'x.tsx:2: "Five"', 'x.tsx:4: "Seven"']);
   });
+
+  it("reads only the right side of &&, and both sides of || and ??", () => {
+    const code = `const a = <p title={"Left one" && "Right one"} alt={"Left two" || "Right two"}>{"Left three" ?? "Right three"}</p>;`;
+    const found = ["Right one", "Left two", "Right two", "Left three", "Right three"];
+    expect(findText("x.tsx", code)).toEqual(found.map((text) => `x.tsx:1: "${text}"`));
+  });
+
+  it("reads a label map given by plain assignment, not by a compound operator", () => {
+    const code = `view.statusLabels = { paid: "Assigned words" };
+view.statusLabels ||= { paid: "Fallback words" };
+view.statusLabels += { paid: "Added words" };
+view.statusLabels === { paid: "Compared words" };`;
+    expect(findText("x.ts", code)).toEqual(['x.ts:1: "Assigned words"']);
+  });
 });
